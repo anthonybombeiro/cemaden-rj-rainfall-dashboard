@@ -191,14 +191,14 @@ export default function PrecipitationTable({
               Estação{arrow("name")}
             </th>
             <th
-              className="cursor-pointer select-none overflow-hidden text-ellipsis whitespace-nowrap bg-gray-100 px-2 py-2"
+              className="sticky top-9 z-20 cursor-pointer select-none overflow-hidden text-ellipsis whitespace-nowrap bg-gray-100 px-2 py-2"
               style={{ width: W_REDEC, maxWidth: W_REDEC, minWidth: W_REDEC }}
               onClick={() => toggleSort("redec")}
             >
               REDEC{arrow("redec")}
             </th>
             <th
-              className="cursor-pointer select-none overflow-hidden text-ellipsis whitespace-nowrap bg-gray-100 px-2 py-2"
+              className="sticky top-9 z-20 cursor-pointer select-none overflow-hidden text-ellipsis whitespace-nowrap bg-gray-100 px-2 py-2"
               style={{ width: W_MUNICIPIO, maxWidth: W_MUNICIPIO, minWidth: W_MUNICIPIO }}
               onClick={() => toggleSort("municipality")}
             >
