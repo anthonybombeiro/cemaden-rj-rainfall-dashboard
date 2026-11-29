@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Minus, RefreshCw } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { COTA_ESTILOS, CotaClasse, fetchRiosMonitoramento, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
+import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
 // Aba Hidrologia > "Monitoramento dos rios" (21/11/2026): nível horário das estações automáticas (INEA e ANA) agrupado por REDEC e, dentro dela, por rio.
@@ -19,7 +20,8 @@ const fmtQ = (v: number | null | undefined) => (v == null ? "—" : v >= 100 ? v
 const hmDe = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const diaDe = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" });
 const leituraEm = (iso: string | null | undefined) => (iso ? `leitura de ${diaDe(iso)} ${hmDe(iso)}` : "sem leitura");
-const rotuloRedec = (n: number | null, regiao: string) => (n == null ? "Sem REDEC" : `REDEC ${n} — ${regiao.charAt(0) + regiao.slice(1).toLowerCase()}`);
+const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`); // "SUL I" → "Sul I"
+const rotuloRedec = (n: number | null, regiao: string) => (n == null ? "Sem REDEC" : `REDEC ${n} — ${nomeRegiao(regiao)}`);
 const ACIMA_DO_ALERTA = ["alerta", "transbordo", "extrema"];
 
 function Celula({ v, c, t, forte = false, vazao = false }: { v: number | null; c: CotaClasse | null; t?: string | null; forte?: boolean; vazao?: boolean }) {
@@ -71,7 +73,7 @@ export default function MonitoramentoRios() {
   const [dados, setDados] = useState<RiosMonitoramento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
-  const [redec, setRedec] = useState<string>("todas");
+  const [redecs, setRedecs] = useState<string[]>([]); // vazio = todas (29/11/2026: múltipla escolha, como nos outros filtros)
   const [somenteComAlerta, setSomenteComAlerta] = useState(false);
   const [grandeza, setGrandeza] = useState<"nivel" | "vazao">("nivel");
   const vazao = grandeza === "vazao";
@@ -94,7 +96,7 @@ export default function MonitoramentoRios() {
   const grupos = useMemo(() => {
     const lista = (dados?.estacoes ?? []).filter(
       (e) =>
-        (redec === "todas" || String(e.redec) === redec) &&
+        (redecs.length === 0 || redecs.includes(String(e.redec))) &&
         (!vazao || e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null)) &&
         (!somenteComAlerta || e.serie.some((s) => s.c && ACIMA_DO_ALERTA.includes(s.c)) || (e.atual_classe && ACIMA_DO_ALERTA.includes(e.atual_classe))),
     );
@@ -106,7 +108,7 @@ export default function MonitoramentoRios() {
       g.rios.set(e.rio, [...(g.rios.get(e.rio) ?? []), e]);
     }
     return [...porRedec.values()];
-  }, [dados, redec, somenteComAlerta, vazao]);
+  }, [dados, redecs, somenteComAlerta, vazao]);
 
   const total = grupos.reduce((n, g) => n + [...g.rios.values()].reduce((m, l) => m + l.length, 0), 0);
   const marcas = dados?.horas ?? [];
@@ -115,15 +117,14 @@ export default function MonitoramentoRios() {
   const barra = (
     <div className="sticky left-0 w-full max-w-[100vw] border-b border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 text-xs sm:gap-x-3 sm:px-3 sm:py-2 sm:text-sm">
-        <label className="flex items-center gap-1 text-gray-600">
-          REDEC
-          <select value={redec} onChange={(ev) => setRedec(ev.target.value)} className="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-sm">
-            <option value="todas">Todas</option>
-            {REDECS.map((nome, i) => (
-              <option key={nome} value={String(i + 1)}>{i + 1} — {nome.charAt(0) + nome.slice(1).toLowerCase()}</option>
-            ))}
-          </select>
-        </label>
+        <div className="w-40 sm:w-48">
+          <MultiSelectFilter
+            label="REDEC"
+            options={REDECS.map((nome, i) => ({ value: String(i + 1), label: `${i + 1} — ${nomeRegiao(nome)}` }))}
+            selected={redecs}
+            onChange={setRedecs}
+          />
+        </div>
         <div className="flex items-center gap-1" role="group" aria-label="Grandeza">
           {([["nivel", "Nível (m)"], ["vazao", "Vazão (m³/s)"]] as const).map(([k, rot]) => (
             <button key={k} type="button" onClick={() => setGrandeza(k)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${grandeza === k ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
