@@ -12,11 +12,14 @@ export default function MultiSelectFilter({
   options,
   selected,
   onChange,
+  inline = false,
 }: {
   label: string;
   options: { value: string; label: string }[];
   selected: string[];
   onChange: (next: string[]) => void;
+  /** Rótulo na mesma linha, antes da caixa (barras compactas de controles). */
+  inline?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -47,21 +50,21 @@ export default function MultiSelectFilter({
         : `${selected.length} selecionados`;
 
   return (
-    <div className="relative flex-1 md:flex-none" ref={ref}>
-      <label className="block text-xs font-medium text-gray-500">{label}</label>
+    <div className={inline ? "relative flex items-center gap-1" : "relative flex-1 md:flex-none"} ref={ref}>
+      <label className={inline ? "text-gray-600" : "block text-xs font-medium text-gray-500"}>{label}</label>
       {/* Cor de texto SEMPRE explícita (text-gray-900) — nunca herdar do
           body: foi exatamente essa herança que deixava o texto invisível
           quando o SO estava em modo escuro (ver globals.css). */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="mt-1 flex w-full min-w-[8.5rem] items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white p-1.5 text-left text-sm text-gray-900 focus:border-sedec-400 focus:outline-none focus:ring-1 focus:ring-sedec-400"
+        className={`flex items-center justify-between gap-2 border border-gray-300 bg-white text-left text-gray-900 focus:border-sedec-400 focus:outline-none focus:ring-1 focus:ring-sedec-400 ${inline ? "min-w-[7rem] rounded px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-sm" : "mt-1 w-full min-w-[8.5rem] rounded-lg p-1.5 text-sm"}`}
       >
         <span className="truncate">{summary}</span>
         <span className="text-gray-400">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 max-h-64 w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+        <div className={`absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}>
           <button
             type="button"
             onClick={() => onChange([])}
