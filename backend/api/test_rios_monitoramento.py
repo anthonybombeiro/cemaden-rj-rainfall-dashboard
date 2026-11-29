@@ -71,6 +71,16 @@ class RiosMonitoramentoTest(APITestCase):
         self.assertEqual(e["Estação Nova"]["rio"], rm.SEM_RIO)
         self.assertEqual(e["Bingen"]["redec"], 7)
 
+    def test_paraibuna_mg_entra_na_sul_i_e_usinas_listadas_viram_rio(self):
+        ana = Source.objects.get(slug="ana")
+        for ext, nome, mun in (("58521085", "UHE SOBRAGI JUSANTE", "JUIZ DE FORA"), ("58591000", "PCH MONTE SERRAT MONTANTE 1", "SIMÃO PEREIRA"), ("58520000", "SOBRAJI", "BELMIRO BRAGA")):
+            st = Station.objects.create(source=ana, external_id=ext, name=nome, municipality=mun, station_type="hidrologica", latitude=-22.0, longitude=-43.3)
+            Reading.objects.create(station=st, reading_type="nivel_m", value=3.5, timestamp=dt.datetime(2026, 11, 21, 14, 0, tzinfo=BRT))
+        e = {x["name"]: x for x in rm.montar(12, self.agora)["estacoes"]}
+        for nome in ("UHE SOBRAGI JUSANTE", "PCH MONTE SERRAT MONTANTE 1", "SOBRAJI"):
+            self.assertEqual((e[nome]["rio"], e[nome]["redec"], e[nome]["regiao"]), ("Rio Paraibuna", 5, "SUL I"))
+        self.assertNotIn("Pch Piabanha Jusante", e)  # demais usinas continuam fora
+
     def test_api_exige_login_e_valida_horas(self):
         self.assertIn(self.client.get("/api/stations/rios-monitoramento/").status_code, (401, 403))
         self.client.force_authenticate(get_user_model().objects.create_user("u", password="x"))
