@@ -25,6 +25,10 @@ SEM_RIO = "Rio a definir"
 USINAS = re.compile(r"^(cgh|pch|uel|uhe|ugh)\b", re.IGNORECASE)
 # Município de MG (SGB/CPRM, bacia do Muriaé) → REDEC Noroeste (mesma regra de `fetchMunicipioRedecMap` no front)
 MG_NOROESTE = {"patrocinio do muriae", "carangola"}
+# Município de MG no Rio Paraibuna (a montante de Três Rios) → REDEC Sul I (29/11/2026): a cheia do Paraibuna chega a Três Rios/Sapucaia
+MG_SUL_I = {"matias barbosa", "belmiro braga", "simao pereira", "juiz de fora"}
+# Usinas/barramentos cujas estações são, na prática, réguas do rio e devem aparecer na tabela (código ANA)
+USINAS_COMO_RIO = {"58521085", "58591000", "58490100"}
 
 # Nome da estação (sem acento, minúsculo) → rio. Só entra o que é conhecido com segurança; o resto fica "Rio a definir".
 RIO_POR_ESTACAO = {
@@ -43,6 +47,10 @@ RIO_POR_ESTACAO = {
     "lagoa feia - fazenda modelo e caraes": "Lagoa Feia",
     "yacht club lagoa de cima": "Lagoa de Cima",
     "manuel duarte": "Rio Preto",
+    "sobraji": "Rio Paraibuna",
+    "uhe sobragi jusante": "Rio Paraibuna",
+    "pch monte serrat montante 1": "Rio Paraibuna",
+    "pch paciencia jusante": "Rio Paraibuna",
     "ponte do baiao": "Rio Macaé",
 }
 # Grafias do inventário do INEA a corrigir
@@ -73,6 +81,8 @@ def redec_da_estacao(station: Station) -> tuple[int | None, str]:
         return info["redec"], info["regiao"]
     if _sem_acento(mun) in MG_NOROESTE:
         return 11, "NOROESTE"
+    if _sem_acento(mun) in MG_SUL_I:
+        return 5, "SUL I"
     return None, ""
 
 
@@ -122,7 +132,7 @@ def montar(horas: int = 12, agora: dt.datetime | None = None) -> dict:
     estacoes = [
         s
         for s in Station.objects.filter(readings__reading_type=Reading.ReadingType.NIVEL_M).select_related("source", "cota").distinct()
-        if not eh_usina(s.name)
+        if not eh_usina(s.name) or s.external_id in USINAS_COMO_RIO
     ]
     ids = [s.id for s in estacoes]
     por_estacao: dict[int, list[tuple[dt.datetime, float]]] = {i: [] for i in ids}

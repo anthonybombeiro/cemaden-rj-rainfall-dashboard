@@ -938,6 +938,8 @@ export const REDECS = [
 ] as const;
 
 const MUNICIPIOS_MG_NOROESTE = ["Patrocínio do Muriaé", "Carangola"];
+/** Estações do Rio Paraibuna (MG), a montante de Três Rios: ficam na REDEC Sul I. */
+const MUNICIPIOS_MG_SUL_I = ["Matias Barbosa", "Belmiro Braga", "Simão Pereira", "Juiz de Fora"];
 
 /** Município → REDEC, montado a partir do endpoint de risco geológico por
  * município (o único que sempre traz os 92 municípios — ver AlertsPanel).
@@ -949,6 +951,7 @@ export async function fetchMunicipioRedecMap(): Promise<Record<string, string>> 
   for (const a of data) mapa[normalizeMunicipioName(a.municipio)] = a.redec;
   // Estações da bacia do Rio Muriaé em Minas Gerais (SGB/CPRM, incluídas a pedido): ficam na REDEC Noroeste.
   for (const m of MUNICIPIOS_MG_NOROESTE) mapa[normalizeMunicipioName(m)] = "NOROESTE";
+  for (const m of MUNICIPIOS_MG_SUL_I) mapa[normalizeMunicipioName(m)] = "SUL I";
   return mapa;
 }
 

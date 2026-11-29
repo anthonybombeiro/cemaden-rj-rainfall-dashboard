@@ -57,7 +57,9 @@ PARAMETRO_UF = "Unidade Federativa"
 OPERADORAS_JA_NO_PAINEL = "CEMADEN,INEA-RJ,INFOPER,INMET"
 # Estações da bacia do Rio Muriaé monitoradas pelo SGB/CPRM (SACE) em Minas Gerais — fora do inventário "RJ", incluídas à mão (03/11/2026):
 # Patrocínio do Muriaé e Carangola. Aparecem na REDEC Noroeste (ver `fetchMunicipioRedecMap`).
-EXTRAS_PADRAO = "58920000,58930000"
+# 29/11/2026: Rio Paraibuna (MG), a montante de Três Rios/Sapucaia, a pedido: UHE Sobragi jusante (58521085), PCH Monte Serrat montante 1 (58591000),
+# Sobraji (58520000, SGB-CPRM) e PCH Paciência jusante (58490100, CEMIG): aparecem na REDEC Sul I (ver rios_monitoramento).
+EXTRAS_PADRAO = "58920000,58930000,58521085,58591000,58520000,58490100"
 # Cotas de referência do SACE (SGB/CPRM, https://sace.sgb.gov.br, conferidas em 03/11/2026), em cm: código ANA -> (atenção, alerta, inundação, rio).
 # Só cria a cota quando a estação ainda não tem: o que já foi editado no Admin não é sobrescrito.
 COTAS_SACE = {
