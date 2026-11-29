@@ -150,15 +150,28 @@ def montar(horas: int = 12, agora: dt.datetime | None = None) -> dict:
     marcas = marcas_horarias(horas, agora)
     desde = marcas[-1] - dt.timedelta(minutes=60)  # a marca mais antiga é a última da lista
     NIVEL, VAZAO = Reading.ReadingType.NIVEL_M, Reading.ReadingType.VAZAO_M3S
-    estacoes = list(Station.objects.filter(readings__reading_type__in=(NIVEL, VAZAO)).select_related("source", "cota").distinct())
+    # Estações hidrológicas (sem juntar com a tabela de leituras, que é enorme: o DISTINCT sobre ela levava ~8 s); as sem leitura nos últimos 7 dias saem abaixo.
+    estacoes = list(Station.objects.filter(station_type=Station.StationType.HIDROLOGICA).select_related("source", "cota"))
     ids = [s.id for s in estacoes]
     por_estacao: dict[int, list[tuple[dt.datetime, float]]] = {i: [] for i in ids}
     por_vazao: dict[int, list[tuple[dt.datetime, float]]] = {i: [] for i in ids}
     for r in Reading.objects.filter(station_id__in=ids, reading_type__in=(NIVEL, VAZAO), timestamp__gte=desde).order_by("timestamp").values("station_id", "reading_type", "timestamp", "value"):
         (por_estacao if r["reading_type"] == NIVEL else por_vazao)[r["station_id"]].append((r["timestamp"], r["value"]))
+    # "Atual" = a leitura mais nova. Dentro da janela já carregada ela é a última da lista; só quem não tem leitura na janela
+    # vai buscar nos últimos 7 dias (consulta pequena: com ~180 estações a varredura de 7 dias levava ~8 s).
     ultimas, ultimas_vazao = {}, {}
-    for r in Reading.objects.filter(station_id__in=ids, reading_type__in=(NIVEL, VAZAO), timestamp__gte=agora - dt.timedelta(days=7)).order_by("timestamp").values("station_id", "reading_type", "timestamp", "value"):
-        (ultimas if r["reading_type"] == NIVEL else ultimas_vazao)[r["station_id"]] = r  # a mais nova sobrescreve
+    for tipo, lista, destino in ((NIVEL, por_estacao, ultimas), (VAZAO, por_vazao, ultimas_vazao)):
+        faltam = []
+        for i in ids:
+            if lista[i]:
+                ts, v = lista[i][-1]
+                destino[i] = {"station_id": i, "timestamp": ts, "value": v}
+            else:
+                faltam.append(i)
+        if faltam:
+            for r in Reading.objects.filter(station_id__in=faltam, reading_type=tipo, timestamp__gte=agora - dt.timedelta(days=7)).order_by("timestamp").values("station_id", "timestamp", "value"):
+                destino[r["station_id"]] = r  # a mais nova sobrescreve
+    estacoes = [s for s in estacoes if s.id in ultimas or s.id in ultimas_vazao]  # sem leitura de nível/vazão nos últimos 7 dias: fora
     saida = []
     for s in estacoes:
         cota = getattr(s, "cota", None)

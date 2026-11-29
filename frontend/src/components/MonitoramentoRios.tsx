@@ -115,10 +115,11 @@ export default function MonitoramentoRios() {
   const idade = dados ? Math.max(0, Math.round((Date.now() - Date.parse(dados.gerado_em)) / 60_000)) : null;
 
   const barra = (
-    <div className="sticky left-0 w-full max-w-[100vw] border-b border-gray-200 bg-white">
+    <div className="sticky left-0 z-40 w-full max-w-[100vw] border-b border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 text-xs sm:gap-x-3 sm:px-3 sm:py-2 sm:text-sm">
-        <div className="w-40 sm:w-48">
+        <div>
           <MultiSelectFilter
+            inline
             label="REDEC"
             options={REDECS.map((nome, i) => ({ value: String(i + 1), label: `${i + 1} — ${nomeRegiao(nome)}` }))}
             selected={redecs}
