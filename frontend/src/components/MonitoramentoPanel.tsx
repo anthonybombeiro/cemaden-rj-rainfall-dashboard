@@ -3,6 +3,8 @@
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BotaoCompartilhar from "@/components/BotaoCompartilhar";
+import CompartilharNM from "@/components/CompartilharNM";
 import Etiqueta from "@/components/monitoramento/Etiqueta";
 import MapaNiveis from "@/components/monitoramento/MapaNiveis";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
@@ -17,6 +19,7 @@ export default function MonitoramentoPanel({ onLancar }: { onLancar?: (municipio
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [atualizando, setAtualizando] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [compartilhando, setCompartilhando] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -72,6 +75,7 @@ export default function MonitoramentoPanel({ onLancar }: { onLancar?: (municipio
           <button type="button" onClick={() => { setAtualizando(true); carregar().finally(() => setAtualizando(false)); }} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50">
             <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar
           </button>
+          <BotaoCompartilhar onClick={() => setCompartilhando(true)} title="Gerar as imagens do Nível de Monitoramento (mapa e cards; tabelas) e o texto para WhatsApp/Telegram" className="py-1.5" />
         </div>
       </div>
 
@@ -156,6 +160,7 @@ export default function MonitoramentoPanel({ onLancar }: { onLancar?: (municipio
           </div>
         </div>
       </div>
+      {compartilhando && <CompartilharNM dados={dados} onClose={() => setCompartilhando(false)} />}
       {erro && <p className="text-xs text-red-600">Última atualização falhou ({erro}); mostrando o último dado carregado.</p>}
     </div>
   );

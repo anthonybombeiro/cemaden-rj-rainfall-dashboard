@@ -1,8 +1,8 @@
 "use client";
 
-import { Camera } from "lucide-react";
 import { useState } from "react";
 
+import BotaoCompartilhar from "@/components/BotaoCompartilhar";
 import ShareModal from "@/components/ShareModal";
 import { RISK_ALERT_TIPO_FILE_CODE, RiskAlert, RiskAlertTipo } from "@/lib/api";
 import { ShareData } from "@/lib/shareExport";
@@ -111,15 +111,7 @@ ${linhasDeRisco(tipo, redecAlerts, municipioAlerts)}`,
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={abrir}
-        title="Gerar imagem deste mapa para compartilhar"
-        className="flex items-center gap-1 rounded border border-gray-300 px-1.5 py-0.5 text-[11px] text-gray-600 hover:bg-gray-50"
-      >
-        <Camera size={12} />
-        Exportar
-      </button>
+      <BotaoCompartilhar onClick={abrir} title="Gerar imagem e texto deste mapa para compartilhar no Telegram/WhatsApp" />
       {erro && <div className="absolute right-0 z-30 mt-1 w-44 rounded bg-red-50 p-1.5 text-[10px] text-red-600 shadow">{erro}</div>}
       {dados && <ShareModal data={dados} onClose={() => setSvgHtml(null)} />}
     </div>

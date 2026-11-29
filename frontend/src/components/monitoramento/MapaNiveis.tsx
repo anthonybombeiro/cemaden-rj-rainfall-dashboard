@@ -27,8 +27,12 @@ const MapaNiveis = forwardRef<
     /** Mostra o nome dos municípios com NM a partir deste nível (padrão 3). */
     rotuloMin?: number;
     altura?: string;
+    /** Sem os botões de zoom (mapa estático para imagem compartilhada). */
+    semControles?: boolean;
+    /** Multiplica o tamanho do nome dos municípios (imagem compartilhada precisa de letra maior). */
+    escalaRotulo?: number;
   }
->(function MapaNiveis({ niveis, selecionados, onClique, rotuloMin = 3, altura = "min(70vh, 640px)" }, ref) {
+>(function MapaNiveis({ niveis, selecionados, onClique, rotuloMin = 3, altura = "min(70vh, 640px)", semControles = false, escalaRotulo = 1 }, ref) {
   const svgRef = useRef<SVGSVGElement>(null);
   useImperativeHandle(ref, () => ({ getSvgElement: () => svgRef.current }));
   const [mun, setMun] = useState<GeoJsonFeatureCollection | null>(cacheMun);
@@ -144,18 +148,18 @@ const MapaNiveis = forwardRef<
             if (!n || n.nivel < rotuloMin) return null;
             const cor = ESCALA_NM[n.nivel].cor;
             return (
-              <text key={`t-${c.chave}`} x={c.cx} y={c.cy} textAnchor="middle" fontSize={10 / Math.sqrt(vista.k)} fontWeight={700} fill={corTextoSobre(cor)} stroke={corTextoSobre(cor) === "#ffffff" ? "#00000066" : "#ffffff99"} strokeWidth={2 / vista.k} paintOrder="stroke" pointerEvents="none">
+              <text key={`t-${c.chave}`} x={c.cx} y={c.cy} textAnchor="middle" fontSize={(10 * escalaRotulo) / Math.sqrt(vista.k)} fontWeight={700} fill={corTextoSobre(cor)} stroke={corTextoSobre(cor) === "#ffffff" ? "#00000066" : "#ffffff99"} strokeWidth={2 / vista.k} paintOrder="stroke" pointerEvents="none">
                 {c.nome}
               </text>
             );
           })}
         </g>
       </svg>
-      <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded border border-gray-300 bg-white text-gray-700 shadow">
+      {!semControles && <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded border border-gray-300 bg-white text-gray-700 shadow">
         <button type="button" className="px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1.4)} aria-label="Ampliar o mapa">+</button>
         <button type="button" className="border-t border-gray-200 px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1 / 1.4)} aria-label="Reduzir o mapa">−</button>
         <button type="button" className="border-t border-gray-200 px-2 py-1 text-[10px] leading-none hover:bg-gray-100" onClick={() => setVista({ k: 1, x: 0, y: 0 })} aria-label="Ver o estado todo">todo</button>
-      </div>
+      </div>}
       {dica && (
         <div className="pointer-events-none absolute z-10 max-w-[14rem] rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${Math.min((dica.x / W) * 100, 70)}%`, top: `${Math.min((dica.y / H) * 100 + 3, 85)}%` }}>
           <p className="font-semibold text-gray-800">{dica.n.municipio}</p>
