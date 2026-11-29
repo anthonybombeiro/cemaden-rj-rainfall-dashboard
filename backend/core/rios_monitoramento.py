@@ -62,6 +62,20 @@ def _sem_acento(txt: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", txt or "") if unicodedata.category(c) != "Mn").lower().strip()
 
 
+SIGLAS_USINA = {"pch", "uhe", "uel", "cgh", "ugh"}
+
+
+def nome_estacao(nome: str) -> str:
+    """Nome da ANA vem em "Title Case" simples: "Uhe Ilha Dos Pombos" → "UHE Ilha dos Pombos" (siglas de usina em maiúsculas, preposições em minúsculas)."""
+    palavras = (nome or "").split(" ")
+    return " ".join(p.upper() if p.lower() in SIGLAS_USINA else p.lower() if (i and p.lower() in MINUSCULAS) else p for i, p in enumerate(palavras))
+
+
+def municipio_bonito(nome: str) -> str:
+    """"Juiz De Fora" → "Juiz de Fora" (municípios de MG que a ANA entrega em Title Case)."""
+    return " ".join(p.lower() if (i and p.lower() in MINUSCULAS) else p for i, p in enumerate((nome or "").split(" ")))
+
+
 def _titulo_rio(nome: str) -> str:
     """"RIO PARAÍBA DO SUL" → "Rio Paraíba do Sul"."""
     palavras = (nome or "").strip().lower().split()
@@ -204,8 +218,8 @@ def montar(horas: int = 12, agora: dt.datetime | None = None) -> dict:
         saida.append(
             {
                 "id": s.id,
-                "name": s.name,
-                "municipality": canonico_ou_original(s.municipality or ""),
+                "name": nome_estacao(s.name),
+                "municipality": municipio_bonito(canonico_ou_original(s.municipality or "")),
                 "redec": redec,
                 "regiao": regiao,
                 "rio": rio_da_estacao(s),

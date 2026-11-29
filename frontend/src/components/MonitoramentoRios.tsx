@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, RefreshCw, Share2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { COTA_ESTILOS, CotaClasse, fetchRiosMonitoramento, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
+import CompartilharRios from "@/components/CompartilharRios";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
@@ -74,6 +75,29 @@ export default function MonitoramentoRios() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [redecs, setRedecs] = useState<string[]>([]); // vazio = todas (29/11/2026: múltipla escolha, como nos outros filtros)
+  const [redecsLidas, setRedecsLidas] = useState(false);
+  const [compartilhando, setCompartilhando] = useState(false);
+
+  // Lembra as REDECs abertas na tela (neste navegador) e as usa como ponto de partida do Compartilhar.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem("cemaden.rios.redecs") ?? "[]");
+      if (Array.isArray(salvo)) setRedecs(salvo.filter((x) => typeof x === "string"));
+    } catch {
+      /* sem armazenamento */
+    }
+    setRedecsLidas(true);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!redecsLidas) return;
+    try {
+      localStorage.setItem("cemaden.rios.redecs", JSON.stringify(redecs));
+    } catch {
+      /* sem armazenamento */
+    }
+  }, [redecs, redecsLidas]);
   const [somenteComAlerta, setSomenteComAlerta] = useState(false);
   const [grandeza, setGrandeza] = useState<"nivel" | "vazao">("nivel");
   const vazao = grandeza === "vazao";
@@ -146,6 +170,9 @@ export default function MonitoramentoRios() {
         </label>
         <button type="button" onClick={carregar} className="flex items-center gap-1 rounded border border-gray-300 px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50 sm:px-2 sm:py-1 sm:text-xs" title="Atualizar agora">
           <RefreshCw size={12} className={carregando ? "animate-spin" : ""} /> Atualizar
+        </button>
+        <button type="button" onClick={() => setCompartilhando(true)} disabled={!dados} className="flex items-center gap-1 rounded border border-sedec-300 px-1.5 py-0.5 text-[11px] font-medium text-sedec-700 hover:bg-sedec-50 disabled:opacity-50 sm:px-2 sm:py-1 sm:text-xs" title="Gerar imagem e texto para WhatsApp/Telegram, escolhendo REDECs, rios e estações">
+          <Share2 size={12} /> Compartilhar
         </button>
         <span className="text-[10px] text-gray-500 sm:text-xs">
           {total} estações{idade != null ? ` · há ${idade} min` : ""} · {vazao ? "vazões em m³/s" : "níveis em m"} · hora de Brasília
@@ -227,6 +254,9 @@ export default function MonitoramentoRios() {
             ))}
           </tbody>
         </table>
+      )}
+      {compartilhando && dados && (
+        <CompartilharRios dados={dados} redecsNaTela={redecs} somenteAlertaNaTela={somenteComAlerta} vazaoNaTela={vazao} onClose={() => setCompartilhando(false)} />
       )}
       <div className="h-6 sm:h-2" aria-hidden />{/* folga no fim: a última linha nunca fica sob a barra inferior do celular */}
     </div>
