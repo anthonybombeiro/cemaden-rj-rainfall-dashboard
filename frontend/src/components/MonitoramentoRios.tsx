@@ -15,13 +15,14 @@ import { intervaloVisivel } from "@/lib/intervaloVisivel";
 const JANELAS = [12, 24, 48] as const;
 const TZ = "America/Sao_Paulo";
 const fmtM = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
+const fmtQ = (v: number | null | undefined) => (v == null ? "—" : v >= 100 ? v.toFixed(0) : v.toFixed(1).replace(".", ","));
 const hmDe = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const diaDe = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" });
 const leituraEm = (iso: string | null | undefined) => (iso ? `leitura de ${diaDe(iso)} ${hmDe(iso)}` : "sem leitura");
 const rotuloRedec = (n: number | null, regiao: string) => (n == null ? "Sem REDEC" : `REDEC ${n} — ${regiao.charAt(0) + regiao.slice(1).toLowerCase()}`);
 const ACIMA_DO_ALERTA = ["alerta", "transbordo", "extrema"];
 
-function Celula({ v, c, t, forte = false }: { v: number | null; c: CotaClasse | null; t?: string | null; forte?: boolean }) {
+function Celula({ v, c, t, forte = false, vazao = false }: { v: number | null; c: CotaClasse | null; t?: string | null; forte?: boolean; vazao?: boolean }) {
   // Só colore o que passou da cota de atenção (normal e sem cota ficam neutros, como na tabela impressa).
   const destaque = c && c !== "normal" && c !== "sem_cota";
   const e = destaque ? COTA_ESTILOS[c] : null;
@@ -29,9 +30,9 @@ function Celula({ v, c, t, forte = false }: { v: number | null; c: CotaClasse | 
     <td
       className={`min-w-9 whitespace-nowrap border border-gray-200 px-1 py-0.5 text-center tabular-nums sm:min-w-11 sm:px-1.5 sm:py-1 ${forte ? "font-bold" : ""} ${v == null ? "text-gray-300" : "text-gray-900"}`}
       style={e ? { backgroundColor: e.bg, color: e.text } : undefined}
-      title={v == null ? "sem leitura" : `${fmtM(v)} m · ${c ? COTA_ESTILOS[c].label : "sem cota"} · ${leituraEm(t)}`}
+      title={v == null ? "sem leitura" : vazao ? `${fmtQ(v)} m³/s · ${leituraEm(t)}` : `${fmtM(v)} m · ${c ? COTA_ESTILOS[c].label : "sem cota"} · ${leituraEm(t)}`}
     >
-      {fmtM(v)}
+      {vazao ? fmtQ(v) : fmtM(v)}
     </td>
   );
 }
@@ -42,13 +43,16 @@ const TENDENCIA = {
   estavel: { Icone: Minus, cor: "text-gray-500", rotulo: "Estável" },
 } as const;
 
-function CelulaTendencia({ e }: { e: RioEstacao }) {
-  const t = e.tendencia ? TENDENCIA[e.tendencia] : null;
-  const d = e.variacao_cm;
+function CelulaTendencia({ e, vazao = false }: { e: RioEstacao; vazao?: boolean }) {
+  const tend = vazao ? e.vazao_tendencia : e.tendencia;
+  const t = tend ? TENDENCIA[tend] : null;
+  const d = vazao ? e.vazao_variacao : e.variacao_cm;
+  const h = vazao ? e.vazao_tendencia_h : e.tendencia_h;
+  const un = vazao ? "m³/s" : "cm";
   return (
     <td
       className="whitespace-nowrap border border-gray-200 px-1 py-0.5 text-center sm:px-1.5 sm:py-1"
-      title={t ? `${t.rotulo}: ${d != null && d > 0 ? "+" : ""}${d} cm em ${e.tendencia_h} h (atual × ${e.tendencia_h} h atrás)` : "sem leitura recente para comparar"}
+      title={t ? `${t.rotulo}: ${d != null && d > 0 ? "+" : ""}${d} ${un} em ${h} h (atual × ${h} h atrás)` : "sem leitura recente para comparar"}
     >
       {t ? (
         <span className={`inline-flex items-center gap-0.5 font-bold ${t.cor}`}>
@@ -69,6 +73,8 @@ export default function MonitoramentoRios() {
   const [carregando, setCarregando] = useState(false);
   const [redec, setRedec] = useState<string>("todas");
   const [somenteComAlerta, setSomenteComAlerta] = useState(false);
+  const [grandeza, setGrandeza] = useState<"nivel" | "vazao">("nivel");
+  const vazao = grandeza === "vazao";
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -89,6 +95,7 @@ export default function MonitoramentoRios() {
     const lista = (dados?.estacoes ?? []).filter(
       (e) =>
         (redec === "todas" || String(e.redec) === redec) &&
+        (!vazao || e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null)) &&
         (!somenteComAlerta || e.serie.some((s) => s.c && ACIMA_DO_ALERTA.includes(s.c)) || (e.atual_classe && ACIMA_DO_ALERTA.includes(e.atual_classe))),
     );
     const porRedec = new Map<string, { titulo: string; rios: Map<string, RioEstacao[]> }>();
@@ -99,7 +106,7 @@ export default function MonitoramentoRios() {
       g.rios.set(e.rio, [...(g.rios.get(e.rio) ?? []), e]);
     }
     return [...porRedec.values()];
-  }, [dados, redec, somenteComAlerta]);
+  }, [dados, redec, somenteComAlerta, vazao]);
 
   const total = grupos.reduce((n, g) => n + [...g.rios.values()].reduce((m, l) => m + l.length, 0), 0);
   const marcas = dados?.horas ?? [];
@@ -117,6 +124,13 @@ export default function MonitoramentoRios() {
             ))}
           </select>
         </label>
+        <div className="flex items-center gap-1" role="group" aria-label="Grandeza">
+          {([["nivel", "Nível (m)"], ["vazao", "Vazão (m³/s)"]] as const).map(([k, rot]) => (
+            <button key={k} type="button" onClick={() => setGrandeza(k)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${grandeza === k ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+              {rot}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-1" role="group" aria-label="Janela de horas">
           {JANELAS.map((h) => (
             <button key={h} type="button" onClick={() => setHoras(h)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${horas === h ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
@@ -132,7 +146,7 @@ export default function MonitoramentoRios() {
           <RefreshCw size={12} className={carregando ? "animate-spin" : ""} /> Atualizar
         </button>
         <span className="text-[10px] text-gray-500 sm:text-xs">
-          {total} estações{idade != null ? ` · há ${idade} min` : ""} · níveis em m · hora de Brasília
+          {total} estações{idade != null ? ` · há ${idade} min` : ""} · {vazao ? "vazões em m³/s" : "níveis em m"} · hora de Brasília
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-gray-100 px-2 pb-1 pt-1 text-[10px] text-gray-600 sm:px-3 sm:text-[11px]">
@@ -160,7 +174,7 @@ export default function MonitoramentoRios() {
             <tr>
               <th className="sticky left-0 z-30 hidden min-w-24 border border-gray-300 bg-blue-200 px-2 py-1 sm:table-cell">Rio</th>
               <th className="sticky left-0 z-30 min-w-28 max-w-32 border border-gray-300 bg-blue-200 px-1.5 py-1 text-left sm:left-24 sm:min-w-44 sm:max-w-none sm:px-2">Estação</th>
-              <th className="border border-gray-300 bg-yellow-100 px-1 py-1 text-red-700 sm:px-2">Transb.</th>
+              <th className="border border-gray-300 bg-yellow-100 px-1 py-1 text-red-700 sm:px-2">{vazao ? "—" : "Transb."}</th>
               <th className="border border-gray-300 px-1 py-1 sm:px-2" title="Tendência: atual × 3 h antes">Tend.</th>
               <th className="border border-gray-300 px-1 py-1 sm:px-2">Atual</th>
               {marcas.map((m, i) => (
@@ -198,10 +212,10 @@ export default function MonitoramentoRios() {
                           <span className="hidden sm:inline">{e.municipality} <span className="font-normal text-gray-500">— </span></span>
                           <span className="sm:font-normal sm:text-gray-500">{e.name}</span>
                         </td>
-                        <td className="border border-gray-200 bg-yellow-50 px-1 py-0.5 text-center font-bold tabular-nums text-red-700 sm:px-1.5 sm:py-1">{e.transbordo_m != null ? fmtM(e.transbordo_m) : "—"}</td>
-                        <CelulaTendencia e={e} />
-                        <Celula v={e.atual_m} c={e.atual_classe} t={e.atual_em} forte />
-                        {e.serie.map((s, j) => <Celula key={j} v={s.v} c={s.c} t={s.t} />)}
+                        <td className="border border-gray-200 bg-yellow-50 px-1 py-0.5 text-center font-bold tabular-nums text-red-700 sm:px-1.5 sm:py-1">{!vazao && e.transbordo_m != null ? fmtM(e.transbordo_m) : "—"}</td>
+                        <CelulaTendencia e={e} vazao={vazao} />
+                        {vazao ? <Celula v={e.vazao_atual} c={null} t={e.vazao_atual_em} forte vazao /> : <Celula v={e.atual_m} c={e.atual_classe} t={e.atual_em} forte />}
+                        {vazao ? e.vazao_serie.map((s, j) => <Celula key={j} v={s.v} c={null} t={s.t} vazao />) : e.serie.map((s, j) => <Celula key={j} v={s.v} c={s.c} t={s.t} />)}
                         <td className="border border-gray-200 px-1 py-0.5 text-center font-bold text-gray-700 sm:px-2 sm:py-1">{e.fonte}</td>
                       </tr>
                     ))}

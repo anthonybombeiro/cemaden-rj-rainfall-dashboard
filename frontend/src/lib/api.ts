@@ -531,6 +531,13 @@ export type RioEstacao = {
   tendencia_h: number | null;
   /** serie[k-1] = leitura de k horas atrás; `t` = horário real da leitura. */
   serie: { v: number | null; c: CotaClasse | null; t: string | null }[];
+  /** Vazão (m³/s), mesma lógica do nível: série horária relativa a agora e tendência (variação em m³/s). */
+  vazao_atual: number | null;
+  vazao_atual_em: string | null;
+  vazao_serie: { v: number | null; t: string | null }[];
+  vazao_tendencia: "subindo" | "descendo" | "estavel" | null;
+  vazao_variacao: number | null;
+  vazao_tendencia_h: number | null;
 };
 export type RiosMonitoramento = { gerado_em: string; horas: string[]; estacoes: RioEstacao[] };
 export async function fetchRiosMonitoramento(horas: 12 | 24 | 48): Promise<RiosMonitoramento> {

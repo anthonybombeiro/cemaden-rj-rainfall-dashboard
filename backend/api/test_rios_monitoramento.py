@@ -22,6 +22,8 @@ class RiosMonitoramentoTest(APITestCase):
         self.cardoso = est(ana, "2", "Cardoso Moreira", "Cardoso Moreira")
         self.carangola = est(ana, "3", "Carangola", "Carangola")
         self.usina = est(ana, "4", "Pch Piabanha Jusante", "Areal")
+        self.usina.raw_metadata = {"rio_nome": "RIO PIABANHA"}
+        self.usina.save()
         self.livre = est(ana, "5", "Estação Nova", "Itaperuna")
         CotaHidrologica.objects.create(station=self.bingen, atencao_cm=200, alerta_cm=300, inundacao_cm=335)
         for h, v in ((14, 3.40), (13, 3.10), (12, 2.50), (11, 1.00)):
@@ -61,11 +63,11 @@ class RiosMonitoramentoTest(APITestCase):
         # leitura atual velha demais: sem tendência
         self.assertIsNone(rm.calcular_tendencia(1.0, ag - dt.timedelta(hours=5), serie, ag)["tendencia"])
 
-    def test_redec_rio_e_exclusao_de_usina(self):
+    def test_redec_rio_e_usina_com_rio_do_inventario(self):
         d = rm.montar(12, self.agora)
-        nomes = [e["name"] for e in d["estacoes"]]
-        self.assertNotIn("Pch Piabanha Jusante", nomes)
         e = {x["name"]: x for x in d["estacoes"]}
+        # usinas/barramentos entram na tabela (29/11/2026) e o rio vem do inventário da ANA
+        self.assertEqual(e["Pch Piabanha Jusante"]["rio"], "Rio Piabanha")
         self.assertEqual((e["Cardoso Moreira"]["rio"], e["Cardoso Moreira"]["redec"], e["Cardoso Moreira"]["regiao"]), ("Rio Muriaé", 11, "NOROESTE"))
         self.assertEqual((e["Carangola"]["rio"], e["Carangola"]["redec"], e["Carangola"]["regiao"]), ("Rio Carangola", 11, "NOROESTE"))  # MG → Noroeste
         self.assertEqual(e["Estação Nova"]["rio"], rm.SEM_RIO)
@@ -79,7 +81,18 @@ class RiosMonitoramentoTest(APITestCase):
         e = {x["name"]: x for x in rm.montar(12, self.agora)["estacoes"]}
         for nome in ("UHE SOBRAGI JUSANTE", "PCH MONTE SERRAT MONTANTE 1", "SOBRAJI"):
             self.assertEqual((e[nome]["rio"], e[nome]["redec"], e[nome]["regiao"]), ("Rio Paraibuna", 5, "SUL I"))
-        self.assertNotIn("Pch Piabanha Jusante", e)  # demais usinas continuam fora
+
+    def test_vazao_serie_e_tendencia(self):
+        for h, v in ((14, 120.0), (13, 100.0), (12, 80.0), (11, 40.0)):
+            Reading.objects.create(station=self.usina, reading_type="vazao_m3s", value=v, timestamp=dt.datetime(2026, 11, 21, h, 5, tzinfo=BRT))
+        e = {x["name"]: x for x in rm.montar(12, self.agora)["estacoes"]}["Pch Piabanha Jusante"]
+        self.assertEqual([s["v"] for s in e["vazao_serie"][:3]], [100.0, 80.0, 40.0])
+        self.assertEqual((e["vazao_atual"], e["vazao_tendencia"], e["vazao_variacao"], e["vazao_tendencia_h"]), (120.0, "subindo", 80.0, 3))
+        # estação só com vazão também aparece
+        so_vazao = Station.objects.create(source=Source.objects.get(slug="ana"), external_id="9", name="Uhe So Vazao", municipality="Areal", station_type="hidrologica", latitude=-22.0, longitude=-43.0)
+        Reading.objects.create(station=so_vazao, reading_type="vazao_m3s", value=10.0, timestamp=dt.datetime(2026, 11, 21, 14, 0, tzinfo=BRT))
+        d = {x["name"]: x for x in rm.montar(12, self.agora)["estacoes"]}
+        self.assertEqual((d["Uhe So Vazao"]["vazao_atual"], d["Uhe So Vazao"]["atual_m"]), (10.0, None))
 
     def test_api_exige_login_e_valida_horas(self):
         self.assertIn(self.client.get("/api/stations/rios-monitoramento/").status_code, (401, 403))
