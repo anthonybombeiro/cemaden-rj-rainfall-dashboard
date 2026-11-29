@@ -231,6 +231,7 @@ def estacao_de_inventario(item: dict) -> dict | None:
             "operadora": item.get("Operadora_Sigla"),
             "responsavel": item.get("Responsavel_Sigla"),
             "municipio_hidro": item.get("Municipio_Nome"),
+            "rio_nome": item.get("Rio_Nome"),
             "uf": item.get("UF_Estacao"),
         },
     }
