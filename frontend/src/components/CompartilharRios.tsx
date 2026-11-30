@@ -138,12 +138,12 @@ export default function CompartilharRios({
         <div className="min-h-0 flex-1 overflow-hidden">
           <table className="w-full border-collapse" style={{ tableLayout: "fixed" }}>
             <colgroup>
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "32%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "38%" }} />
               <col style={{ width: "6%" }} />
               <col style={{ width: "8%" }} />
               <col style={{ width: "8%" }} />
-              {ks.map((k) => <col key={k} style={{ width: `${33 / ks.length}%` }} />)}
+              {ks.map((k) => <col key={k} style={{ width: `${28 / ks.length}%` }} />)}
             </colgroup>
             <thead>
               <tr className="bg-blue-200 text-gray-800" style={{ height: linhaH }}>
@@ -170,7 +170,7 @@ export default function CompartilharRios({
                           {i === 0 && (
                             <td rowSpan={ests.length} className="border border-gray-300 bg-indigo-50 px-0.5 text-center font-bold leading-tight text-gray-800">{rio}</td>
                           )}
-                          <td className="truncate border border-gray-300 px-1 font-semibold text-gray-900 whitespace-nowrap">{e.name}</td>
+                          <td className="truncate border border-gray-300 px-1 font-semibold text-gray-900 whitespace-nowrap">{e.municipality} <span className="font-normal text-gray-500">— {e.name}</span></td>
                           <td className="border border-gray-300 bg-yellow-50 text-center font-bold tabular-nums text-red-700">{!escolha.vazao && e.transbordo_m != null ? fmtM(e.transbordo_m) : "—"}</td>
                           <td className={`border border-gray-300 text-center font-bold whitespace-nowrap ${corSeta}`}>{seta}{t && d != null ? <span className="ml-0.5 text-[0.8em]">{sinal(d)}{d}</span> : null}</td>
                           <td className={atual.className} style={atual.style}>{atual.txt}</td>
