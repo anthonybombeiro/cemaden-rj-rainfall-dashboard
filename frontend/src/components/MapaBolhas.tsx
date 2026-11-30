@@ -41,7 +41,8 @@ const COR_SEM_COTA = { bg: "#3B82F6", text: "#ffffff", label: "Sem cota definida
 const COR_VAZAO = { bg: "#0891B2", text: "#ffffff" };
 const estiloCota = (c: CotaClasse) => (c === "sem_cota" ? COR_SEM_COTA : COTA_ESTILOS[c] ?? COR_SEM_COTA);
 const ptm = (v: number | null | undefined, casas: number, un: string) => (v == null ? "—" : `${v.toFixed(casas).replace(".", ",")} ${un}`);
-const rotuloVazao = (v: number) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+const SETA_VAZAO: Record<string, string> = { subindo: "↑", descendo: "↓", estavel: "" };
+const rotuloVazao = (v: number, tend?: string | null) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1)) + (tend ? SETA_VAZAO[tend] ?? "" : "");
 /** "Pch Secretário Montante" (ANA, Title Case) → "PCH Secretário Montante". */
 const nomeBonito = (n: string) => n.replace(/\b(Pch|Uhe|Uel|Cgh|Ugh)\b/g, (m) => m.toUpperCase());
 
@@ -336,7 +337,7 @@ export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }
           <Marker
             key={`hid-${s.source}-${s.id}`}
             position={[s.latitude, s.longitude]}
-            icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : bolha.bg, atrasado ? FAIXA_ATRASADA.text : bolha.text, grandeza === "vazao" ? rotuloVazao(s.vazao_atual_m3s as number) : (s.nivel_atual_m as number).toFixed(2), tam)}
+            icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : bolha.bg, atrasado ? FAIXA_ATRASADA.text : bolha.text, grandeza === "vazao" ? rotuloVazao(s.vazao_atual_m3s as number, s.vazao_tendencia) : (s.nivel_atual_m as number).toFixed(2), tam)}
             zIndexOffset={grandeza === "vazao" || classe === "normal" || classe === "sem_cota" ? 0 : 1000}
           >
             <Popup>
@@ -356,6 +357,8 @@ export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }
                 <p className="text-xs text-gray-500">24 h: máx {ptm(s.nivel_max_24h_m, 2, "m")} · mín {ptm(s.nivel_min_24h_m, 2, "m")}</p>
                 <p>
                   Vazão: <strong>{ptm(s.vazao_atual_m3s, 1, "m³/s")}</strong>
+                  {s.vazao_tendencia ? ` · ${TENDENCIA_SETA[s.vazao_tendencia]}` : ""}
+                  {s.vazao_tendencia && s.vazao_variacao != null && s.vazao_tendencia_h ? ` (${s.vazao_variacao > 0 ? "+" : ""}${s.vazao_variacao.toFixed(1).replace(".", ",")} m³/s em ${s.vazao_tendencia_h} h)` : ""}
                 </p>
                 <p className="text-xs text-gray-500">24 h: máx {ptm(s.vazao_max_24h_m3s, 1, "m³/s")}</p>
                 <p className="text-xs text-gray-500">
@@ -631,7 +634,10 @@ export function ConteudoLegendaModo({ modo }: { modo: Exclude<ModoMapa, "redes">
       <div className="space-y-1.5">
         <p className="mb-1 font-semibold text-gray-700">{modo === "vazao" ? "Vazão dos rios (m³/s)" : "Nível dos rios (m)"}</p>
         {modo === "vazao" ? (
-          <div className="flex items-center gap-2">{bolinha(COR_VAZAO.bg)}<span className="text-gray-700">Vazão atual (m³/s)</span></div>
+          <>
+            <div className="flex items-center gap-2">{bolinha(COR_VAZAO.bg)}<span className="text-gray-700">Vazão atual (m³/s)</span></div>
+            <p className="text-[11px] text-gray-500">↑ subindo · ↓ descendo (agora × 3 h antes); sem seta = estável. Detalhe no clique.</p>
+          </>
         ) : (
           (["normal", "atencao", "alerta", "transbordo", "extrema", "sem_cota"] as const).map((k) => (
             <div key={k} className="flex items-center gap-2" title={COTA_DEFINICOES[k]}>
