@@ -25,7 +25,13 @@ const temVazao = (e: RioEstacao) => e.vazao_atual != null || e.vazao_serie.some(
 const emAlerta = (e: RioEstacao) => ACIMA_DO_ALERTA.includes(e.atual_classe) || e.serie.some((s) => ACIMA_DO_ALERTA.includes(s.c));
 const sinal = (n: number | null) => (n != null && n > 0 ? "+" : "");
 
-type Escolha = { redecs: string[]; somenteAlerta: boolean; vazao: boolean; rios: string[]; estacoes: string[] };
+export const OPCOES_TENDENCIA = [
+  { value: "subindo", label: "▲ Subindo" },
+  { value: "descendo", label: "▼ Descendo" },
+  { value: "estavel", label: "▬ Estável" },
+];
+
+type Escolha = { redecs: string[]; tendencias: string[]; somenteAlerta: boolean; vazao: boolean; rios: string[]; estacoes: string[] };
 
 function lerEscolha(): Partial<Escolha> {
   try {
@@ -39,12 +45,14 @@ export default function CompartilharRios({
   dados,
   redecsNaTela,
   somenteAlertaNaTela,
+  tendenciasNaTela = [],
   vazaoNaTela,
   onClose,
 }: {
   dados: RiosMonitoramento;
   redecsNaTela: string[];
   somenteAlertaNaTela: boolean;
+  tendenciasNaTela?: string[];
   vazaoNaTela: boolean;
   onClose: () => void;
 }) {
@@ -54,6 +62,7 @@ export default function CompartilharRios({
       // REDECs abertas na tela têm prioridade; sem filtro na tela, vale a última escolha salva
       redecs: redecsNaTela.length ? redecsNaTela : (salva.redecs ?? []),
       somenteAlerta: somenteAlertaNaTela || !!salva.somenteAlerta,
+      tendencias: tendenciasNaTela.length ? tendenciasNaTela : (salva.tendencias ?? []),
       vazao: vazaoNaTela,
       rios: salva.rios ?? [],
       estacoes: salva.estacoes ?? [],
@@ -70,7 +79,12 @@ export default function CompartilharRios({
 
   // Funil de escolhas: REDECs → (rios com alerta) → rios → estações. Vazio em qualquer nível = todos.
   const { opcoesRios, opcoesEstacoes, finais } = useMemo(() => {
-    const base = dados.estacoes.filter((e) => (escolha.redecs.length === 0 || escolha.redecs.includes(String(e.redec))) && (!escolha.vazao || temVazao(e)));
+    const base = dados.estacoes.filter(
+      (e) =>
+        (escolha.redecs.length === 0 || escolha.redecs.includes(String(e.redec))) &&
+        (!escolha.vazao || temVazao(e)) &&
+        (escolha.tendencias.length === 0 || escolha.tendencias.includes((escolha.vazao ? e.vazao_tendencia : e.tendencia) ?? "")),
+    );
     const chaveRio = (e: RioEstacao) => `${e.redec}|${e.rio}`;
     const riosEmAlerta = new Set(base.filter(emAlerta).map(chaveRio));
     const porAlerta = escolha.somenteAlerta ? base.filter((e) => riosEmAlerta.has(chaveRio(e))) : base;
@@ -233,6 +247,7 @@ export default function CompartilharRios({
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <MultiSelectFilter inline label="Tendência" options={OPCOES_TENDENCIA} selected={escolha.tendencias} onChange={(tendencias) => mudar({ tendencias })} />
           <label className="flex items-center gap-1 text-gray-700">
             <input type="checkbox" checked={escolha.somenteAlerta} onChange={(ev) => mudar({ somenteAlerta: ev.target.checked })} />
             só rios com alguma estação em alerta ou acima
@@ -247,7 +262,7 @@ export default function CompartilharRios({
           <span className={linhasTotal > ORCAMENTO_LINHAS["3:4"] ? "font-semibold text-red-600" : "text-gray-500"}>
             {finais.length} estações ({linhasTotal} linhas) · cabem legíveis: 3:4 ≈ {ORCAMENTO_LINHAS["3:4"]}, 1:1 ≈ {ORCAMENTO_LINHAS["1:1"]}, 4:3 ≈ {ORCAMENTO_LINHAS["4:3"]}
           </span>
-          <button type="button" onClick={() => mudar({ redecs: [], rios: [], estacoes: [], somenteAlerta: false })} className="text-sedec-600 underline">limpar escolhas</button>
+          <button type="button" onClick={() => mudar({ redecs: [], rios: [], estacoes: [], tendencias: [], somenteAlerta: false })} className="text-sedec-600 underline">limpar escolhas</button>
         </div>
       </div>
     ),
