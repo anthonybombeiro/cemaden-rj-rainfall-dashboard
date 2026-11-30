@@ -1178,6 +1178,20 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(nowcasting_hidrologia.gerar(incluir_atencao=request.query_params.get("atencao") in ("1", "true")))
 
+    @staticmethod
+    def _tendencia_vazao(vazoes: list, now) -> dict:
+        """Tendência da vazão (mapa e popup): última leitura × 3 h antes (2 h / 1 h se faltar), mesma regra da tabela de Monitoramento dos rios."""
+        from core import rios_monitoramento as rm
+
+        if not vazoes:
+            return {"tendencia": None, "variacao": None, "tendencia_h": None}
+        pares = [(r["timestamp"], r["value"]) for r in vazoes]
+        serie = []
+        for k in (1, 2, 3):
+            achado = rm._valor_na_hora(pares, now - datetime.timedelta(hours=k))
+            serie.append({"v": achado[1] if achado else None})
+        return rm.calcular_tendencia_vazao(vazoes[-1]["value"], vazoes[-1]["timestamp"], serie, now)
+
     @action(detail=False, methods=["get"])
     def hidrologicas(self, request):
         """Estações HIDROLÓGICAS (nível de rio) — pedido do usuário
@@ -1199,7 +1213,7 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
         stations = list(
             self._filtered_stations()
             .select_related("cota")
-            .filter(readings__reading_type=Reading.ReadingType.NIVEL_M)
+            .filter(readings__reading_type__in=(Reading.ReadingType.NIVEL_M, Reading.ReadingType.VAZAO_M3S))  # 30/11/2026: estação só com vazão também entra
             .distinct()
         )
         station_ids = [s.id for s in stations]
@@ -1246,6 +1260,7 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                 "vazao_atual_m3s": vazoes[-1]["value"] if vazoes else None,
                 "vazao_max_24h_m3s": max((r["value"] for r in vazoes), default=None),
                 "vazao_atualizada_em": vazoes[-1]["timestamp"] if vazoes else None,
+                **{"vazao_" + k: v for k, v in self._tendencia_vazao(vazoes, now).items()},
                 "tendencia": tendencia_nivel([r["value"] for r in rows[-3:]]),
                 "rio_monitorado": station.rio_monitorado or (rm_rio if (rm_rio := rios_monitoramento.rio_da_estacao(station)) != rios_monitoramento.SEM_RIO else ""),
                 "regiao_hidrografica": station.regiao_hidrografica,

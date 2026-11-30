@@ -475,6 +475,10 @@ export type HidrologicaStation = PrecipitacaoStation & {
   vazao_atual_m3s: number | null;
   vazao_max_24h_m3s: number | null;
   vazao_atualizada_em: string | null;
+  /** Tendência da vazão (última leitura × 3 h antes; 2 h / 1 h se faltar). */
+  vazao_tendencia?: "subindo" | "descendo" | "estavel" | null;
+  vazao_variacao?: number | null;
+  vazao_tendencia_h?: number | null;
   /** Direção do nível nas 3 últimas leituras (null = menos de 3 leituras). */
   tendencia: TendenciaNivel | null;
   rio_monitorado: string;
