@@ -28,6 +28,9 @@ ORDEM_CLASSE = {"fraca": 1, "moderada": 2, "forte": 3, "muito_forte": 4}
 # Como a classe medida vira a intensidade do informativo (a matriz usa a escala do texto; o técnico confirma).
 INTENSIDADE_DA_CLASSE = {"fraca": "fraca", "moderada": "moderada", "forte": "moderada_forte", "muito_forte": "pontual_muito_forte"}
 IDADE_MAX_LEITURA_MIN = 90  # leitura mais velha que isso não conta como "chuva agora"
+# Fontes que chegam em rodízio/atraso (Wunderground: cada estação é coletada a cada ~2 h pela cota da chave) valem como "chuva agora" só se a
+# observação for MUITO recente: com 90 min, uma chuva que já acabou há 1-2 h seguia disparando "fora do informativo" (29/11/2026).
+IDADE_MAX_LEITURA_POR_FONTE_MIN = {"wunderground": 35}
 JANELA_VERIFICACAO_H = 6
 LIMITE_MODERADA_MM = 5.1
 CACHE_S = 120
@@ -61,7 +64,8 @@ def chuva_atual_por_redec(agora: dt.datetime | None = None) -> dict[str, dict]:
         mm, atualizado = e.get("acumulado_1h_mm"), e.get("updated_at")
         if e.get("qualidade") in ("suspeito", "invalido"):  # 05/11: uma estação do Wunderground reprovada no controle de qualidade (25,1 mm numa hora) gerou "Chuva forte em Capital"
             continue
-        if mm is None or atualizado is None or (agora - atualizado) > dt.timedelta(minutes=IDADE_MAX_LEITURA_MIN):
+        limite_min = IDADE_MAX_LEITURA_POR_FONTE_MIN.get(e.get("source") or "", IDADE_MAX_LEITURA_MIN)
+        if mm is None or atualizado is None or (agora - atualizado) > dt.timedelta(minutes=limite_min):
             continue
         regiao = redec_de.get(canonico_ou_original(e.get("municipality") or "") or "")
         if regiao:
