@@ -105,6 +105,15 @@ class ChuvaDasEstacoesTest(APITestCase):
         chuva(estacao("Velha", "Petrópolis"), 30.0, self.agora - dt.timedelta(hours=2))
         self.assertEqual(apoio.chuva_atual_por_redec(self.agora), {})
 
+    def test_wunderground_atrasado_nao_conta_como_chuva_agora(self):
+        """Rede em rodízio (~2 h): observação com 60 min já pode ser chuva que acabou; a de outras fontes (90 min) ainda vale."""
+        chuva(estacao("WU atrasada", "Petrópolis", slug="wunderground"), 12.0, self.agora - dt.timedelta(minutes=60))
+        self.assertEqual(apoio.chuva_atual_por_redec(self.agora), {})
+        chuva(estacao("WU fresca", "Petrópolis", slug="wunderground"), 12.0, self.agora - dt.timedelta(minutes=20))
+        self.assertEqual(apoio.chuva_atual_por_redec(self.agora)["SERRANA I"]["estacao"], "WU fresca")
+        chuva(estacao("INEA 50", "Petrópolis"), 30.0, self.agora - dt.timedelta(minutes=50))
+        self.assertEqual(apoio.chuva_atual_por_redec(self.agora)["SERRANA I"]["estacao"], "INEA 50")
+
     def test_previsao_do_dia_so_com_chuva_no_icone(self):
         hoje = timezone.localdate()
         kw = dict(data=hoje, temperatura_maxima=25, temperatura_minima=15, umidade_maxima=90, umidade_minima=60)
