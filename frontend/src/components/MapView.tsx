@@ -1047,7 +1047,7 @@ export default function MapView({
 
   // Contorno da bacia e rios (SGB/CPRM): só baixa quando o modo "Rios e Cotas" é aberto pela primeira vez.
   useEffect(() => {
-    if (modo !== "hidrologia" || baciaMuriae) return;
+    if ((modo !== "hidrologia" && modo !== "vazao") || baciaMuriae) return;
     let cancelado = false;
     fetch("/geo/muriae_bacia.geojson").then((r) => r.json()).then((d: GeoJsonFeatureCollection) => !cancelado && setBaciaMuriae(d)).catch(() => {});
     fetch("/geo/muriae_hidrografia.geojson").then((r) => r.json()).then((d: GeoJsonFeatureCollection) => !cancelado && setRiosMuriae(d)).catch(() => {});
@@ -1095,11 +1095,11 @@ export default function MapView({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <GeoJSON key="redecs" data={redecGeo as any} style={() => REDEC_LINE} />
       )}
-      {modo === "hidrologia" && config.mostrarBacias && baciaMuriae && (
+      {(modo === "hidrologia" || modo === "vazao") && config.mostrarBacias && baciaMuriae && (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <GeoJSON key="bacia-muriae" data={baciaMuriae as any} style={() => ({ color: "#3388ff", weight: 2, fillColor: "#3388ff", fillOpacity: 0.08, interactive: false })} />
       )}
-      {modo === "hidrologia" && config.mostrarBacias && riosMuriae && (
+      {(modo === "hidrologia" || modo === "vazao") && config.mostrarBacias && riosMuriae && (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <GeoJSON key="rios-muriae" data={riosMuriae as any} style={() => ({ color: "#1d4ed8", weight: 1, fillOpacity: 0, interactive: false })} />
       )}
@@ -1112,7 +1112,7 @@ export default function MapView({
       {config.mostrarEstacoes && modo === "sirenes" && <CamadaSirenes sirenes={sirenesVisiveis} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && modo === "chuva1h" && <CamadaChuva janela="1h" estacoes={precipitacaoVisivel} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && modo === "chuva24h" && <CamadaChuva janela="24h" estacoes={precipitacaoVisivel} onOpenStation={onOpenStation} />}
-      {config.mostrarEstacoes && modo === "hidrologia" && <CamadaHidrologia estacoes={hidrologicasVisiveis} onOpenStation={onOpenStation} />}
+      {config.mostrarEstacoes && (modo === "hidrologia" || modo === "vazao") && <CamadaHidrologia grandeza={modo === "vazao" ? "vazao" : "nivel"} estacoes={hidrologicasVisiveis} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && (modo === "temperatura" || modo === "tmax" || modo === "tmin" || modo === "umax" || modo === "umin") && (
         <CamadaClima modo={modo} estacoes={stationsVisiveis} onOpenStation={onOpenStation} />
       )}

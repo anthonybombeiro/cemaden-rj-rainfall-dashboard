@@ -1194,6 +1194,8 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
         `nivel_min_24h_m` (pra dar noção de variação/tendência sem expor o
         histórico bruto).
         """
+        from core import rios_monitoramento
+
         stations = list(
             self._filtered_stations()
             .select_related("cota")
@@ -1245,7 +1247,7 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                 "vazao_max_24h_m3s": max((r["value"] for r in vazoes), default=None),
                 "vazao_atualizada_em": vazoes[-1]["timestamp"] if vazoes else None,
                 "tendencia": tendencia_nivel([r["value"] for r in rows[-3:]]),
-                "rio_monitorado": station.rio_monitorado,
+                "rio_monitorado": station.rio_monitorado or (rm_rio if (rm_rio := rios_monitoramento.rio_da_estacao(station)) != rios_monitoramento.SEM_RIO else ""),
                 "regiao_hidrografica": station.regiao_hidrografica,
                 "bacia": station.bacia,
                 "ana_codigo_plu": station.ana_codigo_plu,
