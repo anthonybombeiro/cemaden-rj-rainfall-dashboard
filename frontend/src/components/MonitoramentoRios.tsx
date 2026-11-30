@@ -71,7 +71,7 @@ function CelulaTendencia({ e, vazao = false }: { e: RioEstacao; vazao?: boolean 
   );
 }
 
-export default function MonitoramentoRios() {
+export default function MonitoramentoRios({ publico = false }: { publico?: boolean }) {
   const [horas, setHoras] = useState<12 | 24 | 48>(12);
   const [dados, setDados] = useState<RiosMonitoramento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -107,11 +107,11 @@ export default function MonitoramentoRios() {
 
   const carregar = useCallback(() => {
     setCarregando(true);
-    fetchRiosMonitoramento(horas)
+    fetchRiosMonitoramento(horas, publico)
       .then((d) => { setDados(d); setErro(null); })
       .catch((e) => setErro(e instanceof Error ? e.message : "Erro ao carregar"))
       .finally(() => setCarregando(false));
-  }, [horas]);
+  }, [horas, publico]);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
