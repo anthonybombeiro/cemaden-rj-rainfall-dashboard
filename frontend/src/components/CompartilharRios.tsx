@@ -165,7 +165,7 @@ export default function CompartilharRios({
                 <th className="border border-gray-300 text-left">Estação</th>
                 <th className="border border-gray-300 bg-yellow-100 text-red-700">{escolha.vazao ? "—" : "Transb."}</th>
                 <th className="border border-gray-300">Tend.</th>
-                <th className="border border-gray-300">Atual</th>
+                <th className="border border-gray-300 leading-tight">Atual<br />({escolha.vazao ? "m³/s" : "m"})</th>
                 {ks.map((k) => <th key={k} className="border border-gray-300">{k}h</th>)}
               </tr>
             </thead>
@@ -209,6 +209,7 @@ export default function CompartilharRios({
               {COTA_ESTILOS[c].label.replace("Cota de ", "").replace("Cota ", "")}
             </span>
           ))}
+          <span className="font-semibold text-gray-700">{escolha.vazao ? "Vazão em m³/s" : "Nível em metros (m)"} · Tend. = variação {escolha.vazao ? "em m³/s" : "em cm"}</span>
           <span><span className="font-bold text-red-600">▲</span> sobe · <span className="font-bold text-emerald-600">▼</span> desce · <span className="font-bold text-gray-500">▬</span> estável (atual × 3 h antes) · colunas = horas atrás</span>
         </div>
       </div>
@@ -218,6 +219,7 @@ export default function CompartilharRios({
   const dadosShare: ShareData = {
     titulo: "CEMADEN-RJ - Monitoramento dos rios",
     dataHora,
+    cabecalho: [`Monitoramento dos rios — ${escolha.vazao ? "Vazão (m³/s)" : "Nível (m)"}`, `Dados de: ${dataHora}`],
     colunas: [],
     linhas: [],
     fonteTexto: "Fonte: CEMADEN-RJ - SEDEC (INEA e ANA) · hora de Brasília",
