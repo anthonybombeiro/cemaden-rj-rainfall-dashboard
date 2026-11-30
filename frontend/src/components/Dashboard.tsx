@@ -644,7 +644,7 @@ export default function Dashboard({
 
   // Modo "Rios (nível e cotas)" do mapa: carrega as hidrológicas (nível, cota, tendência) e atualiza a cada 5 min
   useEffect(() => {
-    if (viewMode !== "mapa" || modoMapa !== "hidrologia") return;
+    if (viewMode !== "mapa" || (modoMapa !== "hidrologia" && modoMapa !== "vazao")) return;
     let cancelled = false;
     const carregar = () =>
       fetchHidrologicas()
@@ -1255,7 +1255,7 @@ export default function Dashboard({
                 carregandoModo={
                   (modoMapa === "sirenes" && sirenesLoading) ||
                   ((modoMapa === "chuva1h" || modoMapa === "chuva24h" || modoMapa === "floodhub") && modoMapaLoading) ||
-                  (modoMapa === "hidrologia" && hidrologicasLoading)
+                  ((modoMapa === "hidrologia" || modoMapa === "vazao") && hidrologicasLoading)
                 }
                 onOpenStation={setPainelEstacaoId}
               />

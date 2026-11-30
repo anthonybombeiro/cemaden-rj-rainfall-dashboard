@@ -36,6 +36,14 @@ import { corDaFaixa, FAIXAS_TEMP, FAIXAS_UMID, HORAS_ATRASO_CLIMA } from "@/lib/
 const COR_SEM_CHUVA = "#4ade80"; // verde: estação em dia sem chuva
 const TEXTO_SEM_CHUVA = "#14532d";
 const COR_ATRASADA = "#BEBEBE";
+// 30/11/2026: estação SEM cota definida em AZUL (o cinza já significa "atrasada" no mapa); vazão tem cor própria (ciano).
+const COR_SEM_COTA = { bg: "#3B82F6", text: "#ffffff", label: "Sem cota definida" };
+const COR_VAZAO = { bg: "#0891B2", text: "#ffffff" };
+const estiloCota = (c: CotaClasse) => (c === "sem_cota" ? COR_SEM_COTA : COTA_ESTILOS[c] ?? COR_SEM_COTA);
+const ptm = (v: number | null | undefined, casas: number, un: string) => (v == null ? "—" : `${v.toFixed(casas).replace(".", ",")} ${un}`);
+const rotuloVazao = (v: number) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+/** "Pch Secretário Montante" (ANA, Title Case) → "PCH Secretário Montante". */
+const nomeBonito = (n: string) => n.replace(/\b(Pch|Uhe|Uel|Cgh|Ugh)\b/g, (m) => m.toUpperCase());
 
 function fmtHora(iso: string | null): string {
   if (!iso) return "—";
@@ -301,58 +309,63 @@ const TENDENCIA_SETA: Record<string, string> = { subindo: "↗ subindo", estavel
 const HORAS_ATRASO_NIVEL = 6;
 
 /** Estações hidrológicas: nível (m) dentro da bolinha, na cor da cota (mesmas de Dados → Hidrológicos). */
-export function CamadaHidrologia({ estacoes, onOpenStation }: { estacoes: HidrologicaStation[]; onOpenStation?: (id: number) => void }) {
+export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }: { estacoes: HidrologicaStation[]; onOpenStation?: (id: number) => void; grandeza?: "nivel" | "vazao" }) {
   const tam = useTamanho();
   const itens = useMemo(
     () =>
       estacoes
-        .filter((s) => s.nivel_atual_m != null)
+        .filter((s) => (grandeza === "vazao" ? s.vazao_atual_m3s != null : s.nivel_atual_m != null))
         .map((s) => {
-          const horas = s.nivel_atualizado_em ? (Date.now() - new Date(s.nivel_atualizado_em).getTime()) / 3_600_000 : null;
+          const ref = grandeza === "vazao" ? s.vazao_atualizada_em : s.nivel_atualizado_em;
+          const horas = ref ? (Date.now() - new Date(ref).getTime()) / 3_600_000 : null;
           const atrasado = horas == null || horas > HORAS_ATRASO_NIVEL;
           const classe = (s.cota_classe ?? "sem_cota") as CotaClasse;
           return { s, atrasado, classe, peso: ["normal", "sem_cota", "atencao", "alerta", "transbordo", "extrema"].indexOf(classe) };
         })
         .sort((a, b) => a.peso - b.peso),
-    [estacoes],
+    [estacoes, grandeza],
   );
   return (
     <>
       {itens.map(({ s, atrasado, classe }) => {
-        const est = COTA_ESTILOS[classe] ?? COTA_ESTILOS.sem_cota;
+        const est = estiloCota(classe);
+        const bolha = grandeza === "vazao" ? COR_VAZAO : est;
         const c = s.cota;
         const cm = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v)} cm`);
         return (
           <Marker
             key={`hid-${s.source}-${s.id}`}
             position={[s.latitude, s.longitude]}
-            icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : est.bg, atrasado ? FAIXA_ATRASADA.text : est.text, (s.nivel_atual_m as number).toFixed(2), tam)}
-            zIndexOffset={classe === "normal" || classe === "sem_cota" ? 0 : 1000}
+            icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : bolha.bg, atrasado ? FAIXA_ATRASADA.text : bolha.text, grandeza === "vazao" ? rotuloVazao(s.vazao_atual_m3s as number) : (s.nivel_atual_m as number).toFixed(2), tam)}
+            zIndexOffset={grandeza === "vazao" || classe === "normal" || classe === "sem_cota" ? 0 : 1000}
           >
             <Popup>
               <div className="space-y-0.5 text-sm">
                 <p className="rounded px-2 py-1 text-center font-bold" style={{ backgroundColor: est.bg, color: est.text }}>
                   {est.label}
                 </p>
-                <p className="font-semibold">{s.name}</p>
+                <p className="font-semibold">{nomeBonito(s.name)}</p>
                 <p className="text-gray-600">{[s.rio_monitorado, s.municipality].filter(Boolean).join(" · ") || "—"}</p>
                 {(s.bacia || s.regiao_hidrografica) && (
                   <p className="text-xs text-gray-500">{[s.bacia && `Bacia: ${s.bacia}`, s.regiao_hidrografica && `RH: ${s.regiao_hidrografica}`].filter(Boolean).join(" · ")}</p>
                 )}
                 <p>
-                  Nível: <strong>{(s.nivel_atual_m as number).toFixed(2).replace(".", ",")} m</strong>
+                  Nível: <strong>{ptm(s.nivel_atual_m, 2, "m")}</strong>
                   {s.tendencia ? ` · ${TENDENCIA_SETA[s.tendencia]}` : ""}
                 </p>
-                <p className="text-xs text-gray-500">
-                  24 h: máx {s.nivel_max_24h_m != null ? `${s.nivel_max_24h_m.toFixed(2).replace(".", ",")} m` : "—"} · mín {s.nivel_min_24h_m != null ? `${s.nivel_min_24h_m.toFixed(2).replace(".", ",")} m` : "—"}
+                <p className="text-xs text-gray-500">24 h: máx {ptm(s.nivel_max_24h_m, 2, "m")} · mín {ptm(s.nivel_min_24h_m, 2, "m")}</p>
+                <p>
+                  Vazão: <strong>{ptm(s.vazao_atual_m3s, 1, "m³/s")}</strong>
                 </p>
-                {c && (
-                  <p className="text-xs text-gray-500">
-                    Cotas: atenção {cm(c.atencao_cm)} · alerta {cm(c.alerta_cm)} · transbordo {cm(c.inundacao_cm)} · extrema {cm(c.extrema_cm)}
-                  </p>
-                )}
+                <p className="text-xs text-gray-500">24 h: máx {ptm(s.vazao_max_24h_m3s, 1, "m³/s")}</p>
                 <p className="text-xs text-gray-500">
-                  Atualizado: {fmtHora(s.nivel_atualizado_em)}
+                  {c
+                    ? `Cotas: atenção ${cm(c.atencao_cm)} · alerta ${cm(c.alerta_cm)} · transbordo ${cm(c.inundacao_cm)} · extrema ${cm(c.extrema_cm)}`
+                    : "Cotas: não cadastradas para esta estação"}
+                </p>
+                <p className="text-xs text-gray-500">
+                  Nível atualizado: {fmtHora(s.nivel_atualizado_em)}
+                  {s.vazao_atualizada_em ? ` · vazão: ${fmtHora(s.vazao_atualizada_em)}` : ""}
                   {atrasado ? " (atrasada)" : ""}
                 </p>
                 <p className="text-[11px] text-gray-400">Fonte: {SOURCE_LABELS[s.source] ?? s.source}</p>
@@ -613,18 +626,22 @@ export function ConteudoLegendaModo({ modo }: { modo: Exclude<ModoMapa, "redes">
       </div>
     );
   }
-  if (modo === "hidrologia") {
+  if (modo === "hidrologia" || modo === "vazao") {
     return (
       <div className="space-y-1.5">
-        <p className="mb-1 font-semibold text-gray-700">Nível dos rios (m)</p>
-        {(["normal", "atencao", "alerta", "transbordo", "extrema", "sem_cota"] as const).map((k) => (
-          <div key={k} className="flex items-center gap-2" title={COTA_DEFINICOES[k]}>
-            {bolinha(COTA_ESTILOS[k].bg)}
-            <span className="text-gray-700">{COTA_ESTILOS[k].label}</span>
-          </div>
-        ))}
+        <p className="mb-1 font-semibold text-gray-700">{modo === "vazao" ? "Vazão dos rios (m³/s)" : "Nível dos rios (m)"}</p>
+        {modo === "vazao" ? (
+          <div className="flex items-center gap-2">{bolinha(COR_VAZAO.bg)}<span className="text-gray-700">Vazão atual (m³/s)</span></div>
+        ) : (
+          (["normal", "atencao", "alerta", "transbordo", "extrema", "sem_cota"] as const).map((k) => (
+            <div key={k} className="flex items-center gap-2" title={COTA_DEFINICOES[k]}>
+              {bolinha(estiloCota(k).bg)}
+              <span className="text-gray-700">{estiloCota(k).label}</span>
+            </div>
+          ))
+        )}
         <div className="flex items-center gap-2">{bolinha(FAIXA_ATRASADA.bg)}<span className="text-gray-700">Atrasada (&gt; {HORAS_ATRASO_NIVEL} h sem atualizar)</span></div>
-        <p className="border-t border-gray-100 pt-1.5 text-[11px] text-gray-400">Valor = nível atual em metros. Cotas da tabela Hidrológicos (editáveis no Admin). Passe o mouse numa cota para ver o que ela significa.</p>
+        <p className="border-t border-gray-100 pt-1.5 text-[11px] text-gray-400">{modo === "vazao" ? "Valor = vazão atual em m³/s; só estações que informam vazão (ANA). " : "Valor = nível atual em metros. "}Cotas da tabela Hidrológicos (editáveis no Admin). Passe o mouse numa cota para ver o que ela significa.</p>
         <div className="flex items-center gap-2"><span className="inline-block h-0 w-4 border-t-2 border-blue-600" /><span className="text-gray-700">Rios da bacia do Muriaé (SGB)</span></div>
         <div className="flex items-center gap-2"><span className="inline-block h-3 w-4 rounded-sm border border-blue-400 bg-blue-100" /><span className="text-gray-700">Contorno da bacia do Muriaé (SGB)</span></div>
       </div>
@@ -717,6 +734,7 @@ export function contagemModo(
   dados: { estacoes: Station[]; precipitacao: PrecipitacaoStation[]; sirenes: SireneStation[]; floodhub?: PostoFH[]; hidrologicas?: HidrologicaStation[] },
 ): number {
   if (modo === "hidrologia") return (dados.hidrologicas ?? []).filter((s) => s.nivel_atual_m != null).length;
+  if (modo === "vazao") return (dados.hidrologicas ?? []).filter((s) => s.vazao_atual_m3s != null).length;
   if (modo === "temperatura" || modo === "tmax" || modo === "tmin" || modo === "umax" || modo === "umin") {
     return dados.estacoes.filter((s) => valorClima(s, modo) != null).length;
   }
