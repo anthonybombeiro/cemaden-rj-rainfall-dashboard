@@ -544,8 +544,9 @@ export type RioEstacao = {
   vazao_tendencia_h: number | null;
 };
 export type RiosMonitoramento = { gerado_em: string; horas: string[]; estacoes: RioEstacao[] };
-export async function fetchRiosMonitoramento(horas: 12 | 24 | 48): Promise<RiosMonitoramento> {
-  const r = await getJson<RiosMonitoramento>(`/stations/rios-monitoramento/?horas=${horas}`);
+export async function fetchRiosMonitoramento(horas: 12 | 24 | 48, publico = false): Promise<RiosMonitoramento> {
+  // publico = página /rios (sem login): endpoint /api/publico/rios/
+  const r = await getJson<RiosMonitoramento>(publico ? `/publico/rios/?horas=${horas}` : `/stations/rios-monitoramento/?horas=${horas}`);
   return { ...r, estacoes: r.estacoes.map((x) => ({ ...x, municipality: canonicoOuOriginal(x.municipality) })) };
 }
 
