@@ -54,6 +54,49 @@ RIO_POR_ESTACAO = {
 # Grafias do inventário do INEA a corrigir
 RIO_CORRIGIDO = {"macacu": "Rio Macacu", "lagoa dp campelo": "Lagoa do Campelo", "rio paraibuna": "Rio Paraibuna"}
 MINUSCULAS = {"do", "da", "de", "dos", "das", "e", "ou"}
+
+# Ordem das estações DENTRO de cada rio, de MONTANTE (nascente) para JUSANTE (foz) — 30/11/2026, pedido do usuário: quem acompanha a tabela precisa ver o
+# "caminhar" da cheia. Nomes sem acento e em minúsculas, como saem de `nome_estacao`. A REDEC continua sendo a divisão principal (cada REDEC mostra só as
+# suas estações, na mesma ordem). Estação que não estiver na lista vem depois, por município e, na mesma usina, montante → barramento → jusante.
+# Para ajustar ou incluir um rio, basta editar esta tabela (nada no banco).
+ORDEM_NO_RIO = {
+    "Rio Paraíba do Sul": [
+        "uhe funil barramento", "uhe funil jusante 1", "uhe funil jusante 2",
+        "uel santa cecilia volta redonda", "uel santa cecilia vargem alegre", "uel santa cecilia barramento", "uel santa cecilia jusante",
+        "uel santa cecilia barra do pirai", "uel santa cecilia morsing",
+        "paraiba do sul", "uhe simplicio montante", "uhe simplicio anta jusante",
+        "uhe ilha dos pombos tres rios", "uhe ilha dos pombos barramento", "uhe ilha dos pombos jusante",
+        "fazenda do maninho", "itaocara", "sao fidelis", "campos - ponte municipal",
+    ],
+    "Rio Paraibuna": [
+        "uhe sobragi jusante", "sobraji", "pch paciencia jusante", "pch monte serrat montante 1", "pch monte serrat barramento", "pch monte serrat jusante",
+        "pch santa fe i barramento", "pch santa fe i jusante", "uhe ilha dos pombos fazenda piracema",
+    ],
+    "Rio Piabanha": ["bingen", "correas igreja", "nogueira", "pch piabanha barramento", "pch piabanha jusante"],
+    "Rio Preto": [
+        "ponte do souza", "manuel duarte", "pch monte serrat manoel duarte",
+        "visconde de maua", "pch poco fundo montante", "pch poco fundo barramento", "pch poco fundo jusante", "pch areal barramento", "pch areal jusante",
+    ],
+    "Rio Macaé": ["macae de cima", "galdinopolis", "sao romao", "ponte do baiao"],
+    "Rio Guapiaçu": ["duas barras", "quizanga"],
+    "Rio Macacu": ["cachoeiras de macacu", "japuiba"],
+    "Rio Bananal": ["rialto", "uhe funil rio bananal"],
+    "Ribeirão das Lajes": ["uhe fontes nova res. lajes barramento", "uhe pereira passos barramento", "uhe pereira passos jusante", "pch paracambi barramento", "pch paracambi jusante"],
+    "Rio dos Macacos": ["paulo de frontin", "paracambi"],
+    "Rio Paquequer": ["paquequer", "uhe ilha dos pombos rio paquequer"],
+    "Rio Quitandinha": ["cel veiga", "centro"],
+}
+_POSICAO_NA_USINA = {"montante": 0, "barramento": 1, "jusante": 2}
+
+
+def ordem_no_rio(rio: str, nome: str, municipio: str = "") -> tuple:
+    """Chave de ordenação da estação dentro do rio (montante → jusante). Listadas em `ORDEM_NO_RIO` vêm primeiro, na ordem da lista."""
+    n = _sem_acento(nome)
+    lista = ORDEM_NO_RIO.get(rio) or []
+    if n in lista:
+        return (0, lista.index(n), "", "", 0)
+    m = re.search(r"\s+(montante|barramento|jusante)(\s+\d+)?$", n)
+    return (1, 0, _sem_acento(municipio), n[: m.start()] if m else n, _POSICAO_NA_USINA[m.group(1)] if m else 1)
 FONTE_ROTULO = {"inea": "INEA", "ana": "ANA"}
 JANELAS_H = (12, 24, 48)
 
@@ -233,5 +276,5 @@ def montar(horas: int = 12, agora: dt.datetime | None = None) -> dict:
                 "serie": serie,
             }
         )
-    saida.sort(key=lambda e: (e["redec"] or 99, e["rio"] == SEM_RIO, e["rio"], e["municipality"], e["name"]))
+    saida.sort(key=lambda e: (e["redec"] or 99, e["rio"] == SEM_RIO, e["rio"], ordem_no_rio(e["rio"], e["name"], e["municipality"]), e["name"]))
     return {"gerado_em": agora.isoformat(), "horas": [m.isoformat() for m in marcas], "estacoes": saida}

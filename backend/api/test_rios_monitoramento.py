@@ -82,6 +82,14 @@ class RiosMonitoramentoTest(APITestCase):
         for nome in ("UHE SOBRAGI JUSANTE", "PCH MONTE SERRAT MONTANTE 1", "SOBRAJI"):
             self.assertEqual((e[nome]["rio"], e[nome]["redec"], e[nome]["regiao"]), ("Rio Paraibuna", 5, "SUL I"))
 
+    def test_ordem_no_rio_de_montante_para_jusante(self):
+        nomes = ["Campos - Ponte Municipal", "Itaocara", "UEL Santa Cecília Jusante", "Paraíba do Sul", "UHE Funil Barramento", "Estação Fora da Lista"]
+        ordenado = sorted(nomes, key=lambda n: rm.ordem_no_rio("Rio Paraíba do Sul", n))
+        self.assertEqual(ordenado, ["UHE Funil Barramento", "UEL Santa Cecília Jusante", "Paraíba do Sul", "Itaocara", "Campos - Ponte Municipal", "Estação Fora da Lista"])
+        # fora da lista: por município e, na mesma usina, montante → barramento → jusante
+        usina = ["PCH X Jusante", "PCH X Barramento", "PCH X Montante 1"]
+        self.assertEqual(sorted(usina, key=lambda n: rm.ordem_no_rio("Rio Qualquer", n, "Areal")), ["PCH X Montante 1", "PCH X Barramento", "PCH X Jusante"])
+
     def test_vazao_serie_e_tendencia(self):
         for h, v in ((14, 120.0), (13, 100.0), (12, 80.0), (11, 40.0)):
             Reading.objects.create(station=self.usina, reading_type="vazao_m3s", value=v, timestamp=dt.datetime(2026, 11, 21, h, 5, tzinfo=BRT))
