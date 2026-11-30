@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { COTA_ESTILOS, CotaClasse, fetchRiosMonitoramento, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
+import { OPCOES_TENDENCIA } from "@/components/CompartilharRios";
 import CompartilharRios from "@/components/CompartilharRios";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
@@ -100,6 +101,7 @@ export default function MonitoramentoRios() {
     }
   }, [redecs, redecsLidas]);
   const [somenteComAlerta, setSomenteComAlerta] = useState(false);
+  const [tendencias, setTendencias] = useState<string[]>([]); // filtro por tendência (vazio = todas); vale para nível ou vazão, conforme a alternância
   const [grandeza, setGrandeza] = useState<"nivel" | "vazao">("nivel");
   const vazao = grandeza === "vazao";
 
@@ -123,6 +125,7 @@ export default function MonitoramentoRios() {
       (e) =>
         (redecs.length === 0 || redecs.includes(String(e.redec))) &&
         (!vazao || e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null)) &&
+        (tendencias.length === 0 || tendencias.includes((vazao ? e.vazao_tendencia : e.tendencia) ?? "")) &&
         (!somenteComAlerta || e.serie.some((s) => s.c && ACIMA_DO_ALERTA.includes(s.c)) || (e.atual_classe && ACIMA_DO_ALERTA.includes(e.atual_classe))),
     );
     const porRedec = new Map<string, { titulo: string; rios: Map<string, RioEstacao[]> }>();
@@ -133,7 +136,7 @@ export default function MonitoramentoRios() {
       g.rios.set(e.rio, [...(g.rios.get(e.rio) ?? []), e]);
     }
     return [...porRedec.values()];
-  }, [dados, redecs, somenteComAlerta, vazao]);
+  }, [dados, redecs, somenteComAlerta, vazao, tendencias]);
 
   const total = grupos.reduce((n, g) => n + [...g.rios.values()].reduce((m, l) => m + l.length, 0), 0);
   const marcas = dados?.horas ?? [];
@@ -165,6 +168,7 @@ export default function MonitoramentoRios() {
             </button>
           ))}
         </div>
+        <MultiSelectFilter inline label="Tendência" options={OPCOES_TENDENCIA} selected={tendencias} onChange={setTendencias} />
         <label className="flex items-center gap-1 text-[11px] text-gray-600 sm:text-xs">
           <input type="checkbox" checked={somenteComAlerta} onChange={(ev) => setSomenteComAlerta(ev.target.checked)} />
           só em alerta ou acima
@@ -255,7 +259,7 @@ export default function MonitoramentoRios() {
         </table>
       )}
       {compartilhando && dados && (
-        <CompartilharRios dados={dados} redecsNaTela={redecs} somenteAlertaNaTela={somenteComAlerta} vazaoNaTela={vazao} onClose={() => setCompartilhando(false)} />
+        <CompartilharRios dados={dados} redecsNaTela={redecs} somenteAlertaNaTela={somenteComAlerta} tendenciasNaTela={tendencias} vazaoNaTela={vazao} onClose={() => setCompartilhando(false)} />
       )}
       <div className="h-6 sm:h-2" aria-hidden />{/* folga no fim: a última linha nunca fica sob a barra inferior do celular */}
     </div>
