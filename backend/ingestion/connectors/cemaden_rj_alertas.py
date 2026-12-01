@@ -167,12 +167,16 @@ _HEADERS = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*
 # não relacionado a headers nem a ter ou não município em risco alto (ver
 # docstring do módulo). Tenta de novo antes de desistir.
 _MAX_TENTATIVAS = 10
+# Hidrológico por município: falha ~3 de 4 chamadas no servidor da fonte (falha é rápida, ~1 s; o download que dá certo é o lento).
+_TENTATIVAS_HIDRO_MUNICIPIO = 40
+_PRAZO_HIDRO_MUNICIPIO_S = 150
 _ESPERA_ENTRE_TENTATIVAS_S = 1
 
 
-def _stream_rows(url: str, on_row) -> None:
+def _stream_rows(url: str, on_row, max_tentativas: int = _MAX_TENTATIVAS, prazo_s: float | None = None) -> None:
     ultimo_erro: Exception | None = None
-    for tentativa in range(1, _MAX_TENTATIVAS + 1):
+    inicio = time.monotonic()
+    for tentativa in range(1, max_tentativas + 1):
         parser = _TableRowParser(on_row)
         try:
             with requests.get(url, headers=_HEADERS, timeout=(10, 60), stream=True) as resp:
@@ -187,8 +191,10 @@ def _stream_rows(url: str, on_row) -> None:
             status = exc.response.status_code if exc.response is not None else None
             if status is not None and status < 500:
                 raise  # erro do lado de cá (4xx) — tentar de novo não ajuda
-            logger.warning("Tentativa %d/%d falhou para %s: %s", tentativa, _MAX_TENTATIVAS, url, exc)
-            if tentativa < _MAX_TENTATIVAS:
+            logger.warning("Tentativa %d/%d falhou para %s: %s", tentativa, max_tentativas, url, exc)
+            if prazo_s is not None and time.monotonic() - inicio > prazo_s:
+                break  # estourou o prazo desta fonte: deixa o resto do sync rodar
+            if tentativa < max_tentativas:
                 time.sleep(_ESPERA_ENTRE_TENTATIVAS_S)
     assert ultimo_erro is not None
     raise ultimo_erro
@@ -238,7 +244,7 @@ def _fetch_redec_log(tipo: str, url: str) -> dict[str, dict]:
     return resultado
 
 
-def _fetch_municipio(url: str) -> dict[str, dict]:
+def _fetch_municipio(url: str, max_tentativas: int = _MAX_TENTATIVAS, prazo_s: float | None = None) -> dict[str, dict]:
     """Por município: colunas Aviso, Redec, Municipio, Mensagem,
     Atualização, Risco, Data Criação, Hora Criação, Ano Criação,
     Responsável Criação, Data Atualização, Hora Atualização, Ano
@@ -258,7 +264,7 @@ def _fetch_municipio(url: str) -> dict[str, dict]:
         if atual is None or chave_ordem > atual[:2]:
             melhor[municipio] = (*chave_ordem, cells)
 
-    _stream_rows(url, on_row)
+    _stream_rows(url, on_row, max_tentativas, prazo_s)
 
     from core.municipios import canonico_ou_original
 
@@ -344,6 +350,34 @@ def sync() -> AlertSyncResult:
     except Exception as exc:  # não bloqueia o sync por causa da limpeza
         result.errors.append(f"normaliza_municipios: {exc}")
 
+    # 01/12/2026: o hidrológico por município roda PRIMEIRO (era o último). Ele é o dado mais crítico (Alto/Muito Alto por município) e o endpoint
+    # da fonte falha (500) na maioria das chamadas; com 10 tentativas e depois de 4 downloads grandes o sync esgotava o tempo e o município ficava
+    # horas defasado (Barra do Piraí ficou em Alto por 1 h 15 min com Muito Alto já na fonte).
+    # Hidrológico por município é diferente: a fonte só lista município a
+    # partir do risco "ALTO" (confirmado pelo usuário) — ao contrário do
+    # geológico, que sempre traz os 92. Isso significa que um município
+    # pode SUMIR da resposta (quando o risco cai de volta pra moderado/
+    # baixo), e se a gente só fizer upsert o registro antigo fica "preso"
+    # em ALTO pra sempre. Por isso, apaga os que não vieram nesta rodada.
+    try:
+        por_municipio_hidro = _fetch_municipio(f"{BASE_URL}/atualizacao_municipio_hidro.php", _TENTATIVAS_HIDRO_MUNICIPIO, _PRAZO_HIDRO_MUNICIPIO_S)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Falha ao buscar alertas hidrológicos por município")
+        result.errors.append(f"hidrologico_municipio: {exc}")
+        por_municipio_hidro = None
+
+    if por_municipio_hidro is not None:
+        RiskAlert.objects.filter(
+            tipo=RiskAlert.Tipo.HIDROLOGICO
+        ).exclude(municipio="").exclude(municipio__in=por_municipio_hidro.keys()).delete()
+        for dados in por_municipio_hidro.values():
+            RiskAlert.objects.update_or_create(
+                tipo=RiskAlert.Tipo.HIDROLOGICO, redec=dados["redec"], municipio=dados["municipio"],
+                defaults={k: v for k, v in dados.items() if k not in ("redec", "municipio")},
+            )
+            result.upserted += 1
+
+
     fetchers = [
         (RiskAlert.Tipo.HIDROLOGICO, lambda: _fetch_redec_log("hidrologico", f"{BASE_URL}/atualizacao_hidro.php")),
         (RiskAlert.Tipo.GEOLOGICO, lambda: _fetch_redec_log("geologico", f"{BASE_URL}/atualizacao_geo.php")),
@@ -377,29 +411,5 @@ def sync() -> AlertSyncResult:
             defaults={k: v for k, v in dados.items() if k not in ("redec", "municipio")},
         )
         result.upserted += 1
-
-    # Hidrológico por município é diferente: a fonte só lista município a
-    # partir do risco "ALTO" (confirmado pelo usuário) — ao contrário do
-    # geológico, que sempre traz os 92. Isso significa que um município
-    # pode SUMIR da resposta (quando o risco cai de volta pra moderado/
-    # baixo), e se a gente só fizer upsert o registro antigo fica "preso"
-    # em ALTO pra sempre. Por isso, apaga os que não vieram nesta rodada.
-    try:
-        por_municipio_hidro = _fetch_municipio(f"{BASE_URL}/atualizacao_municipio_hidro.php")
-    except Exception as exc:  # noqa: BLE001
-        logger.exception("Falha ao buscar alertas hidrológicos por município")
-        result.errors.append(f"hidrologico_municipio: {exc}")
-        por_municipio_hidro = None
-
-    if por_municipio_hidro is not None:
-        RiskAlert.objects.filter(
-            tipo=RiskAlert.Tipo.HIDROLOGICO
-        ).exclude(municipio="").exclude(municipio__in=por_municipio_hidro.keys()).delete()
-        for dados in por_municipio_hidro.values():
-            RiskAlert.objects.update_or_create(
-                tipo=RiskAlert.Tipo.HIDROLOGICO, redec=dados["redec"], municipio=dados["municipio"],
-                defaults={k: v for k, v in dados.items() if k not in ("redec", "municipio")},
-            )
-            result.upserted += 1
 
     return result
