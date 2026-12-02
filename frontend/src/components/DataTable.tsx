@@ -17,6 +17,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import { corDaFaixa, FaixaCor, FAIXAS_TEMP, FAIXAS_UMID, FAIXAS_UV, HORAS_ATRASO_CLIMA } from "@/lib/climaFaixas";
+import { FAIXA_ATRASADA, FAIXAS_RAJADA } from "@/lib/ventoFaixas";
 
 // Exportado pra /estacao (página de histórico por estação) montar as abas
 // de tipo de leitura na mesma ordem da tabela.
@@ -88,6 +90,23 @@ const ROTULO_CURTO: Record<string, string> = {
   vento_dir_graus: "Direção (°)",
   radiacao_wm2: "Radiação (W/m²)",
   uv_indice: "UV",
+};
+
+/** Cor da linha (02/12/2026, pedido do usuário): as MESMAS escalas do mapa (lib/climaFaixas.ts e lib/ventoFaixas.ts). A linha é
+ * pintada pela coluna que está ordenando a tabela; colunas sem escala (pressão, orvalho, radiação, direção) mantêm a última
+ * coluna com escala escolhida. Vento é guardado em m/s e as faixas são em km/h (fator 3,6). */
+const FAIXAS_VENTO_KMH: FaixaCor[] = FAIXAS_RAJADA.map(({ min, faixa }) => ({ min, bg: faixa.bg, text: faixa.text, rotulo: faixa.label }));
+const ESCALA_COR: Record<string, { faixas: FaixaCor[]; fator?: number; nome: string }> = {
+  temperatura_c: { faixas: FAIXAS_TEMP, nome: "Temperatura (°C)" },
+  "x:temp_max": { faixas: FAIXAS_TEMP, nome: "Temperatura máxima 24 h (°C)" },
+  "x:temp_min": { faixas: FAIXAS_TEMP, nome: "Temperatura mínima 24 h (°C)" },
+  sensacao_termica_c: { faixas: FAIXAS_TEMP, nome: "Sensação térmica (°C)" },
+  umidade_pct: { faixas: FAIXAS_UMID, nome: "Umidade relativa (%)" },
+  "x:umid_max": { faixas: FAIXAS_UMID, nome: "Umidade máxima 24 h (%)" },
+  "x:umid_min": { faixas: FAIXAS_UMID, nome: "Umidade mínima 24 h (%)" },
+  vento_rajada_ms: { faixas: FAIXAS_VENTO_KMH, fator: 3.6, nome: "Rajada (km/h)" },
+  // vento médio fica SEM cor (pedido de 02/12/2026): as faixas são de rajada e o vento médio sairia quase sempre "Fraca".
+  uv_indice: { faixas: FAIXAS_UV, nome: "Índice UV" },
 };
 
 // Guardamos vento em m/s (SI) no banco; exibimos em km/h a pedido do
@@ -186,7 +205,21 @@ const DataTable = forwardRef<
     return copy;
   }, [filteredStations, sortKey, sortAsc]);
 
+  // Coluna que pinta as linhas: a ordenada, se tiver escala; senão a última com escala (começa pela ordem padrão, temperatura).
+  const [corKey, setCorKey] = useState<string>(ESCALA_COR[defaultSortKey] ? defaultSortKey : "temperatura_c");
+  const escala = ESCALA_COR[corKey];
+  const corDaLinha = (s: Station): { bg: string; text: string; rotulo: string } | null => {
+    if (!escala || !columns.includes(corKey)) return null;
+    const v = valorColuna(s, corKey);
+    if (v == null) return null;
+    // atraso pela hora da própria leitura (extremos de 24 h: pela leitura mais recente da estação)
+    const ts = corKey.startsWith("x:") ? mostRecentUpdate(s) : (s.latest_readings.find((r) => r.reading_type === corKey)?.timestamp ?? null);
+    if (!ts || Date.now() - new Date(ts).getTime() > HORAS_ATRASO_CLIMA * 3_600_000) return { bg: FAIXA_ATRASADA.bg, text: FAIXA_ATRASADA.text, rotulo: "Atrasada" };
+    return corDaFaixa(escala.faixas, v * (escala.fator ?? 1));
+  };
+
   const toggleSort = (key: string) => {
+    if (ESCALA_COR[key]) setCorKey(key);
     if (key === sortKey) {
       setSortAsc((v) => !v);
     } else {
@@ -302,37 +335,40 @@ const DataTable = forwardRef<
             const updated = mostRecentUpdate(s);
             const atraso = getDelayStatus(updated, s.source);
             const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
+            const faixa = corDaLinha(s);
+            const bg = faixa?.bg ?? "#ffffff";
+            const cor = faixa?.text;
             return (
-              <tr key={`${s.source}-${s.id}`} className="hover:bg-gray-50">
+              <tr key={`${s.source}-${s.id}`} title={faixa ? `${escala?.nome}: ${faixa.rotulo}` : undefined}>
                 <td
-                  className={`${TD_TXT} sticky z-10 bg-white shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
-                  style={{ left: 0 }}
+                  className={`${TD_TXT} sticky z-10 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
+                  style={{ left: 0, backgroundColor: bg, color: cor }}
                   title={`${s.name}${s.municipality ? ` — ${s.municipality}` : ""}`}
                 >
-                  <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left font-semibold text-sedec-600 underline-offset-2 hover:underline" />
-                  {mostraMunicipio && <span className="block text-[10px] font-normal text-gray-500 sm:text-[11px]">{s.municipality}</span>}
+                  <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className={`text-left font-semibold underline-offset-2 hover:underline ${faixa ? "" : "text-sedec-600"}`} />
+                  {mostraMunicipio && <span className={`block text-[10px] font-normal sm:text-[11px] ${faixa ? "opacity-75" : "text-gray-500"}`}>{s.municipality}</span>}
                 </td>
                 {columns.map((c) => (
-                  <td key={c} className={`${TD_NUM} text-gray-800`}>
+                  <td key={c} className={`${TD_NUM} ${c === corKey && faixa ? "font-bold" : ""}`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
                     {(() => {
                       const v = valorColuna(s, c);
                       return v != null ? formatReadingValue(c, v) : "—";
                     })()}
                   </td>
                 ))}
-                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ color: SOURCE_COLORS[s.source] ?? "#374151" }} title={SOURCE_LABELS[s.source] ?? s.source}>
+                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ backgroundColor: bg, color: cor ?? SOURCE_COLORS[s.source] ?? "#374151" }} title={SOURCE_LABELS[s.source] ?? s.source}>
                   <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
                 </td>
-                <td className={`${TD_UMA_LINHA} text-gray-600`} title={STATION_TYPE_LABELS[s.station_type] ?? s.station_type}>
+                <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={STATION_TYPE_LABELS[s.station_type] ?? s.station_type}>
                   {STATION_TYPE_LABELS[s.station_type] ?? s.station_type}
                 </td>
-                <td className={`${TD_UMA_LINHA} text-gray-500`} title={redecOf(s.municipality)}>
+                <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#6b7280" }} title={redecOf(s.municipality)}>
                   {nomeRedec(redecOf(s.municipality))}
                 </td>
-                <td className={`${TD_UMA_LINHA} tabular-nums`} style={{ color: atraso.color }} title={`${updated ? horaCompleta(updated) : "sem leitura"} — ${atraso.label}`}>
+                <td className={`${TD_UMA_LINHA} tabular-nums`} style={{ backgroundColor: bg, color: cor ?? atraso.color }} title={`${updated ? horaCompleta(updated) : "sem leitura"} — ${atraso.label}`}>
                   {updated ? horaCurta(updated) : "—"}
                 </td>
-                <td className="px-1 py-0.5 text-center align-middle">
+                <td className="px-1 py-0.5 text-center align-middle" style={{ backgroundColor: bg }}>
                   <HistoricoIconLink id={s.id} />
                 </td>
               </tr>
@@ -341,6 +377,21 @@ const DataTable = forwardRef<
         </tbody>
       </table>
       {sorted.length === 0 && <div className="p-6 text-center text-sm text-gray-400">Nenhuma estação encontrada com os filtros atuais.</div>}
+      {escala && columns.includes(corKey) && (
+        <div className="sticky left-0 flex w-full max-w-[100vw] flex-wrap items-center gap-2 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
+          <span>Fundo da linha por <b>{escala.nome}</b> (a coluna que ordena a tabela; mesma escala do mapa):</span>
+          {escala.faixas.map((f) => (
+            <span key={f.rotulo} className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-sm border border-black/10" style={{ backgroundColor: f.bg }} />
+              {f.rotulo}
+            </span>
+          ))}
+          <span className="flex items-center gap-1">
+            <span className="inline-block h-3 w-3 rounded-sm border border-black/10" style={{ backgroundColor: FAIXA_ATRASADA.bg }} />
+            Atrasada (&gt; {HORAS_ATRASO_CLIMA} h)
+          </span>
+        </div>
+      )}
       <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-amber-700 sm:text-xs">
         ⏱ <b>DCM/Wunderground</b>: atualização limitada a uma vez a cada <b>2 horas</b> (cota diária da API); a hora da leitura aparece na própria linha.
       </div>
