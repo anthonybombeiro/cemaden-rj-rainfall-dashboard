@@ -31,3 +31,12 @@ export function corDaFaixa(faixas: FaixaCor[], valor: number): FaixaCor {
 
 /** Leitura de temperatura/umidade com mais de 3 h é tratada como atrasada (mesmo corte da rajada de vento). */
 export const HORAS_ATRASO_CLIMA = 3;
+
+/** Índice UV (02/12/2026, tabela Meteorológicos): categorias da OMS — baixo, moderado, alto, muito alto e extremo. */
+export const FAIXAS_UV: FaixaCor[] = [
+  { min: 11, bg: "#7e22ce", text: "#ffffff", rotulo: "≥ 11 extremo" },
+  { min: 8, bg: "#dc2626", text: "#ffffff", rotulo: "8 – 10 muito alto" },
+  { min: 6, bg: "#fb923c", text: "#1f2937", rotulo: "6 – 7 alto" },
+  { min: 3, bg: "#facc15", text: "#1f2937", rotulo: "3 – 5 moderado" },
+  { min: -Infinity, bg: "#4ade80", text: "#14532d", rotulo: "0 – 2 baixo" },
+];

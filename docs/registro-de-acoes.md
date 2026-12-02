@@ -727,3 +727,7 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 ## 02/12/2026 - Meteorologicos sem estacoes so de nivel; Ventos no padrao novo
 - Meteorologicos: nivel do rio e mare sairam de METEOROLOGICAL_READING_TYPES; estacoes que so medem nivel/mare deixam a tabela (no teste local 71 -> 60) e a coluna 'Nivel do rio' some. Pluviometricas com temperatura/umidade/vento continuam. Cabecalhos curtos (Temp. (°C), Umid. (%), Pressao NMM...), nome completo no title e no CSV.
 - Ventos: Municipio sob a estacao; Rajada, Vento, Direcao e Situacao logo depois (no celular cabem sem rolar); Fonte/Tipo/REDEC/Atualizado no fim em uma linha; rodape fixo. Publicado (front).
+
+## 02/12/2026 - Meteorologicos: cor da linha pela coluna ordenada
+- Linha pintada com as MESMAS escalas do mapa conforme a coluna que ordena: temperatura atual/max/min e sensacao (FAIXAS_TEMP), umidade atual/max/min (FAIXAS_UMID), rajada (faixas da tabela Ventos), indice UV (nova FAIXAS_UV, categorias OMS, em lib/climaFaixas.ts). Vento medio sem cor (pedido do usuario). Colunas sem escala mantem a ultima escala escolhida; leitura > 3 h = cinza Atrasada; legenda da escala em uso no rodape.
+- Modelo aprovado pelo usuario (docs/modelo-meteorologicos-cores-02-12-2026.png). Publicado (front).
