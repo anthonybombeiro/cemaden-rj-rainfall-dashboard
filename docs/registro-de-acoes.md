@@ -699,3 +699,6 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Correcao: limite exclusivo (`>`). Testes: 215 OK.
 - Verificacao em producao (01/12/2026, 26 estacoes INMET): Pico do Couto 1 h = 24,6 e 24 h = 83,4 (corretos). Recalculo independente a partir das leituras brutas (janelas 1, 2, 24 e 96 h ancoradas na ultima leitura): 1 h, 2 h e 24 h batiam em todas; 96 h divergia em 7 estacoes (ate 2,6 mm, ex. Tres Rios 62,4 x 60,0) porque o backend so carregava leituras desde agora-96 h, e a janela ancorada comeca ate 3 h antes. Correcao: carregar com folga da maior tolerancia de atraso (3 h). Reverificado: 0 divergencias (a estacao 186 nao tem leituras de chuva).
 - Fontes atingidas pela mesma regra: INMET, REDEMET, ANA e Wunderground (tolerancia de atraso).
+
+## 01/12/2026 - Filtros: opcao "Marcar todos"
+- `MultiSelectFilter` (todos os filtros de Municipio/Tipo/Fonte/REDEC) ganhou o botao "Marcar todos" ao lado de "Limpar (mostrar todos)". Marca todas as opcoes da lista; so frontend, publicado.
