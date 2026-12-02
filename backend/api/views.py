@@ -761,8 +761,10 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                 entry["chuva_agora_mm"] = latest["value"] if latest else None
                 for campo, cutoff in cut_est.items():
                     entry[campo] = (
-                        sum(r["value"] for r in rows if r["timestamp"] >= cutoff)
-                        if ultimo_ts is not None and ultimo_ts >= cutoff
+                        # Limite EXCLUSIVO (>): com fonte horária ancorada na última leitura (INMET 21:00), `>=` somava também a leitura
+                        # de exatamente 1 h antes (20:00) e o "1 h" saía com 2 horas de chuva (01/12/2026, Pico do Couto: 55,2 em vez de 24,6).
+                        sum(r["value"] for r in rows if r["timestamp"] > cutoff)
+                        if ultimo_ts is not None and ultimo_ts > cutoff
                         else None
                     )
                 entry["acumulado_hoje_mm"] = (
