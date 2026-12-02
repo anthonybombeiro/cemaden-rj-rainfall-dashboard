@@ -65,13 +65,23 @@ export default function MultiSelectFilter({
       </button>
       {open && (
         <div className={`absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}>
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className="mb-1 w-full rounded px-2 py-1 text-left text-xs font-medium text-sedec-600 hover:bg-sedec-50"
-          >
-            Limpar (mostrar todos)
-          </button>
+          <div className="mb-1 flex gap-1">
+            <button
+              type="button"
+              onClick={() => onChange(options.map((o) => o.value))}
+              disabled={selected.length === options.length}
+              className="flex-1 rounded px-2 py-1 text-left text-xs font-medium text-sedec-600 hover:bg-sedec-50 disabled:opacity-40"
+            >
+              Marcar todos
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              className="flex-1 rounded px-2 py-1 text-left text-xs font-medium text-sedec-600 hover:bg-sedec-50"
+            >
+              Limpar (mostrar todos)
+            </button>
+          </div>
           {options.map((opt) => (
             <label
               key={opt.value}
