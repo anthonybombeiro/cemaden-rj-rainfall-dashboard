@@ -723,3 +723,7 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Ventos e Sirenes: mesma fonte/espacamento/cabecalho sem caixa alta, data curta e larguras por tela (colunas mantidas).
 - RedeTable: cabecalho 'Calc 24 h' quebrava no meio (DC Macae); agora 'Calc' / '24 h'. Sub-abas da Hidrologia compactas no celular.
 - Publicado (front).
+
+## 02/12/2026 - Meteorologicos sem estacoes so de nivel; Ventos no padrao novo
+- Meteorologicos: nivel do rio e mare sairam de METEOROLOGICAL_READING_TYPES; estacoes que so medem nivel/mare deixam a tabela (no teste local 71 -> 60) e a coluna 'Nivel do rio' some. Pluviometricas com temperatura/umidade/vento continuam. Cabecalhos curtos (Temp. (°C), Umid. (%), Pressao NMM...), nome completo no title e no CSV.
+- Ventos: Municipio sob a estacao; Rajada, Vento, Direcao e Situacao logo depois (no celular cabem sem rolar); Fonte/Tipo/REDEC/Atualizado no fim em uma linha; rodape fixo. Publicado (front).

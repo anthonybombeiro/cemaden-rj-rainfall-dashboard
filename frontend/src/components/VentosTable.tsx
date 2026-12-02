@@ -16,7 +16,7 @@ import {
 import { FAIXA_ATRASADA, FAIXAS_RAJADA, HORAS_ATRASO_VENTO, estaAtrasadoVento, faixaDaRajada } from "@/lib/ventoFaixas";
 import { downloadCsv } from "@/lib/csvExport";
 import { ShareData, ShareGrupo } from "@/lib/shareExport";
-import { horaCompleta, horaCurta } from "@/lib/tabelaChuvaEstilo";
+import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH as TH_PADRAO, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 
 /** Tabela dedicada só a vento (pedido do usuário, 2026-09-29) — separada da
@@ -74,7 +74,7 @@ function Bussola({ graus }: { graus: number | null }) {
   if (graus === null) return <span className="text-gray-300">—</span>;
   return (
     <span className="inline-flex items-center justify-center" title={`${Math.round(graus)}° (${pontoCardeal(graus)})`}>
-      <svg viewBox="0 0 24 24" width={18} height={18}>
+      <svg viewBox="0 0 24 24" width={16} height={16}>
         <circle cx={12} cy={12} r={10} fill="none" stroke="#e5e7eb" strokeWidth={1.5} />
         <g transform={`rotate(${graus} 12 12)`}>
           <path d="M12 4 L15 13 L12 11 L9 13 Z" fill="#0369a1" />
@@ -86,30 +86,13 @@ function Bussola({ graus }: { graus: number | null }) {
 
 const COLUNAS_TEXTO = new Set(["name", "municipality", "redec", "source", "situacao", "updated"]);
 
-// Grade completa (mesmo padrão de Sirenes, pedido do usuário 2026-09-29) —
-// border em toda célula, não só border-bottom.
-const TH = "sticky top-0 z-20 border border-gray-300 bg-gray-100 px-1.5 py-1 align-bottom leading-tight sm:py-1.5 text-[10px] font-semibold text-gray-700 sm:text-[11px] lg:text-xs 2xl:text-[13px]";
-const TH_ORDENAVEL = `${TH} cursor-pointer select-none whitespace-normal break-words`;
-const TD = "border border-gray-200 px-1 py-0.5 align-middle tabular-nums sm:px-1.5 sm:py-1";
-
-// 02/12/2026: larguras por tamanho de tela (celular, tablet, notebook, monitor largo) e data/hora curta (01/12 22:24).
-const W_DESKTOP: Record<string, number> = {
-  estacao: 170, municipio: 124, rajada: 84, vento: 80, direcao: 116, situacao: 96,
-  redec: 132, fonte: 104, tipo: 100, atualizado: 88,
-};
-const W_LARGO: Record<string, number> = {
-  estacao: 200, municipio: 140, rajada: 96, vento: 92, direcao: 130, situacao: 104,
-  redec: 146, fonte: 116, tipo: 110, atualizado: 100,
-};
-const W_TABLET: Record<string, number> = {
-  estacao: 140, municipio: 108, rajada: 74, vento: 70, direcao: 104, situacao: 88,
-  redec: 120, fonte: 92, tipo: 88, atualizado: 78,
-};
-const W_MOBILE: Record<string, number> = {
-  estacao: 112, municipio: 96, rajada: 66, vento: 62, direcao: 96, situacao: 82,
-  redec: 110, fonte: 84, tipo: 80, atualizado: 70,
-};
-const ORDEM_COLUNAS = ["estacao", "municipio", "rajada", "vento", "direcao", "situacao", "redec", "fonte", "tipo", "atualizado"] as const;
+// 02/12/2026 (mesmo padrão das demais tabelas): Município é a 2ª linha da célula Estação; Rajada, Vento, Direção e Situação vêm logo
+// depois (no celular cabem na tela sem rolar); Fonte, Tipo, REDEC e Atualizado no fim, em uma linha só.
+const W_DESKTOP: Record<string, number> = { estacao: 190, rajada: 72, vento: 72, direcao: 104, situacao: 92, fonte: 104, tipo: 100, redec: 138, atualizado: 88 };
+const W_LARGO: Record<string, number> = { estacao: 220, rajada: 84, vento: 84, direcao: 116, situacao: 100, fonte: 116, tipo: 110, redec: 150, atualizado: 100 };
+const W_TABLET: Record<string, number> = { estacao: 160, rajada: 64, vento: 64, direcao: 96, situacao: 86, fonte: 92, tipo: 88, redec: 128, atualizado: 78 };
+const W_MOBILE: Record<string, number> = { estacao: 116, rajada: 50, vento: 50, direcao: 84, situacao: 72, fonte: 84, tipo: 80, redec: 114, atualizado: 70 };
+const ORDEM_COLUNAS = ["estacao", "rajada", "vento", "direcao", "situacao", "fonte", "tipo", "redec", "atualizado"] as const;
 
 function valorDe(s: Station, tipo: string): number | null {
   return s.latest_readings.find((r) => r.reading_type === tipo)?.value ?? null;
@@ -127,7 +110,7 @@ const VentosTable = forwardRef<
   }
 >(function VentosTable({ stations, municipioRedecMap = {}, onOpenStation, onShare }, ref) {
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
-  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-ventos-v3", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
+  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-ventos-v4", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>("vento_rajada_ms");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -297,10 +280,11 @@ const VentosTable = forwardRef<
   useImperativeHandle(ref, () => ({ exportar, compartilhar: onShare ? compartilhar : undefined }));
 
   const larguraTotal = ORDEM_COLUNAS.reduce((soma, k) => soma + w[k], 0) + W_HISTORICO;
+  const thOrd = (key: string) => (key === sortKey ? TH_ORDENADA : "");
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
-      <table className="border-collapse text-[11px] leading-tight sm:text-xs lg:text-[13px] 2xl:text-sm" style={{ tableLayout: "fixed", width: larguraTotal }}>
+      <table className={TABELA} style={{ tableLayout: "fixed", width: larguraTotal }}>
         <colgroup>
           {ORDEM_COLUNAS.map((k) => (
             <col key={k} style={{ width: w[k] }} />
@@ -309,72 +293,53 @@ const VentosTable = forwardRef<
         </colgroup>
         <thead className="text-left">
           <tr>
-            <th
-              className={`${TH_ORDENAVEL} left-0 z-30 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
-              style={{ width: w.estacao, maxWidth: w.estacao, minWidth: w.estacao }}
-              onClick={() => toggleSort("name")}
-            >
-              Estação{arrow("name")}
+            <th className={`${TH_PADRAO} z-30 px-1.5 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)] sm:px-2`} style={{ left: 0 }}>
+              <span onClick={() => toggleSort("name")} className={sortKey === "name" ? "text-blue-900" : ""} title="Ordenar por estação">
+                Estação{arrow("name")}
+              </span>
+              <span
+                onClick={() => toggleSort("municipality")}
+                className={`block text-[10px] font-normal sm:text-[11px] ${sortKey === "municipality" ? "text-blue-900" : "text-gray-500"}`}
+                title="Ordenar por município"
+              >
+                Município{arrow("municipality")}
+              </span>
               {resizer("estacao")}
             </th>
-            <th className={TH_ORDENAVEL} style={{ width: w.municipio, maxWidth: w.municipio, minWidth: w.municipio }} onClick={() => toggleSort("municipality")}>
-              Município{arrow("municipality")}
-              {resizer("municipio")}
-            </th>
-            <th
-              className={`${TH_ORDENAVEL} text-right`}
-              style={{ width: w.rajada, maxWidth: w.rajada, minWidth: w.rajada }}
-              onClick={() => toggleSort("vento_rajada_ms")}
-              title="Rajada de vento"
-            >
+            <th className={`${TH_PADRAO} px-1 text-right ${thOrd("vento_rajada_ms")}`} onClick={() => toggleSort("vento_rajada_ms")} title="Rajada de vento, em km/h (define a cor da linha)">
               Rajada (km/h){arrow("vento_rajada_ms")}
               {resizer("rajada")}
             </th>
-            <th
-              className={`${TH_ORDENAVEL} text-right`}
-              style={{ width: w.vento, maxWidth: w.vento, minWidth: w.vento }}
-              onClick={() => toggleSort("vento_ms")}
-              title="Velocidade do vento"
-            >
+            <th className={`${TH_PADRAO} px-1 text-right ${thOrd("vento_ms")}`} onClick={() => toggleSort("vento_ms")} title="Velocidade média do vento, em km/h">
               Vento (km/h){arrow("vento_ms")}
               {resizer("vento")}
             </th>
-            <th
-              className={`${TH_ORDENAVEL} text-center`}
-              style={{ width: w.direcao, maxWidth: w.direcao, minWidth: w.direcao }}
-              onClick={() => toggleSort("vento_dir_graus")}
-              title="Direção do vento (° e posição na roda dos ventos)"
-            >
-              Direção (°){arrow("vento_dir_graus")}
+            <th className={`${TH_PADRAO} px-1 text-center ${thOrd("vento_dir_graus")}`} onClick={() => toggleSort("vento_dir_graus")} title="Direção de onde vem o vento (graus e ponto cardeal)">
+              Direção{arrow("vento_dir_graus")}
               {resizer("direcao")}
             </th>
-            <th
-              className={`${TH_ORDENAVEL} text-center`}
-              style={{ width: w.situacao, maxWidth: w.situacao, minWidth: w.situacao }}
-              onClick={() => toggleSort("situacao")}
-              title="Classificação pela rajada (ver legenda no rodapé)"
-            >
+            <th className={`${TH_PADRAO} px-1 text-center ${thOrd("situacao")}`} onClick={() => toggleSort("situacao")} title="Classificação pela rajada (ver legenda no rodapé)">
               Situação{arrow("situacao")}
               {resizer("situacao")}
             </th>
-            <th className={TH_ORDENAVEL} style={{ width: w.redec, maxWidth: w.redec, minWidth: w.redec }} onClick={() => toggleSort("redec")}>
-              REDEC{arrow("redec")}
-              {resizer("redec")}
-            </th>
-            <th className={TH_ORDENAVEL} style={{ width: w.fonte, maxWidth: w.fonte, minWidth: w.fonte }} onClick={() => toggleSort("source")}>
+            <th className={`${TH_PADRAO} px-1.5 ${thOrd("source")}`} onClick={() => toggleSort("source")}>
               Fonte{arrow("source")}
               {resizer("fonte")}
             </th>
-            <th className={TH} style={{ width: w.tipo, maxWidth: w.tipo, minWidth: w.tipo }}>
+            <th className={`${TH_PADRAO} cursor-default px-1.5`}>
               Tipo
               {resizer("tipo")}
             </th>
-            <th className={TH_ORDENAVEL} style={{ width: w.atualizado, maxWidth: w.atualizado, minWidth: w.atualizado }} onClick={() => toggleSort("updated")}>
-              Atualizado em{arrow("updated")}
+            <th className={`${TH_PADRAO} px-1.5 ${thOrd("redec")}`} onClick={() => toggleSort("redec")}>
+              REDEC{arrow("redec")}
+              {resizer("redec")}
+            </th>
+            <th className={`${TH_PADRAO} px-1.5 ${thOrd("updated")}`} onClick={() => toggleSort("updated")} title="Data e hora da leitura mais recente (hora de Brasília)">
+              Atualizado{arrow("updated")}
               {resizer("atualizado")}
             </th>
-            <th className={`${TH} text-center`} style={{ width: W_HISTORICO, maxWidth: W_HISTORICO, minWidth: W_HISTORICO }} title="Abrir em nova aba">
-              Histórico
+            <th className={`${TH_PADRAO} cursor-default px-1 text-center`} title="Abrir o histórico em nova aba">
+              Hist.
             </th>
           </tr>
         </thead>
@@ -387,51 +352,47 @@ const VentosTable = forwardRef<
             const rajadaKmh = rajadaMs !== null ? Math.round(rajadaMs * 3.6 * 10) / 10 : null;
             const direcao = valorDe(s, "vento_dir_graus");
             const faixa = faixaDaRajada(rajadaKmh, estaAtrasadoVento(updated));
-            const bgFundo = faixa?.bg ?? "#ffffff";
-            const corTexto = faixa?.text;
+            const bg = faixa?.bg ?? "#ffffff";
+            const cor = faixa?.text;
+            const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
             return (
               <tr key={`${s.source}-${s.id}`} title={faixa?.label}>
                 <td
-                  className={`${TD} sticky left-0 z-10 font-medium shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
-                  style={{ width: w.estacao, maxWidth: w.estacao, minWidth: w.estacao, backgroundColor: bgFundo, color: corTexto ?? "#111827" }}
+                  className={`${TD_TXT} sticky z-10 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
+                  style={{ left: 0, backgroundColor: bg, color: cor ?? "#111827" }}
+                  title={`${s.name}${s.municipality ? ` — ${s.municipality}` : ""}`}
                 >
-                  <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left text-sedec-600 underline-offset-2 hover:underline" />
+                  <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left font-semibold underline-offset-2 hover:underline" />
+                  {mostraMunicipio && <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>}
                 </td>
-                <td className={TD} style={{ width: w.municipio, maxWidth: w.municipio, minWidth: w.municipio, backgroundColor: bgFundo, color: corTexto ?? "#4b5563" }}>
-                  <CampoClicavel id={s.id} valor={s.municipality || "—"} onOpenStation={onOpenStation} />
-                </td>
-                <td className={`${TD} text-right font-semibold`} style={{ backgroundColor: bgFundo, color: corTexto ?? "#111827" }}>
+                <td className={`${TD_NUM} font-bold`} style={{ backgroundColor: bg, color: cor ?? "#111827" }}>
                   {rajadaKmh !== null ? rajadaKmh.toFixed(1) : "—"}
                 </td>
-                <td className={`${TD} text-right`} style={{ backgroundColor: bgFundo, color: corTexto ?? "#1f2937" }}>
+                <td className={TD_NUM} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
                   {vento !== null ? (Math.round(vento * 3.6 * 10) / 10).toFixed(1) : "—"}
                 </td>
-                <td className={TD} style={{ backgroundColor: bgFundo }}>
-                  <div className="flex items-center justify-center gap-1.5">
+                <td className={`${TD_NUM} text-center`} style={{ backgroundColor: bg, color: cor ?? "#374151" }}>
+                  <span className="inline-flex items-center justify-center gap-1">
                     <Bussola graus={direcao} />
-                    <span style={{ color: corTexto ?? "#374151" }}>{direcao !== null ? `${Math.round(direcao)}° ${pontoCardeal(direcao)}` : "—"}</span>
-                  </div>
+                    {direcao !== null && <span>{`${Math.round(direcao)}° ${pontoCardeal(direcao)}`}</span>}
+                  </span>
                 </td>
-                <td className={`${TD} text-center font-semibold`} style={{ backgroundColor: bgFundo, color: corTexto ?? "#9ca3af" }}>
+                <td className={`${TD_UMA_LINHA} text-center font-semibold`} style={{ backgroundColor: bg, color: cor ?? "#9ca3af" }}>
                   {faixa?.label ?? "—"}
                 </td>
-                <td className={TD} style={{ backgroundColor: bgFundo, color: corTexto ?? "#6b7280" }}>
-                  <CampoClicavel id={s.id} valor={redecOf(s.municipality) || "—"} onOpenStation={onOpenStation} />
-                </td>
-                <td
-                  className={`${TD} font-semibold`}
-                  style={{ backgroundColor: bgFundo, color: corTexto ?? (SOURCE_COLORS[s.source] ?? "#374151") }}
-                  title={s.source}
-                >
+                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ backgroundColor: bg, color: cor ?? (SOURCE_COLORS[s.source] ?? "#374151") }} title={SOURCE_LABELS[s.source] ?? s.source}>
                   <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
                 </td>
-                <td className={TD} style={{ backgroundColor: bgFundo, color: corTexto ?? "#4b5563" }}>
-                  <CampoClicavel id={s.id} valor={STATION_TYPE_LABELS[s.station_type] ?? s.station_type} onOpenStation={onOpenStation} />
+                <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={STATION_TYPE_LABELS[s.station_type] ?? s.station_type}>
+                  {STATION_TYPE_LABELS[s.station_type] ?? s.station_type}
                 </td>
-                <td className={TD} style={{ backgroundColor: bgFundo, color: corTexto ?? atraso.color }} title={atraso.label}>
+                <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={redecOf(s.municipality)}>
+                  {nomeRedec(redecOf(s.municipality))}
+                </td>
+                <td className={`${TD_UMA_LINHA} tabular-nums`} style={{ backgroundColor: bg, color: cor ?? atraso.color }} title={`${updated ? horaCompleta(updated) : "sem leitura"} — ${atraso.label}`}>
                   {updated ? horaCurta(updated) : "—"}
                 </td>
-                <td className={`${TD} text-center`} style={{ backgroundColor: bgFundo }}>
+                <td className="px-1 py-0.5 text-center align-middle" style={{ backgroundColor: bg }}>
                   <HistoricoIconLink id={s.id} />
                 </td>
               </tr>
@@ -442,7 +403,7 @@ const VentosTable = forwardRef<
       {sorted.length === 0 && (
         <div className="p-6 text-center text-sm text-gray-400">Nenhuma estação com dado de vento encontrada.</div>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
+      <div className="sticky left-0 flex w-full max-w-[100vw] flex-wrap items-center gap-2 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
         <span>Situação (classificação pela rajada, referência CEMADEN-RJ):</span>
         {FAIXAS_RAJADA.slice().reverse().map(({ faixa }) => (
           <span key={faixa.label} className="flex items-center gap-1">
@@ -455,10 +416,10 @@ const VentosTable = forwardRef<
           {FAIXA_ATRASADA.label} (&gt; {HORAS_ATRASO_VENTO}h sem atualizar)
         </span>
       </div>
-      <div className="border-t border-gray-100 p-2 text-xs text-amber-700">
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-amber-700 sm:text-xs">
         ⏱ <b>Estações do Wunderground</b> (fonte “DCM/Wunderground”): atualização limitada a uma vez a cada <b>2 horas</b> (cota diária da API); a hora da leitura aparece na própria linha.
       </div>
-      <div className="border-t border-gray-100 p-2 text-xs text-gray-400">
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-gray-500 sm:text-xs">
         {FAIXAS_RAJADA.map((_, i) => rotuloComFaixa(i)).reverse().join(" · ")}. Estação sem
         leitura há mais de {HORAS_ATRASO_VENTO}h aparece cinza (&ldquo;Atrasada&rdquo;) em vez da cor da rajada — dado velho
         não deve parecer dado do momento — e vai sempre pro fim da lista, em qualquer ordenação escolhida. Só

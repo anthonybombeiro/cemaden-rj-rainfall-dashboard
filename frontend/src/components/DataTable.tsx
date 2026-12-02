@@ -66,9 +66,29 @@ export const METEOROLOGICAL_READING_TYPES = [
   "vento_ms",
   "vento_rajada_ms",
   "vento_dir_graus",
-  "nivel_m",
-  "mare_m",
+  // 02/12/2026: nível do rio e maré saíram — estação que só mede nível (hidrológica) ou maré não tem condição de tempo a mostrar e
+  // já tem tela própria (Hidrologia > Estações hidrológicas / Marés). Pluviométricas com temperatura, umidade, vento etc. continuam.
 ];
+
+/** Cabeçalhos curtos da tabela (02/12/2026): "Temperatura (°C)" quebrava no meio da palavra no celular. O nome completo fica no
+ * título (cursor) e no CSV. */
+const ROTULO_CURTO: Record<string, string> = {
+  temperatura_c: "Temp. (°C)",
+  "x:temp_max": "Máx 24 h (°C)",
+  "x:temp_min": "Mín 24 h (°C)",
+  umidade_pct: "Umid. (%)",
+  "x:umid_max": "Umid. máx 24 h",
+  "x:umid_min": "Umid. mín 24 h",
+  pressao_hpa: "Pressão (hPa)",
+  pressao_nm_hpa: "Pressão NMM (hPa)",
+  ponto_orvalho_c: "Orvalho (°C)",
+  sensacao_termica_c: "Sensação (°C)",
+  vento_ms: "Vento (km/h)",
+  vento_rajada_ms: "Rajada (km/h)",
+  vento_dir_graus: "Direção (°)",
+  radiacao_wm2: "Radiação (W/m²)",
+  uv_indice: "UV",
+};
 
 // Guardamos vento em m/s (SI) no banco; exibimos em km/h a pedido do
 // usuário. Conversão só de exibição — não afeta ordenação (transformação
@@ -251,7 +271,7 @@ const DataTable = forwardRef<
             </th>
             {columns.map((c) => (
               <th key={c} className={`${TH} px-1 text-right ${thOrd(c)}`} onClick={() => toggleSort(c)} title={READING_TYPE_LABELS[c] ?? c}>
-                {READING_TYPE_LABELS[c] ?? c}
+                {ROTULO_CURTO[c] ?? READING_TYPE_LABELS[c] ?? c}
                 {arrow(c)}
                 {resizer("coluna", c)}
               </th>
