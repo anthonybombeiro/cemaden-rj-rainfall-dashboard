@@ -17,6 +17,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes, VARIAVEL_DO_TIPO, VariavelSuspensao } from "@/lib/suspensoes";
 import { corDaFaixa, FaixaCor, FAIXAS_TEMP, FAIXAS_UMID, FAIXAS_UV, HORAS_ATRASO_CLIMA } from "@/lib/climaFaixas";
 import { FAIXA_ATRASADA, FAIXAS_RAJADA } from "@/lib/ventoFaixas";
 
@@ -46,6 +48,14 @@ export const COLUMN_ORDER = [
 ];
 
 /** Valor de uma coluna pra uma estação: última leitura do tipo, ou extremo de 24h. */
+/** Variável de suspensão de uma coluna (extremos de 24 h incluídos). */
+function variavelDaColuna(c: string): VariavelSuspensao | undefined {
+  if (c.startsWith("x:temp")) return "temperatura";
+  if (c.startsWith("x:umid")) return "umidade";
+  return VARIAVEL_DO_TIPO[c];
+}
+const VARIAVEIS_METEO: VariavelSuspensao[] = ["temperatura", "umidade", "vento", "pressao", "outras"];
+
 function valorColuna(s: Station, key: string): number | null {
   if (key.startsWith("x:")) {
     const campo = key.slice(2) as "temp_max" | "temp_min" | "umid_max" | "umid_min";
@@ -155,6 +165,7 @@ const DataTable = forwardRef<
   }
 >(function DataTable({ stations, readingTypes, defaultSortKey = "municipality", municipioRedecMap = {}, onOpenStation }, ref) {
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
   const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths("larguras-meteorologico-v2", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>(defaultSortKey);
   const [sortAsc, setSortAsc] = useState(!FIXED_SORT_KEYS.has(defaultSortKey) ? false : true);
@@ -208,6 +219,10 @@ const DataTable = forwardRef<
   // Coluna que pinta as linhas: a ordenada, se tiver escala; senão a última com escala (começa pela ordem padrão, temperatura).
   const [corKey, setCorKey] = useState<string>(ESCALA_COR[defaultSortKey] ? defaultSortKey : "temperatura_c");
   const escala = ESCALA_COR[corKey];
+  // Suspensão (02/12/2026): a linha fica cinza e vai para o fim quando a variável que pinta a tabela está suspensa; as células de
+  // qualquer variável suspensa ficam riscadas.
+  const variavelDaLinha = variavelDaColuna(corKey) ?? "temperatura";
+  const ordenadas = useMemo(() => suspensasNoFim(sorted, (x) => !!suspensaoDe(x.id, variavelDaLinha)), [sorted, suspensaoDe, variavelDaLinha]);
   const corDaLinha = (s: Station): { bg: string; text: string; rotulo: string } | null => {
     if (!escala || !columns.includes(corKey)) return null;
     const v = valorColuna(s, corKey);
@@ -331,13 +346,15 @@ const DataTable = forwardRef<
           </tr>
         </thead>
         <tbody>
-          {sorted.map((s) => {
+          {ordenadas.map((s) => {
             const updated = mostRecentUpdate(s);
             const atraso = getDelayStatus(updated, s.source);
             const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
-            const faixa = corDaLinha(s);
-            const bg = faixa?.bg ?? "#ffffff";
-            const cor = faixa?.text;
+            const susp = suspensaoDe(s.id, variavelDaLinha);
+            const seloSusp = susp ?? suspensaoDe(s.id, VARIAVEIS_METEO);
+            const faixa = susp ? null : corDaLinha(s);
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa?.text;
             return (
               <tr key={`${s.source}-${s.id}`} title={faixa ? `${escala?.nome}: ${faixa.rotulo}` : undefined}>
                 <td
@@ -347,9 +364,14 @@ const DataTable = forwardRef<
                 >
                   <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className={`text-left font-semibold underline-offset-2 hover:underline ${faixa ? "" : "text-sedec-600"}`} />
                   {mostraMunicipio && <span className={`block text-[10px] font-normal sm:text-[11px] ${faixa ? "opacity-75" : "text-gray-500"}`}>{s.municipality}</span>}
+                  {seloSusp && <SeloSuspensao s={seloSusp} compacto />}
                 </td>
                 {columns.map((c) => (
-                  <td key={c} className={`${TD_NUM} ${c === corKey && faixa ? "font-bold" : ""}`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
+                  <td
+                    key={c}
+                    className={`${TD_NUM} ${c === corKey && faixa ? "font-bold" : ""} ${variavelDaColuna(c) && suspensaoDe(s.id, variavelDaColuna(c)!) ? "line-through opacity-60" : ""}`}
+                    style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}
+                  >
                     {(() => {
                       const v = valorColuna(s, c);
                       return v != null ? formatReadingValue(c, v) : "—";

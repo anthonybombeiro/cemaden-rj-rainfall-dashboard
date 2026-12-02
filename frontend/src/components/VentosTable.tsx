@@ -18,6 +18,8 @@ import { downloadCsv } from "@/lib/csvExport";
 import { ShareData, ShareGrupo } from "@/lib/shareExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH as TH_PADRAO, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes } from "@/lib/suspensoes";
 
 /** Tabela dedicada só a vento (pedido do usuário, 2026-09-29) — separada da
  * "Dados Meteorológicos" (que mistura todos os tipos de leitura), com
@@ -110,6 +112,7 @@ const VentosTable = forwardRef<
   }
 >(function VentosTable({ stations, municipioRedecMap = {}, onOpenStation, onShare }, ref) {
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
   const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-ventos-v4", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>("vento_rajada_ms");
   const [sortAsc, setSortAsc] = useState(false);
@@ -157,8 +160,8 @@ const VentosTable = forwardRef<
       }
       return sortAsc ? cmp : -cmp;
     });
-    return copy;
-  }, [filtered, sortKey, sortAsc, municipioRedecMap]);
+    return suspensasNoFim(copy, (x) => !!suspensaoDe(x.id, "vento")); // suspensa (dado espúrio) vai para o fim
+  }, [filtered, sortKey, sortAsc, municipioRedecMap, suspensaoDe]);
 
   const toggleSort = (key: string) => {
     if (key === sortKey) {
@@ -205,7 +208,7 @@ const VentosTable = forwardRef<
     // ShareData.limiteTexto abaixo.
     const LINHAS_IMAGEM = 24;
     const LINHAS_TEXTO = 10;
-    const estacoesImagem = sorted.slice(0, LINHAS_IMAGEM);
+    const estacoesImagem = sorted.filter((x) => !suspensaoDe(x.id, "vento")).slice(0, LINHAS_IMAGEM);
     const linhas = estacoesImagem.map((s) => {
       const vento = valorDe(s, "vento_ms");
       const rajadaMs = valorDe(s, "vento_rajada_ms");
@@ -351,9 +354,10 @@ const VentosTable = forwardRef<
             const rajadaMs = valorDe(s, "vento_rajada_ms");
             const rajadaKmh = rajadaMs !== null ? Math.round(rajadaMs * 3.6 * 10) / 10 : null;
             const direcao = valorDe(s, "vento_dir_graus");
-            const faixa = faixaDaRajada(rajadaKmh, estaAtrasadoVento(updated));
-            const bg = faixa?.bg ?? "#ffffff";
-            const cor = faixa?.text;
+            const susp = suspensaoDe(s.id, "vento");
+            const faixa = susp ? null : faixaDaRajada(rajadaKmh, estaAtrasadoVento(updated));
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa?.text;
             const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
             return (
               <tr key={`${s.source}-${s.id}`} title={faixa?.label}>
@@ -364,11 +368,12 @@ const VentosTable = forwardRef<
                 >
                   <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left font-semibold underline-offset-2 hover:underline" />
                   {mostraMunicipio && <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>}
+                  {susp && <SeloSuspensao s={susp} compacto />}
                 </td>
-                <td className={`${TD_NUM} font-bold`} style={{ backgroundColor: bg, color: cor ?? "#111827" }}>
+                <td className={`${TD_NUM} font-bold ${susp ? "line-through" : ""}`} style={{ backgroundColor: bg, color: cor ?? "#111827" }}>
                   {rajadaKmh !== null ? rajadaKmh.toFixed(1) : "—"}
                 </td>
-                <td className={TD_NUM} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
+                <td className={`${TD_NUM} ${susp ? "line-through" : ""}`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
                   {vento !== null ? (Math.round(vento * 3.6 * 10) / 10).toFixed(1) : "—"}
                 </td>
                 <td className={`${TD_NUM} text-center`} style={{ backgroundColor: bg, color: cor ?? "#374151" }}>

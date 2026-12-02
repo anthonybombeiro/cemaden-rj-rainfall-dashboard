@@ -17,7 +17,7 @@ function getCookie(name: string): string | null {
 /** POST com o cookie `csrftoken` já lido e mandado de volta no header —
  * toda chamada autenticada que muda estado (fora login, que não tem
  * sessão ainda) precisa disso, senão o Django recusa com "CSRF Failed". */
-async function postComCsrf<T>(path: string, body: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
+export async function postComCsrf<T>(path: string, body: unknown, method: "POST" | "PATCH" = "POST"): Promise<T> {
   const csrftoken = getCookie("csrftoken");
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
@@ -657,6 +657,8 @@ export type SireneStation = {
   ultimo_acionamento_nome: string | null;
   ultimo_acionamento_fim: string | null;
   /** Soma da chuva na última 1h (null = sem pluviômetro/referência ou sem leitura na última hora). */
+  /** 02/12/2026: pluviômetro (próprio ou REF) com chuva suspensa por dado espúrio — gatilhos calculados como sem dado. */
+  chuva_suspensa?: boolean;
   chuva_1h_mm: number | null;
   chuva_24h_mm: number | null;
   chuva_96h_mm: number | null;

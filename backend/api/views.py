@@ -515,6 +515,13 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                 return station.id
             return station.sirene_ref_id
 
+        # 02/12/2026: pluviômetro (próprio ou REF) com chuva suspensa por dado espúrio fica fora dos gatilhos — a sirene passa a "sem dado".
+        from core.suspensoes import ids_suspensos
+
+        chuva_suspensa = ids_suspensos("chuva")
+        for sid in chuva_suspensa:
+            acumulados_por_id.pop(sid, None)
+
         chuva_1h = {s.id: (acumulados_por_id.get(_efetiva_id(s)) or {}).get("acumulado_1h_mm") for s in stations}
         chuva_24h = {s.id: (acumulados_por_id.get(_efetiva_id(s)) or {}).get("acumulado_24h_mm") for s in stations}
         chuva_96h = {s.id: (acumulados_por_id.get(_efetiva_id(s)) or {}).get("acumulado_96h_mm") for s in stations}
@@ -588,6 +595,7 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                     "acao_categoria": acao_categoria,
                     "ultimo_acionamento_nome": prev_nome,
                     "ultimo_acionamento_fim": prev["resolved_at"] if prev else None,
+                    "chuva_suspensa": _efetiva_id(station) in chuva_suspensa,
                     "chuva_1h_mm": (None if sem_dado_1h else chuva_1h.get(station.id)),
                     "chuva_24h_mm": chuva_24h.get(station.id),
                     "chuva_96h_mm": chuva_96h.get(station.id),

@@ -59,6 +59,10 @@ def chuva_atual_por_redec(agora: dt.datetime | None = None) -> dict[str, dict]:
     recentes = list(
         Station.objects.select_related("source").filter(readings__reading_type=Reading.ReadingType.CHUVA_MM, readings__timestamp__gte=agora - dt.timedelta(hours=3)).distinct()
     )
+    from core.suspensoes import ids_suspensos
+
+    suspensas = ids_suspensos("chuva", agora)  # 02/12/2026: estação suspensa (dado espúrio) não sugere chuva no informativo
+    recentes = [s for s in recentes if s.id not in suspensas]
     por_regiao: dict[str, list[dict]] = defaultdict(list)
     for e in StationViewSet()._calcular_precipitacao(recentes):
         mm, atualizado = e.get("acumulado_1h_mm"), e.get("updated_at")
@@ -181,8 +185,10 @@ def chuva_maxima_1h(inicio: dt.datetime, fim: dt.datetime) -> dict[str, dict]:
     redec_de = _redec_do_municipio()
     est = {s["id"]: s for s in Station.objects.values("id", "name", "municipality")}
     topo: dict[str, dict] = {}
+    from core.suspensoes import excluir_leituras
+
     linhas = (
-        Reading.objects.filter(reading_type=Reading.ReadingType.CHUVA_MM, timestamp__gte=inicio, timestamp__lt=fim)
+        excluir_leituras(Reading.objects.filter(reading_type=Reading.ReadingType.CHUVA_MM, timestamp__gte=inicio, timestamp__lt=fim), "chuva", inicio)
         .annotate(h=TruncHour("timestamp")).values("station_id", "h").annotate(total=Sum("value"))
     )
     for l in linhas:

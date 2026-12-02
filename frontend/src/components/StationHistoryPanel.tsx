@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
+import { Ban, RotateCcw } from "lucide-react";
+import { prazoSuspensao, reativarSuspensao, useSuspensoes } from "@/lib/suspensoes";
 
 import AccumulationChart from "@/components/AccumulationChart";
 import CotagramaChart, { classeDaCota } from "@/components/CotagramaChart";
@@ -640,6 +642,8 @@ export default function StationHistoryPanel({ stationId, topo }: { stationId: nu
     };
   }, [stationId]);
 
+  const susp = useSuspensoes();
+  const suspensasDaEstacao = susp.ativas.filter((s) => s.station_id === stationId);
   const redec = station ? (mapaRedec[normalizeMunicipioName(detalhe?.municipio || station.municipality)] ?? "") : "";
 
   return (
@@ -655,7 +659,39 @@ export default function StationHistoryPanel({ stationId, topo }: { stationId: nu
       ) : (
         <>
           <header className="border-b border-gray-200 pb-4">
-            <h1 className="text-xl font-bold text-gray-900">{station.name}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h1 className="text-xl font-bold text-gray-900">{station.name}</h1>
+              {susp.disponivel && (
+                <button
+                  type="button"
+                  onClick={() => susp.abrirSuspender({ id: station.id, nome: station.name, municipio: station.municipality })}
+                  className="inline-flex items-center gap-1 rounded-md border border-gray-400 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                  title="Marcar a estação (ou uma variável dela) com dado inválido por um período"
+                >
+                  <Ban size={14} /> Suspender estação
+                </button>
+              )}
+            </div>
+            {suspensasDaEstacao.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {suspensasDaEstacao.map((s) => (
+                  <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-md border border-gray-300 bg-gray-100 px-2 py-1.5 text-xs text-gray-700">
+                    <Ban size={13} className="shrink-0" />
+                    <span>
+                      <b>Suspensa</b> ({s.variavel_rotulo.toLowerCase()}) {prazoSuspensao(s)} — {s.motivo}
+                      {s.criado_por ? ` · por ${s.criado_por}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => reativarSuspensao(s.id).then(susp.recarregar).catch(() => {})}
+                      className="ml-auto inline-flex items-center gap-1 rounded border border-green-600 px-1.5 py-0.5 font-medium text-green-700 hover:bg-green-50"
+                    >
+                      <RotateCcw size={12} /> Reativar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600 sm:grid-cols-4">
               <div>
                 <dt className="text-xs uppercase tracking-wide text-gray-400">Município</dt>

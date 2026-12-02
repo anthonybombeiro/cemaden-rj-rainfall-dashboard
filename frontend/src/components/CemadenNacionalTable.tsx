@@ -16,6 +16,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes } from "@/lib/suspensoes";
 
 // Tabela "CEMADEN Nacional" (pedido de 03/10/2026): espelha a tabela da Rede
 // Salvar — acumulados OFICIAIS da fonte, linhas ordenadas pela chuva de 1 h
@@ -50,6 +52,7 @@ const CemadenNacionalTable = forwardRef<
   const [sortKey, setSortKey] = useState<string>("1");
   const [sortAsc, setSortAsc] = useState(false);
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
   const nomeCompleto = (s: CemadenNacionalStation) => (s.tipo_cemaden ? `${s.name} [${s.tipo_cemaden}]` : s.name);
 
   const sorted = useMemo(() => {
@@ -71,8 +74,8 @@ const CemadenNacionalTable = forwardRef<
       }
       return sortAsc ? cmp : -cmp;
     });
-    return copy;
-  }, [stations, sortKey, sortAsc, municipioRedecMap]);
+    return suspensasNoFim(copy, (x) => !!suspensaoDe(x.id, "chuva")); // suspensa (dado espúrio) vai para o fim
+  }, [stations, sortKey, sortAsc, municipioRedecMap, suspensaoDe]);
 
   const toggleSort = (key: string) => {
     if (key === sortKey) setSortAsc((v) => !v);
@@ -191,9 +194,10 @@ const CemadenNacionalTable = forwardRef<
             const atraso = getDelayStatus(s.referencia);
             const faixaAtraso = getDelayFaixaSalvar(s.referencia);
             const mostraRelogio = faixaAtraso.faixa !== "ok" && faixaAtraso.faixa !== "sem";
-            const faixa1h = getChuva1hFaixa(s.oficial["1"], atraso.atrasado);
-            const bg = faixa1h?.bg ?? "#ffffff";
-            const cor = faixa1h?.text;
+            const susp = suspensaoDe(s.id, "chuva");
+            const faixa1h = susp ? null : getChuva1hFaixa(s.oficial["1"], atraso.atrasado);
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa1h?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa1h?.text;
             const nivel = getChuva24hNivel(s.oficial["24"]);
             const invalido = s.qualidade === "invalido";
             const suspeito = s.qualidade === "suspeito";
@@ -212,6 +216,7 @@ const CemadenNacionalTable = forwardRef<
                     title="Ver histórico desta estação"
                   />
                   {s.municipality && <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>}
+                  {susp && <SeloSuspensao s={susp} compacto />}
                 </td>
                 <td
                   className={TD_NUM}
@@ -230,7 +235,7 @@ const CemadenNacionalTable = forwardRef<
                 {JANELAS.map((j) => (
                   <td
                     key={j}
-                    className={`${TD_NUM} ${j === "1" ? "font-bold" : ""}`}
+                    className={`${susp ? "line-through " : ""}${TD_NUM} ${j === "1" ? "font-bold" : ""}`}
                     style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}
                   >
                     {j === "24" ? (

@@ -420,6 +420,14 @@ const SirenesTable = forwardRef<
                   style={{ backgroundColor: bgFundo }}
                 >
                   <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left hover:underline" />
+                  {s.chuva_suspensa && (
+                    <span
+                      className="ml-1 rounded bg-gray-700 px-1 py-px text-[9px] font-semibold uppercase text-white"
+                      title="O pluviômetro desta sirene (próprio ou de referência) está com a chuva suspensa por dado espúrio: os gatilhos ficam como sem dado até reativar (aba Dados → Suspensas)."
+                    >
+                      Chuva suspensa
+                    </span>
+                  )}
                 </td>
                 <td className={`${td} text-gray-600`} style={{ backgroundColor: bgFundo }}>
                   <CampoClicavel id={s.id} valor={s.municipality || "—"} onOpenStation={onOpenStation} />

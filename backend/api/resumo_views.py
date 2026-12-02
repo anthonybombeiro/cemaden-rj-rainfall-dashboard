@@ -125,13 +125,21 @@ class Resumo24hView(APIView):
                 .distinct()
             )
             campo = "acumulado_24h_mm" if modo == "rolling" else "acumulado_hoje_mm"
+            from core.suspensoes import ids_suspensos
+
+            suspensas = ids_suspensos("chuva")  # 02/12/2026: estação suspensa (dado espúrio) fora do resumo
+            pluv = [s for s in pluv if s.id not in suspensas]
             for e in StationViewSet()._calcular_precipitacao(pluv):
                 if e.get(campo) is not None:
                     chuva[e["id"]] = float(e[campo])
         else:
+            from core.suspensoes import excluir_leituras
+
             for r in (
-                Reading.objects.filter(reading_type="chuva_mm", value__gte=0, timestamp__gte=ini, timestamp__lt=fim)
-                .exclude(qualidade__qualidade="invalido")
+                excluir_leituras(
+                    Reading.objects.filter(reading_type="chuva_mm", value__gte=0, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido"),
+                    "chuva", ini,
+                )
                 .values("station_id")
                 .annotate(t=Sum("value"))
             ):
@@ -143,9 +151,13 @@ class Resumo24hView(APIView):
         tmin: dict[int, float] = {}
         rajada: dict[int, float] = {}
         vento: dict[int, float] = {}
+        from core.suspensoes import excluir_leituras
+
         for r in (
-            Reading.objects.filter(reading_type__in=tipos, timestamp__gte=ini, timestamp__lt=fim)
-            .exclude(qualidade__qualidade="invalido")
+            excluir_leituras(
+                Reading.objects.filter(reading_type__in=tipos, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido"),
+                ["temperatura", "vento"], ini,
+            )
             .values("station_id", "reading_type")
             .annotate(mx=Max("value"), mn=Min("value"))
         ):

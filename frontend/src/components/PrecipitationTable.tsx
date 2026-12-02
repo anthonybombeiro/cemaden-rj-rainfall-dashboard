@@ -17,6 +17,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes } from "@/lib/suspensoes";
 
 function formatMm(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
@@ -90,6 +92,7 @@ const PrecipitationTable = forwardRef<
   const [sortKey, setSortKey] = useState<string>("acumulado_1h_mm");
   const [sortAsc, setSortAsc] = useState(false);
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
 
   const sorted = useMemo(() => {
     const copy = [...stations];
@@ -111,9 +114,10 @@ const PrecipitationTable = forwardRef<
       }
       return sortAsc ? cmp : -cmp;
     });
-    return copy;
+    // Estação com chuva suspensa (dado espúrio) vai para o fim, em qualquer ordem
+    return suspensasNoFim(copy, (x) => !!suspensaoDe(x.id, "chuva"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stations, sortKey, sortAsc, municipioRedecMap]);
+  }, [stations, sortKey, sortAsc, municipioRedecMap, suspensaoDe]);
 
   const toggleSort = (key: string) => {
     if (key === sortKey) {
@@ -224,9 +228,10 @@ const PrecipitationTable = forwardRef<
             // Nível de chuva em 24 h; se a fonte só tem "hoje" (total corrido do dia), usa esse como aproximação.
             const nivel = getChuva24hNivel(s.acumulado_24h_mm ?? s.acumulado_hoje_mm);
             // Fundo da linha pela chuva na última 1 h (legenda do portal de sirenes do CEMADEN-RJ, ver getChuva1hFaixa).
-            const faixa1h = getChuva1hFaixa(s.acumulado_1h_mm, atraso.atrasado);
-            const bg = faixa1h?.bg ?? "#ffffff";
-            const cor = faixa1h?.text;
+            const susp = suspensaoDe(s.id, "chuva");
+            const faixa1h = susp ? null : getChuva1hFaixa(s.acumulado_1h_mm, atraso.atrasado);
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa1h?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa1h?.text;
             const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
             return (
               <tr key={`${s.source}-${s.id}`} title={faixa1h?.label}>
@@ -245,13 +250,14 @@ const PrecipitationTable = forwardRef<
                   {mostraMunicipio && (
                     <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>
                   )}
+                  {susp && <SeloSuspensao s={susp} compacto />}
                 </td>
                 {JANELAS.map((j) => {
                   const oficial = s.campos_oficiais?.includes(j.key as string);
                   return (
                     <td
                       key={j.key}
-                      className={`${TD_NUM} ${DESTAQUE.has(j.key) ? "font-bold" : ""} ${oficial ? "underline decoration-dotted decoration-1 underline-offset-2" : ""}`}
+                      className={`${TD_NUM} ${DESTAQUE.has(j.key) ? "font-bold" : ""} ${oficial && !susp ? "underline decoration-dotted decoration-1 underline-offset-2" : ""} ${susp ? "line-through" : ""}`}
                       style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}
                       title={oficial ? "Valor OFICIAL informado pela fonte" : undefined}
                     >
@@ -266,13 +272,13 @@ const PrecipitationTable = forwardRef<
                     </td>
                   );
                 })}
-                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ backgroundColor: bg, color: faixa1h ? faixa1h.text : (SOURCE_COLORS[s.source] ?? "#374151") }} title={SOURCE_LABELS[s.source] ?? s.source}>
+                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ backgroundColor: bg, color: cor ?? (SOURCE_COLORS[s.source] ?? "#374151") }} title={SOURCE_LABELS[s.source] ?? s.source}>
                   <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
                 </td>
                 <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={redecOf(s.municipality)}>
                   {nomeRedec(redecOf(s.municipality))}
                 </td>
-                <td className={`${TD_TXT} whitespace-nowrap tabular-nums`} style={{ backgroundColor: bg, color: faixa1h ? faixa1h.text : atraso.color }} title={`${horaCompleta(s.updated_at)} — ${atraso.label}`}>
+                <td className={`${TD_TXT} whitespace-nowrap tabular-nums`} style={{ backgroundColor: bg, color: cor ?? atraso.color }} title={`${horaCompleta(s.updated_at)} — ${atraso.label}`}>
                   {horaCurta(s.updated_at)}
                 </td>
                 <td

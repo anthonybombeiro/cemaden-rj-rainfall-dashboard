@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Bell, BellOff, BookOpen, ClipboardCheck, ClipboardList, CloudSun, Database, Droplets, Filter, LogOut, Map, Mountain, User, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AlertsPanel from "@/components/AlertsPanel";
 import ProducaoHub from "@/components/ProducaoHub";
@@ -39,6 +39,9 @@ import StationHistoryPanel from "@/components/StationHistoryPanel";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import { ShareData } from "@/lib/shareExport";
 import VentosTable from "@/components/VentosTable";
+import SuspenderEstacaoModal from "@/components/SuspenderEstacaoModal";
+import SuspensoesPanel from "@/components/SuspensoesPanel";
+import { SuspensoesProvider, useSuspensoes, VariavelSuspensao } from "@/lib/suspensoes";
 import {
   AlertEvent,
   AuthUser,
@@ -101,7 +104,7 @@ type DadosSub =
   | "redemet"
   | "cemaden_rj"
   | "floodhub"
-  | "meteorologico" | "hidrologico" | "ventos";
+  | "meteorologico" | "hidrologico" | "ventos" | "suspensas";
 
 const VIEW_MODES: { key: ViewMode; label: string; Icone: typeof Map }[] = [
   { key: "mapa", label: "Mapa", Icone: Map },
@@ -159,21 +162,35 @@ const DADOS_SUBS: { key: DadosSub; label: string }[] = [
   { key: "meteorologico", label: "Meteorológicos" },
   { key: "floodhub", label: "Flood Hub" },
   { key: "ventos", label: "Ventos" },
+  { key: "suspensas", label: "Suspensas" },
 ];
 
 const TITULO_TOOLTIP =
   "Agregação de estações públicas (INMET, CEMADEN nacional, Alerta Rio/GeoRio, Wunderground, COR/Escritório de " +
   "Dados Rio) para apoio à decisão. Não substitui os canais oficiais de emissão de alerta da Defesa Civil.";
 
-export default function Dashboard({
-  user,
-  onLogout,
-  onUserUpdated,
-}: {
-  user: AuthUser;
-  onLogout: () => void;
-  onUserUpdated: (user: AuthUser) => void;
-}) {
+type PropsDashboard = { user: AuthUser; onLogout: () => void; onUserUpdated: (user: AuthUser) => void };
+
+/** Suspensão de estações (02/12/2026): o provider guarda as suspensões ativas para tabelas, mapa e histórico; o modal é aberto de qualquer
+ * lugar por `abrirSuspender`. */
+export default function Dashboard(props: PropsDashboard) {
+  const [alvo, setAlvo] = useState<{ id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao } | null>(null);
+  const abrirSuspender = useCallback((a: { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao }) => setAlvo(a), []);
+  return (
+    <SuspensoesProvider abrirSuspender={abrirSuspender}>
+      <DashboardPainel {...props} />
+      {alvo && <ModalSuspender alvo={alvo} onFechar={() => setAlvo(null)} />}
+    </SuspensoesProvider>
+  );
+}
+
+function ModalSuspender({ alvo, onFechar }: { alvo: { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao }; onFechar: () => void }) {
+  const { recarregar } = useSuspensoes();
+  return <SuspenderEstacaoModal alvo={alvo} onFechar={onFechar} onSalvo={recarregar} />;
+}
+
+function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
+  const { suspensaoDe, ativas: suspensasAtivas } = useSuspensoes();
   const [showProfile, setShowProfile] = useState(false);
   const [showManual, setShowManual] = useState(false);
 
@@ -741,6 +758,25 @@ export default function Dashboard({
     [hidrologicas, municipalityFilter, typeFilter, sourceFilter, redecFilter, municipioRedecMap],
   );
 
+  // Mapa (02/12/2026): a estação suspensa sai do modo da variável suspensa (no modo "por rede", só a suspensa por inteiro).
+  const VARIAVEL_DO_MODO: Partial<Record<ModoMapa, VariavelSuspensao>> = {
+    chuva1h: "chuva", chuva24h: "chuva", vento: "vento", temperatura: "temperatura", tmax: "temperatura", tmin: "temperatura",
+    umax: "umidade", umin: "umidade", hidrologia: "nivel", vazao: "nivel",
+  };
+  const variavelDoMapa = VARIAVEL_DO_MODO[modoMapa];
+  const stationsDoMapa = useMemo(
+    () => (suspensasAtivas.length ? filteredStations.filter((s) => !suspensaoDe(s.id, variavelDoMapa ?? "todas")) : filteredStations),
+    [filteredStations, suspensasAtivas, suspensaoDe, variavelDoMapa],
+  );
+  const precipitacaoDoMapa = useMemo(
+    () => (suspensasAtivas.length ? filteredPrecipitacao.filter((s) => !suspensaoDe(s.id, "chuva")) : filteredPrecipitacao),
+    [filteredPrecipitacao, suspensasAtivas, suspensaoDe],
+  );
+  const hidrologicasDoMapa = useMemo(
+    () => (suspensasAtivas.length ? filteredHidrologicas.filter((s) => !suspensaoDe(s.id, "nivel")) : filteredHidrologicas),
+    [filteredHidrologicas, suspensasAtivas, suspensaoDe],
+  );
+
   const meteorologicalTypeSet = useMemo(() => new Set(METEOROLOGICAL_READING_TYPES), []);
   const meteorologicalStations = useMemo(
     () =>
@@ -883,14 +919,14 @@ export default function Dashboard({
   useEffect(() => { if (redeSourceAtual && rede[redeSourceAtual]) setCargaEm((p) => ({ ...p, [redeSourceAtual]: Date.now() })); }, [rede, redeSourceAtual]);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (!emDados || dadosSub === "floodhub") return;
+    if (!emDados || dadosSub === "floodhub" || dadosSub === "suspensas") return;
     const recarrega = setInterval(() => { if (document.visibilityState === "visible") refrescarRef.current(); }, 5 * 60_000);
     const relogio = setInterval(() => setAgoraMs(Date.now()), 30_000);
     return () => { clearInterval(recarrega); clearInterval(relogio); };
   }, [emDados, dadosSub]);
   // maisNovo ignora hora no futuro (relógio errado na fonte: 9 estações do CEMADEN/MCTIC chegaram a +53 min em 12/11/2026)
   const rotuloIdadeDados = (() => {
-    if (!emDados || dadosSub === "floodhub") return "";
+    if (!emDados || dadosSub === "floodhub" || dadosSub === "suspensas") return "";
     const maisNovo = (xs: (string | null | undefined)[]) => xs.reduce<number>((m, v) => { const t = v ? Date.parse(v) : NaN; return Number.isFinite(t) && t > m && t <= agoraMs + 10 * 60_000 ? t : m; }, 0);
     const ts =
       dadosSub === "precipitacao" ? maisNovo(precipitacao.map((x) => x.updated_at))
@@ -914,6 +950,8 @@ export default function Dashboard({
         : `${filteredStations.length} de ${stations.length} estações`
       : dadosSub === "floodhub"
         ? floodhubContagem || "Flood Hub"
+      : dadosSub === "suspensas"
+        ? `${suspensasAtivas.length} suspensões valendo agora`
       : dadosSub === "precipitacao"
         ? precipitacaoLoading
           ? "Carregando precipitação…"
@@ -1239,16 +1277,16 @@ export default function Dashboard({
               ) : (
                 <div className="relative min-h-0 flex-1">
               <MapView
-                stations={filteredStations}
+                stations={stationsDoMapa}
                 activeAlertEvents={activeAlertEvents}
                 redecFilter={redecFilter}
                 municipalityFilter={municipalityFilter}
                 modo={modoMapa}
                 onModoChange={trocarModoMapa}
-                precipitacao={filteredPrecipitacao}
+                precipitacao={precipitacaoDoMapa}
                 sirenes={sirenesDoMapa}
                 floodhub={floodhubMapa}
-                hidrologicas={filteredHidrologicas}
+                hidrologicas={hidrologicasDoMapa}
                 floodhubTodos={floodhubTodosMapa}
                 floodhubEventos={floodhubEventos}
                 onFloodhubTodos={setFloodhubTodosMapa}
@@ -1298,6 +1336,7 @@ export default function Dashboard({
                     }`}
                   >
                     {label}
+                    {key === "suspensas" && suspensasAtivas.length > 0 && ` (${suspensasAtivas.length})`}
                   </button>
                 ))}
               </div>
@@ -1348,6 +1387,7 @@ export default function Dashboard({
                     onContagem={setFloodhubContagem}
                   />
                 )}
+                {dadosSub === "suspensas" && <SuspensoesPanel estacoes={stations} />}
                 {dadosSub === "ventos" && (
                   <VentosTable
                     ref={ventosTableRef}

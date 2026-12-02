@@ -307,3 +307,13 @@ class BaldeCorrigidoAdmin(admin.ModelAdmin):
     list_filter = ("fonte", "modo")
     search_fields = ("estacao_nome",)
     readonly_fields = [f.name for f in BaldeCorrigido._meta.fields]
+
+from core.models import SuspensaoEstacao  # noqa: E402
+
+
+@admin.register(SuspensaoEstacao)
+class SuspensaoEstacaoAdmin(admin.ModelAdmin):
+    list_display = ("station", "variavel", "inicio", "fim", "encerrado_em", "dados_reais", "motivo", "criado_por")
+    list_filter = ("variavel", "dados_reais")
+    search_fields = ("station__name", "station__municipality", "motivo")
+    raw_id_fields = ("station",)
