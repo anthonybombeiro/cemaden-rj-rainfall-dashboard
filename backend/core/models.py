@@ -1266,3 +1266,53 @@ class BaldeCorrigido(models.Model):
 
     def __str__(self):
         return f"{self.estacao_nome} · {self.valor_mm} mm @ {self.timestamp:%Y-%m-%d %H:%M} ({self.modo})"
+
+
+class SuspensaoEstacao(models.Model):
+    """Suspensão manual de uma estação (ou de uma variável dela) por dado espúrio (02/12/2026, pedido do usuário). O plantão marca a estação,
+    escolhe a variável, o prazo (ou "até reativar" = lista negra) e o motivo. Enquanto vale, a estação continua nas tabelas, marcada e no fim
+    da lista, some do mapa e fica FORA dos rankings, artes, limiares, mapa de calor, informativo e gatilhos de sirene. O NM automático NÃO
+    usa a suspensão (decisão do usuário). Regras em `core/suspensoes.py`."""
+
+    class Variavel(models.TextChoices):
+        TODAS = "todas", "Toda a estação"
+        CHUVA = "chuva", "Chuva"
+        VENTO = "vento", "Vento"
+        TEMPERATURA = "temperatura", "Temperatura"
+        UMIDADE = "umidade", "Umidade"
+        PRESSAO = "pressao", "Pressão"
+        NIVEL = "nivel", "Nível e vazão"
+        OUTRAS = "outras", "Radiação, UV e orvalho"
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="suspensoes")
+    variavel = models.CharField(max_length=12, choices=Variavel.choices, default=Variavel.TODAS)
+    inicio = models.DateTimeField(help_text="A partir de quando os dados ficam fora (pode ser no passado, para tirar leituras espúrias já gravadas).")
+    fim = models.DateTimeField(null=True, blank=True, help_text="Vazio = até alguém reativar (lista negra).")
+    motivo = models.CharField(max_length=300)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    encerrado_em = models.DateTimeField(null=True, blank=True, help_text="Reativação antes do prazo.")
+    encerrado_por = models.CharField(max_length=150, blank=True)
+    dados_reais = models.BooleanField(
+        default=False, help_text="Marcado na reativação quando se viu que os dados eram reais: o período volta a contar nos cálculos."
+    )
+
+    class Meta:
+        ordering = ["-criado_em"]
+        indexes = [models.Index(fields=["station", "variavel"])]
+        verbose_name = "suspensão de estação"
+        verbose_name_plural = "suspensões de estações"
+
+    @property
+    def fim_efetivo(self):
+        """Fim real: o menor entre o prazo e a reativação (None = ainda sem fim)."""
+        datas = [d for d in (self.fim, self.encerrado_em) if d is not None]
+        return min(datas) if datas else None
+
+    def ativa(self, agora=None) -> bool:
+        agora = agora or timezone.now()
+        fim = self.fim_efetivo
+        return self.inicio <= agora and (fim is None or fim > agora)
+
+    def __str__(self):
+        return f"{self.station.name} · {self.get_variavel_display()} · {self.motivo[:40]}"

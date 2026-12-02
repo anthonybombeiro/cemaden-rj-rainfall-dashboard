@@ -19,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import plantao
+from core import suspensoes
 from core.models import (
     AvisoMeteorologico,
     ConfiguracaoPlantao,
@@ -93,10 +94,12 @@ def _estacoes_rj() -> dict[int, dict]:
 def _chuva_validas(estacoes, **filtros):
     """Leituras de chuva válidas das estações dadas. O filtro por `station_id` é essencial: sem ele o MySQL varre a tabela inteira de leituras (o
     único índice é por estação + tipo + hora) e a consulta passa de 80 s em produção; com ele usa o índice por estação."""
-    return (
+    qs = (
         Reading.objects.filter(station_id__in=list(estacoes), reading_type=Reading.ReadingType.CHUVA_MM, value__gte=0, value__lte=CHUVA_BALDE_MAX_MM, **filtros)
         .exclude(qualidade__qualidade="invalido")
     )
+    # 02/12/2026: leituras dentro de uma suspensão manual (dado espúrio) ficam fora dos rankings, do calendário e dos limiares
+    return suspensoes.excluir_leituras(qs, "chuva", filtros.get("timestamp__gt") or filtros.get("timestamp__gte"))
 
 
 # ------------------------------------------------------------------ maiores acumulados (arte)
@@ -249,8 +252,11 @@ class LimiaresView(APIView):
 
         ultima: dict[int, tuple[dt.datetime, float]] = {}
         for r in (
-            Reading.objects.filter(station_id__in=list(estacoes), reading_type=Reading.ReadingType.UMIDADE_PCT, value__gte=1, value__lte=100, timestamp__gte=agora - dt.timedelta(minutes=90))
-            .exclude(qualidade__qualidade="invalido")
+            suspensoes.excluir_leituras(
+                Reading.objects.filter(station_id__in=list(estacoes), reading_type=Reading.ReadingType.UMIDADE_PCT, value__gte=1, value__lte=100, timestamp__gte=agora - dt.timedelta(minutes=90))
+                .exclude(qualidade__qualidade="invalido"),
+                "umidade", agora - dt.timedelta(minutes=90),
+            )
             .values("station_id", "timestamp", "value")
         ):
             if r["station_id"] in estacoes and (r["station_id"] not in ultima or r["timestamp"] > ultima[r["station_id"]][0]):

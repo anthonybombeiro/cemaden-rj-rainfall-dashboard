@@ -32,6 +32,7 @@ from .floodhub_views import FloodHubEventosView, FloodHubValidacaoView, FloodHub
 from .previsao_publica_views import PublicoPrevisaoView
 from .informativo_views import (InformativoAcaoView, InformativoAcompanhamentoView, InformativoDetalheView, InformativoEnvioItemView, InformativoEnviosView, InformativoEstatisticasView, InformativoExportarView, InformativoPreviaView, InformativosView, PublicoInformativoView)
 from .resumo_views import Resumo24hView
+from .suspensoes_views import SuspensaoAcaoView, SuspensoesView
 from .meteorologia_views import (
     AcumuladosView,
     AvisoMeteorologicoAcaoView,
@@ -114,6 +115,8 @@ urlpatterns = [
     path("sirenes/status/", SirenesStatusView.as_view(), name="sirenes-status"),
     path("fontes/saude/", FontesSaudeView.as_view(), name="fontes-saude"),
     path("resumo/", Resumo24hView.as_view(), name="resumo-24h"),
+    path("suspensoes/", SuspensoesView.as_view(), name="suspensoes"),
+    path("suspensoes/<int:pk>/<str:acao>/", SuspensaoAcaoView.as_view(), name="suspensoes-acao"),
     path("resumo/chuva-calendario/", ChuvaCalendarioView.as_view(), name="resumo-chuva-calendario"),
     path("meteorologia/acumulados/", AcumuladosView.as_view(), name="meteorologia-acumulados"),
     path("meteorologia/limiares/", LimiaresView.as_view(), name="meteorologia-limiares"),

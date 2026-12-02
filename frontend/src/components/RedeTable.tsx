@@ -17,6 +17,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes } from "@/lib/suspensoes";
 
 // Tabela individual por rede (03-07/10/2026). Mesmo desenho da tabela "CEMADEN Nacional":
 // valores OFICIAIS da fonte, linhas pela chuva de 1 h (maior primeiro), cores de chuva do
@@ -448,6 +450,7 @@ const RedeTable = forwardRef<
   const [sortKey, setSortKey] = useState<string>(cfg.ordemPadrao ?? "__1h");
   const [sortAsc, setSortAsc] = useState(cfg.ordemPadrao === "name");
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
 
   const sorted = useMemo(() => {
     const copy = [...stations];
@@ -471,8 +474,8 @@ const RedeTable = forwardRef<
       }
       return sortAsc ? cmp : -cmp;
     });
-    return copy;
-  }, [stations, sortKey, sortAsc, municipioRedecMap, todas, get1h, cfg]);
+    return suspensasNoFim(copy, (x) => !!suspensaoDe(x.id, "chuva")); // suspensa (dado espúrio) vai para o fim
+  }, [stations, sortKey, sortAsc, municipioRedecMap, todas, get1h, cfg, suspensaoDe]);
 
   const toggleSort = (key: string) => {
     if (key === sortKey) setSortAsc((v) => !v);
@@ -650,9 +653,10 @@ const RedeTable = forwardRef<
             const atraso = getDelayStatus(s.referencia, source);
             const faixaAtraso = getDelayFaixaSalvar(s.referencia);
             const mostraRelogio = faixaAtraso.faixa !== "ok" && faixaAtraso.faixa !== "sem";
-            const faixa1h = getChuva1hFaixa(get1h(s) ?? null, atraso.atrasado);
-            const bg = faixa1h?.bg ?? "#ffffff";
-            const cor = faixa1h?.text;
+            const susp = suspensaoDe(s.id, "chuva");
+            const faixa1h = susp ? null : getChuva1hFaixa(get1h(s) ?? null, atraso.atrasado);
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa1h?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa1h?.text;
             const nivel = getChuva24hNivel(get24h(s) ?? null);
             const sit = cfg.situacao?.texto(s);
             const dir = s.atual.dir;
@@ -663,7 +667,7 @@ const RedeTable = forwardRef<
               return (
                 <td
                   key={c.key}
-                  className={`${TD_NUM} ${eh1h(c) ? "font-bold" : ""}`}
+                  className={`${susp ? "line-through " : ""}${TD_NUM} ${eh1h(c) ? "font-bold" : ""}`}
                   style={{
                     backgroundColor: bg,
                     color: c.tipo === "ctl" ? (cor ?? "#9ca3af") : (cor ?? "#1f2937"),
@@ -708,10 +712,11 @@ const RedeTable = forwardRef<
                   {cfg.municipio && s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name) && (
                     <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>
                   )}
+                  {susp && <SeloSuspensao s={susp} compacto />}
                 </td>
                 {dados.map(celula)}
                 {cfg.direcao && (
-                  <td className={`${TD_NUM} text-left`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
+                  <td className={`${susp ? "line-through " : ""}${TD_NUM} text-left`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
                     {dir == null ? (
                       "—"
                     ) : (
@@ -724,7 +729,7 @@ const RedeTable = forwardRef<
                 )}
                 {cfg.situacao && sit && (
                   <td
-                    className={`${TD_NUM} text-center font-semibold`}
+                    className={`${susp ? "line-through " : ""}${TD_NUM} text-center font-semibold`}
                     style={{ backgroundColor: bg, color: sit.cor ?? cor ?? "#374151" }}
                   >
                     {sit.texto}

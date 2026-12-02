@@ -21,6 +21,8 @@ import {
 import { downloadCsv } from "@/lib/csvExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
+import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
+import { suspensasNoFim, useSuspensoes } from "@/lib/suspensoes";
 
 function formatMm(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
@@ -100,6 +102,7 @@ const HidrologicaTable = forwardRef<
   const [sortAsc, setSortAsc] = useState(false);
   const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths("larguras-hidrologica-v4", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
+  const { suspensaoDe } = useSuspensoes();
 
   const sorted = useMemo(() => {
     const copy = [...stations];
@@ -125,9 +128,9 @@ const HidrologicaTable = forwardRef<
       }
       return sortAsc ? cmp : -cmp;
     });
-    return copy;
+    return suspensasNoFim(copy, (x) => !!suspensaoDe(x.id, ["nivel", "chuva"])); // suspensa (dado espúrio) vai para o fim
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stations, sortKey, sortAsc, municipioRedecMap]);
+  }, [stations, sortKey, sortAsc, municipioRedecMap, suspensaoDe]);
 
   const toggleSort = (key: string) => {
     if (key === sortKey) {
@@ -281,9 +284,10 @@ const HidrologicaTable = forwardRef<
         <tbody>
           {sorted.map((s) => {
             const atraso = getDelayStatus(s.updated_at, s.source);
-            const faixa1h = getChuva1hFaixa(s.acumulado_1h_mm, atraso.atrasado);
-            const bg = faixa1h?.bg ?? "#ffffff";
-            const cor = faixa1h?.text;
+            const susp = suspensaoDe(s.id, ["nivel", "chuva"]);
+            const faixa1h = susp ? null : getChuva1hFaixa(s.acumulado_1h_mm, atraso.atrasado);
+            const bg = susp ? LINHA_SUSPENSA.backgroundColor : (faixa1h?.bg ?? "#ffffff");
+            const cor = susp ? LINHA_SUSPENSA.color : faixa1h?.text;
             const cotaEstilo = s.cota_classe ? COTA_ESTILOS[s.cota_classe as CotaClasse] : undefined;
             const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
             return (
@@ -295,12 +299,13 @@ const HidrologicaTable = forwardRef<
                 >
                   <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left font-semibold underline-offset-2 hover:underline" />
                   {mostraMunicipio && <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>}
+                  {susp && <SeloSuspensao s={susp} compacto />}
                 </td>
                 <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#374151" }} title={s.rio_monitorado}>
                   {s.rio_monitorado || "—"}
                 </td>
                 <td
-                  className={`${TD_NUM} text-center font-bold`}
+                  className={`${susp ? "line-through " : ""}${TD_NUM} text-center font-bold`}
                   style={{ backgroundColor: cotaEstilo?.bg ?? "#ffffff", color: cotaEstilo?.text ?? "#1f3864" }}
                   title={`${cotaEstilo ? cotaEstilo.label + " — " : ""}${cotaTitulo(s)}`}
                 >
@@ -310,7 +315,7 @@ const HidrologicaTable = forwardRef<
                   <SetaSituacao tendencia={s.tendencia} />
                 </td>
                 <td
-                  className={`${TD_NUM} text-center`}
+                  className={`${susp ? "line-through " : ""}${TD_NUM} text-center`}
                   style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}
                   title={s.vazao_max_24h_m3s != null ? `Máxima nas últimas 24 h: ${s.vazao_max_24h_m3s.toFixed(1).replace(".", ",")} m³/s` : "Sem vazão informada"}
                 >
@@ -319,7 +324,7 @@ const HidrologicaTable = forwardRef<
                 {JANELAS_CHUVA.map((j) => (
                   <td
                     key={j.key}
-                    className={`${TD_NUM} ${j.key === "acumulado_1h_mm" ? "font-bold" : ""}`}
+                    className={`${susp ? "line-through " : ""}${TD_NUM} ${j.key === "acumulado_1h_mm" ? "font-bold" : ""}`}
                     style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}
                   >
                     {formatMm(s[j.key] as number | null)}
@@ -336,14 +341,14 @@ const HidrologicaTable = forwardRef<
                 </td>
                 <td
                   className={`${TD_UMA_LINHA} font-semibold`}
-                  style={{ backgroundColor: bg, color: faixa1h ? faixa1h.text : (SOURCE_COLORS[s.source] ?? "#374151") }}
+                  style={{ backgroundColor: bg, color: cor ?? (SOURCE_COLORS[s.source] ?? "#374151") }}
                   title={SOURCE_LABELS[s.source] ?? s.source}
                 >
                   <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
                 </td>
                 <td
                   className={`${TD_UMA_LINHA} tabular-nums`}
-                  style={{ backgroundColor: bg, color: faixa1h ? faixa1h.text : atraso.color }}
+                  style={{ backgroundColor: bg, color: cor ?? atraso.color }}
                   title={`${horaCompleta(s.updated_at)} — ${atraso.label}`}
                 >
                   {horaCurta(s.updated_at)}

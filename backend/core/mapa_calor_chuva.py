@@ -159,8 +159,13 @@ def montar(
     tem_chuva = Reading.objects.filter(station=OuterRef("pk"), reading_type=Reading.ReadingType.CHUVA_MM)
     todas = {s.id: s for s in Station.objects.filter(Exists(tem_chuva)).select_related("source")}
     # station_id__in é essencial: sem ele o MySQL varre o índice de TODAS as leituras (89 s e erro 500 no HostGator); com ele faz uma faixa por estação
+    from core.suspensoes import excluir_leituras  # 02/12/2026: leituras em suspensão manual (dado espúrio) ficam fora
+
     por_balde = (
-        Reading.objects.filter(station_id__in=list(todas), reading_type=Reading.ReadingType.CHUVA_MM, value__gte=0, timestamp__gte=p_ini, timestamp__lt=p_fim)
+        excluir_leituras(
+            Reading.objects.filter(station_id__in=list(todas), reading_type=Reading.ReadingType.CHUVA_MM, value__gte=0, timestamp__gte=p_ini, timestamp__lt=p_fim),
+            "chuva", p_ini,
+        )
         .annotate(balde=Trunc("timestamp", tzinfo=dt.timezone.utc))
         .values("station_id", "balde")
         .annotate(soma=Sum("value"), maior=Max("value"), ultimo=Max("timestamp"), n=Count("id"))
