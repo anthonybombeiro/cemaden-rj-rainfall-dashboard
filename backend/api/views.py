@@ -671,7 +671,9 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
             station_id__in=station_ids,
             reading_type=Reading.ReadingType.CHUVA_MM,
             value__gte=0,  # ignora o valor-sentinela negativo (-99,99 do Alerta Rio = "sem dado")
-            timestamp__gte=JANELA_MAX_PYTHON,
+            # Folga = maior tolerância de atraso: a janela de fonte horária é ancorada na última leitura (até 3 h antes de "agora"),
+            # então o início da janela de 96 h fica até 3 h antes de agora-96 h; sem a folga as leituras mais antigas eram descartadas.
+            timestamp__gte=JANELA_MAX_PYTHON - datetime.timedelta(hours=max(TOLERANCIA_ATRASO_H.values())),
         ).values("station_id", "value", "timestamp")
 
         by_station = defaultdict(list)
