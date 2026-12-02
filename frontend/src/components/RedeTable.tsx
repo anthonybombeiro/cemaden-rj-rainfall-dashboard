@@ -609,7 +609,16 @@ const RedeTable = forwardRef<
                 onClick={() => toggleSort(c.key)}
                 title={c.titulo}
               >
-                {c.label}
+                {/* "Calc 24 h" quebrava no meio ("Calc 24 / h"): a quebra agora é sempre depois de "Calc". */}
+                {c.label.startsWith("Calc ") ? (
+                  <>
+                    Calc
+                    <br />
+                    {c.label.slice(5)}
+                  </>
+                ) : (
+                  c.label
+                )}
                 {arrow(c.key)}
                 {resizer("num", c.key)}
               </th>

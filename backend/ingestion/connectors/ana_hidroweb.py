@@ -21,7 +21,10 @@ ATENÇÃO — pontos que dependem de teste com a credencial (não havia acesso �
 resposta, não o nome exato dos parâmetros de consulta):
   1. (CONFIRMADO em 22/10/2026) os parâmetros são os rótulos do OpenAPI, com acento e espaço; o exemplo em Java do manual dá HTTP 400;
   2. (CONFIRMADO) `Data_Hora_Medicao` está em horário de Brasília (última medição 11:15 atualizada às 11:22, com a hora local 11:49);
-  3. (A VERIFICAR com chuva real) se `Chuva_Adotada` é a chuva do intervalo (balde) — tratada assim, como no INMET e no INEA.
+  3. (VERIFICADO em 02/12/2026 com chuva real) `Chuva_Adotada` é a chuva do intervalo (balde) em 75 das 76 estações com chuva.
+     EXCEÇÃO: a UHE Ilha dos Pombos — Barramento (58652000, Carmo) manda um TOTAL ACUMULADO que sobe e zera (40,8 repetido por 13 h,
+     depois 0 e volta a subir); somado como balde, deu 812 mm em 24 h no painel. As estações de `CHUVA_ACUMULADA` têm o acumulado
+     convertido em chuva do intervalo em `pos_ingestao` (ver `corrigir_chuva_acumulada`).
 """
 
 from __future__ import annotations
@@ -257,6 +260,48 @@ def consolidar_pares(estacoes: list[dict]) -> list[dict]:
     return out
 
 
+# Estações cuja `Chuva_Adotada` é um total acumulado (sobe e zera), não a chuva do intervalo. Sobrescrever com ANA_HIDRO_CHUVA_ACUMULADA.
+CHUVA_ACUMULADA_PADRAO = "58652000"
+
+
+def incrementos_de_acumulado(brutos: list[float]) -> list[float]:
+    """Total acumulado (em ordem de tempo) → chuva de cada intervalo. Se o total cai, o contador zerou: o valor novo É a chuva desde
+    a zerada. O primeiro item não tem anterior para comparar e vale 0 (sem como saber quanto choveu antes dele)."""
+    out: list[float] = []
+    anterior: float | None = None
+    for v in brutos:
+        out.append(0.0 if anterior is None else round(v - anterior if v >= anterior else v, 4))
+        anterior = v
+    return out
+
+
+def corrigir_chuva_acumulada(estacao) -> int:
+    """Reescreve as leituras de chuva da estação com a chuva de cada intervalo, recalculada a partir do total bruto guardado em
+    `raw_payload["bruto"]`. Idempotente (só grava o que difere) e auditado: o valor antigo vai para `BaldeCorrigido` (modo
+    "acumulado"), para conferir ou desfazer. Devolve quantas leituras mudaram."""
+    from core.models import BaldeCorrigido
+
+    leituras = list(Reading.objects.filter(station=estacao, reading_type=Reading.ReadingType.CHUVA_MM).order_by("timestamp"))
+    com_bruto = [(r, _num((r.raw_payload or {}).get("bruto"))) for r in leituras]
+    com_bruto = [(r, b) for r, b in com_bruto if b is not None]
+    novos = incrementos_de_acumulado([b for _, b in com_bruto])
+    mudar = [(r, n) for (r, _), n in zip(com_bruto, novos) if abs(r.value - n) > 1e-6]
+    if not mudar:
+        return 0
+    BaldeCorrigido.objects.bulk_create([
+        BaldeCorrigido(
+            station=estacao, estacao_nome=estacao.name, fonte="ana", leitura_id=r.id, timestamp=r.timestamp, valor_mm=r.value,
+            total_corrido_mm=_num((r.raw_payload or {}).get("bruto")), modo="acumulado", raw_payload=r.raw_payload or {},
+        )
+        for r, _ in mudar
+    ])
+    for r, n in mudar:
+        r.value = n
+    Reading.objects.bulk_update([r for r, _ in mudar], ["value"], batch_size=500)
+    logger.info("ANA %s: %d leituras de chuva convertidas de acumulado para chuva do intervalo", estacao.external_id, len(mudar))
+    return len(mudar)
+
+
 def leituras_da_serie(codigo: str, itens: list[dict], fuso: ZoneInfo) -> list[dict]:
     """Itens da série adotada → leituras normalizadas. Cota em cm vira m; status 2 ("ruim") é descartado."""
     out: list[dict] = []
@@ -303,6 +348,7 @@ class AnaHidroWebConnector(BaseConnector):
         operadoras = os.environ.get("ANA_HIDRO_EXCLUIR_OPERADORAS", OPERADORAS_JA_NO_PAINEL)
         self.excluir_operadoras = {o.strip().upper() for o in operadoras.split(",") if o.strip()}
         self.extras = [c.strip() for c in os.environ.get("ANA_HIDRO_INCLUIR", EXTRAS_PADRAO).split(",") if c.strip()]
+        self.chuva_acumulada = {c.strip() for c in os.environ.get("ANA_HIDRO_CHUVA_ACUMULADA", CHUVA_ACUMULADA_PADRAO).split(",") if c.strip()}
 
     @property
     def cliente(self) -> ClienteAna:
@@ -333,6 +379,15 @@ class AnaHidroWebConnector(BaseConnector):
 
     def pos_ingestao(self, station_objs: dict, station_dicts: list[dict], leituras_criadas: list) -> None:
         from core.models import CotaHidrologica
+
+        # Chuva acumulada → chuva do intervalo (antes de qualquer outra coisa ler essas leituras). Uma falha aqui não para o resto.
+        for codigo in self.chuva_acumulada:
+            estacao = station_objs.get(codigo)
+            if estacao is not None:
+                try:
+                    corrigir_chuva_acumulada(estacao)
+                except Exception:  # noqa: BLE001
+                    logger.exception("ANA %s: falha ao converter chuva acumulada", codigo)
 
         for codigo, (atencao, alerta, inundacao, rio) in COTAS_SACE.items():
             estacao = station_objs.get(codigo)

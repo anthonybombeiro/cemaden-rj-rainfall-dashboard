@@ -711,3 +711,15 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Bug antigo corrigido: RedeTable nao reconhecia a coluna de 1 h/24 h (comparacao por instancia de funcao) no INMET/ANA/Plugfield/Wunderground - sem negrito/seta e sem bolinha de 24 h.
 - Celular: faixas de previsao de amanha e de informativo em 1 linha (tocar expande), barra Filtros/Atualizar/CSV e sub-abas compactas; tabela comeca ~230 px do topo (antes ~385). Avisos de sirene nao foram encurtados (seguranca).
 - Testado local (banco ficticio, copia do db.sqlite3) em 375, 768, 1280x720, 1366x768 e 1920x1080; modelo aprovado pelo usuario (docs/modelo-tabelas-chuva-02-12-2026.png). Publicado e conferido em producao (ordem por 1 h ativa).
+
+## 02/12/2026 - ANA: UHE Ilha dos Pombos mandava chuva ACUMULADA (812 mm em 24 h no painel)
+- Estacao ANA 58652000 (Uhe Ilha Dos Pombos Barramento, Carmo): Chuva_Adotada e um total que sobe ao longo do dia e zera ~01h (serie bruta conferida pela acao 'serie' do /api/admin/ana/: 4,00 -> 0,00 -> 0,8 -> 27,6 -> 40,4 -> 40,8... -> 41,8). Somado como balde dava 812 mm em 24 h e 2.105 mm em 96 h. Chuva real de 01/12: ~41,8 mm (quase toda entre 01h e 04h).
+- Varredura das 76 estacoes ANA com chuva (72 h): so essa tem o padrao; as demais mandam chuva do intervalo (ponto 3 do conector, que estava 'a verificar', agora verificado).
+- Correcao: ana_hidroweb.CHUVA_ACUMULADA (env ANA_HIDRO_CHUVA_ACUMULADA, padrao 58652000) + corrigir_chuva_acumulada() em pos_ingestao: recalcula a chuva de cada intervalo a partir de raw_payload['bruto'] (queda = contador zerou), idempotente, valor antigo auditado em BaldeCorrigido (modo 'acumulado'). Testes: ingestion/test_ana_chuva_acumulada.py; 226 OK.
+
+## 02/12/2026 - Demais tabelas no mesmo padrao (celular/tablet/PC)
+- Hidrologia > Estacoes hidrologicas reorganizada: Estacao(+Municipio) | Rio | Nivel (m, cor da cota) | Tend. | Vazao | chuva 15 min..Mes | REDEC | Bacia | Regiao | Fonte | Atualizado; nomes revistos; texto em 1 linha no fim.
+- Meteorologicos (DataTable): Municipio sob a estacao e valores logo depois; Fonte/Tipo/REDEC/Atualizado no fim.
+- Ventos e Sirenes: mesma fonte/espacamento/cabecalho sem caixa alta, data curta e larguras por tela (colunas mantidas).
+- RedeTable: cabecalho 'Calc 24 h' quebrava no meio (DC Macae); agora 'Calc' / '24 h'. Sub-abas da Hidrologia compactas no celular.
+- Publicado (front).

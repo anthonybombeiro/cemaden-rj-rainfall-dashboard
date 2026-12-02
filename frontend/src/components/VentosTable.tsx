@@ -16,6 +16,7 @@ import {
 import { FAIXA_ATRASADA, FAIXAS_RAJADA, HORAS_ATRASO_VENTO, estaAtrasadoVento, faixaDaRajada } from "@/lib/ventoFaixas";
 import { downloadCsv } from "@/lib/csvExport";
 import { ShareData, ShareGrupo } from "@/lib/shareExport";
+import { horaCompleta, horaCurta } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 
 /** Tabela dedicada só a vento (pedido do usuário, 2026-09-29) — separada da
@@ -87,17 +88,26 @@ const COLUNAS_TEXTO = new Set(["name", "municipality", "redec", "source", "situa
 
 // Grade completa (mesmo padrão de Sirenes, pedido do usuário 2026-09-29) —
 // border em toda célula, não só border-bottom.
-const TH = "sticky top-0 z-20 border border-gray-300 bg-gray-100 px-1.5 py-1.5 align-middle align-bottom leading-tight";
+const TH = "sticky top-0 z-20 border border-gray-300 bg-gray-100 px-1.5 py-1 align-bottom leading-tight sm:py-1.5 text-[10px] font-semibold text-gray-700 sm:text-[11px] lg:text-xs 2xl:text-[13px]";
 const TH_ORDENAVEL = `${TH} cursor-pointer select-none whitespace-normal break-words`;
-const TD = "border border-gray-200 px-1.5 py-1 align-middle";
+const TD = "border border-gray-200 px-1 py-0.5 align-middle tabular-nums sm:px-1.5 sm:py-1";
 
+// 02/12/2026: larguras por tamanho de tela (celular, tablet, notebook, monitor largo) e data/hora curta (01/12 22:24).
 const W_DESKTOP: Record<string, number> = {
-  estacao: 170, municipio: 130, rajada: 100, vento: 96, direcao: 130, situacao: 100,
-  redec: 140, fonte: 116, tipo: 110, atualizado: 130,
+  estacao: 170, municipio: 124, rajada: 84, vento: 80, direcao: 116, situacao: 96,
+  redec: 132, fonte: 104, tipo: 100, atualizado: 88,
+};
+const W_LARGO: Record<string, number> = {
+  estacao: 200, municipio: 140, rajada: 96, vento: 92, direcao: 130, situacao: 104,
+  redec: 146, fonte: 116, tipo: 110, atualizado: 100,
+};
+const W_TABLET: Record<string, number> = {
+  estacao: 140, municipio: 108, rajada: 74, vento: 70, direcao: 104, situacao: 88,
+  redec: 120, fonte: 92, tipo: 88, atualizado: 78,
 };
 const W_MOBILE: Record<string, number> = {
-  estacao: 120, municipio: 112, rajada: 90, vento: 84, direcao: 110, situacao: 92,
-  redec: 140, fonte: 100, tipo: 96, atualizado: 110,
+  estacao: 112, municipio: 96, rajada: 66, vento: 62, direcao: 96, situacao: 82,
+  redec: 110, fonte: 84, tipo: 80, atualizado: 70,
 };
 const ORDEM_COLUNAS = ["estacao", "municipio", "rajada", "vento", "direcao", "situacao", "redec", "fonte", "tipo", "atualizado"] as const;
 
@@ -117,7 +127,7 @@ const VentosTable = forwardRef<
   }
 >(function VentosTable({ stations, municipioRedecMap = {}, onOpenStation, onShare }, ref) {
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
-  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-ventos-v2", W_DESKTOP, W_MOBILE);
+  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-ventos-v3", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>("vento_rajada_ms");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -198,7 +208,7 @@ const VentosTable = forwardRef<
         redecOf(s.municipality),
         SOURCE_LABELS[s.source] ?? s.source,
         STATION_TYPE_LABELS[s.station_type] ?? s.station_type,
-        updated ? formatTimestamp(updated) : "",
+        updated ? horaCompleta(updated) : "",
       ];
     });
     downloadCsv(`cemaden-rj-ventos-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
@@ -290,14 +300,14 @@ const VentosTable = forwardRef<
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
-      <table className="border-collapse text-xs sm:text-sm" style={{ tableLayout: "fixed", width: larguraTotal }}>
+      <table className="border-collapse text-[11px] leading-tight sm:text-xs lg:text-[13px] 2xl:text-sm" style={{ tableLayout: "fixed", width: larguraTotal }}>
         <colgroup>
           {ORDEM_COLUNAS.map((k) => (
             <col key={k} style={{ width: w[k] }} />
           ))}
           <col style={{ width: W_HISTORICO }} />
         </colgroup>
-        <thead className="text-left uppercase tracking-wide text-gray-600">
+        <thead className="text-left">
           <tr>
             <th
               className={`${TH_ORDENAVEL} left-0 z-30 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
@@ -419,7 +429,7 @@ const VentosTable = forwardRef<
                   <CampoClicavel id={s.id} valor={STATION_TYPE_LABELS[s.station_type] ?? s.station_type} onOpenStation={onOpenStation} />
                 </td>
                 <td className={TD} style={{ backgroundColor: bgFundo, color: corTexto ?? atraso.color }} title={atraso.label}>
-                  {updated ? formatTimestamp(updated) : "—"}
+                  {updated ? horaCurta(updated) : "—"}
                 </td>
                 <td className={`${TD} text-center`} style={{ backgroundColor: bgFundo }}>
                   <HistoricoIconLink id={s.id} />
@@ -450,7 +460,7 @@ const VentosTable = forwardRef<
       </div>
       <div className="border-t border-gray-100 p-2 text-xs text-gray-400">
         {FAIXAS_RAJADA.map((_, i) => rotuloComFaixa(i)).reverse().join(" · ")}. Estação sem
-        leitura há mais de {HORAS_ATRASO_VENTO}h aparece cinza ("Atrasada") em vez da cor da rajada — dado velho
+        leitura há mais de {HORAS_ATRASO_VENTO}h aparece cinza (&ldquo;Atrasada&rdquo;) em vez da cor da rajada — dado velho
         não deve parecer dado do momento — e vai sempre pro fim da lista, em qualquer ordenação escolhida. Só
         aparecem aqui estações que reportam velocidade, rajada ou direção do vento. Vento é guardado em m/s e
         exibido em km/h, igual ao resto do painel. Clique num cabeçalho pra ordenar; arraste a borda direita pra
