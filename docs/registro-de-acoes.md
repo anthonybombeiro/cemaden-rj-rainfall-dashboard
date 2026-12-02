@@ -731,3 +731,4 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 ## 02/12/2026 - Meteorologicos: cor da linha pela coluna ordenada
 - Linha pintada com as MESMAS escalas do mapa conforme a coluna que ordena: temperatura atual/max/min e sensacao (FAIXAS_TEMP), umidade atual/max/min (FAIXAS_UMID), rajada (faixas da tabela Ventos), indice UV (nova FAIXAS_UV, categorias OMS, em lib/climaFaixas.ts). Vento medio sem cor (pedido do usuario). Colunas sem escala mantem a ultima escala escolhida; leitura > 3 h = cinza Atrasada; legenda da escala em uso no rodape.
 - Modelo aprovado pelo usuario (docs/modelo-meteorologicos-cores-02-12-2026.png). Publicado (front).
+- Conferido em producao: 182 estacoes, linhas coloridas pela temperatura, legenda no rodape, 17 cinzas (atrasadas). Achado: DC Macae 'Centro' com 209,9 °C (ultima leitura 01/12 20:47) - leitura espuria da fonte, nao investigada.
