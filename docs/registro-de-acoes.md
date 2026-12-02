@@ -692,3 +692,8 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 ## 01/12/2026 - Risco hidrologico por municipio defasado (Barra do Piraí em Muito Alto)
 
 **Sintoma:** o usuario viu o painel atrasado em relacao ao risco hidrologico. **Achado:** na fonte (integracao da Defesa Civil-RJ) a mensagem 64 da REDEC Sul I (**Barra do Piraí, MUITO ALTO, 30/11 23h29**) ja existia; o painel ainda mostrava Alto (21h30) ~1 h 15 min depois. **Causa:** `atualizacao_municipio_hidro.php` devolve 500 na maioria das chamadas; o sync tentava 10 vezes e **por ultimo** (depois dos downloads grandes de geologia), entao `hidrologico_municipio` falhava e so os dados por REDEC atualizavam (reproduzido em producao: `erros: 1`). **Correcao:** em `cemaden_rj_alertas.py` o hidrologico por municipio agora roda **primeiro**, com 40 tentativas e prazo proprio de 150 s (`_stream_rows`/`_fetch_municipio` aceitam `max_tentativas` e `prazo_s`). Enviado por SFTP; `sync_risk_alerts` rodado uma vez em producao (`erros: 0`, 167 s): Barra do Piraí passou a Muito Alto. Observacao: o municipio com Muito Alto na fonte e **Barra do Piraí**; Barra Mansa esta em Alto (21h54) tambem na fonte. Testes (215) passando.
+
+## 01/12/2026 - Chuva 1 h de fonte horaria somava 2 leituras (Pico do Couto/INMET)
+- Sintoma: estacao INMET (dado horario) mostrava Chuva 1 h = 55,2 mm (20h 30,6 + 21h 24,6); o correto e 24,6.
+- Causa: em `StationViewSet` (api/views.py) as janelas por soma usavam `timestamp >= cutoff`; com a ancora na ultima leitura (tolerancia de atraso INMET/REDEMET/ANA/Wunderground), o limite caia exatamente sobre a leitura de 1 h antes e a incluia. Todas as janelas (1 h ate 96 h) vinham com 1 leitura a mais nessas fontes.
+- Correcao: limite exclusivo (`>`). Testes: 215 OK.
