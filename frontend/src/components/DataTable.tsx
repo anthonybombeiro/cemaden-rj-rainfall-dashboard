@@ -15,6 +15,7 @@ import {
   Station,
 } from "@/lib/api";
 import { downloadCsv } from "@/lib/csvExport";
+import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 
 // Exportado pra /estacao (página de histórico por estação) montar as abas
@@ -69,14 +70,6 @@ export const METEOROLOGICAL_READING_TYPES = [
   "mare_m",
 ];
 
-function formatTimestamp(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  } catch {
-    return iso;
-  }
-}
-
 // Guardamos vento em m/s (SI) no banco; exibimos em km/h a pedido do
 // usuário. Conversão só de exibição — não afeta ordenação (transformação
 // monotônica, a ordem relativa é a mesma nas duas unidades).
@@ -98,8 +91,11 @@ const FIXED_SORT_KEYS = new Set(["name", "municipality", "source", "updated"]);
 
 // Larguras padrão (px), ajustáveis arrastando a borda direita do cabeçalho (lembradas no
 // navegador). Em telas < 640px os padrões são menores. Texto quebra em várias linhas.
-const W_DESKTOP: Record<string, number> = { estacao: 170, municipio: 130, redec: 140, fonte: 116, tipo: 110, coluna: 100, atualizado: 130 };
-const W_MOBILE: Record<string, number> = { estacao: 120, municipio: 112, redec: 140, fonte: 100, tipo: 96, coluna: 92, atualizado: 110 };
+// 02/12/2026: larguras por tamanho de tela (celular, tablet, notebook, monitor largo) e data/hora curta (01/12 22:24).
+const W_DESKTOP: Record<string, number> = { estacao: 180, municipio: 124, redec: 132, fonte: 104, tipo: 100, coluna: 84, atualizado: 88 };
+const W_LARGO: Record<string, number> = { estacao: 200, municipio: 140, redec: 146, fonte: 116, tipo: 110, coluna: 96, atualizado: 100 };
+const W_TABLET: Record<string, number> = { estacao: 150, municipio: 108, redec: 120, fonte: 92, tipo: 88, coluna: 74, atualizado: 78 };
+const W_MOBILE: Record<string, number> = { estacao: 116, municipio: 96, redec: 110, fonte: 84, tipo: 80, coluna: 58, atualizado: 70 };
 
 const DataTable = forwardRef<
   TableExportHandle,
@@ -120,7 +116,7 @@ const DataTable = forwardRef<
   }
 >(function DataTable({ stations, readingTypes, defaultSortKey = "municipality", municipioRedecMap = {}, onOpenStation }, ref) {
   const redecOf = (municipality: string) => municipioRedecMap[normalizeMunicipioName(municipality)] ?? "";
-  const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths("larguras-meteorologico-v1", W_DESKTOP, W_MOBILE);
+  const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths("larguras-meteorologico-v2", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>(defaultSortKey);
   const [sortAsc, setSortAsc] = useState(!FIXED_SORT_KEYS.has(defaultSortKey) ? false : true);
 
@@ -208,7 +204,7 @@ const DataTable = forwardRef<
           const v = valorColuna(s, c);
           return v != null ? formatReadingValue(c, v) : "";
         }),
-        updated ? formatTimestamp(updated) : "",
+        updated ? horaCompleta(updated) : "",
       ];
     });
     downloadCsv(`cemaden-rj-estacoes-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
@@ -219,94 +215,65 @@ const DataTable = forwardRef<
   // 2026-09-23: economizar altura).
   useImperativeHandle(ref, () => ({ exportar }));
 
+  const thOrd = (key: string) => (key === sortKey ? TH_ORDENADA : "");
+  // 02/12/2026 (mesmo padrão das tabelas de chuva): Município é a 2ª linha da célula Estação e os VALORES vêm logo depois;
+  // Fonte, Tipo, REDEC e Atualizado no fim, em uma linha só. Antes, no celular, só as colunas de texto apareciam.
+  const larguraTotal = w.estacao + columns.reduce((soma, c) => soma + colW("coluna", c), 0) + w.fonte + w.tipo + w.redec + w.atualizado + W_HISTORICO;
+
   return (
     <div className="h-full w-full overflow-auto bg-white">
-      <table
-        className="border-collapse text-xs sm:text-sm [&_td]:border [&_td]:border-gray-200 [&_th]:border [&_th]:border-gray-300"
-        style={{
-          tableLayout: "fixed",
-          width: w.estacao + w.municipio + w.redec + w.fonte + w.tipo + columns.reduce((soma, c) => soma + colW("coluna", c), 0) + w.atualizado + W_HISTORICO,
-        }}
-      >
+      <table className={TABELA} style={{ tableLayout: "fixed", width: larguraTotal }}>
         <colgroup>
           <col style={{ width: w.estacao }} />
-          <col style={{ width: w.municipio }} />
-          <col style={{ width: w.redec }} />
-          <col style={{ width: w.fonte }} />
-          <col style={{ width: w.tipo }} />
           {columns.map((c) => (
             <col key={c} style={{ width: colW("coluna", c) }} />
           ))}
+          <col style={{ width: w.fonte }} />
+          <col style={{ width: w.tipo }} />
+          <col style={{ width: w.redec }} />
           <col style={{ width: w.atualizado }} />
           <col style={{ width: W_HISTORICO }} />
         </colgroup>
-        <thead className="text-left uppercase tracking-wide text-gray-600">
+        <thead className="text-left">
           <tr>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-30 cursor-pointer select-none whitespace-normal break-words leading-tight align-middle bg-gray-100 px-2 py-2 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]"
-              style={{ left: 0, width: w.estacao, maxWidth: w.estacao, minWidth: w.estacao }}
-              onClick={() => toggleSort("name")}
-            >
-              Estação{arrow("name")}
+            <th className={`${TH} z-30 px-1.5 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)] sm:px-2`} style={{ left: 0 }}>
+              <span onClick={() => toggleSort("name")} className={sortKey === "name" ? "text-blue-900" : ""} title="Ordenar por estação">
+                Estação{arrow("name")}
+              </span>
+              <span
+                onClick={() => toggleSort("municipality")}
+                className={`block text-[10px] font-normal sm:text-[11px] ${sortKey === "municipality" ? "text-blue-900" : "text-gray-500"}`}
+                title="Ordenar por município"
+              >
+                Município{arrow("municipality")}
+              </span>
               {resizer("estacao")}
             </th>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 cursor-pointer select-none whitespace-normal break-words leading-tight align-middle bg-gray-100 px-2 py-2"
-              style={{ width: w.municipio, maxWidth: w.municipio, minWidth: w.municipio }}
-              onClick={() => toggleSort("municipality")}
-            >
-              Município{arrow("municipality")}
-              {resizer("municipio")}
-            </th>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 whitespace-normal break-words leading-tight align-middle bg-gray-100 px-2 py-2"
-              style={{ width: w.redec, maxWidth: w.redec, minWidth: w.redec }}
-            >
-              REDEC
-              {resizer("redec")}
-            </th>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 cursor-pointer select-none whitespace-normal break-words leading-tight align-middle bg-gray-100 px-2 py-2"
-              style={{ width: w.fonte, maxWidth: w.fonte, minWidth: w.fonte }}
-              onClick={() => toggleSort("source")}
-            >
+            {columns.map((c) => (
+              <th key={c} className={`${TH} px-1 text-right ${thOrd(c)}`} onClick={() => toggleSort(c)} title={READING_TYPE_LABELS[c] ?? c}>
+                {READING_TYPE_LABELS[c] ?? c}
+                {arrow(c)}
+                {resizer("coluna", c)}
+              </th>
+            ))}
+            <th className={`${TH} px-1.5 ${thOrd("source")}`} onClick={() => toggleSort("source")}>
               Fonte{arrow("source")}
               {resizer("fonte")}
             </th>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 whitespace-normal break-words leading-tight align-middle bg-gray-100 px-2 py-2"
-              style={{ width: w.tipo, maxWidth: w.tipo, minWidth: w.tipo }}
-            >
+            <th className={`${TH} cursor-default px-1.5`}>
               Tipo
               {resizer("tipo")}
             </th>
-            {columns.map((c) => (
-              <th
-                key={c}
-                className="sticky top-0 align-bottom leading-tight z-20 cursor-pointer select-none whitespace-normal break-words leading-tight align-middle bg-gray-100 px-1 py-2 text-right"
-                style={{ width: colW("coluna", c), maxWidth: colW("coluna", c), minWidth: colW("coluna", c) }}
-                onClick={() => toggleSort(c)}
-                title={READING_TYPE_LABELS[c] ?? c}
-              >
-                {READING_TYPE_LABELS[c] ?? c}
-                {arrow(c)}
-              {resizer("coluna", c)}
+            <th className={`${TH} cursor-default px-1.5`}>
+              REDEC
+              {resizer("redec")}
             </th>
-            ))}
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 cursor-pointer select-none whitespace-nowrap bg-gray-100 px-2 py-2"
-              style={{ width: w.atualizado, maxWidth: w.atualizado, minWidth: w.atualizado }}
-              onClick={() => toggleSort("updated")}
-            >
-              Atualizado em{arrow("updated")}
+            <th className={`${TH} px-1.5 ${thOrd("updated")}`} onClick={() => toggleSort("updated")} title="Data e hora da leitura mais recente (hora de Brasília)">
+              Atualizado{arrow("updated")}
               {resizer("atualizado")}
             </th>
-            <th
-              className="sticky top-0 align-bottom leading-tight z-20 whitespace-nowrap bg-gray-100 px-1 py-2 text-center"
-              style={{ width: W_HISTORICO, maxWidth: W_HISTORICO, minWidth: W_HISTORICO }}
-              title="Abrir em nova aba"
-            >
-              Histórico
+            <th className={`${TH} cursor-default px-1 text-center`} title="Abrir o histórico em nova aba">
+              Hist.
             </th>
           </tr>
         </thead>
@@ -314,68 +281,38 @@ const DataTable = forwardRef<
           {sorted.map((s) => {
             const updated = mostRecentUpdate(s);
             const atraso = getDelayStatus(updated, s.source);
+            const mostraMunicipio = s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name);
             return (
-              <tr key={`${s.source}-${s.id}`} className="border-b border-gray-100 hover:bg-gray-50">
+              <tr key={`${s.source}-${s.id}`} className="hover:bg-gray-50">
                 <td
-                  className="sticky z-10 whitespace-normal break-words leading-tight align-middle bg-white px-2 py-1 font-medium shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]"
-                  style={{ left: 0, width: w.estacao, maxWidth: w.estacao, minWidth: w.estacao }}
+                  className={`${TD_TXT} sticky z-10 bg-white shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
+                  style={{ left: 0 }}
+                  title={`${s.name}${s.municipality ? ` — ${s.municipality}` : ""}`}
                 >
-                  <CampoClicavel
-                    id={s.id}
-                    valor={s.name}
-                    onOpenStation={onOpenStation}
-                    className="text-left text-sedec-600 underline-offset-2 hover:underline"
-                  />
-                </td>
-                <td
-                  className="whitespace-normal break-words leading-tight align-middle px-2 py-1 text-gray-600"
-                  style={{ width: w.municipio, maxWidth: w.municipio, minWidth: w.municipio }}
-                >
-                  <CampoClicavel id={s.id} valor={s.municipality || "—"} onOpenStation={onOpenStation} />
-                </td>
-                <td
-                  className="whitespace-normal break-words leading-tight align-middle px-2 py-1 text-gray-500"
-                  style={{ width: w.redec, maxWidth: w.redec, minWidth: w.redec }}
-                >
-                  <CampoClicavel id={s.id} valor={redecOf(s.municipality) || "—"} onOpenStation={onOpenStation} />
-                </td>
-                <td
-                  className="whitespace-normal break-words leading-tight align-middle px-2 py-1 font-semibold"
-                  style={{ width: w.fonte, maxWidth: w.fonte, minWidth: w.fonte, color: SOURCE_COLORS[s.source] ?? "#374151" }}
-                  title={s.source}
-                >
-                  <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
-                </td>
-                <td
-                  className="whitespace-normal break-words leading-tight align-middle px-2 py-1 text-gray-600"
-                  style={{ width: w.tipo, maxWidth: w.tipo, minWidth: w.tipo }}
-                >
-                  <CampoClicavel
-                    id={s.id}
-                    valor={STATION_TYPE_LABELS[s.station_type] ?? s.station_type}
-                    onOpenStation={onOpenStation}
-                  />
+                  <CampoClicavel id={s.id} valor={s.name} onOpenStation={onOpenStation} className="text-left font-semibold text-sedec-600 underline-offset-2 hover:underline" />
+                  {mostraMunicipio && <span className="block text-[10px] font-normal text-gray-500 sm:text-[11px]">{s.municipality}</span>}
                 </td>
                 {columns.map((c) => (
-                  <td
-                    key={c}
-                    className="whitespace-nowrap px-1.5 py-1 text-right text-gray-800"
-                    style={{ width: colW("coluna", c), maxWidth: colW("coluna", c), minWidth: colW("coluna", c) }}
-                  >
+                  <td key={c} className={`${TD_NUM} text-gray-800`}>
                     {(() => {
                       const v = valorColuna(s, c);
                       return v != null ? formatReadingValue(c, v) : "—";
                     })()}
                   </td>
                 ))}
-                <td
-                  className="whitespace-normal break-words leading-tight px-2 py-1"
-                  style={{ width: w.atualizado, maxWidth: w.atualizado, minWidth: w.atualizado, color: atraso.color }}
-                  title={atraso.label}
-                >
-                  {updated ? formatTimestamp(updated) : "—"}
+                <td className={`${TD_UMA_LINHA} font-semibold`} style={{ color: SOURCE_COLORS[s.source] ?? "#374151" }} title={SOURCE_LABELS[s.source] ?? s.source}>
+                  <CampoClicavel id={s.id} valor={SOURCE_LABELS[s.source] ?? s.source} onOpenStation={onOpenStation} />
                 </td>
-                <td className="px-1 py-1 text-center align-middle" style={{ width: W_HISTORICO, maxWidth: W_HISTORICO, minWidth: W_HISTORICO }}>
+                <td className={`${TD_UMA_LINHA} text-gray-600`} title={STATION_TYPE_LABELS[s.station_type] ?? s.station_type}>
+                  {STATION_TYPE_LABELS[s.station_type] ?? s.station_type}
+                </td>
+                <td className={`${TD_UMA_LINHA} text-gray-500`} title={redecOf(s.municipality)}>
+                  {nomeRedec(redecOf(s.municipality))}
+                </td>
+                <td className={`${TD_UMA_LINHA} tabular-nums`} style={{ color: atraso.color }} title={`${updated ? horaCompleta(updated) : "sem leitura"} — ${atraso.label}`}>
+                  {updated ? horaCurta(updated) : "—"}
+                </td>
+                <td className="px-1 py-0.5 text-center align-middle">
                   <HistoricoIconLink id={s.id} />
                 </td>
               </tr>
@@ -383,14 +320,13 @@ const DataTable = forwardRef<
           })}
         </tbody>
       </table>
-      {sorted.length === 0 && (
-        <div className="p-6 text-center text-sm text-gray-400">Nenhuma estação encontrada com os filtros atuais.</div>
-      )}
-      <div className="border-t border-gray-100 p-2 text-xs text-amber-700">
-        ⏱ <b>Estações do Wunderground</b> (fonte “DCM/Wunderground”): atualização limitada a uma vez a cada <b>2 horas</b> (cota diária da API); a hora da leitura aparece na própria linha.
+      {sorted.length === 0 && <div className="p-6 text-center text-sm text-gray-400">Nenhuma estação encontrada com os filtros atuais.</div>}
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-amber-700 sm:text-xs">
+        ⏱ <b>DCM/Wunderground</b>: atualização limitada a uma vez a cada <b>2 horas</b> (cota diária da API); a hora da leitura aparece na própria linha.
       </div>
-      <div className="sticky left-0 border-t border-gray-100 p-2 text-xs text-gray-400">
-        Arraste a borda direita de um cabeçalho para ajustar a largura da coluna (duplo clique restaura).{" "}
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-gray-400 sm:text-xs">
+        Clique num cabeçalho para ordenar; a coluna Estação fica fixa ao rolar para o lado. Arraste a borda direita de um cabeçalho para
+        ajustar a largura da coluna (duplo clique restaura).{" "}
         <button type="button" onClick={resetAll} className="underline hover:text-gray-600">
           Restaurar larguras
         </button>

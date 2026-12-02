@@ -9,6 +9,7 @@ import { GatilhoStatus, SireneStation } from "@/lib/api";
 import { gatilhosEmAndamento } from "@/lib/recomendacoes";
 import { downloadCsv } from "@/lib/csvExport";
 import { ShareData } from "@/lib/shareExport";
+import { horaCompleta, horaCurta } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 
 function formatTimestamp(iso: string | null): string {
@@ -53,17 +54,30 @@ const COLUNAS_TEXTO = new Set([
 
 // Larguras padrão (px), ajustáveis arrastando a borda direita do cabeçalho (lembradas no
 // navegador). Em telas < 640px os padrões são menores. Texto quebra em várias linhas.
+// 02/12/2026: larguras por tamanho de tela (celular, tablet, notebook, monitor largo) e data/hora curta (01/12 22:24).
 const W_DESKTOP: Record<string, number> = {
-  estacao: 170, municipio: 120, status: 96, toque: 130,
+  estacao: 170, municipio: 116, status: 92, toque: 124,
+  h1: 54, h24: 54, h96: 54, d30: 58,
+  gi: 42, gii: 42, giii: 42, giv: 42,
+  tipo: 76, ref: 140, risco: 84, redec: 120, bairro: 150, atualizado: 88,
+};
+const W_LARGO: Record<string, number> = {
+  estacao: 200, municipio: 132, status: 100, toque: 136,
   h1: 60, h24: 60, h96: 60, d30: 64,
   gi: 48, gii: 48, giii: 48, giv: 48,
-  tipo: 78, ref: 150, risco: 88, redec: 110, bairro: 170, atualizado: 130,
+  tipo: 84, ref: 160, risco: 92, redec: 132, bairro: 180, atualizado: 100,
+};
+const W_TABLET: Record<string, number> = {
+  estacao: 140, municipio: 104, status: 86, toque: 112,
+  h1: 48, h24: 48, h96: 48, d30: 52,
+  gi: 38, gii: 38, giii: 38, giv: 38,
+  tipo: 70, ref: 124, risco: 78, redec: 110, bairro: 130, atualizado: 78,
 };
 const W_MOBILE: Record<string, number> = {
-  estacao: 120, municipio: 110, status: 92, toque: 120,
-  h1: 56, h24: 56, h96: 56, d30: 58,
-  gi: 44, gii: 44, giii: 44, giv: 44,
-  tipo: 72, ref: 130, risco: 80, redec: 100, bairro: 130, atualizado: 110,
+  estacao: 112, municipio: 96, status: 84, toque: 106,
+  h1: 44, h24: 44, h96: 44, d30: 48,
+  gi: 36, gii: 36, giii: 36, giv: 36,
+  tipo: 66, ref: 112, risco: 74, redec: 104, bairro: 116, atualizado: 70,
 };
 
 const ORDEM_COLUNAS = [
@@ -146,7 +160,7 @@ const SirenesTable = forwardRef<
     onRecomendar?: (s: SireneStation) => void;
   }
 >(function SirenesTable({ stations, onOpenStation, onShare, onRecomendar }, ref) {
-  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-sirenes-v2", W_DESKTOP, W_MOBILE);
+  const { widths: w, setWidth, resetWidth, resetAll } = useColumnWidths("larguras-sirenes-v3", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   const [sortKey, setSortKey] = useState<string>("prioridade");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -281,13 +295,13 @@ const SirenesTable = forwardRef<
   const larguraTotal = ORDEM_COLUNAS.reduce((soma, k) => soma + w[k], 0) + W_HISTORICO + W_RECOMENDAR;
   // Grade completa (pedido do usuário, referência: tela de sirenes do CBMERJ) —
   // border em toda célula, não só border-bottom como as outras tabelas.
-  const th = "sticky top-0 border border-gray-300 bg-gray-100 px-1.5 py-1.5 align-middle whitespace-normal break-words leading-tight";
+  const th = "sticky top-0 border border-gray-300 bg-gray-100 px-1 py-1 align-middle whitespace-normal break-words leading-tight sm:px-1.5 sm:py-1.5 text-[10px] font-semibold text-gray-700 sm:text-[11px] lg:text-xs 2xl:text-[13px]";
   const thOrdenavel = `${th} z-20 cursor-pointer select-none`;
-  const td = "border border-gray-200 px-1.5 py-1 align-middle";
+  const td = "border border-gray-200 px-1 py-0.5 align-middle tabular-nums sm:px-1.5 sm:py-1";
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
-      <table className="border-collapse text-xs sm:text-sm" style={{ tableLayout: "fixed", width: larguraTotal }}>
+      <table className="border-collapse text-[11px] leading-tight sm:text-xs lg:text-[13px] 2xl:text-sm" style={{ tableLayout: "fixed", width: larguraTotal }}>
         <colgroup>
           {ORDEM_COLUNAS.map((k) => (
             <col key={k} style={{ width: w[k] }} />
@@ -295,7 +309,7 @@ const SirenesTable = forwardRef<
           <col style={{ width: W_HISTORICO }} />
           <col style={{ width: W_RECOMENDAR }} />
         </colgroup>
-        <thead className="text-left uppercase tracking-wide text-gray-600">
+        <thead className="text-left">
           {/* Cabeçalho agrupado em 2 linhas (pedido do usuário, referência: tela
               de sirenes do CBMERJ) — Dados Pluviométricos (1h/24h/96h/30d) e
               Critérios de Acionamento (GI-GIV) ganham um título de grupo na
@@ -493,8 +507,8 @@ const SirenesTable = forwardRef<
                 <td className={`${td} text-gray-500`} style={{ backgroundColor: bgFundo }}>
                   {[s.bairro, s.rua].filter(Boolean).join(" — ") || "—"}
                 </td>
-                <td className={`${td} text-gray-500`} style={{ backgroundColor: bgFundo }}>
-                  {formatTimestamp(s.updated_at)}
+                <td className={`${td} whitespace-nowrap text-gray-500`} style={{ backgroundColor: bgFundo }} title={horaCompleta(s.updated_at)}>
+                  {horaCurta(s.updated_at)}
                 </td>
                 <td className={`${td} text-center`} style={{ backgroundColor: bgFundo }}>
                   <HistoricoIconLink id={s.id} />
