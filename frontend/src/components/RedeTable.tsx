@@ -15,6 +15,7 @@ import {
   RedeStation,
 } from "@/lib/api";
 import { downloadCsv } from "@/lib/csvExport";
+import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 
 // Tabela individual por rede (03-07/10/2026). Mesmo desenho da tabela "CEMADEN Nacional":
@@ -71,28 +72,28 @@ const JANELAS_NOSSAS = ["1", "3", "6", "12", "24", "48", "72", "96"];
 
 const ctl = (j: string): Coluna => ({
   key: `c${j}`,
-  label: `Calc ${j}h`,
+  label: `Calc ${j} h`,
   titulo: `Controle: nosso cálculo (soma do que gravamos) — ${j} h`,
   get: nosso(j),
   tipo: "ctl",
 });
 const oficialH = (j: string, titulo?: string): Coluna => ({
   key: `o${j}`,
-  label: `${j}h`,
+  label: `${j} h`,
   titulo: titulo ?? `Acumulado OFICIAL da fonte — últimas ${j} h`,
   get: oficial(j),
   tipo: "mm",
 });
 const oficialM = (min: string): Coluna => ({
   key: `om${min}`,
-  label: `${min}min`,
+  label: `${min} min`,
   titulo: `Acumulado OFICIAL da fonte — últimos ${min} minutos`,
   get: oficial(`m${min.padStart(2, "0")}`), // chaves reais: m05, m10, m15, m30
   tipo: "mm",
 });
 const oficialMes: Coluna = { key: "omes", label: "Mês", titulo: "Acumulado OFICIAL do mês corrente", get: oficial("mes"), tipo: "mm" };
 const nossasJanelas = (titulo: (j: string) => string): Coluna[] =>
-  JANELAS_NOSSAS.map<Coluna>((j) => ({ key: `n${j}`, label: `${j}h`, titulo: titulo(j), get: nosso(j), tipo: "mm" }));
+  JANELAS_NOSSAS.map<Coluna>((j) => ({ key: `n${j}`, label: `${j} h`, titulo: titulo(j), get: nosso(j), tipo: "mm" }));
 
 type Situacao = { rotulo: string; titulo: string; texto: (s: RedeStation) => { texto: string; cor?: string } };
 
@@ -124,7 +125,7 @@ const CONFIG: Record<RedeSource, Config> = {
     municipio: true,
     redec: true,
     chuva: [
-      { key: "om15", label: "15min", titulo: "Acumulado OFICIAL do portal — últimos 15 min", get: oficial("m15"), tipo: "mm" },
+      { key: "om15", label: "15 min", titulo: "Acumulado OFICIAL do portal — últimos 15 min", get: oficial("m15"), tipo: "mm" },
       oficialH("1"),
       oficialH("4"),
       oficialH("12"),
@@ -151,7 +152,7 @@ const CONFIG: Record<RedeSource, Config> = {
       oficialH("4"),
       oficialH("24"),
       oficialH("96"),
-      { key: "om720", label: "30d", titulo: "Acumulado OFICIAL da fonte — últimos 30 dias", get: oficial("720"), tipo: "mm" },
+      { key: "om720", label: "30 dias", titulo: "Acumulado OFICIAL da fonte — últimos 30 dias", get: oficial("720"), tipo: "mm" },
     ],
     meteo: [NIVEL],
     direcao: false,
@@ -171,7 +172,7 @@ const CONFIG: Record<RedeSource, Config> = {
     municipio: false,
     redec: false,
     chuva: [
-      { key: "o1", label: "1h", titulo: "Chuva da última hora — OFICIAL da estação (1_hour)", get: oficial("1"), tipo: "mm" },
+      { key: "o1", label: "1 h", titulo: "Chuva da última hora — OFICIAL da estação (1_hour)", get: oficial("1"), tipo: "mm" },
       { key: "ohoje", label: "Hoje", titulo: "Chuva do dia — OFICIAL da estação (daily, desde 00h)", get: oficial("hoje"), tipo: "mm" },
       { key: "oevento", label: "Evento", titulo: "Chuva do evento em andamento — OFICIAL da estação (event)", get: oficial("evento"), tipo: "mm" },
       { key: "osemana", label: "Sem.", titulo: "Chuva da semana — OFICIAL da estação (weekly)", get: oficial("semana"), tipo: "mm" },
@@ -255,8 +256,8 @@ const CONFIG: Record<RedeSource, Config> = {
       oficialH("48"),
       oficialH("72"),
       oficialH("96"),
-      oficialH("168", "Acumulado OFICIAL da fonte — últimas 168 h (7 dias)"),
-      { key: "om720", label: "30d", titulo: "Acumulado OFICIAL da fonte — últimas 720 h (30 dias)", get: oficial("720"), tipo: "mm" },
+      { ...oficialH("168", "Acumulado OFICIAL da fonte — últimas 168 h (7 dias)"), label: "7 dias" },
+      { key: "om720", label: "30 dias", titulo: "Acumulado OFICIAL da fonte — últimas 720 h (30 dias)", get: oficial("720"), tipo: "mm" },
       oficialMes,
     ],
     meteo: [],
@@ -313,13 +314,13 @@ const CONFIG: Record<RedeSource, Config> = {
     municipio: false,
     redec: false,
     chuva: [
-      { key: "n05m", label: "5min", titulo: "Chuva dos últimos 5 min até o último minuto gravado (histórico por minuto do portal; coleta de 15 em 15 min). Sem minuto nos últimos 25 min = sem dado", get: nosso("m05"), tipo: "mm" },
-      { key: "n10m", label: "10min", titulo: "Chuva dos últimos 10 min até o último minuto gravado", get: nosso("m10"), tipo: "mm" },
-      { key: "n15m", label: "15min", titulo: "Chuva dos últimos 15 min até o último minuto gravado", get: nosso("m15"), tipo: "mm" },
-      { key: "n30m", label: "30min", titulo: "Chuva dos últimos 30 min até o último minuto gravado", get: nosso("m30"), tipo: "mm" },
-      { key: "o1", label: "1h", titulo: "Acumulado OFICIAL do portal da rede — última 1 h", get: oficial("1"), tipo: "mm" },
-      { key: "o24", label: "24h", titulo: "Acumulado OFICIAL do portal — últimas 24 h", get: oficial("24"), tipo: "mm" },
-      { key: "o96", label: "96h", titulo: "Acumulado OFICIAL do portal — últimas 96 h", get: oficial("96"), tipo: "mm" },
+      { key: "n05m", label: "5 min", titulo: "Chuva dos últimos 5 min até o último minuto gravado (histórico por minuto do portal; coleta de 15 em 15 min). Sem minuto nos últimos 25 min = sem dado", get: nosso("m05"), tipo: "mm" },
+      { key: "n10m", label: "10 min", titulo: "Chuva dos últimos 10 min até o último minuto gravado", get: nosso("m10"), tipo: "mm" },
+      { key: "n15m", label: "15 min", titulo: "Chuva dos últimos 15 min até o último minuto gravado", get: nosso("m15"), tipo: "mm" },
+      { key: "n30m", label: "30 min", titulo: "Chuva dos últimos 30 min até o último minuto gravado", get: nosso("m30"), tipo: "mm" },
+      { key: "o1", label: "1 h", titulo: "Acumulado OFICIAL do portal da rede — última 1 h", get: oficial("1"), tipo: "mm" },
+      { key: "o24", label: "24 h", titulo: "Acumulado OFICIAL do portal — últimas 24 h", get: oficial("24"), tipo: "mm" },
+      { key: "o96", label: "96 h", titulo: "Acumulado OFICIAL do portal — últimas 96 h", get: oficial("96"), tipo: "mm" },
     ],
     meteo: [T, UR, VENTO, RAJADA, PRESSAO],
     direcao: true,
@@ -405,15 +406,6 @@ function Bussola({ graus }: { graus: number }) {
   );
 }
 
-function formatTimestamp(iso: string | null): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  } catch {
-    return iso;
-  }
-}
-
 function fmt(v: number | null | undefined): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
   return (Math.round(v * 10) / 10).toFixed(1);
@@ -421,11 +413,18 @@ function fmt(v: number | null | undefined): string {
 
 const COLUNAS_TEXTO = new Set(["name", "municipality", "redec", "localizacao", "updated", "codigo", "situacao"]);
 
+// 02/12/2026: Município virou a 2ª linha da célula Estação (sem coluna própria) e há larguras próprias para tablet.
 const W_DESKTOP: Record<string, number> = {
-  estacao: 210, municipio: 130, num: 54, dir: 92, situacao: 70, redec: 120, localizacao: 150, atualizado: 150, codigo: 100,
+  estacao: 190, num: 52, dir: 88, situacao: 66, redec: 138, localizacao: 140, atualizado: 88, codigo: 96,
+};
+const W_LARGO: Record<string, number> = {
+  estacao: 230, num: 60, dir: 96, situacao: 72, redec: 150, localizacao: 160, atualizado: 100, codigo: 104,
+};
+const W_TABLET: Record<string, number> = {
+  estacao: 156, num: 47, dir: 80, situacao: 60, redec: 128, localizacao: 120, atualizado: 78, codigo: 84,
 };
 const W_MOBILE: Record<string, number> = {
-  estacao: 130, municipio: 100, num: 50, dir: 84, situacao: 62, redec: 110, localizacao: 120, atualizado: 120, codigo: 90,
+  estacao: 118, num: 42, dir: 74, situacao: 54, redec: 114, localizacao: 104, atualizado: 70, codigo: 76,
 };
 
 const RedeTable = forwardRef<
@@ -438,7 +437,7 @@ const RedeTable = forwardRef<
   }
 >(function RedeTable({ source, stations, municipioRedecMap = {}, onOpenStation }, ref) {
   const cfg = CONFIG[source];
-  const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths(`larguras-rede-${source}-v2`, W_DESKTOP, W_MOBILE);
+  const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths(`larguras-rede-${source}-v3`, W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
   // Ordem: dados recebidos (chuva, meteorologia) → direção → situação → colunas Calc.
   const dados = useMemo(() => [...cfg.chuva, ...cfg.meteo], [cfg]);
   const todas = useMemo(() => [...dados, ...cfg.calc], [dados, cfg]);
@@ -483,6 +482,7 @@ const RedeTable = forwardRef<
     }
   };
   const arrow = (key: string) => (key === sortKey ? (sortAsc ? " ▲" : " ▼") : "");
+  const thOrd = (key: string) => (key === sortKey ? TH_ORDENADA : "");
   // `coluna` (opcional): ajusta só aquela coluna do grupo `k` (ex.: uma janela de chuva), não o grupo inteiro.
   const resizer = (k: string, coluna?: string) => {
     const chave = coluna ? `${k}:${coluna}` : k;
@@ -512,7 +512,7 @@ const RedeTable = forwardRef<
       ...cfg.calc.map((c) => c.get(s) ?? ""),
       ...(cfg.redec ? [redecOf(s.municipality)] : []),
       ...(cfg.localizacao ? [cfg.localizacao(s)] : []),
-      formatTimestamp(s.referencia),
+      horaCompleta(s.referencia),
       s.qualidade ?? "",
       s.codigo || "",
     ]);
@@ -520,11 +520,14 @@ const RedeTable = forwardRef<
   };
   useImperativeHandle(ref, () => ({ exportar }));
 
-  const thBase =
-    "sticky top-0 align-bottom z-20 cursor-pointer select-none whitespace-normal break-words leading-tight bg-gray-100 py-2";
+  const thBase = TH;
+  // A coluna de 1 h (a que pinta a linha e ordena por padrão) fica em negrito.
+  // Pelo rótulo: `coluna1h`/`coluna24h` da CONFIG são outra instância de função (nosso("1") ≠ nosso("1")), então comparar
+  // `c.get === get1h` falhava no INMET, ANA, Plugfield e Wunderground (sem negrito, sem ▼ e sem a bolinha de 24 h).
+  const eh1h = (c: Coluna) => c.tipo === "mm" && c.label === "1 h";
+  const ordenando = (c: Coluna) => sortKey === c.key || (sortKey === "__1h" && eh1h(c));
   const totalW =
     w.estacao +
-    (cfg.municipio ? w.municipio : 0) +
     todas.reduce((soma, c) => soma + colW("num", c.key), 0) +
     (cfg.direcao ? w.dir : 0) +
     (cfg.situacao ? w.situacao : 0) +
@@ -536,12 +539,11 @@ const RedeTable = forwardRef<
   return (
     <div className="h-full w-full overflow-auto bg-white">
       <table
-        className="border-collapse text-xs sm:text-sm [&_td]:border [&_td]:border-gray-200 [&_th]:border [&_th]:border-gray-300"
+        className={TABELA}
         style={{ tableLayout: "fixed", width: totalW }}
       >
         <colgroup>
           <col style={{ width: w.estacao }} />
-          {cfg.municipio && <col style={{ width: w.municipio }} />}
           {dados.map((c) => (
             <col key={c.key} style={{ width: colW("num", c.key) }} />
           ))}
@@ -555,42 +557,46 @@ const RedeTable = forwardRef<
           <col style={{ width: w.atualizado }} />
           <col style={{ width: w.codigo }} />
         </colgroup>
-        <thead className="text-left uppercase tracking-wide text-gray-600">
+        <thead className="text-left">
           <tr>
             <th
-              className={`${thBase} z-30 px-2 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
+              className={`${thBase} z-30 px-1.5 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)] sm:px-2`}
               style={{ left: 0 }}
-              onClick={() => toggleSort("name")}
             >
-              Estação{arrow("name")}
+              <span onClick={() => toggleSort("name")} className={sortKey === "name" ? "text-blue-900" : ""} title="Ordenar por estação">
+                Estação{arrow("name")}
+              </span>
+              {cfg.municipio && (
+                <span
+                  onClick={() => toggleSort("municipality")}
+                  className={`block text-[10px] font-normal sm:text-[11px] ${sortKey === "municipality" ? "text-blue-900" : "text-gray-500"}`}
+                  title="Ordenar por município"
+                >
+                  Município{arrow("municipality")}
+                </span>
+              )}
               {resizer("estacao")}
             </th>
-            {cfg.municipio && (
-              <th className={`${thBase} px-2`} onClick={() => toggleSort("municipality")}>
-                Município{arrow("municipality")}
-                {resizer("municipio")}
-              </th>
-            )}
             {dados.map((c) => (
               <th
                 key={c.key}
-                className={`${thBase} px-1 text-right`}
+                className={`${thBase} px-1 text-right ${ordenando(c) ? TH_ORDENADA : ""} ${eh1h(c) ? "font-bold text-gray-900" : ""}`}
                 onClick={() => toggleSort(c.key)}
                 title={c.titulo}
               >
                 {c.label}
-                {arrow(c.key)}
+                {sortKey === "__1h" && eh1h(c) ? (sortAsc ? " ▲" : " ▼") : arrow(c.key)}
                 {resizer("num", c.key)}
               </th>
             ))}
             {cfg.direcao && (
-              <th className={`${thBase} px-1`} onClick={() => toggleSort("dir")} title="Direção do vento (última leitura): bússola, graus e ponto cardeal">
+              <th className={`${thBase} px-1 ${thOrd("dir")}`} onClick={() => toggleSort("dir")} title="Direção do vento (última leitura): bússola, graus e ponto cardeal">
                 Dir.{arrow("dir")}
                 {resizer("dir")}
               </th>
             )}
             {cfg.situacao && (
-              <th className={`${thBase} px-1`} onClick={() => toggleSort("situacao")} title={cfg.situacao.titulo}>
+              <th className={`${thBase} px-1 ${thOrd("situacao")}`} onClick={() => toggleSort("situacao")} title={cfg.situacao.titulo}>
                 {cfg.situacao.rotulo}
                 {arrow("situacao")}
                 {resizer("situacao")}
@@ -599,7 +605,7 @@ const RedeTable = forwardRef<
             {cfg.calc.map((c) => (
               <th
                 key={c.key}
-                className={`${thBase} px-1 text-right text-gray-400`}
+                className={`${thBase} px-1 text-right text-gray-400 ${thOrd(c.key)}`}
                 onClick={() => toggleSort(c.key)}
                 title={c.titulo}
               >
@@ -609,22 +615,22 @@ const RedeTable = forwardRef<
               </th>
             ))}
             {cfg.redec && (
-              <th className={`${thBase} px-2`} onClick={() => toggleSort("redec")}>
+              <th className={`${thBase} px-1.5 ${thOrd("redec")}`} onClick={() => toggleSort("redec")}>
                 REDEC{arrow("redec")}
                 {resizer("redec")}
               </th>
             )}
             {cfg.localizacao && (
-              <th className={`${thBase} px-2`} onClick={() => toggleSort("localizacao")} title="Região informada pelo portal da fonte">
+              <th className={`${thBase} px-1.5 ${thOrd("localizacao")}`} onClick={() => toggleSort("localizacao")} title="Região informada pelo portal da fonte">
                 Localização{arrow("localizacao")}
                 {resizer("localizacao")}
               </th>
             )}
-            <th className={`${thBase} px-2`} onClick={() => toggleSort("updated")}>
-              Atualizado em{arrow("updated")}
+            <th className={`${thBase} px-1.5 ${thOrd("updated")}`} onClick={() => toggleSort("updated")} title="Data e hora da última leitura (hora de Brasília)">
+              Atualizado{arrow("updated")}
               {resizer("atualizado")}
             </th>
-            <th className={`${thBase} px-2`} onClick={() => toggleSort("codigo")}>
+            <th className={`${thBase} px-1.5 ${thOrd("codigo")}`} onClick={() => toggleSort("codigo")}>
               Código{arrow("codigo")}
               {resizer("codigo")}
             </th>
@@ -644,11 +650,11 @@ const RedeTable = forwardRef<
             const marcado = s.qualidade === "invalido" || s.qualidade === "suspeito";
             const celula = (c: Coluna) => {
               const v = c.get(s);
-              const principal24 = c.get === get24h && c.tipo === "mm";
+              const principal24 = c.tipo === "mm" && c.label === "24 h";
               return (
                 <td
                   key={c.key}
-                  className="whitespace-nowrap px-1.5 py-1 text-right"
+                  className={`${TD_NUM} ${eh1h(c) ? "font-bold" : ""}`}
                   style={{
                     backgroundColor: bg,
                     color: c.tipo === "ctl" ? (cor ?? "#9ca3af") : (cor ?? "#1f2937"),
@@ -658,7 +664,7 @@ const RedeTable = forwardRef<
                   {principal24 ? (
                     <span className="inline-flex items-center justify-end gap-1">
                       {nivel && (
-                        <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: nivel.color }} title={nivel.label} />
+                        <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nivel.color }} title={nivel.label} />
                       )}
                       {fmt(v)}
                     </span>
@@ -669,17 +675,17 @@ const RedeTable = forwardRef<
               );
             };
             return (
-              <tr key={s.id} className="border-b border-gray-100" title={faixa1h?.label}>
+              <tr key={s.id} title={faixa1h?.label}>
                 <td
-                  className="sticky z-10 whitespace-normal break-words leading-tight align-middle px-2 py-1 font-medium shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]"
+                  className={`${TD_TXT} sticky z-10 shadow-[2px_0_3px_-1px_rgba(0,0,0,0.15)]`}
                   style={{ left: 0, backgroundColor: bg, color: cor ?? "#111827" }}
-                  title={s.name}
+                  title={`${s.name}${s.municipality ? ` — ${s.municipality}` : ""}`}
                 >
                   <CampoClicavel
                     id={s.id}
                     valor={s.name}
                     onOpenStation={onOpenStation}
-                    className="text-left underline-offset-2 hover:underline"
+                    className="text-left font-semibold underline-offset-2 hover:underline"
                     title="Ver histórico desta estação"
                   />
                   {marcado && (
@@ -690,18 +696,13 @@ const RedeTable = forwardRef<
                       ⚠
                     </span>
                   )}
+                  {cfg.municipio && s.municipality && normalizeMunicipioName(s.municipality) !== normalizeMunicipioName(s.name) && (
+                    <span className="block text-[10px] font-normal opacity-75 sm:text-[11px]">{s.municipality}</span>
+                  )}
                 </td>
-                {cfg.municipio && (
-                  <td
-                    className="whitespace-normal break-words leading-tight align-middle px-2 py-1"
-                    style={{ backgroundColor: bg, color: cor ?? "#4b5563" }}
-                  >
-                    <CampoClicavel id={s.id} valor={s.municipality || "—"} onOpenStation={onOpenStation} />
-                  </td>
-                )}
                 {dados.map(celula)}
                 {cfg.direcao && (
-                  <td className="whitespace-nowrap px-1.5 py-1" style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
+                  <td className={`${TD_NUM} text-left`} style={{ backgroundColor: bg, color: cor ?? "#1f2937" }}>
                     {dir == null ? (
                       "—"
                     ) : (
@@ -714,7 +715,7 @@ const RedeTable = forwardRef<
                 )}
                 {cfg.situacao && sit && (
                   <td
-                    className="whitespace-nowrap px-1.5 py-1 text-center font-semibold"
+                    className={`${TD_NUM} text-center font-semibold`}
                     style={{ backgroundColor: bg, color: sit.cor ?? cor ?? "#374151" }}
                   >
                     {sit.texto}
@@ -722,35 +723,29 @@ const RedeTable = forwardRef<
                 )}
                 {cfg.calc.map(celula)}
                 {cfg.redec && (
-                  <td
-                    className="whitespace-normal break-words leading-tight align-middle px-2 py-1"
-                    style={{ backgroundColor: bg, color: cor ?? "#6b7280" }}
-                  >
-                    {redecOf(s.municipality) || "—"}
+                  <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={redecOf(s.municipality)}>
+                    {nomeRedec(redecOf(s.municipality))}
                   </td>
                 )}
                 {cfg.localizacao && (
-                  <td
-                    className="whitespace-normal break-words leading-tight align-middle px-2 py-1"
-                    style={{ backgroundColor: bg, color: cor ?? "#4b5563" }}
-                  >
+                  <td className={TD_UMA_LINHA} style={{ backgroundColor: bg, color: cor ?? "#4b5563" }} title={cfg.localizacao(s)}>
                     {cfg.localizacao(s)}
                   </td>
                 )}
                 <td
-                  className="whitespace-normal break-words leading-tight px-2 py-1"
+                  className={`${TD_UMA_LINHA} tabular-nums`}
                   style={{
                     backgroundColor: bg,
                     color: mostraRelogio ? faixaAtraso.color : (cor ?? faixaAtraso.color),
                     fontWeight: mostraRelogio ? 700 : undefined,
                   }}
-                  title={faixaAtraso.label}
+                  title={`${horaCompleta(s.referencia)} — ${faixaAtraso.label}`}
                 >
-                  {mostraRelogio && <span className="mr-1">🕒</span>}
-                  {formatTimestamp(s.referencia)}
+                  {mostraRelogio && <span className="mr-0.5">🕒</span>}
+                  {horaCurta(s.referencia)}
                 </td>
                 <td
-                  className="whitespace-nowrap px-2 py-1 font-mono text-[11px]"
+                  className={`${TD_UMA_LINHA} font-mono text-[10px] sm:text-[11px]`}
                   style={{ backgroundColor: bg, color: cor ?? "#374151" }}
                 >
                   {s.codigo || "—"}
@@ -763,14 +758,14 @@ const RedeTable = forwardRef<
       {sorted.length === 0 && (
         <div className="p-6 text-center text-sm text-gray-400">Nenhuma estação de {cfg.nome} encontrada.</div>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
-        <span>Fundo da linha por chuva na última 1h:</span>
+      <div className="sticky left-0 flex w-full max-w-[100vw] flex-wrap items-center gap-2 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
+        <span>Fundo da linha pela chuva em 1 h:</span>
         {[
           { bg: "#BEBEBE", label: "Atrasada" },
           { bg: "#63B8FF", label: "Fraca" },
           { bg: "#FFFF66", label: "Moderada" },
           { bg: "#FFA600", label: "Forte" },
-          { bg: "#CC0000", label: "Muito Forte" },
+          { bg: "#CC0000", label: "Muito forte" },
         ].map((f) => (
           <span key={f.label} className="flex items-center gap-1">
             <span className="inline-block h-3 w-3 rounded-sm border border-black/10" style={{ backgroundColor: f.bg }} />
@@ -778,7 +773,7 @@ const RedeTable = forwardRef<
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
+      <div className="sticky left-0 flex w-full max-w-[100vw] flex-wrap items-center gap-3 border-t border-gray-100 bg-white px-3 py-2 text-[10px] text-gray-500 sm:text-[11px]">
         <span>Hora da atualização (🕒 = dado atrasado):</span>
         {[
           { c: "#1e3a8a", l: "mais de 4 h e menos de 120 h" },
@@ -792,8 +787,10 @@ const RedeTable = forwardRef<
         ))}
         <span>⚠ = leitura de chuva suspeita/inválida nas últimas 24 h.</span>
       </div>
-      <div className="border-t border-gray-100 p-2 text-xs text-gray-400">{cfg.nota} Clique em qualquer cabeçalho para ordenar.</div>
-      <div className="sticky left-0 border-t border-gray-100 p-2 text-xs text-gray-400">
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-gray-500 sm:text-xs">
+        {cfg.nota} {cfg.ordemPadrao ? "" : "Ordem padrão: maior chuva em 1 h primeiro. "}Clique em qualquer cabeçalho para ordenar.
+      </div>
+      <div className="sticky left-0 w-full max-w-[100vw] border-t border-gray-100 p-2 text-[11px] text-gray-400 sm:text-xs">
         Arraste a borda direita de um cabeçalho para ajustar a largura da coluna (duplo clique restaura).{" "}
         <button type="button" onClick={resetAll} className="underline hover:text-gray-600">
           Restaurar larguras

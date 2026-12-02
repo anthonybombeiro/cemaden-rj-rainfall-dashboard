@@ -1287,13 +1287,13 @@ export default function Dashboard({
           )}
           {viewMode === "dados" && (
             <div className="flex h-full w-full flex-col">
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-3 py-1.5">
+              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
                 {DADOS_SUBS.map(({ key, label }) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setDadosSub(key)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium ${
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${
                       dadosSub === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >

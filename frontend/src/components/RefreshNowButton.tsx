@@ -39,10 +39,10 @@ export default function RefreshNowButton({ onDone }: { onDone: () => void }) {
         onClick={handleClick}
         disabled={loading}
         title="Busca o dado mais recente de todas as fontes agora, sem esperar o próximo ciclo automático (pode levar até 1 minuto)"
-        className="flex items-center gap-1.5 rounded-lg border border-sedec-300 bg-sedec-50 px-3 py-1.5 text-sm font-medium text-sedec-700 hover:bg-sedec-100 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex items-center gap-1.5 rounded-lg border border-sedec-300 bg-sedec-50 px-2 py-1 text-xs font-medium sm:px-3 sm:py-1.5 sm:text-sm text-sedec-700 hover:bg-sedec-100 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-        {loading ? "Atualizando…" : "Atualizar agora"}
+        {loading ? "Atualizando…" : <>Atualizar<span className="max-sm:hidden"> agora</span></>}
       </button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </div>

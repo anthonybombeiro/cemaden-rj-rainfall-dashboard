@@ -89,14 +89,19 @@ export default function PrevisaoAmanhaBanner({ onCadastrar, onPendente }: { onCa
     setAdiado(true);
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-amber-500 px-3 py-1.5 text-[12px] font-bold leading-tight text-black sm:px-4 sm:text-sm" role="status">
-      <span>⏰ {mensagemPendencia(cob)}</span>
-      <span className="ml-auto flex gap-2">
-        <button type="button" onClick={() => onCadastrar(cob.data)} className="rounded bg-black px-2.5 py-1 text-xs font-semibold text-white hover:bg-gray-800">
-          Cadastrar agora
+    // 02/12/2026: UMA linha em qualquer tela (antes eram 3 no celular): texto curto no celular, completo no título.
+    <div className="flex items-center gap-2 bg-amber-500 px-3 py-1 text-[11px] font-bold leading-tight text-black sm:gap-3 sm:px-4 sm:text-sm" role="status" title={mensagemPendencia(cob)}>
+      <span className="min-w-0 flex-1 truncate">
+        ⏰ <span className="sm:hidden">Previsão de amanhã pendente</span>
+        <span className="hidden sm:inline">{mensagemPendencia(cob)}</span>
+      </span>
+      <span className="flex shrink-0 gap-1.5 sm:gap-2">
+        <button type="button" onClick={() => onCadastrar(cob.data)} className="rounded bg-black px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-gray-800 sm:px-2.5 sm:text-xs">
+          Cadastrar<span className="hidden sm:inline"> agora</span>
         </button>
-        <button type="button" onClick={adiar} className="rounded border border-black/40 px-2.5 py-1 text-xs font-semibold hover:bg-black/10">
-          Lembrar em 30 min
+        <button type="button" onClick={adiar} className="rounded border border-black/40 px-2 py-0.5 text-[11px] font-semibold hover:bg-black/10 sm:px-2.5 sm:text-xs" title="Lembrar em 30 min">
+          <span className="sm:hidden">30 min</span>
+          <span className="hidden sm:inline">Lembrar em 30 min</span>
         </button>
       </span>
     </div>

@@ -702,3 +702,12 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 
 ## 01/12/2026 - Filtros: opcao "Marcar todos"
 - `MultiSelectFilter` (todos os filtros de Municipio/Tipo/Fonte/REDEC) ganhou o botao "Marcar todos" ao lado de "Limpar (mostrar todos)". Marca todas as opcoes da lista; so frontend, publicado.
+
+## 02/12/2026 - Tabelas de chuva e faixas de aviso em celular, tablet e PC
+- Tabelas Precipitacao, por fonte (RedeTable) e CEMADEN/MCTIC: Municipio virou 2a linha da celula Estacao (sem coluna propria); REDEC/Fonte/Atualizado/Origem depois dos numeros, em uma linha so; cabecalhos sem caixa alta; numeros tabulares.
+- Fonte/espacamento em 4 degraus (lib/tabelaChuvaEstilo.ts): celular 11 px, tablet 12 px, notebook 13 px, monitor >=1536 px 14 px; larguras por degrau em useColumnWidths (novo tablet e largo). Chaves de largura salvas trocadas (v2/v3): larguras ajustadas a mao voltam ao padrao.
+- Ordem padrao sempre pela maior chuva em 1 h (Precipitacao era 15 min); coluna 1 h em negrito e cabecalho ordenado em azul.
+- Nomes: 5 min/1 h..., 168h -> 7 dias, 1 Mes/30d -> 30 dias, No Mes -> Mes, Pico -> Pico 24 h, Atualizado em -> Atualizado (01/12 22:24).
+- Bug antigo corrigido: RedeTable nao reconhecia a coluna de 1 h/24 h (comparacao por instancia de funcao) no INMET/ANA/Plugfield/Wunderground - sem negrito/seta e sem bolinha de 24 h.
+- Celular: faixas de previsao de amanha e de informativo em 1 linha (tocar expande), barra Filtros/Atualizar/CSV e sub-abas compactas; tabela comeca ~230 px do topo (antes ~385). Avisos de sirene nao foram encurtados (seguranca).
+- Testado local (banco ficticio, copia do db.sqlite3) em 375, 768, 1280x720, 1366x768 e 1920x1080; modelo aprovado pelo usuario (docs/modelo-tabelas-chuva-02-12-2026.png). Publicado e conferido em producao (ordem por 1 h ativa).

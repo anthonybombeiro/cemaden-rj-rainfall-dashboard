@@ -41,19 +41,19 @@ export default function FilterToggleBar({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="relative border-b border-gray-200 bg-white px-3 py-2">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="relative border-b border-gray-200 bg-white px-3 py-1.5 sm:py-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:px-3 sm:py-1.5 sm:text-sm"
         >
           <Filter size={14} />
           {open ? "Ocultar filtros" : "Filtros"}
         </button>
         <RefreshNowButton onDone={onRefreshDone} />
         {extraSummary}
-        <span className="text-xs text-gray-500">{statusText}</span>
+        <span className="order-last w-full text-[10px] leading-tight text-gray-500 sm:order-none sm:w-auto sm:text-xs">{statusText}</span>
         {onShare && (
           <button
             type="button"
@@ -70,7 +70,7 @@ export default function FilterToggleBar({
           className={`${onShare ? "" : "ml-auto"} rounded border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50`}
           title="Exportar a tabela (com o filtro e a ordenação atuais) em CSV"
         >
-          ⬇ Exportar CSV
+          ⬇ <span className="max-sm:hidden">Exportar </span>CSV
         </button>
       </div>
       {errors}

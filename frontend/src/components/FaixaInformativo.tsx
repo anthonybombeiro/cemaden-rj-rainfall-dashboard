@@ -13,6 +13,7 @@ const COR: Record<number, string> = { 0: "bg-gray-100 text-gray-800 border-gray-
  * Só aparece com informativo vigente ou aviso de emissão; some sozinha ao fim das 6 h. */
 export default function FaixaInformativo() {
   const [a, setA] = useState<Acompanhamento | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null); // faixa expandida no celular ("vigente" | "emitir")
   useEffect(() => {
     let vivo = true;
     const consultar = () => fetchAcompanhamento().then((r) => { if (vivo) setA(r); }).catch(() => undefined);
@@ -25,17 +26,26 @@ export default function FaixaInformativo() {
   const aviso = a.emitir?.emitir ? a.emitir : null;
   if (!v && !aviso) return null;
   const g = v ? Math.min(5, v.maior_gravidade >= 8 ? 5 : v.maior_gravidade >= 5 ? 4 : v.maior_gravidade) : 0;
+  // 02/12/2026: no celular cada faixa ocupa UMA linha (cortada com "…"); tocar no texto mostra tudo. Do tablet para cima, como antes.
+  const umaLinha = (chave: string) => (aberto === chave ? "" : "max-sm:truncate");
+  const alternar = (chave: string) => setAberto((x) => (x === chave ? null : chave));
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-px text-[11px] sm:space-y-1 sm:text-xs">
       {v && (
-        <FaixaFechavel id="informativo-vigente" chave={`${v.numero}/${v.ano}`} className={`rounded border px-3 py-1.5 ${COR[g]}`}>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <FaixaFechavel id="informativo-vigente" chave={`${v.numero}/${v.ano}`} className={`border px-3 py-1 sm:rounded sm:py-1.5 ${COR[g]}`}>
+          <div className={`max-sm:cursor-pointer ${aberto === "vigente" ? "" : "max-sm:hidden"} flex flex-wrap items-center gap-x-3 gap-y-0.5`} onClick={() => alternar("vigente")}>
             <b>Informativo nº {v.numero}/{v.ano}</b>
             <span>enviado {v.enviado_em ? fmtDataHora(v.enviado_em) : ""}</span>
             <span>válido até {v.vigente_ate ? fmtDataHora(v.vigente_ate) : "—"}</span>
             <span className="min-w-0 truncate">{v.regioes.map(nomeRegiao).join(", ") || "sem regiões"}</span>
             {v.radar_atrasado && <b className="text-red-700">radar atrasado</b>}
           </div>
+          {aberto !== "vigente" && (
+            <div className="cursor-pointer truncate sm:hidden" onClick={() => alternar("vigente")} title="Tocar para ver tudo">
+              <b>Informativo nº {v.numero}/{v.ano}</b> · até {v.vigente_ate ? fmtDataHora(v.vigente_ate) : "—"} · {v.regioes.map(nomeRegiao).join(", ") || "sem regiões"}
+              {v.radar_atrasado && <b className="text-red-700"> · radar atrasado</b>}
+            </div>
+          )}
         </FaixaFechavel>
       )}
       {aviso && (
@@ -44,9 +54,11 @@ export default function FaixaInformativo() {
           id="informativo-emitir"
           chave={`${aviso.urgencia}|${aviso.motivo}`}
           voltaEmMin={aviso.urgencia === "alta" ? 30 : undefined}
-          className={`rounded border px-3 py-1.5 font-semibold ${aviso.urgencia === "alta" ? "border-red-300 bg-red-50 text-red-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+          className={`border px-3 py-1 font-semibold sm:rounded sm:py-1.5 ${aviso.urgencia === "alta" ? "border-red-300 bg-red-50 text-red-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
         >
-          {aviso.urgencia === "alta" ? "Emitir informativo agora: " : "Considere emitir informativo: "}{aviso.motivo}
+          <div className={`max-sm:cursor-pointer ${umaLinha("emitir")}`} onClick={() => alternar("emitir")} title={aviso.motivo}>
+            {aviso.urgencia === "alta" ? "Emitir informativo agora: " : "Considere emitir informativo: "}{aviso.motivo}
+          </div>
         </FaixaFechavel>
       )}
     </div>
