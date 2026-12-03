@@ -49,6 +49,7 @@ from .verificacao_views import DiferencasView, GravarVerificacaoView, ImportarVe
 from .sistemas_atuantes_views import SistemasAtuantesView, SistemasRelatorioView
 from .sondagem_views import SondagemNumericaView
 from .saude_views import FontesSaudeView
+from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
 from .informativo_apoio_views import ImportacaoRevisaoView, InformativoApoioView, InformativoRadarImagemView, InformativoVerificacaoView
@@ -158,6 +159,7 @@ urlpatterns = [
     path("publico/informativo/", PublicoInformativoView.as_view(), name="publico-informativo"),
     path("publico/sirenes/", PublicoSirenesView.as_view(), name="publico-sirenes"),
     path("publico/rios/", PublicoRiosView.as_view(), name="publico-rios"),
+    path("publico/chuva/", PublicoChuvaView.as_view(), name="publico-chuva"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),
 ] + router.urls

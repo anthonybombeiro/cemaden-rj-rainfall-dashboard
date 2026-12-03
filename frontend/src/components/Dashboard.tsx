@@ -1155,7 +1155,17 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
               else if (dadosSub === "ventos") ventosTableRef.current?.exportar();
               else if (dadosSub === "floodhub") floodhubExportRef.current?.();
             }}
-            onShare={dadosSub === "ventos" ? () => ventosTableRef.current?.compartilhar?.() : undefined}
+            onShare={
+              dadosSub === "ventos"
+                ? () => ventosTableRef.current?.compartilhar?.()
+                : dadosSub === "precipitacao" // 03/12/2026: compartilhar as tabelas de chuva (todas as fontes e cada rede)
+                  ? () => precipitacaoTableRef.current?.compartilhar?.()
+                  : dadosSub === "cemaden"
+                    ? () => cemadenTableRef.current?.compartilhar?.()
+                    : redeSourceAtual && redeSourceAtual !== "redemet"
+                      ? () => redeTableRef.current?.compartilhar?.()
+                      : undefined
+            }
             errors={
               <>
                 {error && (

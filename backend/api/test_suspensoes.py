@@ -94,3 +94,27 @@ class SuspensaoNosCalculosTest(Base):
         agora = timezone.now()
         SuspensaoEstacao.objects.create(station=est, variavel="chuva", inicio=agora - dt.timedelta(hours=30), fim=agora - dt.timedelta(hours=6), motivo="vencida")
         self.assertEqual(suspensoes.ids_suspensos("chuva"), set())
+
+
+class PublicoChuvaTest(Base):
+    """Página pública /chuva (03/12/2026): sem login, sem as estações com chuva suspensa."""
+
+    def test_sem_login_e_sem_suspensas(self):
+        from django.core.cache import cache
+
+        cache.delete("publico:chuva")
+        a = self.estacao("inmet", "Piraí A", "Piraí")
+        b = self.estacao("inmet", "Mangaratiba B", "Mangaratiba")
+        agora = timezone.now()
+        self.chuva(a, agora - dt.timedelta(minutes=30), 12.0)
+        self.chuva(b, agora - dt.timedelta(minutes=30), 4.0)
+        SuspensaoEstacao.objects.create(station=b, variavel="chuva", inicio=agora - dt.timedelta(hours=2), motivo="espúrio")
+        self.client.force_authenticate(None)
+        r = self.client.get("/api/publico/chuva/")
+        self.assertEqual(r.status_code, 200)
+        nomes = [e["name"] for e in r.data["estacoes"]]
+        self.assertIn("Piraí A", nomes)
+        self.assertNotIn("Mangaratiba B", nomes)
+        e = next(x for x in r.data["estacoes"] if x["name"] == "Piraí A")
+        self.assertNotIn("latitude", e)
+        self.assertEqual(e["acumulado_1h_mm"], 12.0)

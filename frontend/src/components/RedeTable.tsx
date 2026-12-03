@@ -3,6 +3,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
 
 import ColumnResizer from "@/components/ColumnResizer";
+import CompartilharChuva, { LinhaChuva } from "@/components/CompartilharChuva";
 import { CampoClicavel } from "@/components/EstacaoCellLinks";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import {
@@ -521,7 +522,24 @@ const RedeTable = forwardRef<
     ]);
     downloadCsv(`${source}-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
-  useImperativeHandle(ref, () => ({ exportar }));
+  // Compartilhar (03/12/2026): só as colunas de chuva (mm) da rede, valores oficiais quando a fonte informa; suspensas nunca entram.
+  const [compartilhando, setCompartilhando] = useState(false);
+  const colunasChuva = cfg.chuva.filter((c) => c.tipo === "mm");
+  const linhasChuva = (): LinhaChuva[] =>
+    stations
+      .filter((s) => !suspensaoDe(s.id, "chuva"))
+      .map((s) => ({
+        id: s.id,
+        nome: s.name,
+        municipio: s.municipality,
+        redec: redecOf(s.municipality).toUpperCase(),
+        hora: s.referencia,
+        atrasada: getDelayStatus(s.referencia, source).atrasado,
+        chuva1h: get1h(s) ?? null,
+        v: Object.fromEntries(colunasChuva.map((c) => [c.key, c.get(s) ?? null])),
+      }));
+  const ordemChuva = colunasChuva.find((c) => c.label === "1 h")?.key ?? colunasChuva[0]?.key ?? "";
+  useImperativeHandle(ref, () => ({ exportar, compartilhar: colunasChuva.length ? () => setCompartilhando(true) : undefined }));
 
   const thBase = TH;
   // A coluna de 1 h (a que pinta a linha e ordena por padrão) fica em negrito.
@@ -541,6 +559,18 @@ const RedeTable = forwardRef<
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
+      {compartilhando && (
+        <CompartilharChuva
+          chave={`rede-${source}`}
+          titulo={cfg.nome}
+          fonteTexto={`Fonte: ${cfg.nome} · compilado pelo CEMADEN-RJ / SEDEC · hora de Brasília`}
+          colunas={colunasChuva.map((c) => ({ key: c.key, label: c.label }))}
+          ordemPadrao={ordemChuva}
+          linhas={linhasChuva()}
+          comMunicipio={cfg.municipio}
+          onClose={() => setCompartilhando(false)}
+        />
+      )}
       <table
         className={TABELA}
         style={{ tableLayout: "fixed", width: totalW }}

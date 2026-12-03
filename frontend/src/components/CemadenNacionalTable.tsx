@@ -3,6 +3,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
 
 import ColumnResizer from "@/components/ColumnResizer";
+import CompartilharChuva, { LinhaChuva } from "@/components/CompartilharChuva";
 import { CampoClicavel } from "@/components/EstacaoCellLinks";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import {
@@ -117,13 +118,39 @@ const CemadenNacionalTable = forwardRef<
     ]);
     downloadCsv(`cemaden-nacional-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
-  useImperativeHandle(ref, () => ({ exportar }));
+  // Compartilhar (03/12/2026): acumulados oficiais da fonte; suspensas nunca entram.
+  const [compartilhando, setCompartilhando] = useState(false);
+  const linhasChuva = (): LinhaChuva[] =>
+    stations
+      .filter((s) => !suspensaoDe(s.id, "chuva"))
+      .map((s) => ({
+        id: s.id,
+        nome: s.name,
+        municipio: s.municipality,
+        redec: redecOf(s.municipality).toUpperCase(),
+        hora: s.referencia,
+        atrasada: getDelayStatus(s.referencia).atrasado,
+        chuva1h: s.oficial["1"] ?? null,
+        v: Object.fromEntries(JANELAS.map((j) => [j, s.oficial[j] ?? null])),
+      }));
+  useImperativeHandle(ref, () => ({ exportar, compartilhar: () => setCompartilhando(true) }));
 
   const thBase = TH;
   const totalW = w.estacao + colW("janela", "ult") + JANELAS.reduce((soma, j) => soma + colW("janela", j), 0) + w.redec + w.atualizado + w.codigo;
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
+      {compartilhando && (
+        <CompartilharChuva
+          chave="cemaden-nacional"
+          titulo="CEMADEN"
+          fonteTexto="Fonte: CEMADEN (MCTI) · CEMADEN-RJ - SEDEC · hora de Brasília"
+          colunas={JANELAS.map((j) => ({ key: j, label: `${j} h` }))}
+          ordemPadrao="1"
+          linhas={linhasChuva()}
+          onClose={() => setCompartilhando(false)}
+        />
+      )}
       <table
         className={TABELA}
         style={{ tableLayout: "fixed", width: totalW }}
