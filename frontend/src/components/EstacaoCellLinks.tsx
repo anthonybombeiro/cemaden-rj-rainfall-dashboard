@@ -20,11 +20,13 @@ export function CampoClicavel({
 }: {
   id: number;
   valor: string;
-  onOpenStation: (id: number) => void;
+  /** Sem isto (página pública /chuva), o campo é só texto. */
+  onOpenStation?: (id: number) => void;
   className?: string;
   title?: string;
 }) {
   if (!valor) return <span>—</span>;
+  if (!onOpenStation) return <span className={className}>{valor}</span>;
   return (
     <button
       type="button"

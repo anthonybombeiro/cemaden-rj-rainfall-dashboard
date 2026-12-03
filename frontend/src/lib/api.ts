@@ -315,6 +315,13 @@ export async function fetchPrecipitacao(): Promise<PrecipitacaoStation[]> {
   return r.map((x) => ({ ...x, municipality: canonicoOuOriginal(x.municipality) }));
 }
 
+/** Página pública /chuva (03/12/2026, sem login): mesma chuva da aba Precipitação, com a REDEC de cada estação; sem as suspensas. */
+export type PublicoChuva = { gerado_em: string; estacoes: (PrecipitacaoStation & { redec: string })[] };
+export async function fetchPublicoChuva(): Promise<PublicoChuva> {
+  const r = await getJson<PublicoChuva>("/publico/chuva/");
+  return { ...r, estacoes: r.estacoes.map((x) => ({ ...x, municipality: canonicoOuOriginal(x.municipality) })) };
+}
+
 /** Linha da tabela "CEMADEN Nacional" (03/10/2026) — espelha a Rede Salvar:
  * acumulados OFICIAIS da fonte (`getJson2.php`), não os nossos. `oficial` tem
  * as janelas "1","3","6","12","24","48","72","96" (h). */

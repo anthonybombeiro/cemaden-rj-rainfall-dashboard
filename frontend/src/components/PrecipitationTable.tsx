@@ -3,6 +3,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
 
 import ColumnResizer from "@/components/ColumnResizer";
+import CompartilharChuva, { LinhaChuva } from "@/components/CompartilharChuva";
 import { CampoClicavel, HistoricoIconLink, W_HISTORICO } from "@/components/EstacaoCellLinks";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import {
@@ -62,6 +63,10 @@ const JANELAS: { key: keyof PrecipitacaoStation; label: string; titulo: string }
   },
 ];
 
+/** Janelas oferecidas no Compartilhar (sem "Últ." e "Pico", que não são acumulados comparáveis) e as que já vêm marcadas. */
+const JANELAS_COMPARTILHAR = JANELAS.filter((j) => j.key !== "chuva_agora_mm" && j.key !== "pico_mm");
+const COLUNAS_PADRAO_COMPARTILHAR = ["acumulado_15min_mm", "acumulado_1h_mm", "acumulado_3h_mm", "acumulado_6h_mm", "acumulado_12h_mm", "acumulado_24h_mm", "acumulado_48h_mm", "acumulado_72h_mm", "acumulado_96h_mm"];
+
 /** Colunas em destaque (negrito): 1 h é a que pinta a linha e ordena a tabela; 24 h traz a bolinha de nível. */
 const DESTAQUE = new Set<string>(["acumulado_1h_mm", "acumulado_24h_mm"]);
 const COLUNAS_TEXTO = new Set(["name", "municipality", "redec", "source", "updated"]);
@@ -82,8 +87,8 @@ const PrecipitationTable = forwardRef<
     stations: PrecipitacaoStation[];
     /** Município (normalizado) → REDEC — ver DataTable.tsx/page.tsx. */
     municipioRedecMap?: Record<string, string>;
-    /** Abre o painel de histórico da estação IN-APP (sem navegar). */
-    onOpenStation: (id: number) => void;
+    /** Abre o painel de histórico da estação IN-APP (sem navegar). Sem isto (página pública /chuva), sem histórico. */
+    onOpenStation?: (id: number) => void;
   }
 >(function PrecipitationTable({ stations, municipioRedecMap = {}, onOpenStation }, ref) {
   const { widths: w, setWidth, resetWidth, resetAll, colW } = useColumnWidths("larguras-precipitacao-v2", W_DESKTOP, W_MOBILE, W_TABLET, W_LARGO);
@@ -153,12 +158,42 @@ const PrecipitationTable = forwardRef<
   };
 
   // O botão "Exportar CSV" vive na barra de filtros (FilterToggleBar/Dashboard); aqui só expomos a ação.
-  useImperativeHandle(ref, () => ({ exportar }));
+  // Compartilhar (03/12/2026): imagem/texto da chuva, com as mesmas janelas da tabela; suspensas nunca entram.
+  const [compartilhando, setCompartilhando] = useState(false);
+  const linhasChuva = (): LinhaChuva[] =>
+    stations
+      .filter((s) => !suspensaoDe(s.id, "chuva"))
+      .map((s) => ({
+        id: s.id,
+        nome: s.name,
+        municipio: s.municipality,
+        redec: redecOf(s.municipality).toUpperCase(),
+        hora: s.updated_at,
+        atrasada: getDelayStatus(s.updated_at, s.source).atrasado,
+        chuva1h: s.acumulado_1h_mm,
+        fonte: SOURCE_LABELS[s.source] ?? s.source,
+        v: Object.fromEntries(JANELAS_COMPARTILHAR.map((j) => [j.key, s[j.key] as number | null])),
+      }));
+
+  useImperativeHandle(ref, () => ({ exportar, compartilhar: () => setCompartilhando(true) }));
 
   const larguraTotal = w.estacao + JANELAS.reduce((soma, j) => soma + colW("janela", j.key), 0) + w.fonte + w.origem + w.redec + w.atualizado + W_HISTORICO;
 
   return (
     <div className="h-full w-full overflow-auto bg-white">
+      {compartilhando && (
+        <CompartilharChuva
+          chave="precipitacao"
+          titulo="todas as fontes"
+          fonteTexto="Fonte: CEMADEN-RJ - SEDEC (CEMADEN, INEA, Alerta Rio, INMET e demais redes) · hora de Brasília"
+          colunas={JANELAS_COMPARTILHAR.map((j) => ({ key: j.key, label: j.label }))}
+          colunasPadrao={COLUNAS_PADRAO_COMPARTILHAR}
+          ordemPadrao="acumulado_1h_mm"
+          linhas={linhasChuva()}
+          comFonte
+          onClose={() => setCompartilhando(false)}
+        />
+      )}
       <table className={TABELA} style={{ tableLayout: "fixed", width: larguraTotal }}>
         <colgroup>
           <col style={{ width: w.estacao }} />
@@ -298,7 +333,7 @@ const PrecipitationTable = forwardRef<
                   )}
                 </td>
                 <td className="px-1 py-0.5 text-center align-middle" style={{ backgroundColor: bg }}>
-                  <HistoricoIconLink id={s.id} />
+                  {onOpenStation && <HistoricoIconLink id={s.id} />}
                 </td>
               </tr>
             );
