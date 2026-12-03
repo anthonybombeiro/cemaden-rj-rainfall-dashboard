@@ -133,17 +133,19 @@ class Resumo24hView(APIView):
                 if e.get(campo) is not None:
                     chuva[e["id"]] = float(e[campo])
         else:
-            from core.suspensoes import excluir_leituras
+            from core.suspensoes import excluir_leituras, estacoes_em_janela
 
-            for r in (
-                excluir_leituras(
-                    Reading.objects.filter(reading_type="chuva_mm", value__gte=0, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido"),
-                    "chuva", ini,
-                )
-                .values("station_id")
-                .annotate(t=Sum("value"))
-            ):
+            base_chuva = Reading.objects.filter(reading_type="chuva_mm", value__gte=0, timestamp__gte=ini, timestamp__lt=fim).exclude(
+                qualidade__qualidade="invalido"
+            )
+            for r in base_chuva.values("station_id").annotate(t=Sum("value")):
                 chuva[r["station_id"]] = float(r["t"])
+            # 03/12/2026: a exclusao em SQL na consulta inteira travava o MySQL; corrige so as estacoes suspensas, uma a uma
+            for sid in estacoes_em_janela("chuva", ini, fim):
+                chuva.pop(sid, None)
+                t = excluir_leituras(base_chuva.filter(station_id=sid), "chuva", ini).aggregate(t=Sum("value"))["t"]
+                if t is not None:
+                    chuva[sid] = float(t)
 
         # ---------------- temperatura e vento ----------------
         tipos = ["temperatura_c", "temperatura_max_c", "temperatura_min_c", "vento_rajada_ms", "vento_ms"]
@@ -151,16 +153,19 @@ class Resumo24hView(APIView):
         tmin: dict[int, float] = {}
         rajada: dict[int, float] = {}
         vento: dict[int, float] = {}
-        from core.suspensoes import excluir_leituras
+        from core.suspensoes import excluir_leituras, estacoes_em_janela
 
-        for r in (
-            excluir_leituras(
-                Reading.objects.filter(reading_type__in=tipos, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido"),
-                ["temperatura", "vento"], ini,
+        base_tv = Reading.objects.filter(reading_type__in=tipos, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido")
+        susp_tv = estacoes_em_janela(["temperatura", "vento"], ini, fim)
+        # 03/12/2026: consulta geral igual a de antes (sem as suspensas) + as suspensas uma a uma, com a janela excluida
+        linhas_tv = list(base_tv.exclude(station_id__in=susp_tv).values("station_id", "reading_type").annotate(mx=Max("value"), mn=Min("value")))
+        for sid in susp_tv:
+            linhas_tv += list(
+                excluir_leituras(base_tv.filter(station_id=sid), ["temperatura", "vento"], ini)
+                .values("station_id", "reading_type")
+                .annotate(mx=Max("value"), mn=Min("value"))
             )
-            .values("station_id", "reading_type")
-            .annotate(mx=Max("value"), mn=Min("value"))
-        ):
+        for r in linhas_tv:
             sid, rt = r["station_id"], r["reading_type"]
             if rt in ("temperatura_c", "temperatura_max_c") and -5 <= r["mx"] <= 48:
                 tmax[sid] = max(tmax.get(sid, -99), r["mx"])
