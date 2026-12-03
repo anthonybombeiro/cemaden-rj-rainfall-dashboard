@@ -119,3 +119,11 @@ def para_dict(s: SuspensaoEstacao, agora: Optional[dt.datetime] = None) -> dict:
         "ativa": s.ativa(agora),
         "indefinida": s.fim is None,
     }
+
+
+def estacoes_em_janela(variaveis, desde: Optional[dt.datetime] = None, ate: Optional[dt.datetime] = None) -> set:
+    """Estações com alguma janela de suspensão (das `variaveis`, ou da estação inteira) que toca [desde, ate). Para corrigir só essas
+    estações depois de uma consulta geral, sem pôr a exclusão na consulta inteira (03/12/2026: travava o MySQL no resumo)."""
+    if isinstance(variaveis, str):
+        variaveis = [variaveis]
+    return {sid for sid, _var, ini, _fim in _todas_janelas(desde, list(variaveis)) if ate is None or ini < ate}
