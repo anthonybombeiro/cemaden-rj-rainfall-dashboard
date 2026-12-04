@@ -66,9 +66,12 @@ OPERADORAS_JA_NO_PAINEL = "CEMADEN,INEA-RJ,INFOPER,INMET"
 EXTRAS_PADRAO = "58920000,58930000,58521085,58591000,58520000,58490100,58674000"
 # Cotas de referência do SACE (SGB/CPRM, https://sace.sgb.gov.br, conferidas em 03/11/2026), em cm: código ANA -> (atenção, alerta, inundação, rio).
 # Só cria a cota quando a estação ainda não tem: o que já foi editado no Admin não é sobrescrito.
+# 04/12/2026: o SACE passou a publicar cotas para Porciúncula e São Fidélis (em 03/11/2026 não havia).
 COTAS_SACE = {
     "58920000": (400.0, 450.0, 500.0, "Rio Muriaé"),  # Patrocínio do Muriaé (MG)
     "58930000": (200.0, 300.0, 390.0, "Rio Carangola"),  # Carangola (MG)
+    "58934000": (300.0, 370.0, 460.0, "Rio Carangola"),  # Porciúncula
+    "58880001": (400.0, 450.0, 500.0, "Rio Paraíba do Sul"),  # São Fidélis
     "58940000": (290.0, 340.0, 400.0, "Rio Muriaé"),  # Itaperuna
     "58960000": (300.0, 500.0, 750.0, "Rio Muriaé"),  # Cardoso Moreira
     "58974000": (800.0, 900.0, 1040.0, "Rio Paraíba do Sul"),  # Campos dos Goytacazes
@@ -398,7 +401,7 @@ class AnaHidroWebConnector(BaseConnector):
                 defaults={
                     "atencao_cm": atencao, "alerta_cm": alerta, "inundacao_cm": inundacao, "rio": rio,
                     "responsavel": "SGB-CPRM", "codigo_referencia": codigo,
-                    "observacao": "Cotas de referência do SACE/SGB-CPRM (conferidas em 03/11/2026).",
+                    "observacao": "Cotas de referência do SACE/SGB-CPRM (conferidas em 03/11 e 04/12/2026).",
                 },
             )
 
