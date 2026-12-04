@@ -160,6 +160,7 @@ class AnaTest(TestCase):
             cota = CotaHidrologica.objects.get(station__external_id="58920000")
             self.assertEqual((cota.atencao_cm, cota.alerta_cm, cota.inundacao_cm, cota.responsavel), (400.0, 450.0, 500.0, "SGB-CPRM"))
             self.assertEqual(CotaHidrologica.objects.get(station__external_id="58930000").inundacao_cm, 390.0)
+            self.assertEqual(ana.COTAS_SACE["58934000"][:3], (300.0, 370.0, 460.0))  # Porciúncula
             cota.inundacao_cm = 999.0  # ajuste manual no Admin
             cota.save()
             ana.AnaHidroWebConnector(ana.ClienteAna("id", "senha", SessaoFalsa())).run()
