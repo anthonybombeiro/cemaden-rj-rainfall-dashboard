@@ -764,3 +764,10 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Cotas: em 03/11 o SACE nao publicava para Porciuncula nem Sao Fidelis; agora publica. Incluidas em COTAS_SACE (ana_hidroweb.py): Porciuncula 58934000 = atencao 300 / alerta 370 / inundacao 460 cm; Sao Fidelis 58880001 = 400 / 450 / 500 cm. Publicado (SFTP do conector + ingestao manual da ANA). Conferido em /api/publico/rios/: Porciuncula 3,85 m em ALERTA; Sao Fidelis 3,72 m normal. Demais estacoes do SACE ja estavam iguais.
 - Repeticao: o inventario da ANA tem o codigo pluviometrico 2042027 (-20,9692/-42,0517, posicao errada no mapa) e o fluviometrico 58934000 (-20,9614/-42,0378, igual ao SACE), 1,7 km um do outro; a juncao dos pares arredondava coordenadas e os separou. Os dois recebiam a mesma serie (4.597 x 4.585 leituras, nenhum valor diferente, 14 so no repetido), entao a chuva de Porciuncula tambem aparecia em dobro. Era o unico caso no inventario.
 - Correcao pronta e testada (235 OK), NAO publicada: juncao por distancia (ate 3 km, mesmo nome e operadora) + migracao 0042 que leva as 14 leituras para 58934000 e apaga o registro repetido (id 1567). Aguarda confirmacao do usuario por apagar registro.
+
+## 04/12/2026 - Publicados: juncao da Porciuncula e compartilhar chuva + /chuva
+- Usuario: 'Faca tudo' (apagar o registro repetido e publicar os dois pendentes).
+- Porciuncula: enviado o conector e a migracao 0042 (aplicada OK). Conferido: so a estacao 58934000 (id 1670); o codigo 2042027 nao aparece mais.
+- Chuva: backend (publico_chuva_views.py, urls.py), front (131 arquivos), regra 'RewriteRule ^chuva/?$ /chuva.html [L]' no .htaccess do servidor (copia anterior em .htaccess.bak-chuva). Conferido sem login: https://cemadenrj.preserve.rio.br/chuva abre, 717 estacoes, Compartilhar gera a imagem, sem coordenadas e sem a estacao com chuva suspensa; API respondeu em 7 s sem cache.
+- Pendencia pequena: a estacao INEA 'Visconde de Mauá' (id 1454) esta sem municipio, entao fica sem REDEC.
+- Commits enviados ao GitHub.
