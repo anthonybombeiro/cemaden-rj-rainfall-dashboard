@@ -32,6 +32,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import math
 import os
 import time
 from pathlib import Path
@@ -48,6 +49,7 @@ logger = logging.getLogger("ingestion")
 BASE_URL = "https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas"
 TOKEN_VALIDADE_S = 8 * 60  # padrão conservador (a ANA respondeu 10 min) quando a resposta não traz a validade
 PAUSA_ENTRE_CHAMADAS_S = 0.5
+DISTANCIA_PAR_KM = 3.0  # distância máxima entre o código pluviométrico e o fluviométrico da mesma estação
 TENTATIVAS = 3
 INVENTARIO_VALIDADE_S = 24 * 3600
 
@@ -246,21 +248,32 @@ def estacao_de_inventario(item: dict) -> dict | None:
 
 def consolidar_pares(estacoes: list[dict]) -> list[dict]:
     """A mesma estação física aparece duas vezes no inventário — código pluviométrico (7 dígitos) e fluviométrico (8 dígitos), mesmo
-    nome e coordenadas — e a série devolve os dois juntos (chuva + cota + vazão) por qualquer dos códigos. Fica UMA: a fluviométrica
-    (tipo hidrológica), com o código pluviométrico anotado nos metadados."""
-    def chave(e):
-        return (e["name"].strip().lower(), e["raw_metadata"].get("operadora"), round(e["latitude"], 1), round(e["longitude"], 1))
-
-    grupos: dict = {}
+    nome e operadora, coordenadas próximas — e a série devolve os dois juntos (chuva + cota + vazão) por qualquer dos códigos. Fica UMA: a
+    fluviométrica (tipo hidrológica), com o código pluviométrico anotado nos metadados. A proximidade é medida em km: arredondar as
+    coordenadas separava pares vizinhos que caíam de lados opostos do arredondamento (Porciúncula, 1,7 km, 04/12/2026)."""
+    grupos: list[list[dict]] = []
     for e in estacoes:
-        grupos.setdefault(chave(e), []).append(e)
+        for g in grupos:
+            if _mesma_estacao(g[0], e):
+                g.append(e)
+                break
+        else:
+            grupos.append([e])
     out = []
-    for g in grupos.values():
+    for g in grupos:
         flu = [e for e in g if e["station_type"] == Station.StationType.HIDROLOGICA]
         base = (flu or g)[0]
         base["raw_metadata"]["codigos_ana"] = sorted(e["external_id"] for e in g)
         out.append(base)
     return out
+
+
+def _mesma_estacao(a: dict, b: dict) -> bool:
+    if a["name"].strip().lower() != b["name"].strip().lower() or a["raw_metadata"].get("operadora") != b["raw_metadata"].get("operadora"):
+        return False
+    norte = (a["latitude"] - b["latitude"]) * 111.0
+    leste = (a["longitude"] - b["longitude"]) * 111.0 * math.cos(math.radians(a["latitude"]))
+    return math.hypot(norte, leste) <= DISTANCIA_PAR_KM
 
 
 # Estações cuja `Chuva_Adotada` é um total acumulado (sobe e zera), não a chuva do intervalo. Sobrescrever com ANA_HIDRO_CHUVA_ACUMULADA.
