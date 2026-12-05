@@ -5,8 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { COTA_ESTILOS, CotaClasse, fetchRiosMonitoramento, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
-import { OPCOES_TENDENCIA } from "@/components/CompartilharRios";
-import CompartilharRios from "@/components/CompartilharRios";
+import CompartilharRios, { filtrarRios, OPCOES_TENDENCIA } from "@/components/CompartilharRios";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
@@ -25,7 +24,6 @@ const diaDe = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZ
 const leituraEm = (iso: string | null | undefined) => (iso ? `leitura de ${diaDe(iso)} ${hmDe(iso)}` : "sem leitura");
 const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`); // "SUL I" → "Sul I"
 const rotuloRedec = (n: number | null, regiao: string) => (n == null ? "Sem REDEC" : `REDEC ${n} — ${nomeRegiao(regiao)}`);
-const ACIMA_DO_ALERTA = ["alerta", "transbordo", "extrema"];
 
 function Celula({ v, c, t, forte = false, vazao = false }: { v: number | null; c: CotaClasse | null; t?: string | null; forte?: boolean; vazao?: boolean }) {
   // Só colore o que passou da cota de atenção (normal e sem cota ficam neutros, como na tabela impressa).
@@ -121,13 +119,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const grupos = useMemo(() => {
-    const lista = (dados?.estacoes ?? []).filter(
-      (e) =>
-        (redecs.length === 0 || redecs.includes(String(e.redec))) &&
-        (!vazao || e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null)) &&
-        (tendencias.length === 0 || tendencias.includes((vazao ? e.vazao_tendencia : e.tendencia) ?? "")) &&
-        (!somenteComAlerta || e.serie.some((s) => s.c && ACIMA_DO_ALERTA.includes(s.c)) || (e.atual_classe && ACIMA_DO_ALERTA.includes(e.atual_classe))),
-    );
+    const lista = filtrarRios(dados?.estacoes ?? [], { redecs, tendencias, somenteAlerta: somenteComAlerta, vazao });
     const porRedec = new Map<string, { titulo: string; rios: Map<string, RioEstacao[]> }>();
     for (const e of lista) {
       const chave = String(e.redec ?? "x");

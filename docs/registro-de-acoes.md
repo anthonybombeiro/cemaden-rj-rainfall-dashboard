@@ -771,3 +771,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Chuva: backend (publico_chuva_views.py, urls.py), front (131 arquivos), regra 'RewriteRule ^chuva/?$ /chuva.html [L]' no .htaccess do servidor (copia anterior em .htaccess.bak-chuva). Conferido sem login: https://cemadenrj.preserve.rio.br/chuva abre, 717 estacoes, Compartilhar gera a imagem, sem coordenadas e sem a estacao com chuva suspensa; API respondeu em 7 s sem cache.
 - Pendencia pequena: a estacao INEA 'Visconde de Mauá' (id 1454) esta sem municipio, entao fica sem REDEC.
 - Commits enviados ao GitHub.
+
+## 05/12/2026 - Compartilhar dos rios diferente da tela (corrigido e publicado)
+- Relato do usuario (com imagens): tela com 'so em alerta ou acima' mostrava 8 estacoes e a imagem trazia 21; no Compartilhar, REDEC Noroeste oferecia so 3 rios.
+- Causa: o Compartilhar filtrava por RIO (trazia todas as estacoes de qualquer rio com uma em alerta) e a tela por ESTACAO; a lista de rios tambem vinha desse filtro; alem disso as escolhas anteriores (alerta, tendencia, rios, estacoes) ficavam guardadas no navegador e voltavam sem aparecer na tela.
+- Correcao: regra unica filtrarRios (CompartilharRios.tsx) usada pela tabela e pelo Compartilhar; o Compartilhar abre com exatamente os filtros da tela e nao guarda escolhas; aviso no modal lista os rios deixados de fora pelos filtros, com 'mostrar todos os rios'. A imagem continua com as colunas 1, 2, 3, 6 e 12 h.
+- Publicado (front, 131 arquivos). Conferido em /rios: tela 7 estacoes = Compartilhar 7, as mesmas.
