@@ -34,6 +34,15 @@ CACHE_S = 180
 FAIXAS_RAJADA = [(76.0, "Muito forte"), (52.0, "Forte"), (18.6, "Moderada"), (0.0, "Fraca")]
 FAIXAS_CHUVA_DIA = [(70.0, "Muito forte"), (30.0, "Forte"), (10.0, "Moderada"), (0.2, "Fraca")]
 CHUVA_MIN_MM = 0.2
+# 05/12/2026: o índice das leituras começa pela estação; consulta sem `station_id` varria a tabela inteira (a de temperatura e vento passava
+# de 75 s e o servidor derrubava o Resumo 24 h com erro 500). Toda consulta agregada daqui vai em lotes de estações.
+LOTE_ESTACOES = 200
+
+
+def _em_lotes(consulta, ids):
+    ids = list(ids)
+    for i in range(0, len(ids), LOTE_ESTACOES):
+        yield from consulta.filter(station_id__in=ids[i : i + LOTE_ESTACOES])
 
 VENTO_PREVISTO_ACEITA = {
     "Fraco": {"Fraco"},
@@ -138,7 +147,7 @@ class Resumo24hView(APIView):
             base_chuva = Reading.objects.filter(reading_type="chuva_mm", value__gte=0, timestamp__gte=ini, timestamp__lt=fim).exclude(
                 qualidade__qualidade="invalido"
             )
-            for r in base_chuva.values("station_id").annotate(t=Sum("value")):
+            for r in _em_lotes(base_chuva.values("station_id").annotate(t=Sum("value")), estacoes):
                 chuva[r["station_id"]] = float(r["t"])
             # 03/12/2026: a exclusao em SQL na consulta inteira travava o MySQL; corrige so as estacoes suspensas, uma a uma
             for sid in estacoes_em_janela("chuva", ini, fim):
@@ -158,7 +167,7 @@ class Resumo24hView(APIView):
         base_tv = Reading.objects.filter(reading_type__in=tipos, timestamp__gte=ini, timestamp__lt=fim).exclude(qualidade__qualidade="invalido")
         susp_tv = estacoes_em_janela(["temperatura", "vento"], ini, fim)
         # 03/12/2026: consulta geral igual a de antes (sem as suspensas) + as suspensas uma a uma, com a janela excluida
-        linhas_tv = list(base_tv.exclude(station_id__in=susp_tv).values("station_id", "reading_type").annotate(mx=Max("value"), mn=Min("value")))
+        linhas_tv = list(_em_lotes(base_tv.values("station_id", "reading_type").annotate(mx=Max("value"), mn=Min("value")), [i for i in estacoes if i not in susp_tv]))
         for sid in susp_tv:
             linhas_tv += list(
                 excluir_leituras(base_tv.filter(station_id=sid), ["temperatura", "vento"], ini)
