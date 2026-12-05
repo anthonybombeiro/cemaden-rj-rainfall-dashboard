@@ -777,3 +777,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Causa: o Compartilhar filtrava por RIO (trazia todas as estacoes de qualquer rio com uma em alerta) e a tela por ESTACAO; a lista de rios tambem vinha desse filtro; alem disso as escolhas anteriores (alerta, tendencia, rios, estacoes) ficavam guardadas no navegador e voltavam sem aparecer na tela.
 - Correcao: regra unica filtrarRios (CompartilharRios.tsx) usada pela tabela e pelo Compartilhar; o Compartilhar abre com exatamente os filtros da tela e nao guarda escolhas; aviso no modal lista os rios deixados de fora pelos filtros, com 'mostrar todos os rios'. A imagem continua com as colunas 1, 2, 3, 6 e 12 h.
 - Publicado (front, 131 arquivos). Conferido em /rios: tela 7 estacoes = Compartilhar 7, as mesmas.
+
+## 05/12/2026 - Resumo 24 h voltou a abrir
+- Causa medida em producao (tempos por etapa): a consulta de temperatura e vento passava de 75 s porque nao filtrava por estacao e o indice das leituras comeca pela estacao (varria a tabela inteira). A chuva leva ~6 s.
+- Correcao (api/resumo_views.py): consultas agregadas em lotes de 200 estacoes. Conferido: ultimas 24 h em 8 s; dias anteriores em 1,6 a 7 s; todos 200. 222 testes da api OK.
+- INCIDENTE: o primeiro arquivo de medicao enviado ao servidor tinha erro de sintaxe e deixou a API inteira respondendo 500 por alguns minutos (05/12 a tarde); o original foi restaurado. Regra: compilar (py_compile) e importar localmente qualquer arquivo antes de enviar, e conferir uma rota publica logo depois do envio.
+- Arquivo temporario de medicao (resumo_tempos.log) removido do servidor.
