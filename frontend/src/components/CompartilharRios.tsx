@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import ShareModal from "@/components/ShareModal";
@@ -8,10 +8,10 @@ import { COTA_ESTILOS, CotaClasse, REDECS, RioEstacao, RiosMonitoramento } from 
 import { ALTURA_POR_PROPORCAO, Proporcao, ShareData } from "@/lib/shareExport";
 
 // Compartilhar o "Monitoramento dos rios" como imagem/texto (29/11/2026): mesmo cartão das demais artes (cabeçalho azul, logos, rodapé), com
-// escolha prévia do que vai na imagem — REDECs, só rios em alerta ou acima, rios e estações (combos de múltipla escolha) e nível ou vazão.
-// As REDECs abertas na tela já vêm marcadas; a última escolha fica lembrada neste navegador.
+// escolha prévia do que vai na imagem — REDECs, só em alerta ou acima, rios e estações (combos de múltipla escolha) e nível ou vazão.
+// 05/12/2026 (erro apontado pelo usuário: a imagem trazia estações que não estavam na tela): o Compartilhar abre com EXATAMENTE os filtros da
+// tela e usa a mesma regra dela (`filtrarRios`, por estação). Nenhuma escolha fica guardada de uma vez para outra.
 
-const CHAVE = "cemaden.rios.compartilhar";
 const TZ = "America/Sao_Paulo";
 const ACIMA_DO_ALERTA: (CotaClasse | null)[] = ["alerta", "transbordo", "extrema"];
 const HORAS_COLUNAS = [1, 2, 3, 6, 12]; // colunas de "h atrás" na imagem (a tela mostra todas)
@@ -21,7 +21,7 @@ const fmtM = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2)
 const fmtQ = (v: number | null | undefined) => (v == null ? "—" : v >= 100 ? v.toFixed(0) : v.toFixed(1).replace(".", ","));
 const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`);
 const rotuloRedec = (n: number | null, regiao: string) => (n == null ? "Sem REDEC" : `REDEC ${n} — ${nomeRegiao(regiao)}`);
-const temVazao = (e: RioEstacao) => e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null);
+export const temVazao = (e: RioEstacao) => e.vazao_atual != null || e.vazao_serie.some((s) => s.v != null);
 const emAlerta = (e: RioEstacao) => ACIMA_DO_ALERTA.includes(e.atual_classe) || e.serie.some((s) => ACIMA_DO_ALERTA.includes(s.c));
 const sinal = (n: number | null) => (n != null && n > 0 ? "+" : "");
 
@@ -33,13 +33,18 @@ export const OPCOES_TENDENCIA = [
 
 type Escolha = { redecs: string[]; tendencias: string[]; somenteAlerta: boolean; vazao: boolean; rios: string[]; estacoes: string[] };
 
-function lerEscolha(): Partial<Escolha> {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
+/** Regra única de filtro da tabela e do Compartilhar. Vazio = todos. "Em alerta ou acima" vale para cada ESTAÇÃO (nível atual ou na janela). */
+export function filtrarRios(estacoes: RioEstacao[], f: Pick<Escolha, "redecs" | "tendencias" | "somenteAlerta" | "vazao">): RioEstacao[] {
+  return estacoes.filter(
+    (e) =>
+      (f.redecs.length === 0 || f.redecs.includes(String(e.redec))) &&
+      (!f.vazao || temVazao(e)) &&
+      (f.tendencias.length === 0 || f.tendencias.includes((f.vazao ? e.vazao_tendencia : e.tendencia) ?? "")) &&
+      (!f.somenteAlerta || emAlerta(e)),
+  );
 }
+
+const nomesDosRios = (estacoes: RioEstacao[]) => [...new Set(estacoes.map((e) => e.rio))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
 export default function CompartilharRios({
   dados,
@@ -56,44 +61,28 @@ export default function CompartilharRios({
   vazaoNaTela: boolean;
   onClose: () => void;
 }) {
-  const [escolha, setEscolha] = useState<Escolha>(() => {
-    const salva = lerEscolha();
-    return {
-      // REDECs abertas na tela têm prioridade; sem filtro na tela, vale a última escolha salva
-      redecs: redecsNaTela.length ? redecsNaTela : (salva.redecs ?? []),
-      somenteAlerta: somenteAlertaNaTela || !!salva.somenteAlerta,
-      tendencias: tendenciasNaTela.length ? tendenciasNaTela : (salva.tendencias ?? []),
-      vazao: vazaoNaTela,
-      rios: salva.rios ?? [],
-      estacoes: salva.estacoes ?? [],
-    };
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE, JSON.stringify(escolha));
-    } catch {
-      /* sem armazenamento: segue sem lembrar */
-    }
-  }, [escolha]);
+  const [escolha, setEscolha] = useState<Escolha>(() => ({
+    redecs: redecsNaTela,
+    somenteAlerta: somenteAlertaNaTela,
+    tendencias: tendenciasNaTela,
+    vazao: vazaoNaTela,
+    rios: [],
+    estacoes: [],
+  }));
   const mudar = (p: Partial<Escolha>) => setEscolha((e) => ({ ...e, ...p }));
 
-  // Funil de escolhas: REDECs → (rios com alerta) → rios → estações. Vazio em qualquer nível = todos.
-  const { opcoesRios, opcoesEstacoes, finais } = useMemo(() => {
-    const base = dados.estacoes.filter(
-      (e) =>
-        (escolha.redecs.length === 0 || escolha.redecs.includes(String(e.redec))) &&
-        (!escolha.vazao || temVazao(e)) &&
-        (escolha.tendencias.length === 0 || escolha.tendencias.includes((escolha.vazao ? e.vazao_tendencia : e.tendencia) ?? "")),
-    );
-    const chaveRio = (e: RioEstacao) => `${e.redec}|${e.rio}`;
-    const riosEmAlerta = new Set(base.filter(emAlerta).map(chaveRio));
-    const porAlerta = escolha.somenteAlerta ? base.filter((e) => riosEmAlerta.has(chaveRio(e))) : base;
-    const opcoesRios = [...new Set(porAlerta.map((e) => e.rio))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  // Funil de escolhas: filtros (os mesmos da tela) → rios → estações. Vazio em qualquer nível = todos.
+  const { opcoesRios, opcoesEstacoes, riosDeFora, finais } = useMemo(() => {
+    const filtradas = filtrarRios(dados.estacoes, escolha);
+    const opcoesRios = nomesDosRios(filtradas);
+    // rios das REDECs escolhidas que os filtros de alerta/tendência deixaram sem nenhuma estação (avisados na tela)
+    const semFiltro = filtrarRios(dados.estacoes, { ...escolha, somenteAlerta: false, tendencias: [] });
+    const riosDeFora = nomesDosRios(semFiltro).filter((r) => !opcoesRios.includes(r));
     const rios = escolha.rios.filter((r) => opcoesRios.includes(r));
-    const porRio = rios.length ? porAlerta.filter((e) => rios.includes(e.rio)) : porAlerta;
+    const porRio = rios.length ? filtradas.filter((e) => rios.includes(e.rio)) : filtradas;
     const ids = escolha.estacoes.filter((id) => porRio.some((e) => String(e.id) === id));
     const finais = ids.length ? porRio.filter((e) => ids.includes(String(e.id))) : porRio;
-    return { opcoesRios, opcoesEstacoes: porRio, finais };
+    return { opcoesRios, opcoesEstacoes: porRio, riosDeFora, finais };
   }, [dados, escolha]);
 
   const grupos = useMemo(() => {
@@ -248,11 +237,17 @@ export default function CompartilharRios({
             onChange={(estacoes) => mudar({ estacoes })}
           />
         </div>
+        {riosDeFora.length > 0 && (
+          <p className="rounded bg-amber-50 px-2 py-1 text-amber-800">
+            Os filtros marcados deixam {riosDeFora.length === 1 ? "1 rio" : `${riosDeFora.length} rios`} de fora: {riosDeFora.length > 6 ? `${riosDeFora.slice(0, 6).join(", ")}…` : riosDeFora.join(", ")}.{" "}
+            <button type="button" onClick={() => mudar({ somenteAlerta: false, tendencias: [] })} className="font-semibold underline">mostrar todos os rios</button>
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <MultiSelectFilter inline label="Tendência" options={OPCOES_TENDENCIA} selected={escolha.tendencias} onChange={(tendencias) => mudar({ tendencias })} />
           <label className="flex items-center gap-1 text-gray-700">
             <input type="checkbox" checked={escolha.somenteAlerta} onChange={(ev) => mudar({ somenteAlerta: ev.target.checked })} />
-            só rios com alguma estação em alerta ou acima
+            só estações em alerta ou acima
           </label>
           <div className="flex items-center gap-1" role="group" aria-label="Grandeza">
             {([[false, "Nível (m)"], [true, "Vazão (m³/s)"]] as const).map(([v, rot]) => (
