@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import ShareModal from "@/components/ShareModal";
 import { getChuva1hFaixa, REDECS } from "@/lib/api";
-import { ALTURA_POR_PROPORCAO, Proporcao, ShareData } from "@/lib/shareExport";
+import { ALTURA_POR_PROPORCAO, horaNoFuturo, Proporcao, ShareData } from "@/lib/shareExport";
 import { nomeRedec } from "@/lib/tabelaChuvaEstilo";
 
 // Compartilhar as tabelas de chuva como imagem/texto (03/12/2026, pedido do usuário: "como fizemos com a tabela de monitoramento de rios, em
@@ -47,7 +47,7 @@ const fmt = (v: number | null | undefined) => (v == null ? "—" : (Math.round(v
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`);
 const horaCurta = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "—";
+  iso && !horaNoFuturo(iso) ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "—";
 /** Intensidade pela chuva de 1 h (a mesma que pinta a linha); atrasada não tem intensidade atual. */
 const intensidadeDe = (l: LinhaChuva) => (l.atrasada ? null : (FAIXAS.find((f) => (l.chuva1h ?? -1) >= f.min)?.id ?? null));
 const lista = (itens: string[]) => (itens.length > 1 ? `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}` : (itens[0] ?? ""));
@@ -169,7 +169,7 @@ export default function CompartilharChuva({
   const vazio = escolha.intensidades.length ? "Nenhuma estação com essa intensidade de chuva agora." : "Nenhuma estação com chuva neste filtro.";
 
   const ultima = finais.reduce<number>((m, l) => {
-    const t = Date.parse(l.hora ?? "");
+    const t = horaNoFuturo(l.hora) ? NaN : Date.parse(l.hora ?? "");
     return Number.isFinite(t) && t > m ? t : m;
   }, 0);
   const dataHora = ultima ? new Date(ultima).toLocaleString("pt-BR", { timeZone: TZ }) : new Date().toLocaleString("pt-BR", { timeZone: TZ });
@@ -262,6 +262,7 @@ export default function CompartilharChuva({
             Atrasada (sem dado recente)
           </span>
           <span>· valores em mm · colunas = acumulado nas últimas horas</span>
+          {finais.some((l) => horaNoFuturo(l.hora)) && <span>· hora “—” = a fonte informou um horário adiantado</span>}
         </div>
       </div>
     );

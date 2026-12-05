@@ -41,7 +41,7 @@ import {
   getChuva1hFaixa,
   getChuva24hNivel,
 } from "@/lib/api";
-import type { ShareData } from "@/lib/shareExport";
+import { horaNoFuturo, type ShareData } from "@/lib/shareExport";
 
 // Leaflet precisa de `window` — sem SSR, mesmo padrão do MapView em Dashboard.tsx.
 const StationMiniMap = dynamic(() => import("@/components/StationMiniMap"), {
@@ -251,7 +251,7 @@ function PrecipitacaoAcumulada({
               const id = identificacao(station, detalhe, redec, "Precipitação acumulada", rotulo, false);
               onShare({
                 titulo: id.titulo,
-                dataHora: ultimo ? formatTimestamp(ultimo) : "—",
+                dataHora: ultimo ? formatTimestamp(horaNoFuturo(ultimo) ? new Date().toISOString() : ultimo) : "—",
                 colunas: [],
                 linhas: [],
                 fonteTexto: fonteDe(station),
@@ -408,7 +408,7 @@ function HistoricoPorPeriodo({
     const ultimo = history[0]; // a API devolve do mais recente para o mais antigo
     const tipoRotulo = READING_TYPE_LABELS[activeType] ?? activeType;
     const periodoRotulo = PERIODOS.find((p) => p.key === periodo)?.label ?? periodo;
-    const hora = formatTimestamp(ultimo.timestamp);
+    const hora = formatTimestamp(horaNoFuturo(ultimo.timestamp) ? new Date().toISOString() : ultimo.timestamp);
     const resumoTxt = resumo ? `mín ${formatValue(resumo.baixa)} · máx ${formatValue(resumo.alta)} ${unidade ?? ""}`.trim() : "";
     const resumoCards: [string, string][] = [];
     const id = identificacao(station, detalhe, redec, tipoRotulo, periodoRotulo, ehNivel);

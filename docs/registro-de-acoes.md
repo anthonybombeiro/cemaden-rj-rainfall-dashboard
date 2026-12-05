@@ -788,3 +788,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Pedido do usuario: na Precipitacao (todas as redes), escolher quais redes entram (ex.: todas menos Wunderground e Macae) e poder mandar so chuva fraca, moderada, forte ou muito forte.
 - CompartilharChuva.tsx: botoes por rede (todos ligados; toca para tirar; 'todas'/'nenhuma'), lembrados no navegador; botoes de intensidade pela chuva de 1 h, com contagem (nenhum marcado = qualquer), nao lembrados; atrasadas ficam fora quando ha intensidade marcada; imagem e texto escrevem o filtro usado e o titulo vira 'redes selecionadas'. Intensidade vale tambem no compartilhar de cada rede; no /chuva publico tambem.
 - Publicado (front). Conferido em /chuva: 435 estacoes; sem Wunderground e Macae 381; so fraca 292; celular ok.
+
+## 05/12/2026 - URGENTE: compartilhamentos com horario no futuro (corrigido e publicado)
+- Relato: imagens com 'Dados de 17:20' antes das 17h.
+- Causa: o CEMADEN Nacional (getJson2.php) publicou leituras de 5 estacoes (Petropolis: Independencia2, Pedro do Rio, Nogueira; Nova Friburgo: Olaria; Cachoeiras de Macacu: Valerio) com hora ate 26 min a frente; o relogio do servidor e o fuso estao certos. O cabecalho usava a leitura mais nova da lista.
+- Correcao no front: horaNoFuturo (lib/shareExport.ts, folga de 2 min). Chuva e rios: cabecalho ignora horas futuras; na imagem da chuva a hora dessas linhas sai '-' com nota. Ventos e historico da estacao tambem protegidos. Valores de chuva nao foram alterados. As tabelas na tela ainda mostram a hora informada pela fonte.
+- Conferido em /chuva as 16h57: cabecalho 16:56, nenhuma hora futura na imagem.
