@@ -190,3 +190,12 @@ export function ehDispositivoMovel(): boolean {
   if (typeof navigator === "undefined") return false;
   return navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
+
+/** Folga para diferença de relógio entre a fonte e o aparelho de quem compartilha. */
+const FOLGA_FUTURO_MS = 2 * 60_000;
+
+/** Hora de leitura adiantada em relação a agora (05/12/2026: o CEMADEN Nacional publicou leituras até 26 min no futuro e o cabeçalho das
+ * imagens saía com essa hora). Nenhum compartilhamento deve usar nem mostrar uma hora assim. */
+export function horaNoFuturo(iso: string | null | undefined): boolean {
+  return !!iso && Date.parse(iso) > Date.now() + FOLGA_FUTURO_MS;
+}

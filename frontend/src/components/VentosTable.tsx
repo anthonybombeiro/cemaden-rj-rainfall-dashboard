@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { FAIXA_ATRASADA, FAIXAS_RAJADA, HORAS_ATRASO_VENTO, estaAtrasadoVento, faixaDaRajada } from "@/lib/ventoFaixas";
 import { downloadCsv } from "@/lib/csvExport";
-import { ShareData, ShareGrupo } from "@/lib/shareExport";
+import { ShareData, ShareGrupo, horaNoFuturo } from "@/lib/shareExport";
 import { horaCompleta, horaCurta, nomeRedec, TABELA, TD_NUM, TD_TXT, TD_UMA_LINHA, TH as TH_PADRAO, TH_ORDENADA } from "@/lib/tabelaChuvaEstilo";
 import { useColumnWidths } from "@/lib/useColumnWidths";
 import SeloSuspensao, { LINHA_SUSPENSA } from "@/components/SeloSuspensao";
@@ -240,7 +240,7 @@ const VentosTable = forwardRef<
     // Data/hora real do DADO (leitura mais recente entre as estações do
     // card) — não "agora" (2026-10-01, pedido do usuário: a legenda não
     // pode sempre mostrar a hora em que alguém clicou em compartilhar).
-    const timestamps = estacoesImagem.map((s) => mostRecentUpdate(s)).filter((t): t is string => t !== null);
+    const timestamps = estacoesImagem.map((s) => mostRecentUpdate(s)).filter((t): t is string => t !== null && !horaNoFuturo(t));
     const maisRecente = timestamps.length > 0 ? timestamps.reduce((a, b) => (b > a ? b : a)) : null;
     const dataHora = maisRecente ? formatTimestamp(maisRecente) : "sem dado recente";
 

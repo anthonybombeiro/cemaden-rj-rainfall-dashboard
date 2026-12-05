@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import ShareModal from "@/components/ShareModal";
 import { COTA_ESTILOS, CotaClasse, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
-import { ALTURA_POR_PROPORCAO, Proporcao, ShareData } from "@/lib/shareExport";
+import { ALTURA_POR_PROPORCAO, horaNoFuturo, Proporcao, ShareData } from "@/lib/shareExport";
 
 // Compartilhar o "Monitoramento dos rios" como imagem/texto (29/11/2026): mesmo cartão das demais artes (cabeçalho azul, logos, rodapé), com
 // escolha prévia do que vai na imagem — REDECs, só em alerta ou acima, rios e estações (combos de múltipla escolha) e nível ou vazão.
@@ -98,7 +98,8 @@ export default function CompartilharRios({
 
   const linhasTotal = finais.length + grupos.length; // estações + faixas de REDEC
   const ultimaLeitura = finais.reduce<number>((m, e) => {
-    const t = Date.parse((escolha.vazao ? e.vazao_atual_em : e.atual_em) ?? "");
+    const iso = escolha.vazao ? e.vazao_atual_em : e.atual_em;
+    const t = horaNoFuturo(iso) ? NaN : Date.parse(iso ?? "");
     return Number.isFinite(t) && t > m ? t : m;
   }, 0);
   const dataHora = new Date(ultimaLeitura || Date.parse(dados.gerado_em)).toLocaleString("pt-BR", { timeZone: TZ });
