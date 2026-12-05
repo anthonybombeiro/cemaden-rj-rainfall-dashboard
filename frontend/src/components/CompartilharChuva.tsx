@@ -13,6 +13,8 @@ import { nomeRedec } from "@/lib/tabelaChuvaEstilo";
 // Alerta Rio, INMET...): cada tabela entrega as SUAS colunas de chuva e as linhas já normalizadas. Mesmo cartão das demais artes; linhas
 // pintadas pela chuva de 1 h com a legenda do portal de sirenes do CEMADEN-RJ (a mesma das tabelas e das imagens que o plantão já envia).
 // Estações suspensas (dado espúrio) nunca entram. A escolha (colunas, ordem, filtros) fica lembrada por tabela neste navegador.
+// 05/12/2026 (pedido do usuário): na tabela de todas as fontes escolhe-se a REDE (todas ligadas; toca para tirar) e, em todas, a INTENSIDADE
+// da chuva em 1 h (nenhuma marcada = qualquer). A intensidade não fica lembrada, para não esconder estações na próxima vez sem querer.
 
 export type ColunaChuva = { key: string; label: string };
 export type LinhaChuva = {
@@ -35,10 +37,10 @@ const TZ = "America/Sao_Paulo";
 const ORCAMENTO_LINHAS: Record<Proporcao, number> = { "3:4": 45, "1:1": 32, "4:3": 22 };
 const LIMITE_TEXTO = 30;
 const FAIXAS = [
-  { min: 50.01, bg: "#CC0000", text: "#ffffff", rotulo: "Muito forte (> 50 mm/h)", emoji: "🟥" },
-  { min: 25.1, bg: "#FFA600", text: "#1f2937", rotulo: "Forte (25,1–50)", emoji: "🟧" },
-  { min: 5.1, bg: "#FFFF66", text: "#1f2937", rotulo: "Moderada (5,1–25)", emoji: "🟨" },
-  { min: 0.2, bg: "#63B8FF", text: "#1f2937", rotulo: "Fraca (0,2–5)", emoji: "🟦" },
+  { id: "muito_forte", curto: "Muito forte", min: 50.01, bg: "#CC0000", text: "#ffffff", rotulo: "Muito forte (> 50 mm/h)", emoji: "🟥" },
+  { id: "forte", curto: "Forte", min: 25.1, bg: "#FFA600", text: "#1f2937", rotulo: "Forte (25,1–50)", emoji: "🟧" },
+  { id: "moderada", curto: "Moderada", min: 5.1, bg: "#FFFF66", text: "#1f2937", rotulo: "Moderada (5,1–25)", emoji: "🟨" },
+  { id: "fraca", curto: "Fraca", min: 0.2, bg: "#63B8FF", text: "#1f2937", rotulo: "Fraca (0,2–5)", emoji: "🟦" },
 ];
 
 const fmt = (v: number | null | undefined) => (v == null ? "—" : (Math.round(v * 10) / 10).toFixed(1).replace(".", ","));
@@ -46,9 +48,12 @@ const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{Diacrit
 const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`);
 const horaCurta = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "—";
+/** Intensidade pela chuva de 1 h (a mesma que pinta a linha); atrasada não tem intensidade atual. */
+const intensidadeDe = (l: LinhaChuva) => (l.atrasada ? null : (FAIXAS.find((f) => (l.chuva1h ?? -1) >= f.min)?.id ?? null));
+const lista = (itens: string[]) => (itens.length > 1 ? `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}` : (itens[0] ?? ""));
 const emojiDe = (l: LinhaChuva) => (l.atrasada ? "⬜" : (FAIXAS.find((f) => (l.chuva1h ?? -1) >= f.min)?.emoji ?? "▫️"));
 
-type Escolha = { colunas: string[]; ordem: string; soComChuva: boolean; semAtrasadas: boolean; redecs: string[]; municipios: string[]; estacoes: string[]; maximo: number };
+type Escolha = { colunas: string[]; ordem: string; soComChuva: boolean; semAtrasadas: boolean; redecs: string[]; municipios: string[]; estacoes: string[]; maximo: number; redesFora: string[]; intensidades: string[] };
 
 function lerEscolha(chave: string): Partial<Escolha> {
   try {
@@ -97,11 +102,13 @@ export default function CompartilharChuva({
       municipios: s.municipios ?? [],
       estacoes: s.estacoes ?? [],
       maximo: s.maximo ?? 0,
+      redesFora: s.redesFora ?? [],
+      intensidades: [],
     };
   });
   useEffect(() => {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify(escolha));
+      localStorage.setItem(CHAVE, JSON.stringify({ ...escolha, intensidades: undefined }));
     } catch {
       /* sem armazenamento: segue sem lembrar */
     }
@@ -116,24 +123,50 @@ export default function CompartilharChuva({
     return curtas.length ? curtas : colunas.slice(0, 3);
   }, [colunas, escolha.ordem]);
 
-  // Funil: REDEC → município → estação; vazio = todos. Depois "só com chuva" (na coluna que ordena), atrasadas e o máximo de linhas.
-  const { opcoesMunicipios, opcoesEstacoes, finais, totalAntesDoMaximo } = useMemo(() => {
-    const porRedec = escolha.redecs.length ? linhas.filter((l) => escolha.redecs.includes(l.redec)) : linhas;
+  const redes = useMemo(
+    () => (comFonte ? [...new Set(linhas.map((l) => l.fonte ?? "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")) : []),
+    [linhas, comFonte],
+  );
+  const redesTiradas = redes.filter((r) => escolha.redesFora.includes(r));
+  const redesLigadas = redes.filter((r) => !escolha.redesFora.includes(r));
+
+  // Funil: rede → REDEC → município → estação (vazio = todos). Depois atrasadas, "só com chuva" (na coluna que ordena), intensidade e o máximo.
+  const { opcoesMunicipios, opcoesEstacoes, porIntensidade, finais, totalAntesDoMaximo } = useMemo(() => {
+    const porRede = comFonte && escolha.redesFora.length ? linhas.filter((l) => !escolha.redesFora.includes(l.fonte ?? "")) : linhas;
+    const porRedec = escolha.redecs.length ? porRede.filter((l) => escolha.redecs.includes(l.redec)) : porRede;
     const opcoesMunicipios = [...new Set(porRedec.map((l) => l.municipio).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     const muns = escolha.municipios.filter((m) => opcoesMunicipios.includes(m));
     const porMun = muns.length ? porRedec.filter((l) => muns.includes(l.municipio)) : porRedec;
     const ids = escolha.estacoes.filter((id) => porMun.some((l) => String(l.id) === id));
     let base = ids.length ? porMun.filter((l) => ids.includes(String(l.id))) : porMun;
     if (escolha.semAtrasadas) base = base.filter((l) => !l.atrasada);
-    if (escolha.soComChuva && !ids.length) base = base.filter((l) => (l.v[escolha.ordem] ?? 0) > 0);
+    const porIntensidade = Object.fromEntries(FAIXAS.map((f) => [f.id, base.filter((l) => intensidadeDe(l) === f.id).length]));
+    if (escolha.intensidades.length) base = base.filter((l) => escolha.intensidades.includes(intensidadeDe(l) ?? ""));
+    else if (escolha.soComChuva && !ids.length) base = base.filter((l) => (l.v[escolha.ordem] ?? 0) > 0);
     const ordenadas = [...base].sort((a, b) => (b.v[escolha.ordem] ?? -1) - (a.v[escolha.ordem] ?? -1) || a.nome.localeCompare(b.nome, "pt-BR"));
     return {
       opcoesMunicipios,
       opcoesEstacoes: porMun,
+      porIntensidade,
       totalAntesDoMaximo: ordenadas.length,
       finais: escolha.maximo > 0 ? ordenadas.slice(0, escolha.maximo) : ordenadas,
     };
-  }, [linhas, escolha]);
+  }, [linhas, escolha, comFonte]);
+
+  // O que foi filtrado aparece escrito na imagem e no texto, para quem recebe não achar que é a lista completa.
+  const tituloUsado = redesTiradas.length ? "redes selecionadas" : titulo;
+  const notaRedes = !redesTiradas.length
+    ? ""
+    : redesLigadas.length <= 3
+      ? `só ${lista(redesLigadas) || "nenhuma rede"}`
+      : redesTiradas.length <= 3
+        ? `sem ${lista(redesTiradas)}`
+        : `${redesLigadas.length} de ${redes.length} redes`;
+  const notaIntensidade = escolha.intensidades.length
+    ? `só chuva ${lista([...FAIXAS].reverse().filter((f) => escolha.intensidades.includes(f.id)).map((f) => f.curto.toLowerCase()))} em 1 h`
+    : "";
+  const notas = [notaIntensidade, notaRedes].filter(Boolean).join(" · ");
+  const vazio = escolha.intensidades.length ? "Nenhuma estação com essa intensidade de chuva agora." : "Nenhuma estação com chuva neste filtro.";
 
   const ultima = finais.reduce<number>((m, l) => {
     const t = Date.parse(l.hora ?? "");
@@ -143,8 +176,8 @@ export default function CompartilharChuva({
   const mostrarRedec = comMunicipio;
 
   const texto = useMemo(() => {
-    const L = [`*Chuva — ${titulo}*`, `Dados de: ${dataHora} · ordenado por ${rotuloOrdem} (mm)`, ""];
-    if (!finais.length) L.push("Nenhuma estação com chuva neste filtro.");
+    const L = [`*Chuva — ${tituloUsado}*`, `Dados de: ${dataHora} · ordenado por ${rotuloOrdem} (mm)`, ...(notas ? [`Filtro: ${notas}`] : []), ""];
+    if (!finais.length) L.push(vazio);
     for (const l of finais.slice(0, LIMITE_TEXTO)) {
       const onde = comMunicipio && l.municipio ? ` (${l.municipio})` : "";
       const vals = colsTexto.map((c) => `${c.label} ${fmt(l.v[c.key])}`).join(" · ");
@@ -153,7 +186,7 @@ export default function CompartilharChuva({
     if (finais.length > LIMITE_TEXTO) L.push(`… e mais ${finais.length - LIMITE_TEXTO} estações`);
     L.push("", "🟦 fraca · 🟨 moderada · 🟧 forte · 🟥 muito forte (chuva em 1 h) · 🕒 atrasada");
     return L.join("\n");
-  }, [finais, colsTexto, titulo, dataHora, rotuloOrdem, comMunicipio]);
+  }, [finais, colsTexto, tituloUsado, notas, vazio, dataHora, rotuloOrdem, comMunicipio]);
 
   const corpo = (p: Proporcao) => {
     const area = ALTURA_POR_PROPORCAO[p] - 150;
@@ -209,7 +242,7 @@ export default function CompartilharChuva({
               {!finais.length && (
                 <tr>
                   <td colSpan={cols.length + 2 + (mostrarRedec ? 1 : 0) + (comFonte ? 1 : 0)} className="py-6 text-center text-gray-500">
-                    Nenhuma estação com chuva neste filtro.
+                    {vazio}
                   </td>
                 </tr>
               )}
@@ -236,9 +269,9 @@ export default function CompartilharChuva({
 
   const opcoesRedec = REDECS.map((nome, i) => ({ value: nome, label: `${i + 1} — ${nomeRegiao(nome)}` }));
   const dadosShare: ShareData = {
-    titulo: `CEMADEN-RJ - Chuva - ${titulo}`,
+    titulo: `CEMADEN-RJ - Chuva - ${tituloUsado}`,
     dataHora,
-    cabecalho: [`Chuva — ${titulo}`, `Dados de: ${dataHora} · ordem: ${rotuloOrdem}`],
+    cabecalho: [`Chuva — ${tituloUsado}`, `Dados de: ${dataHora} · ordem: ${rotuloOrdem}${notas ? ` · ${notas}` : ""}`],
     colunas: [],
     linhas: [],
     fonteTexto,
@@ -249,7 +282,49 @@ export default function CompartilharChuva({
     corpoPor: corpo,
     textoPronto: texto,
     topo: (
-      <div className="space-y-2">
+      <div className="max-h-[34vh] space-y-2 overflow-y-auto sm:max-h-none sm:overflow-visible">
+        {redes.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Redes">
+            <span className="text-gray-600">Redes (toque para tirar):</span>
+            {redes.map((r) => {
+              const ligada = !escolha.redesFora.includes(r);
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={ligada}
+                  onClick={() => mudar({ redesFora: ligada ? [...escolha.redesFora, r] : escolha.redesFora.filter((x) => x !== r) })}
+                  className={`rounded-full border px-2 py-0.5 font-medium ${ligada ? "border-sedec-600 bg-sedec-600 text-white" : "border-gray-300 bg-white text-gray-400 line-through"}`}
+                >
+                  {r}
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => mudar({ redesFora: [] })} className="px-1 text-sedec-600 underline">todas</button>
+            <button type="button" onClick={() => mudar({ redesFora: redes })} className="px-1 text-sedec-600 underline">nenhuma</button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Intensidade da chuva em 1 hora">
+          <span className="text-gray-600">Só chuva em 1 h:</span>
+          {[...FAIXAS].reverse().map((f) => {
+            const marcada = escolha.intensidades.includes(f.id);
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={marcada}
+                title={f.rotulo}
+                onClick={() => mudar({ intensidades: marcada ? escolha.intensidades.filter((x) => x !== f.id) : [...escolha.intensidades, f.id] })}
+                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${marcada ? "border-gray-800 ring-1 ring-gray-800" : "border-gray-300 bg-white text-gray-700"}`}
+                style={marcada ? { backgroundColor: f.bg, color: f.text } : undefined}
+              >
+                {!marcada && <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: f.bg }} />}
+                {f.curto} ({porIntensidade[f.id]})
+              </button>
+            );
+          })}
+          <span className="text-gray-500">{escolha.intensidades.length ? "" : "nenhuma marcada = qualquer"}</span>
+        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {comMunicipio && <MultiSelectFilter inline label="REDEC" options={opcoesRedec} selected={escolha.redecs} onChange={(redecs) => mudar({ redecs })} />}
           {comMunicipio && (
@@ -294,7 +369,7 @@ export default function CompartilharChuva({
             </select>
           </label>
           <label className="flex items-center gap-1 text-gray-700">
-            <input type="checkbox" checked={escolha.soComChuva} onChange={(e) => mudar({ soComChuva: e.target.checked })} />
+            <input type="checkbox" disabled={escolha.intensidades.length > 0} checked={escolha.soComChuva || escolha.intensidades.length > 0} onChange={(e) => mudar({ soComChuva: e.target.checked })} />
             só com chuva na coluna da ordem
           </label>
           <label className="flex items-center gap-1 text-gray-700">
@@ -307,7 +382,7 @@ export default function CompartilharChuva({
           </span>
           <button
             type="button"
-            onClick={() => mudar({ redecs: [], municipios: [], estacoes: [], soComChuva: true, semAtrasadas: false, maximo: 0, ordem: ordemPadrao, colunas: colunasPadrao ?? colunas.map((c) => c.key) })}
+            onClick={() => mudar({ redesFora: [], intensidades: [], redecs: [], municipios: [], estacoes: [], soComChuva: true, semAtrasadas: false, maximo: 0, ordem: ordemPadrao, colunas: colunasPadrao ?? colunas.map((c) => c.key) })}
             className="text-sedec-600 underline"
           >
             limpar escolhas

@@ -783,3 +783,8 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Correcao (api/resumo_views.py): consultas agregadas em lotes de 200 estacoes. Conferido: ultimas 24 h em 8 s; dias anteriores em 1,6 a 7 s; todos 200. 222 testes da api OK.
 - INCIDENTE: o primeiro arquivo de medicao enviado ao servidor tinha erro de sintaxe e deixou a API inteira respondendo 500 por alguns minutos (05/12 a tarde); o original foi restaurado. Regra: compilar (py_compile) e importar localmente qualquer arquivo antes de enviar, e conferir uma rota publica logo depois do envio.
 - Arquivo temporario de medicao (resumo_tempos.log) removido do servidor.
+
+## 05/12/2026 - Compartilhar a chuva: escolher redes e intensidade (publicado)
+- Pedido do usuario: na Precipitacao (todas as redes), escolher quais redes entram (ex.: todas menos Wunderground e Macae) e poder mandar so chuva fraca, moderada, forte ou muito forte.
+- CompartilharChuva.tsx: botoes por rede (todos ligados; toca para tirar; 'todas'/'nenhuma'), lembrados no navegador; botoes de intensidade pela chuva de 1 h, com contagem (nenhum marcado = qualquer), nao lembrados; atrasadas ficam fora quando ha intensidade marcada; imagem e texto escrevem o filtro usado e o titulo vira 'redes selecionadas'. Intensidade vale tambem no compartilhar de cada rede; no /chuva publico tambem.
+- Publicado (front). Conferido em /chuva: 435 estacoes; sem Wunderground e Macae 381; so fraca 292; celular ok.
