@@ -823,3 +823,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Pedido do usuario: mover Juiz de Fora para 'Outros estados · MG' (so as estacoes de chuva/tabelas; a aba Monitoramento dos rios segue com a REDEC do backend) e publicar o radar com a legenda de cores.
 - Publicado: backend (radar_petropolis_views.py, urls.py, settings.py com RADAR_PETROPOLIS_DIR, publico_chuva_views.py) e front. A legenda de dBZ aparece no painel da camada (como nos radares do INEA) e tambem no botao Legenda do mapa (novo, vale para os radares que tem legenda).
 - Conferido em producao: /api/imagery/radar-petropolis/ responde (3 quadros) e o PNG e servido (147 KB); o radar aparece na lista, com legenda e o aviso de atraso (ultima imagem de 05/12 14h40, envio parado). /api/publico/chuva/: Juiz de Fora em OUTROS ESTADOS · MG.
+
+## 07/12/2026 — Compartilhar chuva: seleção em caixas, listas sem corte e prévia com rolagem
+- Redes e intensidade (fraca/moderada/forte/muito forte) viraram caixas de seleção múltipla, iguais a REDEC/Municípios/Estações/Colunas (vazio = todas).
+- `MultiSelectFilter` ganhou a opção `flutuante` (lista em posição fixa, sem ser cortada pela área com rolagem do modal; abre para cima se faltar espaço; fecha ao rolar).
+- `ShareModal`: a prévia agora rola (no celular ocupa a largura toda e rola na vertical; no computador continua cabendo inteira). Vale para todos os compartilhamentos com prévia reduzida.
+- Front publicado (build + SFTP). Sem mudança de backend.

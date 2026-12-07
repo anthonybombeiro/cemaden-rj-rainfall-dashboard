@@ -283,53 +283,30 @@ export default function CompartilharChuva({
     textoPronto: texto,
     topo: (
       <div className="max-h-[34vh] space-y-2 overflow-y-auto sm:max-h-none sm:overflow-visible">
-        {redes.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Redes">
-            <span className="text-gray-600">Redes (toque para tirar):</span>
-            {redes.map((r) => {
-              const ligada = !escolha.redesFora.includes(r);
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={ligada}
-                  onClick={() => mudar({ redesFora: ligada ? [...escolha.redesFora, r] : escolha.redesFora.filter((x) => x !== r) })}
-                  className={`rounded-full border px-2 py-0.5 font-medium ${ligada ? "border-sedec-600 bg-sedec-600 text-white" : "border-gray-300 bg-white text-gray-400 line-through"}`}
-                >
-                  {r}
-                </button>
-              );
-            })}
-            <button type="button" onClick={() => mudar({ redesFora: [] })} className="px-1 text-sedec-600 underline">todas</button>
-            <button type="button" onClick={() => mudar({ redesFora: redes })} className="px-1 text-sedec-600 underline">nenhuma</button>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Intensidade da chuva em 1 hora">
-          <span className="text-gray-600">Só chuva em 1 h:</span>
-          {[...FAIXAS].reverse().map((f) => {
-            const marcada = escolha.intensidades.includes(f.id);
-            return (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={marcada}
-                title={f.rotulo}
-                onClick={() => mudar({ intensidades: marcada ? escolha.intensidades.filter((x) => x !== f.id) : [...escolha.intensidades, f.id] })}
-                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${marcada ? "border-gray-800 ring-1 ring-gray-800" : "border-gray-300 bg-white text-gray-700"}`}
-                style={marcada ? { backgroundColor: f.bg, color: f.text } : undefined}
-              >
-                {!marcada && <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: f.bg }} />}
-                {f.curto} ({porIntensidade[f.id]})
-              </button>
-            );
-          })}
-          <span className="text-gray-500">{escolha.intensidades.length ? "" : "nenhuma marcada = qualquer"}</span>
-        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {comMunicipio && <MultiSelectFilter inline label="REDEC" options={opcoesRedec} selected={escolha.redecs} onChange={(redecs) => mudar({ redecs })} />}
+          {redes.length > 1 && (
+            <MultiSelectFilter
+              inline
+              flutuante
+              label="Redes"
+              options={redes.map((r) => ({ value: r, label: r }))}
+              selected={escolha.redesFora.length ? redesLigadas : []}
+              onChange={(lig) => mudar({ redesFora: lig.length && lig.length < redes.length ? redes.filter((r) => !lig.includes(r)) : [] })}
+            />
+          )}
+          <MultiSelectFilter
+            inline
+            flutuante
+            label="Chuva em 1 h"
+            options={[...FAIXAS].reverse().map((f) => ({ value: f.id, label: `${f.curto} (${porIntensidade[f.id]})` }))}
+            selected={escolha.intensidades}
+            onChange={(intensidades) => mudar({ intensidades })}
+          />
+          {comMunicipio && <MultiSelectFilter inline flutuante label="REDEC" options={opcoesRedec} selected={escolha.redecs} onChange={(redecs) => mudar({ redecs })} />}
           {comMunicipio && (
             <MultiSelectFilter
               inline
+              flutuante
               label="Municípios"
               options={opcoesMunicipios.map((m) => ({ value: m, label: m }))}
               selected={escolha.municipios.filter((m) => opcoesMunicipios.includes(m))}
@@ -338,6 +315,7 @@ export default function CompartilharChuva({
           )}
           <MultiSelectFilter
             inline
+            flutuante
             label="Estações"
             options={opcoesEstacoes.map((l) => ({ value: String(l.id), label: comMunicipio ? `${l.nome} (${l.municipio})` : l.nome }))}
             selected={escolha.estacoes.filter((id) => opcoesEstacoes.some((l) => String(l.id) === id))}
@@ -345,6 +323,7 @@ export default function CompartilharChuva({
           />
           <MultiSelectFilter
             inline
+            flutuante
             label="Colunas"
             options={colunas.map((c) => ({ value: c.key, label: c.label }))}
             selected={escolha.colunas}
