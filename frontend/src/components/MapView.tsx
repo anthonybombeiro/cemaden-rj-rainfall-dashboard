@@ -136,12 +136,25 @@ function formatReadingValue(readingType: string, value: number): number {
 /** Botão flutuante com a legenda de cor por fonte/rede — pedido do usuário
  * (item 5), mesmo padrão visual do botão "Filtros" já existente no mapa
  * (Dashboard.tsx), só que no canto oposto pra não brigar com ele. */
-function LegendaFlutuante({ sourcesPresentes, modo }: { sourcesPresentes: string[]; modo: ModoMapa }) {
+function LegendaFlutuante({ sourcesPresentes, modo, legendaRadar }: { sourcesPresentes: string[]; modo: ModoMapa; legendaRadar?: { rotulo: string; valores: string[]; cores: string[] } | null }) {
   const [aberta, setAberta] = useState(false);
   return (
     <div className="absolute bottom-3 right-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
       {aberta && (
         <div className="mb-2 max-h-[60vh] w-56 overflow-y-auto rounded-md border border-gray-200 bg-white p-3 text-xs shadow-lg sm:w-64">
+          {legendaRadar && (
+            <div className="mb-3 border-b border-gray-100 pb-3">
+              <p className="mb-1 font-semibold text-gray-700">{legendaRadar.rotulo}</p>
+              <div className="flex">
+                {legendaRadar.cores.map((cor, i) => (
+                  <div key={i} className="flex-1 text-center">
+                    <span className="block h-3" style={{ backgroundColor: cor }} />
+                    <span className="block text-[8px] leading-tight text-gray-500">{legendaRadar.valores[i]}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {modo !== "redes" && <ConteudoLegendaModo modo={modo} />}
           {modo === "redes" && <p className="mb-2 font-semibold text-gray-700">Estações por rede</p>}
           <ul className={`space-y-1.5 ${modo !== "redes" ? "hidden" : ""}`}>
@@ -1185,7 +1198,7 @@ export default function MapView({
           </CircleMarker>
         );
       })}
-      {modo !== "calor" && <LegendaFlutuante sourcesPresentes={sourcesPresentes} modo={modo} />}
+      {modo !== "calor" && <LegendaFlutuante sourcesPresentes={sourcesPresentes} modo={modo} legendaRadar={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null} />}
       {onModoChange && (
         <SeletorModoMapa
           modo={modo}
