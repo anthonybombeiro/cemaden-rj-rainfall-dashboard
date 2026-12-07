@@ -183,7 +183,7 @@ function LegendaFlutuante({ sourcesPresentes, modo }: { sourcesPresentes: string
 type CamadaImagem = "nenhuma" | "satelite" | "radar";
 type TipoSatelite = "truecolor" | "dsat_realcada" | "dsat_ch13" | "dsat_ch02" | "realcada" | "ir" | "vis";
 const eDsat = (t: TipoSatelite) => t === "truecolor" || t.startsWith("dsat_");
-type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi";
+type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi" | "petropolis";
 type ProdutoRadar = { id: string; rotulo: string };
 
 // Produtos de cada fonte (verificados em 25/10/2026): REDEMET = MAXCAPPI e CAPPI de 3/5/7/10 km (também no mosaico); INEA (Radar Tool) =
@@ -208,6 +208,7 @@ const RADARES_CAT: { id: RadarId; rotulo: string; produtos: ProdutoRadar[] }[] =
   { id: "inea-mac", rotulo: "INEA — Macaé (5 min)", produtos: [P_ZH, P_RR, P_VEL] },
   { id: "inea-mdn", rotulo: "INEA — Mendanha (5 min)", produtos: [P_ZH, P_RR, P_VEL] },
   { id: "inea-sumare", rotulo: "INEA — Sumaré (2 min)", produtos: [P_ZH] },
+  { id: "petropolis", rotulo: "CEMADEN-RJ — Petrópolis (5 min, raio 100 km)", produtos: [{ id: "max", rotulo: "Refletividade máxima (dBZ)" }] },
   { id: "niteroi", rotulo: "Niterói (5 min)", produtos: [{ id: "maxdisplay", rotulo: "MAXDISPLAY (Prefeitura de Niterói)" }, { id: "zh", rotulo: "Refletividade (dBZ) — via INEA" }, { id: "rr", rotulo: "Precipitação (mm/h) — via INEA" }, { id: "vel", rotulo: "Velocidade radial (m/s) — via INEA" }] },
 ];
 
@@ -217,7 +218,13 @@ const LEGENDAS_INEA: Record<string, { rotulo: string; valores: string[]; cores: 
   rr: { rotulo: "Precipitação (mm/h)", valores: ["0,1", "0,5", "1", "2", "3", "4", "5", "6", "7", "8,5", "10", "12", "15", "20", "25", "30", "40", "50", "70", "90"], cores: ["#00ffff", "#00e5ff", "#00ccff", "#0099ff", "#0000ff", "#0000cc", "#330099", "#00ff00", "#33cc00", "#66cc00", "#99cc00", "#ffff00", "#ffcc00", "#ff9900", "#ff6600", "#ff0000", "#cc0000", "#ff00ff", "#cc00cc", "#ffffff"] },
   vel: { rotulo: "Velocidade radial (m/s; negativa = aproximando)", valores: ["-28", "-24", "-20", "-16", "-12", "-8", "-4", "-1", "+1", "+4", "+8", "+12", "+16", "+20", "+24", "+28"], cores: ["#2b83ba", "#3f9fd0", "#63b8d8", "#86d1e6", "#a9e3f2", "#cfeffc", "#e8f6ff", "#f7fbff", "#fff5f0", "#fee0d2", "#fcbba1", "#fc9272", "#fb6a4a", "#ef3b2c", "#cb181d", "#99000d"] },
 };
-const usaProdutoIneaNaLegenda = (radar: RadarId, produto: string) => (radar.startsWith("inea-") || radar === "niteroi") && produto in LEGENDAS_INEA;
+// Radar de Petrópolis (radar-morin, CEMADEN-RJ): escala de dBZ do próprio software do radar (cores amostradas da barra enviada em 07/12/2026).
+LEGENDAS_INEA.max = {
+  rotulo: "Refletividade máxima (dBZ) — radar de Petrópolis",
+  valores: ["2", "7", "12", "18", "21", "23", "28", "34", "37", "39", "44", "50", "55", "60", "66", ">72"],
+  cores: ["#2749ab", "#0abfc6", "#04a09f", "#098259", "#05a332", "#05cb1e", "#15ee17", "#91f928", "#fbf20f", "#fdce04", "#fda305", "#ff6e07", "#f3210a", "#c2032f", "#f104e6", "#ab2fa9"],
+};
+const usaProdutoIneaNaLegenda = (radar: RadarId, produto: string) => (radar.startsWith("inea-") || radar === "niteroi" || radar === "petropolis") && produto in LEGENDAS_INEA;
 
 interface ConfigCamada {
   tipo: CamadaImagem;
@@ -408,6 +415,12 @@ function useCamadaMeteorologica(
             ? // DSAT/CPTEC (GOES-19): quadros de ~4 MB, animação limitada a 6 (1 h)
               fetch(`/api/imagery/dsat/?tipo=${config.tipoSatelite}${config.animacao ? "&anima=6" : ""}`).then((r) => r.json())
             : fetch(`/api/imagery/satelite/?tipo=${config.tipoSatelite}${config.animacao ? "&anima=15" : ""}`).then((r) => r.json())
+          : config.radar === "petropolis"
+            ? // Radar de Petrópolis (CEMADEN-RJ): PNGs que o próprio radar envia ao servidor; o aviso de atraso vira a nota do quadro
+              fetch("/api/imagery/radar-petropolis/?anima=15")
+                .then((r) => r.json())
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                .then((j: any) => (j?.frames ? { ...j, frames: j.frames.map((f: AnimacaoFrame) => ({ ...f, nota: j.aviso })) } : j))
           : config.radar === "mosaico-sudeste"
             ? fetch(`/api/imagery/radar-mosaico/?tipo=${config.produtoRadar}&anima=15`).then((r) => r.json()).then(mosaicoParaFrames)
             : config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
@@ -649,7 +662,7 @@ function SeletorCamadaMeteorologica({
   return (
     <div ref={painelRef} className="absolute bottom-3 left-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
       {gerandoImagem && typeof document !== "undefined" && createPortal(
-        <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
+        <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar === "petropolis" ? "pc" : config.radar, produto: config.radar === "petropolis" ? "maxcappi" : config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
         document.body,
       )}
       {aberto && (
@@ -673,7 +686,7 @@ function SeletorCamadaMeteorologica({
                 {o.label}
               </button>
             ))}
-            {config.tipo !== "nenhuma" && (
+            {config.tipo !== "nenhuma" && !(config.tipo === "radar" && config.radar === "petropolis") && ( // o gerador de imagem ainda não conhece o radar de Petrópolis
               <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto rounded p-1.5 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
             )}
           </div>
@@ -863,7 +876,9 @@ function SeletorCamadaMeteorologica({
             <p className="text-[11px] text-gray-400">
               {timestamp
                 ? `${formatTimestamp(isoUtcFromRedemetTimestamp(timestamp))} · ${
-                    config.tipo === "radar" && config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
+                    config.tipo === "radar" && config.radar === "petropolis"
+                      ? "CEMADEN-RJ (radar de Petrópolis)"
+                      : config.tipo === "radar" && config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
                       ? "Niterói (Prefeitura)"
                       : config.tipo === "radar" && (config.radar.startsWith("inea-") || config.radar === "niteroi")
                         ? "INEA"
@@ -876,7 +891,7 @@ function SeletorCamadaMeteorologica({
                   : "Carregando…"}
             </p>
           )}
-          {config.tipo === "radar" && config.radar === "mosaico-sudeste" && notaMosaico && <p className="mt-1 text-[10px] leading-snug text-gray-500">{notaMosaico}</p>}
+          {config.tipo === "radar" && (config.radar === "mosaico-sudeste" || config.radar === "petropolis") && notaMosaico && <p className="mt-1 text-[10px] leading-snug text-gray-500">{notaMosaico}</p>}
           {config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) && (
             <div className="mt-2">
               <p className="mb-1 text-[10px] font-medium text-gray-600">{LEGENDAS_INEA[config.produtoRadar].rotulo}</p>

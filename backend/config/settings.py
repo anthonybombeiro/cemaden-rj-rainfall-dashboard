@@ -252,6 +252,10 @@ REDEMET_API_KEY = os.environ.get("REDEMET_API_KEY", "")
 # Cloud; usada só no servidor (ingestion/floodhub.py), nunca enviada ao navegador.
 FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
 
+# Radar meteorológico de Petrópolis (radar-morin, CEMADEN-RJ): o equipamento envia por FTP um PNG transparente (máximo de refletividade) a cada 5 min
+# para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
+RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

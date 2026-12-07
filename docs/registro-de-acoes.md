@@ -813,3 +813,8 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 
 ## 07/12/2026 - Outros estados publicado
 - OK do usuario ao modelo. Publicados: backend (publico_chuva_views.py) e front. Conferido em /api/publico/chuva/: Cunha e Sao Jose do Barreiro em 'OUTROS ESTADOS · SP' (7), Bocaina de Minas, Pequeri e Passa-Vinte em 'OUTROS ESTADOS · MG' (3), Juiz de Fora segue em Sul I.
+
+## 07/12/2026 - Radar de Petropolis no mapa - aguardando OK do modelo visual
+- Backend (api/radar_petropolis_views.py, rotas /api/imagery/radar-petropolis/ e .../img/<arquivo>, settings.RADAR_PETROPOLIS_DIR): lista os ultimos N quadros da pasta do servidor onde o radar grava os PNGs; horario do nome = UTC; limites +-100 km a partir do radar; aviso se a ultima imagem tem mais de 30 min. Testes api.test_radar_petropolis OK.
+- Front (MapView.tsx): novo radar 'CEMADEN-RJ — Petropolis (5 min, raio 100 km)' na Camada de imagem > Radar, produto 'Refletividade maxima (dBZ)', animacao dos 15 ultimos quadros, opacidade, legenda de dBZ com as cores da barra do radar; botao de gerar imagem escondido para esse radar (o gerador do Informativo ainda nao o conhece).
+- Conferido localmente com os quadros reais do servidor (ultimos 18): o ponto cego do radar cai sobre Petropolis. Modelos: docs/modelo-radar-petropolis-1..2-07-12-2026.jpg. NAO publicado.
