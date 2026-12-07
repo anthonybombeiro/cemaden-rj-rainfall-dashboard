@@ -800,3 +800,13 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Auditoria (poligonos do IBGE): estacoes do Wunderground em outros estados cadastradas com municipio do RJ: Cunha SP x6 (como Paraty), Sao Jose do Barreiro SP (Angra dos Reis), Juiz de Fora MG x5 (Comendador Levy Gasparian), Bocaina de Minas MG (Itatiaia), Pequeri MG e Passa-Vinte MG (Levy Gasparian/Barra Mansa), Mimoso do Sul ES (Bom Jesus do Itabapoana). A chuva delas somava ao municipio errado.
 - Correcao: core/outros_estados.py (municipio e UF reais quando a coordenada nao cai no RJ; Wunderground grava uf em raw_metadata); INEA Visconde de Maua = Resende. Nenhuma estacao excluida. 16 testes OK. Enviado ao servidor; os nomes se atualizam na proxima coleta de cada fonte.
 - Pendente: subdivisao alem das REDECs para essas estacoes (hoje ficam sem REDEC); proposta/modelo na proxima etapa.
+
+## 07/12/2026 - Grupo 'Outros estados' - aguardando OK do modelo visual
+- Conferido em producao: os municipios reais das estacoes de outros estados ja aparecem (Cunha, Juiz de Fora, Bocaina de Minas, Pequeri, Passa-Vinte, Mimoso do Sul, Sao Jose do Barreiro; Visconde de Maua = Resende).
+- Pedido: grupo alem das REDECs para essas estacoes. Feito so local (commit pendente): grupos 'Outros estados · SP/MG/ES' (api.ts: OUTROS_ESTADOS, MUNICIPIOS_OUTROS_ESTADOS, REDECS_E_OUTROS); entram nos filtros de REDEC do Dashboard, do Compartilhar da chuva e da pagina /chuva; coluna REDEC das tabelas mostra 'Outros estados MG'; imagem usa 'Outros · MG'. REDECS (11) e as previsoes nao mudam. Backend: REDEC_EXTRA do /api/publico/chuva/ espelha a tabela.
+- Decisao mantida: Patrocinio do Muriae e Carangola (Noroeste) e Matias Barbosa, Belmiro Braga, Simao Pereira e Juiz de Fora (Sul I) continuam nas REDECs, como o usuario definiu para os rios; sao a tabela MUNICIPIOS_MG_* em api.ts.
+- Modelos (dados ficticios do banco local): docs/modelo-outros-estados-1..3-07-12-2026. NAO publicado.
+
+## 07/12/2026 - Radar de Petropolis: dados recebidos
+- O usuario enviou as capturas do software do radar (posicao -22,53968/-43,14883, altitude 1555 m, antena 25 m, alcance 100 km, escala de dBZ, configuracao da varredura). Salvos em docs/radar-petropolis/ com parametros.md (recorte geografico em hipotese: imagem 587 px = +-100 km centrada no radar).
+- Achado: as imagens no servidor pararam em 05/12 17:40 (1702 arquivos); o envio por FTP do radar pode ter parado. Integracao ao painel ainda nao feita.
