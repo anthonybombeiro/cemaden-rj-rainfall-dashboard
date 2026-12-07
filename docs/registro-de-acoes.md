@@ -794,3 +794,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Causa: o CEMADEN Nacional (getJson2.php) publicou leituras de 5 estacoes (Petropolis: Independencia2, Pedro do Rio, Nogueira; Nova Friburgo: Olaria; Cachoeiras de Macacu: Valerio) com hora ate 26 min a frente; o relogio do servidor e o fuso estao certos. O cabecalho usava a leitura mais nova da lista.
 - Correcao no front: horaNoFuturo (lib/shareExport.ts, folga de 2 min). Chuva e rios: cabecalho ignora horas futuras; na imagem da chuva a hora dessas linhas sai '-' com nota. Ventos e historico da estacao tambem protegidos. Valores de chuva nao foram alterados. As tabelas na tela ainda mostram a hora informada pela fonte.
 - Conferido em /chuva as 16h57: cabecalho 16:56, nenhuma hora futura na imagem.
+
+## 06/12/2026 - Estacoes de outros estados e Visconde de Maua
+- Decisoes do usuario: manter na tela a hora informada pela fonte; NAO suspender a temperatura do Jardim Botanico; compartilhar da chuva fica como esta; radar de Petropolis fica para a proxima sessao (lembrete salvo).
+- Auditoria (poligonos do IBGE): estacoes do Wunderground em outros estados cadastradas com municipio do RJ: Cunha SP x6 (como Paraty), Sao Jose do Barreiro SP (Angra dos Reis), Juiz de Fora MG x5 (Comendador Levy Gasparian), Bocaina de Minas MG (Itatiaia), Pequeri MG e Passa-Vinte MG (Levy Gasparian/Barra Mansa), Mimoso do Sul ES (Bom Jesus do Itabapoana). A chuva delas somava ao municipio errado.
+- Correcao: core/outros_estados.py (municipio e UF reais quando a coordenada nao cai no RJ; Wunderground grava uf em raw_metadata); INEA Visconde de Maua = Resende. Nenhuma estacao excluida. 16 testes OK. Enviado ao servidor; os nomes se atualizam na proxima coleta de cada fonte.
+- Pendente: subdivisao alem das REDECs para essas estacoes (hoje ficam sem REDEC); proposta/modelo na proxima etapa.

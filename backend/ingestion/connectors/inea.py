@@ -62,6 +62,7 @@ import urllib3
 
 from core.models import Reading, Station
 from core.municipios import municipio_por_coordenada
+from core.outros_estados import INEA_MUNICIPIO_FIXO
 
 from .base import BaseConnector, gravar_acumulados_oficiais
 
@@ -229,7 +230,7 @@ class INEAConnector(BaseConnector):
                     linha["nome"], linha["codigo"],
                 )
                 continue
-            municipio = municipio_por_coordenada(geo["lat"], geo["lon"]) or ""
+            municipio = municipio_por_coordenada(geo["lat"], geo["lon"]) or INEA_MUNICIPIO_FIXO.get(nome_norm, "")
             eh_hidrologica = linha["tipo"] == "Plu/Flu"
             stations.append(
                 {
