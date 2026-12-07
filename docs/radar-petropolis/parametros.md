@@ -21,8 +21,8 @@ amostrar a própria barra (03-escala-dbz.png).
 ## Recorte geográfico (hipótese a confirmar com a sobreposição no mapa)
 A imagem de exemplo tem o círculo de alcance encostando nas bordas e o centro (buraco de "cone de silêncio") no meio: o radar fica no centro do PNG
 e a imagem cobre ±100 km (587 px ≈ 0,34 km/px). Limites aproximados: lat -22,5397 ± 0,899° (-23,439 a -21,641); lon -43,1488 ± 0,972° (-44,121 a -42,177).
-Falta só conferir a sobreposição (costa da Baía de Guanabara) antes de publicar.
+CONFERIDO em 07/12/2026 sobrepondo no mapa: o ponto cego (centro da imagem) cai exatamente sobre Petrópolis, e o raio de 100 km encosta nas bordas da imagem.
 
 ## Estado das imagens no servidor (conferido em 07/12/2026)
-`~/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png`: 1702 arquivos, de 26/11 23:55 a 05/12 17:40 (a cada 5 min). Nada novo desde 05/12 17:40 —
+`~/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png`: 1702 arquivos, de 26/11 23:55 a 05/12 17:40 (a cada 5 min). Nada novo desde 05/12 17:40 UTC (14:40 de Brasília) —
 verificar se o envio por FTP do radar parou.

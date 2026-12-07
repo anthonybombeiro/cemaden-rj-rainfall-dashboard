@@ -17,6 +17,7 @@ from .admin_views import (
 )
 from .auth_views import ChangePasswordView, CsrfView, LoginView, LogoutView, MeView, ProfileUpdateView
 from .inea_radar_views import INEARadarImageryView
+from .radar_petropolis_views import RadarPetropolisImagemView, RadarPetropolisView
 from .ingest_views import IngestStatusView, RemoteReadingsIngestView
 from .monitoramento_views import (
     AutomacaoNmView,
@@ -162,4 +163,6 @@ urlpatterns = [
     path("publico/chuva/", PublicoChuvaView.as_view(), name="publico-chuva"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),
+    path("imagery/radar-petropolis/", RadarPetropolisView.as_view(), name="imagery-radar-petropolis"),
+    path("imagery/radar-petropolis/img/<str:nome>", RadarPetropolisImagemView.as_view(), name="imagery-radar-petropolis-img"),
 ] + router.urls
