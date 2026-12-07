@@ -37,6 +37,7 @@ from django.conf import settings
 
 from core.models import Reading, Station
 from core.municipios import municipio_por_coordenada
+from core.outros_estados import municipio_e_uf_wunderground
 
 from .base import TETO_PLAUSIVEL_BALDE_MM, BaseConnector, bucket_from_running_daily_detalhe
 
@@ -216,7 +217,8 @@ class WundergroundConnector(BaseConnector):
             # valor da planilha se a coordenada não bater em nenhum
             # município (ex: estação fora do RJ ou bem em cima de uma
             # fronteira com erro de precisão do polígono).
-            municipio_real = municipio_por_coordenada(s["latitude"], s["longitude"]) or s["municipality"]
+            # 05/12/2026: fora do RJ (Cunha SP, Juiz de Fora MG...) vale o município real, não o da planilha (ver core/outros_estados.py)
+            municipio_real, uf = municipio_e_uf_wunderground(s["external_id"], municipio_por_coordenada(s["latitude"], s["longitude"]), s["municipality"])
             estacoes.append(
                 {
                     "external_id": s["external_id"],
@@ -230,6 +232,7 @@ class WundergroundConnector(BaseConnector):
                     "raw_metadata": {
                         **s,
                         "municipio_planilha": s["municipality"],
+                        "uf": uf,
                         "observacao_oficial": anteriores.get(s["external_id"]),
                     },
                 }
