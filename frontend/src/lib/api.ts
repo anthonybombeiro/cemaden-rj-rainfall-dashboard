@@ -958,6 +958,27 @@ export const REDECS = [
   "NOROESTE",
 ] as const;
 
+/** Grupos além das REDECs para estações de OUTROS ESTADOS (06/12/2026, pedido do usuário): ficam visíveis nas tabelas e filtros, mas não
+ * pertencem a nenhuma REDEC. NÃO entram em `REDECS` (que numera as 11 REDECs e serve também às previsões). */
+export const OUTROS_ESTADOS = ["OUTROS ESTADOS · SP", "OUTROS ESTADOS · MG", "OUTROS ESTADOS · ES"] as const;
+/** Lista dos filtros de REDEC das tabelas: as 11 REDECs e os grupos de outros estados. */
+export const REDECS_E_OUTROS: readonly string[] = [...REDECS, ...OUTROS_ESTADOS];
+/** Município de outro estado → grupo. Para mover um município (ou incluir um novo), basta editar esta tabela. */
+export const MUNICIPIOS_OUTROS_ESTADOS: Record<string, (typeof OUTROS_ESTADOS)[number]> = {
+  "Cunha": OUTROS_ESTADOS[0],
+  "São José do Barreiro": OUTROS_ESTADOS[0],
+  "Bocaina de Minas": OUTROS_ESTADOS[1],
+  "Pequeri": OUTROS_ESTADOS[1],
+  "Passa-Vinte": OUTROS_ESTADOS[1],
+  "Mimoso do Sul": OUTROS_ESTADOS[2],
+};
+/** Rótulo no filtro: "1 — Capital" para as REDECs; "Outros estados · SP" para os grupos. */
+export function rotuloGrupoRedec(nome: string): string {
+  const i = (REDECS as readonly string[]).indexOf(nome);
+  if (i < 0) return nome.replace(/^OUTROS ESTADOS/, "Outros estados");
+  return `${i + 1} — ${nome.charAt(0) + nome.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`)}`;
+}
+
 const MUNICIPIOS_MG_NOROESTE = ["Patrocínio do Muriaé", "Carangola"];
 /** Estações do Rio Paraibuna (MG), a montante de Três Rios: ficam na REDEC Sul I. */
 const MUNICIPIOS_MG_SUL_I = ["Matias Barbosa", "Belmiro Braga", "Simão Pereira", "Juiz de Fora"];
@@ -973,6 +994,7 @@ export async function fetchMunicipioRedecMap(): Promise<Record<string, string>> 
   // Estações da bacia do Rio Muriaé em Minas Gerais (SGB/CPRM, incluídas a pedido): ficam na REDEC Noroeste.
   for (const m of MUNICIPIOS_MG_NOROESTE) mapa[normalizeMunicipioName(m)] = "NOROESTE";
   for (const m of MUNICIPIOS_MG_SUL_I) mapa[normalizeMunicipioName(m)] = "SUL I";
+  for (const [m, grupo] of Object.entries(MUNICIPIOS_OUTROS_ESTADOS)) mapa[normalizeMunicipioName(m)] = grupo;
   return mapa;
 }
 

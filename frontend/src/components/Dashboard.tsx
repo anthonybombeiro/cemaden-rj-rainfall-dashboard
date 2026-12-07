@@ -64,6 +64,8 @@ import {
   RedeStation,
   PrecipitacaoStation,
   REDECS,
+  REDECS_E_OUTROS,
+  rotuloGrupoRedec,
   SireneStation,
   SOURCE_LABELS,
   STATION_TYPE_LABELS,
@@ -889,7 +891,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
       />
       <MultiSelectFilter
         label="REDEC"
-        options={REDECS.map((r) => ({ value: r, label: r }))}
+        options={REDECS_E_OUTROS.map((r) => ({ value: r, label: (REDECS as readonly string[]).includes(r) ? r : rotuloGrupoRedec(r) }))}
         selected={redecFilter}
         onChange={setRedecFilter}
       />

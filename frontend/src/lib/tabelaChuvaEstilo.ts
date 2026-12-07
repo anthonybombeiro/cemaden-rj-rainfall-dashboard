@@ -16,6 +16,7 @@ export const TD_UMA_LINHA = "overflow-hidden text-ellipsis whitespace-nowrap px-
 /** "BAIXADA LITORÂNEA" → "Baixada Litorânea"; "SUL I" → "Sul I" (mais estreito e mais legível que caixa alta). */
 export function nomeRedec(r: string): string {
   if (!r) return "—";
+  if (r.startsWith("OUTROS ESTADOS")) return r.replace("OUTROS ESTADOS", "Outros estados");
   return r
     .toLowerCase()
     .replace(/(^|[\s/-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
@@ -50,4 +51,9 @@ export function horaCompleta(iso: string | null): string {
   } catch {
     return iso;
   }
+}
+
+/** Versão curta para colunas estreitas (imagens): "Outros · SP". */
+export function nomeRedecCurto(r: string): string {
+  return r.startsWith("OUTROS ESTADOS") ? r.replace("OUTROS ESTADOS", "Outros") : nomeRedec(r);
 }

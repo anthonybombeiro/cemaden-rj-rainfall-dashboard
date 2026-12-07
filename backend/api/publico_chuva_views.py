@@ -22,6 +22,10 @@ CACHE_S = 120
 REDEC_EXTRA = {
     "Patrocínio do Muriaé": "NOROESTE", "Carangola": "NOROESTE",
     "Matias Barbosa": "SUL I", "Belmiro Braga": "SUL I", "Simão Pereira": "SUL I", "Juiz de Fora": "SUL I",
+    # Estações de outros estados (06/12/2026): grupos além das REDECs (mesma tabela de MUNICIPIOS_OUTROS_ESTADOS no front)
+    "Cunha": "OUTROS ESTADOS · SP", "São José do Barreiro": "OUTROS ESTADOS · SP",
+    "Bocaina de Minas": "OUTROS ESTADOS · MG", "Pequeri": "OUTROS ESTADOS · MG", "Passa-Vinte": "OUTROS ESTADOS · MG",
+    "Mimoso do Sul": "OUTROS ESTADOS · ES",
 }
 
 # Campos devolvidos (os acumulados e o mínimo para a tabela); sem coordenadas, códigos internos nem qualificação.
