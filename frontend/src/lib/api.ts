@@ -971,6 +971,7 @@ export const MUNICIPIOS_OUTROS_ESTADOS: Record<string, (typeof OUTROS_ESTADOS)[n
   "Pequeri": OUTROS_ESTADOS[1],
   "Passa-Vinte": OUTROS_ESTADOS[1],
   "Mimoso do Sul": OUTROS_ESTADOS[2],
+  "Juiz de Fora": OUTROS_ESTADOS[1], // 07/12/2026: saiu da Sul I a pedido (a aba Monitoramento dos rios segue com a REDEC do próprio backend)
 };
 /** Rótulo no filtro: "1 — Capital" para as REDECs; "Outros estados · SP" para os grupos. */
 export function rotuloGrupoRedec(nome: string): string {
@@ -981,7 +982,7 @@ export function rotuloGrupoRedec(nome: string): string {
 
 const MUNICIPIOS_MG_NOROESTE = ["Patrocínio do Muriaé", "Carangola"];
 /** Estações do Rio Paraibuna (MG), a montante de Três Rios: ficam na REDEC Sul I. */
-const MUNICIPIOS_MG_SUL_I = ["Matias Barbosa", "Belmiro Braga", "Simão Pereira", "Juiz de Fora"];
+const MUNICIPIOS_MG_SUL_I = ["Matias Barbosa", "Belmiro Braga", "Simão Pereira"];
 
 /** Município → REDEC, montado a partir do endpoint de risco geológico por
  * município (o único que sempre traz os 92 municípios — ver AlertsPanel).
