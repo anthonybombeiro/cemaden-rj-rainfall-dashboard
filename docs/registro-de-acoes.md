@@ -810,3 +810,6 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 ## 07/12/2026 - Radar de Petropolis: dados recebidos
 - O usuario enviou as capturas do software do radar (posicao -22,53968/-43,14883, altitude 1555 m, antena 25 m, alcance 100 km, escala de dBZ, configuracao da varredura). Salvos em docs/radar-petropolis/ com parametros.md (recorte geografico em hipotese: imagem 587 px = +-100 km centrada no radar).
 - Achado: as imagens no servidor pararam em 05/12 17:40 (1702 arquivos); o envio por FTP do radar pode ter parado. Integracao ao painel ainda nao feita.
+
+## 07/12/2026 - Outros estados publicado
+- OK do usuario ao modelo. Publicados: backend (publico_chuva_views.py) e front. Conferido em /api/publico/chuva/: Cunha e Sao Jose do Barreiro em 'OUTROS ESTADOS · SP' (7), Bocaina de Minas, Pequeri e Passa-Vinte em 'OUTROS ESTADOS · MG' (3), Juiz de Fora segue em Sul I.

@@ -6,10 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import PrecipitationTable from "@/components/PrecipitationTable";
 import { TableExportHandle } from "@/components/tableExportHandle";
-import { fetchPublicoChuva, normalizeMunicipioName, PublicoChuva as Dados, REDECS, SOURCE_LABELS } from "@/lib/api";
+import { fetchPublicoChuva, normalizeMunicipioName, PublicoChuva as Dados, REDECS_E_OUTROS, rotuloGrupoRedec, SOURCE_LABELS } from "@/lib/api";
 
 const TZ = "America/Sao_Paulo";
-const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`);
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 /** Página pública (sem login) com a chuva de todas as estações pluviométricas (03/12/2026, pedido do usuário: link público como o da
@@ -92,7 +91,7 @@ export default function PublicoChuva() {
         <MultiSelectFilter
           inline
           label="REDEC"
-          options={REDECS.map((nome, i) => ({ value: nome, label: `${i + 1} — ${nomeRegiao(nome)}` }))}
+          options={REDECS_E_OUTROS.map((nome) => ({ value: nome, label: rotuloGrupoRedec(nome) }))}
           selected={redecs}
           onChange={setRedecs}
         />

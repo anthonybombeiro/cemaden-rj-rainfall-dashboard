@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import ShareModal from "@/components/ShareModal";
-import { getChuva1hFaixa, REDECS } from "@/lib/api";
+import { getChuva1hFaixa, REDECS_E_OUTROS, rotuloGrupoRedec } from "@/lib/api";
 import { ALTURA_POR_PROPORCAO, horaNoFuturo, Proporcao, ShareData } from "@/lib/shareExport";
-import { nomeRedec } from "@/lib/tabelaChuvaEstilo";
+import { nomeRedecCurto } from "@/lib/tabelaChuvaEstilo";
 
 // Compartilhar as tabelas de chuva como imagem/texto (03/12/2026, pedido do usuário: "como fizemos com a tabela de monitoramento de rios, em
 // todas as tabelas de todas as fontes"). Um só componente para Precipitação (todas as fontes), CEMADEN Nacional e cada rede (CEMADEN-RJ, INEA,
@@ -45,7 +45,6 @@ const FAIXAS = [
 
 const fmt = (v: number | null | undefined) => (v == null ? "—" : (Math.round(v * 10) / 10).toFixed(1).replace(".", ","));
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-const nomeRegiao = (r: string) => r.charAt(0) + r.slice(1).toLowerCase().replace(/ (i{1,2})$/, (_, x: string) => ` ${x.toUpperCase()}`);
 const horaCurta = (iso: string | null) =>
   iso && !horaNoFuturo(iso) ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "—";
 /** Intensidade pela chuva de 1 h (a mesma que pinta a linha); atrasada não tem intensidade atual. */
@@ -226,7 +225,7 @@ export default function CompartilharChuva({
                 const td = "border border-gray-300 px-0.5 whitespace-nowrap overflow-hidden";
                 return (
                   <tr key={l.id} style={{ height: linhaH, backgroundColor: f?.bg ?? "#ffffff", color: f?.text ?? "#111827" }}>
-                    {mostrarRedec && <td className={`${td} truncate text-center text-[0.85em]`}>{l.redec ? nomeRedec(l.redec) : "—"}</td>}
+                    {mostrarRedec && <td className={`${td} truncate text-center text-[0.85em]`}>{l.redec ? nomeRedecCurto(l.redec) : "—"}</td>}
                     <td className={`${td} truncate text-left`}>
                       {comMunicipio && l.municipio ? <b>{l.municipio}</b> : null}
                       {comMunicipio && l.municipio ? <span className="opacity-80"> — {l.nome}</span> : <b>{l.nome}</b>}
@@ -268,7 +267,7 @@ export default function CompartilharChuva({
     );
   };
 
-  const opcoesRedec = REDECS.map((nome, i) => ({ value: nome, label: `${i + 1} — ${nomeRegiao(nome)}` }));
+  const opcoesRedec = REDECS_E_OUTROS.map((nome) => ({ value: nome, label: rotuloGrupoRedec(nome) }));
   const dadosShare: ShareData = {
     titulo: `CEMADEN-RJ - Chuva - ${tituloUsado}`,
     dataHora,
