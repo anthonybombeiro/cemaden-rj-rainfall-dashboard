@@ -47,7 +47,12 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
   const [escala, setEscala] = useState(1);
   useEffect(() => {
     if (!data.semRolagem) return;
-    const ajusta = () => setEscala(Math.min(1, (Math.min(window.innerWidth, 672) - 64) / LARGURA_CARD, (window.innerHeight * 0.92 - 230) / ALTURA_CARD));
+    // no celular a prévia ocupa a largura toda e rola na vertical (antes era cortada no fim); no computador cabe inteira
+    const ajusta = () => {
+      const porLargura = (Math.min(window.innerWidth, 672) - 40) / LARGURA_CARD;
+      const porAltura = (window.innerHeight * 0.92 - 230) / ALTURA_CARD;
+      setEscala(Math.min(1, window.innerWidth < 640 ? porLargura : Math.min(porLargura, porAltura)));
+    };
     ajusta();
     window.addEventListener("resize", ajusta);
     return () => window.removeEventListener("resize", ajusta);
@@ -169,7 +174,7 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
           </div>
         )}
         {data.topo && <div className="shrink-0 border-b border-gray-200 px-4 py-2 text-xs">{data.topo}</div>}
-        <div className={`min-h-0 flex-1 bg-gray-100 p-4 ${data.semRolagem ? "overflow-hidden" : "overflow-auto"}`}>
+        <div className={`min-h-0 flex-1 bg-gray-100 p-4 overflow-auto`}>
           {/* Card no layout final — é ESSE elemento que vira a imagem.
               Tamanho FIXO em pixels (não w-full/max-w-*) de propósito — ver
               docstring do componente. Em tela estreita o preview rola na

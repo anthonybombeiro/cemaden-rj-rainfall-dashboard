@@ -13,6 +13,7 @@ export default function MultiSelectFilter({
   selected,
   onChange,
   inline = false,
+  flutuante = false,
 }: {
   label: string;
   options: { value: string; label: string }[];
@@ -20,9 +21,37 @@ export default function MultiSelectFilter({
   onChange: (next: string[]) => void;
   /** Rótulo na mesma linha, antes da caixa (barras compactas de controles). */
   inline?: boolean;
+  /** Lista em posição fixa na tela: não é cortada por contêineres com rolagem (modais). */
+  flutuante?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxH: number } | null>(null);
+
+  useEffect(() => {
+    if (!open || !flutuante) return;
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const largura = Math.min(224, window.innerWidth - 16);
+    const abaixo = window.innerHeight - r.bottom - 12;
+    const acima = r.top - 12;
+    const emCima = abaixo < 180 && acima > abaixo;
+    const maxH = Math.max(120, Math.min(256, emCima ? acima : abaixo));
+    setPos({
+      top: emCima ? Math.max(8, r.top - 4 - maxH) : r.bottom + 4,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - largura - 8)),
+      maxH,
+    });
+    const fecha = (e: Event) => {
+      if (!(e.target instanceof Node) || !ref.current?.contains(e.target)) setOpen(false);
+    };
+    window.addEventListener("scroll", fecha, true);
+    window.addEventListener("resize", fecha);
+    return () => {
+      window.removeEventListener("scroll", fecha, true);
+      window.removeEventListener("resize", fecha);
+    };
+  }, [open, flutuante]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,7 +93,10 @@ export default function MultiSelectFilter({
         <span className="text-gray-400">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
-        <div className={`absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}>
+        <div
+          className={flutuante ? "fixed z-[100] w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg" : `absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}
+          style={flutuante ? { top: pos?.top ?? -9999, left: pos?.left ?? 0, maxHeight: pos?.maxH ?? 256 } : undefined}
+        >
           <div className="mb-1 flex gap-1">
             <button
               type="button"
