@@ -829,3 +829,8 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - `MultiSelectFilter` ganhou a opção `flutuante` (lista em posição fixa, sem ser cortada pela área com rolagem do modal; abre para cima se faltar espaço; fecha ao rolar).
 - `ShareModal`: a prévia agora rola (no celular ocupa a largura toda e rola na vertical; no computador continua cabendo inteira). Vale para todos os compartilhamentos com prévia reduzida.
 - Front publicado (build + SFTP). Sem mudança de backend.
+
+## 09/12/2026 — Radar de Petrópolis no gerador de imagem (Mapa e Informativo)
+- `lib/camadaImagem.ts`: radar "petropolis" no catálogo `RADARES` (produto "max", dBZ); busca o quadro mais recente em `/api/imagery/radar-petropolis/?anima=1` e carrega a imagem direto do nosso servidor (mesma origem, sem repasse).
+- `MapView.tsx`: o botão "Gerar imagem" deixa de ficar escondido para Petrópolis e abre o gerador já com Petrópolis selecionado. O Informativo (aba de radar) também passa a listar o radar, pois usa o mesmo catálogo.
+- Publicado (build + SFTP) e testado em produção: gerou "Radar Petrópolis (CEMADEN-RJ) - atualização de 23h25 (hora local)", recortado no estado (docs/radar-petropolis/teste-gerar-imagem-producao.jpg).
