@@ -675,7 +675,7 @@ function SeletorCamadaMeteorologica({
   return (
     <div ref={painelRef} className="absolute bottom-3 left-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
       {gerandoImagem && typeof document !== "undefined" && createPortal(
-        <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar === "petropolis" ? "pc" : config.radar, produto: config.radar === "petropolis" ? "maxcappi" : config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
+        <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
         document.body,
       )}
       {aberto && (
@@ -699,7 +699,7 @@ function SeletorCamadaMeteorologica({
                 {o.label}
               </button>
             ))}
-            {config.tipo !== "nenhuma" && !(config.tipo === "radar" && config.radar === "petropolis") && ( // o gerador de imagem ainda não conhece o radar de Petrópolis
+            {config.tipo !== "nenhuma" && (
               <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto rounded p-1.5 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
             )}
           </div>

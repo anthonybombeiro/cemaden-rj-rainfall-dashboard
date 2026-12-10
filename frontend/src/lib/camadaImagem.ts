@@ -5,7 +5,7 @@ import { urlImagemRadar } from "@/lib/informativo";
 import { caminho, carregarGeoRj, GeoRj, horaLocal, mercatorY, projecao } from "@/lib/mapaCanvas";
 
 type Bounds = [[number, number], [number, number]];
-export type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi";
+export type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi" | "petropolis";
 export type TipoSatelite = "truecolor" | "dsat_realcada" | "dsat_ch13" | "dsat_ch02" | "realcada" | "ir" | "vis";
 export type Selecao = { tipo: "radar" | "satelite"; radar: RadarId; produto: string; satelite: TipoSatelite };
 export const SELECAO_PADRAO: Selecao = { tipo: "radar", radar: "pc", produto: "maxcappi", satelite: "truecolor" };
@@ -32,6 +32,7 @@ export const RADARES: { id: RadarId; nome: string; rotulo: string; produtos: Pro
   { id: "inea-mdn", nome: "Mendanha", rotulo: "INEA — Mendanha", produtos: [ZH, RR, VEL] },
   { id: "inea-sumare", nome: "Sumaré", rotulo: "INEA — Sumaré", produtos: [ZH] },
   { id: "niteroi", nome: "Niterói", rotulo: "Niterói", produtos: [{ id: "maxdisplay", rotulo: "MAXDISPLAY (Prefeitura de Niterói)" }, { id: "zh", rotulo: "Refletividade (dBZ) — via INEA" }, { id: "rr", rotulo: "Precipitação (mm/h) — via INEA" }, { id: "vel", rotulo: "Velocidade radial (m/s) — via INEA" }] },
+  { id: "petropolis", nome: "Petrópolis (CEMADEN-RJ)", rotulo: "CEMADEN-RJ — Petrópolis (raio 100 km)", produtos: [{ id: "max", rotulo: "Refletividade máxima (dBZ)" }] },
 ];
 export const SATELITES: { id: TipoSatelite; nome: string; rotulo: string }[] = [
   { id: "truecolor", nome: "GOES-19 cor verdadeira", rotulo: "Cor verdadeira — True Color (DSAT/INPE)" },
@@ -72,6 +73,13 @@ export async function buscarQuadro(sel: Selecao): Promise<Quadro> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const imgs: any[] = q.imagens.filter((i: any) => por[i.radar]).sort((a: any, b: any) => dist(por[b.radar]) - dist(por[a.radar]));
     return { camadas: imgs.map((i) => ({ url: i.path, bounds: por[i.radar] as Bounds })), quando: utc(q.data), linear: false, direto: false };
+  }
+  if (sel.radar === "petropolis") {
+    // radar próprio: as imagens já estão no nosso servidor (mesma origem), não precisam do repasse
+    const j: { frames?: { data: string; path: string }[]; bounds?: Bounds } = await getJson(`/imagery/radar-petropolis/?anima=1`);
+    const f = j.frames?.[j.frames.length - 1];
+    if (!f || !j.bounds) throw new Error("Sem imagem do radar de Petrópolis agora.");
+    return { camadas: [{ url: f.path, bounds: j.bounds }], quando: utc(f.data), linear: false, direto: true };
   }
   if (sel.radar === "niteroi" && sel.produto === "maxdisplay") {
     const prods: { datetime: string; images: { path: string }[] }[] = await fetch(`${NITEROI.base}/radars/${NITEROI.radar}/products?${new URLSearchParams({ type_id: NITEROI.tipo, cutoff_datetime: String(Date.now()), amount: "1" })}`).then((r) => r.json());
