@@ -18,9 +18,13 @@ import {
   Rodada,
   rodadasCptec,
   rodadasMarinha,
+  LEGENDA_WPC,
+  rodadasWpc,
+  CatalogoWpc,
   rotuloValidade,
   urlQuadro,
 } from "@/lib/previsaoNumerica";
+import { getJson } from "@/lib/api";
 import { ehModeloGrade, MODELOS_GRADE, rotuloRun as rotuloRunGrade } from "@/lib/modelosGrade";
 import { useMedia } from "@/lib/useMedia";
 import { useEstadoModelo } from "@/components/modelos/hooks";
@@ -33,6 +37,18 @@ const MapaModelo = dynamic(() => import("@/components/modelos/MapaModelo"), {
 const GRUPOS_FONTE = ["ECMWF", "NOAA", "DWD", "CPTEC", "Marinha", "INMET"] as const;
 
 const HORA = 3600000;
+/** Catálogo do WPC/NOAA (rodadas e horas por produto): uma consulta serve todos os quadros por 10 min. */
+let catalogoWpc: { em: number; p: Promise<CatalogoWpc> } | null = null;
+const lerCatalogoWpc = () => {
+  if (!catalogoWpc || Date.now() - catalogoWpc.em > 600000) {
+    const p = getJson<CatalogoWpc>("/imagery/wpc/");
+    p.catch(() => {
+      catalogoWpc = null;
+    });
+    catalogoWpc = { em: Date.now(), p };
+  }
+  return catalogoWpc.p;
+};
 const MS_ANIMACAO = 900;
 const MAX_QUADROS = 3;
 const campo = "rounded border border-gray-300 bg-white px-2 py-1.5 text-sm";
@@ -206,6 +222,8 @@ function Quadro({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { idx: n
             const [a, m, dd] = d.split("-").map(Number);
             return { id: r.sigla, rotulo: r.nome, runMs: Date.UTC(a, m - 1, dd, Number(h.split(":")[0])) };
           });
+        } else if (fonte === "wpc") {
+          lista = rodadasWpc(await lerCatalogoWpc(), produto);
         } else if (fonte === "marinha" || fonte === "marinha-ondas" || fonte === "marinha-oceano") {
           lista = rodadasMarinha(Date.now());
         } else {
@@ -267,6 +285,7 @@ function Quadro({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { idx: n
   const validades = useMemo(() => {
     if (!rodada) return [] as number[];
     if (inmet) return quadros.map((q) => rodada.runMs + q.validade * HORA);
+    if (rodada.quadros) return rodada.quadros.map((q) => rodada.runMs + q.h * HORA);
     const f = faixaFonte(fonte, rodada);
     const out: number[] = [];
     for (let t = f.iniMs; t <= f.fimMs; t += f.passoH * HORA) out.push(t);
@@ -365,15 +384,24 @@ function Quadro({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { idx: n
                 </option>
               ))}
         </select>
-        <select aria-label="Área" value={area} onChange={(e) => trocarArea(e.target.value)} className={sel}>
-          {areas.map((a) => (
-            <option key={a.sigla} value={a.sigla}>
-              {a.nome}
-            </option>
-          ))}
-        </select>
+        {fonte === "wpc" ? (
+          <p className="self-center text-[11px] leading-tight text-gray-500">América do Sul (recorte fixo da NOAA)</p>
+        ) : (
+          <select aria-label="Área" value={area} onChange={(e) => trocarArea(e.target.value)} className={sel}>
+            {areas.map((a) => (
+              <option key={a.sigla} value={a.sigla}>
+                {a.nome}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="flex items-center justify-end gap-2 text-[11px] text-gray-500">
-          <span>{nomeFonte.grupo}</span>
+          <span>{fonte === "wpc" ? "NOAA/WPC" : nomeFonte.grupo}</span>
+          {fonte === "wpc" && LEGENDA_WPC[produto] && (
+            <a href={LEGENDA_WPC[produto]} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+              legenda
+            </a>
+          )}
           {src && !inmet && (
             <a href={src} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
               abrir
@@ -388,7 +416,7 @@ function Quadro({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { idx: n
         ) : msg ? (
           <p className="p-6 text-center text-sm text-gray-500">{msg}</p>
         ) : !src ? (
-          <p className="p-6 text-center text-sm text-gray-500">Sem quadro para esta hora nesta rodada.</p>
+          <p className="p-6 text-center text-sm text-gray-500">Sem quadro para esta hora nesta rodada{rodada?.parcial ? " (a NOAA ainda está publicando as horas mais distantes)" : ""}.</p>
         ) : falhou === chaveFalha ? (
           <p className="p-6 text-center text-sm text-gray-500">Imagem indisponível nesta fonte/horário.</p>
         ) : (
@@ -480,7 +508,7 @@ export default function PrevisaoNumericaPanel() {
       </div>
 
       <p className="mt-2 hidden shrink-0 text-[11px] text-gray-400 sm:block">
-        Fontes: ECMWF Open Data (IFS, AIFS e ENS, CC-BY-4.0), NOAA/NCEP (GFS e GEFS) e DWD (ICON) em mapa interativo, CPTEC/INPE (MONAN, WRF, BRAMS, BAM, Wwatch), Marinha do Brasil — SMM/CHM (ICON-LAM, ondas, HYCOM) e INMET (COSMO 2,8 km e 7 km, VIME). A data das rodadas da Marinha é inferida pelo horário de
+        Fontes: ECMWF Open Data (IFS, AIFS e ENS, CC-BY-4.0), NOAA/NCEP (GFS e GEFS) e DWD (ICON) em mapa interativo, NOAA/WPC (GDI, GDID, FRAM e GR02T — ferramentas de apoio à previsão, não são previsões oficiais), CPTEC/INPE (MONAN, WRF, BRAMS, BAM, Wwatch), Marinha do Brasil — SMM/CHM (ICON-LAM, ondas, HYCOM) e INMET (COSMO 2,8 km e 7 km, VIME). A data das rodadas da Marinha é inferida pelo horário de
         publicação das pastas. As séries do INMET (~4 MB cada) só carregam quando escolhidas. Para sondagem e instabilidade observada veja a aba Sondagem.
       </p>
     </div>

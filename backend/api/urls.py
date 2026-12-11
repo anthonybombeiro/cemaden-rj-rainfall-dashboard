@@ -28,6 +28,7 @@ from .monitoramento_views import (
     SugestoesNivelView,
 )
 from .dsat_imagery_views import DsatSateliteImageryView
+from .wpc_views import WpcCatalogoView
 from .redemet_imagery_views import RedemetRadarImageryView, RedemetRadarMosaicoView, RedemetSateliteImageryView
 from .floodhub_views import FloodHubEventosView, FloodHubValidacaoView, FloodHubView
 from .previsao_publica_views import PublicoPrevisaoView
@@ -134,6 +135,7 @@ urlpatterns = [
     path("floodhub/validacao/", FloodHubValidacaoView.as_view(), name="floodhub-validacao"),
     path("imagery/satelite/", RedemetSateliteImageryView.as_view(), name="imagery-satelite"),
     path("imagery/dsat/", DsatSateliteImageryView.as_view(), name="imagery-dsat"),
+    path("imagery/wpc/", WpcCatalogoView.as_view(), name="imagery-wpc"),
     path("imagery/radar/", RedemetRadarImageryView.as_view(), name="imagery-radar"),
     path("monitoramento/niveis/", NiveisMonitoramentoView.as_view(), name="monitoramento-niveis"),
     path("monitoramento/registrar/", RegistrarNivelView.as_view(), name="monitoramento-registrar"),
