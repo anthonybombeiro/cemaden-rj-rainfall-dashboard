@@ -834,3 +834,9 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - `lib/camadaImagem.ts`: radar "petropolis" no catálogo `RADARES` (produto "max", dBZ); busca o quadro mais recente em `/api/imagery/radar-petropolis/?anima=1` e carrega a imagem direto do nosso servidor (mesma origem, sem repasse).
 - `MapView.tsx`: o botão "Gerar imagem" deixa de ficar escondido para Petrópolis e abre o gerador já com Petrópolis selecionado. O Informativo (aba de radar) também passa a listar o radar, pois usa o mesmo catálogo.
 - Publicado (build + SFTP) e testado em produção: gerou "Radar Petrópolis (CEMADEN-RJ) - atualização de 23h25 (hora local)", recortado no estado (docs/radar-petropolis/teste-gerar-imagem-producao.jpg).
+
+## 11/12/2026 — Produtos do WPC/NOAA (GDI, GDID, FRAM, GR02T) na Previsão numérica
+- Investigação dos dois links pedidos (detalhes em docs/wpc-noaa-gdi-fram-gr02t-gdid.md). Primeira entrega aprovada pelo usuário: GDI, FRAM, GR02T e GDID.
+- Backend: api/wpc_views.py + rota `imagery/wpc/` (enviados por SFTP; compilados e testados contra a NOAA antes; rota conferida: 403 sem login, site 200).
+- Front: nova fonte "wpc" na Previsão numérica; publicado (build + SFTP) e testado em produção com login: os 4 produtos carregam, 4 rodadas do GDI e 2 dos demais (docs/teste-wpc-fram-producao.jpg).
+- Observação: no teste, o quadro MONAN (CPTEC) ao lado mostrou "Fonte indisponível" (CPTEC intermitente; não relacionado).
