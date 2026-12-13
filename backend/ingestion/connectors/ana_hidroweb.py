@@ -52,6 +52,15 @@ PAUSA_ENTRE_CHAMADAS_S = 0.5
 DISTANCIA_PAR_KM = 3.0  # distância máxima entre o código pluviométrico e o fluviométrico da mesma estação
 TENTATIVAS = 3
 INVENTARIO_VALIDADE_S = 24 * 3600
+# Cotas de Atenção, Alerta e Inundação publicadas pela própria ANA (serviço aberto que alimenta o HidroWeb Mobile, sem login):
+# `hidro/estacao_alerta/<código>` → itens {tipo_alerta: Estiagem|Atenção|Alerta|Inundação, tipo_sensor: Nivel, valor_referencia (cm)}.
+COTAS_PUBLICAS_URL = "https://ows.snirh.gov.br/ords/servicos/hidro/estacao_alerta/{codigo}"
+COTAS_PUBLICAS_VALIDADE_S = 7 * 24 * 3600  # cada estação é reconsultada 1 vez por semana
+COTAS_PUBLICAS_POR_RODADA = 12
+COTAS_PUBLICAS_ORCAMENTO_S = 10.0
+COTA_RESPONSAVEL = "ANA"  # as cotas criadas daqui são mantidas em dia; as editadas no Admin (outro responsável) nunca são sobrescritas
+PRIORITARIAS_MAX = 20  # estações perto do alerta lidas em TODA rodada (as demais entram no rodízio)
+PRIORIDADE_FRACAO_ATENCAO = 0.85
 
 # Nomes dos parâmetros de consulta, CONFIRMADOS em 22/10/2026 com a credencial: são os rótulos do OpenAPI (com acento e espaço);
 # os nomes do exemplo em Java do manual (CodigoDaEstacao etc.) devolvem HTTP 400.
@@ -78,6 +87,24 @@ COTAS_SACE = {
     "58960000": (300.0, 500.0, 750.0, "Rio Muriaé"),  # Cardoso Moreira
     "58974000": (800.0, 900.0, 1040.0, "Rio Paraíba do Sul"),  # Campos dos Goytacazes
 }
+
+
+def cotas_publicas(codigo: str, sessao=requests, timeout: float = 15.0) -> dict | None:
+    """{"atencao": cm, "alerta": cm, "inundacao": cm} (só as que existem) da ANA para o nível; None se não há nenhuma. Levanta
+    `requests.RequestException`/`ValueError` se o serviço falha (quem chama decide não gravar nada)."""
+    r = sessao.get(COTAS_PUBLICAS_URL.format(codigo=codigo), headers={"Accept": "application/json"}, timeout=timeout)
+    if hasattr(r, "raise_for_status"):
+        r.raise_for_status()
+    nomes = {"atenção": "atencao", "atencao": "atencao", "alerta": "alerta", "inundação": "inundacao", "inundacao": "inundacao"}
+    out: dict = {}
+    for item in (r.json() or {}).get("items", []):
+        if str(item.get("tipo_sensor") or "").lower() != "nivel":
+            continue
+        chave = nomes.get(str(item.get("tipo_alerta") or "").strip().lower())
+        valor = _num(item.get("valor_referencia"))
+        if chave and valor is not None:
+            out[chave] = valor
+    return out or None
 
 
 class AnaErro(RuntimeError):
@@ -357,8 +384,11 @@ class AnaHidroWebConnector(BaseConnector):
     def __init__(self, cliente: ClienteAna | None = None):
         self._cliente = cliente
         self.uf = os.environ.get("ANA_HIDRO_UF", "RJ")
-        self.max_por_execucao = int(os.environ.get("ANA_HIDRO_MAX_POR_EXECUCAO", "40"))
-        self.orcamento_s = float(os.environ.get("ANA_HIDRO_ORCAMENTO_S", "80"))  # tempo máximo lendo estações por rodada
+        # 12/12/2026: 40 -> 64 por rodada (ciclo de ~3 rodadas = 45-60 min caía para ~2 = 30 min; o painel aparecia ~1 h atrás da ANA)
+        self.max_por_execucao = int(os.environ.get("ANA_HIDRO_MAX_POR_EXECUCAO", "64"))
+        self.orcamento_s = float(os.environ.get("ANA_HIDRO_ORCAMENTO_S", "75"))  # tempo máximo lendo estações por rodada
+        self.cotas_publicas = os.environ.get("ANA_COTAS_PUBLICAS", "1") not in ("0", "false", "")
+        self._sessao_cotas = requests
         self.fuso = ZoneInfo(os.environ.get("ANA_HIDRO_FUSO", "America/Sao_Paulo"))
         self.excluir = {c.strip() for c in os.environ.get("ANA_HIDRO_EXCLUIR", "").split(",") if c.strip()}
         operadoras = os.environ.get("ANA_HIDRO_EXCLUIR_OPERADORAS", OPERADORAS_JA_NO_PAINEL)
@@ -418,6 +448,86 @@ class AnaHidroWebConnector(BaseConnector):
                 },
             )
 
+        if self.cotas_publicas:
+            try:
+                self.atualizar_cotas_publicas(station_objs)
+            except Exception:  # noqa: BLE001 - cota é complemento: nunca derruba a ingestão
+                logger.exception("ANA: falha ao atualizar as cotas publicadas pela ANA")
+
+    def atualizar_cotas_publicas(self, station_objs: dict) -> int:
+        """Traz Atenção/Alerta/Inundação da ANA para as estações hidrológicas (conferido em 12/12/2026: 25 das 127 estações da ANA no painel têm
+        cotas no HidroWeb Mobile e 17 delas estavam "sem cota"). Só cria onde não há cota (ou a cota está vazia) e só mantém em dia as que
+        foram criadas aqui (responsável "ANA"): o que alguém editou no Admin, ou veio do INEA/SACE, não é tocado. Cada rodada consulta no
+        máximo `COTAS_PUBLICAS_POR_RODADA` estações (as nunca vistas primeiro), com cache de 7 dias em disco."""
+        from core.models import CotaHidrologica
+
+        cache = _ler_json("cotas_publicas.json")
+        agora = time.time()
+        hidro = [s for s in station_objs.values() if s.station_type == Station.StationType.HIDROLOGICA]
+
+        def codigos(est) -> list[str]:
+            cods = list((est.raw_metadata or {}).get("codigos_ana") or [])
+            return cods or [est.external_id]
+
+        pendentes = [c for est in hidro for c in codigos(est) if agora - float((cache.get(c) or {}).get("em", 0)) > COTAS_PUBLICAS_VALIDADE_S]
+        pendentes.sort(key=lambda c: float((cache.get(c) or {}).get("em", 0)))  # nunca consultadas primeiro
+        limite = time.time() + COTAS_PUBLICAS_ORCAMENTO_S
+        for codigo in pendentes[:COTAS_PUBLICAS_POR_RODADA]:
+            if time.time() > limite:
+                break
+            try:
+                cache[codigo] = {"em": time.time(), "cotas": cotas_publicas(codigo, self._sessao_cotas)}
+            except (requests.RequestException, ValueError) as exc:
+                logger.warning("ANA cotas %s: %s", codigo, exc)
+            time.sleep(0.2)
+        _gravar_json("cotas_publicas.json", cache)
+
+        mudou = 0
+        for est in hidro:
+            cotas = next((c for c in ((cache.get(cod) or {}).get("cotas") for cod in sorted(codigos(est), key=len, reverse=True)) if c), None)
+            if not cotas:
+                continue
+            valores = {"atencao_cm": cotas.get("atencao"), "alerta_cm": cotas.get("alerta"), "inundacao_cm": cotas.get("inundacao")}
+            atual = CotaHidrologica.objects.filter(station=est).first()
+            if atual is None:
+                CotaHidrologica.objects.create(
+                    station=est, rio=str((est.raw_metadata or {}).get("rio_nome") or "").title(), responsavel=COTA_RESPONSAVEL,
+                    codigo_referencia=est.external_id, observacao="Cotas publicadas pela ANA (HidroWeb Mobile), conferidas em 12/12/2026.", **valores,
+                )
+                mudou += 1
+            elif atual.responsavel == COTA_RESPONSAVEL or all(getattr(atual, k) is None for k in valores):
+                if any(getattr(atual, k) != v for k, v in valores.items()):
+                    for k, v in valores.items():
+                        setattr(atual, k, v)
+                    atual.responsavel = COTA_RESPONSAVEL
+                    atual.save()
+                    mudou += 1
+        if mudou:
+            logger.info("ANA: %d estações com cotas de atenção/alerta/inundação criadas ou atualizadas a partir da ANA", mudou)
+        return mudou
+
+    def prioritarias(self, stations: list[dict]) -> list[str]:
+        """Estações perto do alerta (nível ≥ 85% da cota de atenção ou já classificadas acima de normal): lidas em toda rodada, para não
+        esperar o rodízio. Falha silenciosa (devolve vazio) — é só uma otimização."""
+        try:
+            from core.models import CotaHidrologica
+
+            ids = {e["external_id"] for e in stations}
+            quentes: list[tuple[float, str]] = []
+            for cota in CotaHidrologica.objects.filter(station__source__slug="ana", station__external_id__in=ids).select_related("station"):
+                ultimo = Reading.objects.filter(station=cota.station, reading_type=Reading.ReadingType.NIVEL_M).order_by("-timestamp").values_list("value", flat=True).first()
+                if ultimo is None:
+                    continue
+                nivel_cm = float(ultimo) * 100
+                classe = cota.classificar(nivel_cm)
+                perto = cota.atencao_cm is not None and nivel_cm >= PRIORIDADE_FRACAO_ATENCAO * cota.atencao_cm
+                if classe in ("atencao", "alerta", "transbordo", "extrema") or perto:
+                    quentes.append((-(nivel_cm / (cota.atencao_cm or nivel_cm or 1)), cota.station.external_id))
+            return [c for _, c in sorted(quentes)[:PRIORITARIAS_MAX]]
+        except Exception:  # noqa: BLE001
+            logger.exception("ANA: falha ao listar as estações prioritárias")
+            return []
+
     def fetch_readings(self, stations: list[dict]) -> list[dict]:
         """Lê no máximo `max_por_execucao` estações por rodada, em rodízio (cursor em disco): com ~100 estações o ciclo completo
         leva poucas execuções do cron e cada uma cabe no tempo do servidor compartilhado."""
@@ -425,20 +535,41 @@ class AnaHidroWebConnector(BaseConnector):
             return []
         estado = _ler_json("estado.json")
         inicio = int(estado.get("cursor", 0)) % len(stations)
-        lote = [stations[(inicio + k) % len(stations)] for k in range(min(self.max_por_execucao, len(stations)))]
+        quentes = set(self.prioritarias(stations))
+        primeiras = [e for e in stations if e["external_id"] in quentes]
+        # o rodízio segue a partir do cursor; as prioritárias já lidas nesta rodada não repetem
+        rodizio = [e for e in (stations[(inicio + k) % len(stations)] for k in range(len(stations))) if e["external_id"] not in quentes]
+        lote = primeiras + rodizio[: self.max_por_execucao]  # as prioritárias não gastam vagas do rodízio
         hoje = dt.datetime.now(self.fuso).date()
         leituras: list[dict] = []
         limite = time.time() + self.orcamento_s
-        feitas = 0
-        for est in lote:
-            if feitas and time.time() > limite:
+        feitas_rodizio = 0
+        for n, est in enumerate(lote):
+            if n and time.time() > limite:
                 break  # sem estourar o tempo do CGI: o que faltou fica para a próxima rodada (cursor)
-            feitas += 1
             try:
                 leituras += leituras_da_serie(est["external_id"], self.cliente.serie_adotada(est["external_id"], hoje), self.fuso)
             except AnaErro as exc:
                 logger.warning("ANA %s: %s", est["external_id"], exc)
+            if est["external_id"] not in quentes:
+                feitas_rodizio += 1
+                if feitas_rodizio % 10 == 0:  # grava o cursor aos poucos: se o servidor interromper a rodada, o progresso não se perde
+                    parcial = _ler_json("estado.json")
+                    parcial["cursor"] = self._cursor_depois(stations, inicio, quentes, feitas_rodizio)
+                    _gravar_json("estado.json", parcial)
         estado = _ler_json("estado.json")
-        estado["cursor"] = (inicio + feitas) % len(stations)
+        # o cursor anda pelas estações do rodízio, que são todas menos as prioritárias: converte para a posição na lista completa
+        estado["cursor"] = self._cursor_depois(stations, inicio, quentes, feitas_rodizio)
         _gravar_json("estado.json", estado)
         return leituras
+
+    @staticmethod
+    def _cursor_depois(stations: list[dict], inicio: int, quentes: set, feitas_rodizio: int) -> int:
+        """Posição (na lista completa) logo depois da `feitas_rodizio`-ésima estação não prioritária contada a partir de `inicio`."""
+        n, vistas = len(stations), 0
+        for k in range(n):
+            if vistas >= feitas_rodizio:
+                return (inicio + k) % n
+            if stations[(inicio + k) % n]["external_id"] not in quentes:
+                vistas += 1
+        return (inicio + n) % n

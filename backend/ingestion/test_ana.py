@@ -85,7 +85,7 @@ class AnaTest(TestCase):
         s = mock.patch.object(ana.time, "sleep", lambda *_: None)
         s.start()
         self.addCleanup(s.stop)
-        e = mock.patch.dict("os.environ", {"ANA_HIDRO_INCLUIR": ""})  # sem as estações extras de MG, salvo nos testes que pedem
+        e = mock.patch.dict("os.environ", {"ANA_HIDRO_INCLUIR": "", "ANA_COTAS_PUBLICAS": "0"})  # sem as estações extras de MG nem consulta de cotas à ANA (rede), salvo nos testes que pedem
         e.start()
         self.addCleanup(e.stop)
 
@@ -134,7 +134,8 @@ class AnaTest(TestCase):
         with self.assertRaises(ana.AnaErro):
             ana.ClienteAna("", "")
 
-    def test_ingestao_completa_em_rodizio_e_sem_duplicar(self):
+    @mock.patch.object(ana.AnaHidroWebConnector, "prioritarias", return_value=[])  # sem prioridade: testa só o rodízio
+    def test_ingestao_completa_em_rodizio_e_sem_duplicar(self, _):
         sessao = SessaoFalsa()
         con = ana.AnaHidroWebConnector(ana.ClienteAna("id", "senha", sessao))
         con.max_por_execucao = 1  # uma estação por rodada: testa o rodízio
@@ -165,3 +166,98 @@ class AnaTest(TestCase):
             cota.save()
             ana.AnaHidroWebConnector(ana.ClienteAna("id", "senha", SessaoFalsa())).run()
             self.assertEqual(CotaHidrologica.objects.get(station__external_id="58920000").inundacao_cm, 999.0)
+
+
+class CotasPublicasFalsas:
+    """Simula `ows.snirh.gov.br/.../estacao_alerta/<código>` (HidroWeb Mobile)."""
+
+    ITENS = {
+        "58880001": [
+            {"codigo": "58880001", "valor_referencia": 66, "tipo_alerta": "Estiagem", "tipo_sensor": "Nivel"},
+            {"codigo": "58880001", "valor_referencia": 256, "tipo_alerta": "Atenção", "tipo_sensor": "Nivel"},
+            {"codigo": "58880001", "valor_referencia": 314, "tipo_alerta": "Alerta", "tipo_sensor": "Nivel"},
+            {"codigo": "58880001", "valor_referencia": 9999, "tipo_alerta": "Alerta", "tipo_sensor": "Vazao"},
+        ],
+    }
+
+    def __init__(self):
+        self.chamadas = []
+
+    def get(self, url, headers=None, timeout=None):
+        codigo = url.rsplit("/", 1)[-1]
+        self.chamadas.append(codigo)
+        return Resposta(200, {"items": self.ITENS.get(codigo, [])})
+
+
+class CotasDaAnaTest(TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        for alvo, novo in ((ana, mock.patch.object(ana, "_dir_cache", lambda: Path(self.tmp.name))), (ana.time, mock.patch.object(ana.time, "sleep", lambda *_: None))):
+            novo.start()
+            self.addCleanup(novo.stop)
+        self.addCleanup(self.tmp.cleanup)
+        e = mock.patch.dict("os.environ", {"ANA_HIDRO_INCLUIR": "", "ANA_COTAS_PUBLICAS": "1"})
+        e.start()
+        self.addCleanup(e.stop)
+        sace = mock.patch.object(ana, "COTAS_SACE", {})  # o código de teste (58880001) é o de São Fidélis, que tem cota do SACE
+        sace.start()
+        self.addCleanup(sace.stop)
+
+    def conector(self):
+        con = ana.AnaHidroWebConnector(ana.ClienteAna("id", "senha", SessaoFalsa()))
+        con._sessao_cotas = CotasPublicasFalsas()
+        return con
+
+    def test_le_so_as_cotas_de_nivel(self):
+        self.assertEqual(ana.cotas_publicas("58880001", CotasPublicasFalsas()), {"atencao": 256.0, "alerta": 314.0})  # estiagem e vazão ficam de fora
+        self.assertIsNone(ana.cotas_publicas("58880002", CotasPublicasFalsas()))
+
+    def test_cria_cota_e_mantem_em_dia_so_a_que_ela_criou(self):
+        con = self.conector()
+        con.run()
+        cota = CotaHidrologica.objects.get(station__external_id="58880001")  # o par pluviométrico+fluviométrico consulta os dois códigos
+        self.assertEqual((cota.atencao_cm, cota.alerta_cm, cota.inundacao_cm, cota.responsavel), (256.0, 314.0, None, "ANA"))
+        self.assertFalse(CotaHidrologica.objects.filter(station__external_id="58880002").exists())  # sem cota na ANA: nada é criado
+        # a ANA revisa a cota: a nossa (responsável ANA) acompanha
+        CotasPublicasFalsas.ITENS["58880001"][1]["valor_referencia"] = 260
+        self.addCleanup(lambda: CotasPublicasFalsas.ITENS["58880001"][1].update(valor_referencia=256))
+        c2 = self.conector()
+        c2.atualizar_cotas_publicas({s.external_id: s for s in Station.objects.all()})  # cache de 7 dias: não reconsulta
+        self.assertEqual(CotaHidrologica.objects.get(station__external_id="58880001").atencao_cm, 256.0)
+        with mock.patch.object(ana, "COTAS_PUBLICAS_VALIDADE_S", 0):
+            c2.atualizar_cotas_publicas({s.external_id: s for s in Station.objects.all()})
+        self.assertEqual(CotaHidrologica.objects.get(station__external_id="58880001").atencao_cm, 260.0)
+
+    def test_cota_editada_no_admin_ou_de_outra_fonte_nao_e_sobrescrita(self):
+        con = self.conector()
+        con.run()
+        cota = CotaHidrologica.objects.get(station__external_id="58880001")
+        cota.atencao_cm, cota.responsavel = 123.0, "CEMADEN-RJ"  # ajuste manual
+        cota.save()
+        with mock.patch.object(ana, "COTAS_PUBLICAS_VALIDADE_S", 0):
+            con.atualizar_cotas_publicas({s.external_id: s for s in Station.objects.all()})
+        self.assertEqual(CotaHidrologica.objects.get(station__external_id="58880001").atencao_cm, 123.0)
+
+    def test_falha_da_ana_nao_derruba_a_ingestao(self):
+        con = self.conector()
+        con._sessao_cotas = mock.Mock(get=mock.Mock(side_effect=ana.requests.ConnectionError("fora do ar")))
+        res = con.run()
+        self.assertEqual(res.errors, [])
+        self.assertEqual(CotaHidrologica.objects.count(), 0)
+
+    def test_estacao_perto_do_alerta_e_lida_antes_do_rodizio(self):
+        con = self.conector()
+        con.max_por_execucao = 1
+        con.run()  # cria as estações e a cota (atenção 256 cm)
+        est = Station.objects.get(external_id="58880001")
+        agora = dt.datetime.now(dt.timezone.utc)
+        Reading.objects.create(station=est, reading_type=Reading.ReadingType.NIVEL_M, value=2.4, timestamp=agora)  # 240 cm ≥ 85% de 256
+        sessao = SessaoFalsa()
+        c2 = ana.AnaHidroWebConnector(ana.ClienteAna("id", "senha", sessao))
+        c2._sessao_cotas = CotasPublicasFalsas()
+        c2.max_por_execucao = 1
+        self.assertEqual(c2.prioritarias(c2.fetch_stations()), ["58880001"])
+        c2.fetch_readings(c2.fetch_stations())
+        self.assertEqual(sessao.consultas, ["58880001", "58880002"])  # a prioritária vem primeiro e não gasta a vaga do rodízio (max 1): a outra é lida em seguida
+        c2.fetch_readings(c2.fetch_stations())
+        self.assertEqual(sessao.consultas[2:], ["58880001", "58880002"])  # sem estacionar o cursor: o rodízio continua a rodar
