@@ -187,6 +187,29 @@ export default function CompartilharChuva({
     return L.join("\n");
   }, [finais, colsTexto, tituloUsado, notas, vazio, dataHora, rotuloOrdem, comMunicipio]);
 
+  // Texto curto (12/12/2026, pedido do usuário): o mesmo estilo das mensagens do plantão — "Acumulados pluviométricos em 1 hora. (47,2mm/1h).
+  // Registro de chuva FORTE em Varre-Sai. Fonte: ..." — para usar só texto, sem imagem. É um SEGUNDO texto: o texto atual não muda.
+  // A janela é a da coluna que ordena; a intensidade usa as mesmas faixas da legenda (como no modelo do plantão, que aplica 5,1–25 a 9,6 mm/15 min).
+  const textoCurto = useMemo(() => {
+    const colunaOrdem = colunas.find((c) => c.key === escolha.ordem);
+    const m = /(\d+)\s*(min|h)/i.exec(colunaOrdem?.label ?? "");
+    const janela = m ? (m[2].toLowerCase() === "min" ? `${m[1]} minutos` : Number(m[1]) === 1 ? "1 hora" : `${m[1]} horas`) : (colunaOrdem?.label ?? "o período");
+    const curta = m ? `${m[1]}${m[2].toLowerCase()}` : "";
+    const faixaDe = (v: number | null | undefined) => FAIXAS.find((f) => (v ?? -1) >= f.min);
+    const ativas = finais.filter((l) => !l.atrasada && faixaDe(l.v[escolha.ordem]));
+    const rodape = (fontes: (string | undefined)[]) => `Fonte: ${[...new Set(fontes.filter(Boolean))].join(", ") || "Painel Integrado de Monitoramento - CEMADEN-RJ/SEDEC"}`;
+    if (!ativas.length) return `Acumulados pluviométricos em ${janela}. Sem registro de chuva nas estações selecionadas.\n\n${rodape([])}`;
+    const topo = ativas[0];
+    const faixa = faixaDe(topo.v[escolha.ordem])!;
+    const nomeDe = (l: LinhaChuva) => (comMunicipio && l.municipio ? l.municipio : l.nome);
+    const mesmos = ativas.filter((l) => faixaDe(l.v[escolha.ordem])?.id === faixa.id);
+    const locais = [...new Set(mesmos.map(nomeDe))].slice(0, 4);
+    const classe = faixa.id === "forte" || faixa.id === "muito_forte" ? faixa.curto.toUpperCase() : faixa.curto.toLowerCase();
+    const valor = `${fmt(topo.v[escolha.ordem])}mm${curta ? `/${curta}` : ""}`;
+    const maior = locais.length > 1 ? ` (maior valor: ${valor} em ${nomeDe(topo)})` : ` (${valor})`;
+    return `Acumulados pluviométricos em ${janela}.${maior}. Registro de chuva ${classe} em ${lista(locais)}${mesmos.length > locais.length && new Set(mesmos.map(nomeDe)).size > 4 ? " e outras" : ""}.\n\n${rodape(mesmos.map((l) => l.fonte))}`;
+  }, [finais, colunas, escolha.ordem, comMunicipio]);
+
   const corpo = (p: Proporcao) => {
     const area = ALTURA_POR_PROPORCAO[p] - 150;
     const linhaH = Math.max(11, Math.min(32, Math.floor(area / (finais.length + 1.6))));
@@ -281,6 +304,7 @@ export default function CompartilharChuva({
     textoComImagem: true,
     corpoPor: corpo,
     textoPronto: texto,
+    textoCurto,
     topo: (
       <div className="max-h-[34vh] space-y-2 overflow-y-auto sm:max-h-none sm:overflow-visible">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

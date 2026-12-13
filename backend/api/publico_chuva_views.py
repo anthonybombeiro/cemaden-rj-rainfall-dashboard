@@ -21,7 +21,8 @@ CACHE_S = 120
 # Municípios de MG com estações incluídas a pedido (mesma regra de fetchMunicipioRedecMap no front)
 REDEC_EXTRA = {
     "Patrocínio do Muriaé": "NOROESTE", "Carangola": "NOROESTE",
-    "Matias Barbosa": "SUL I", "Belmiro Braga": "SUL I", "Simão Pereira": "SUL I",
+    # 12/12/2026: as três cidades do Rio Paraibuna são de MG (antes entravam na Sul I por engano)
+    "Matias Barbosa": "OUTROS ESTADOS · MG", "Belmiro Braga": "OUTROS ESTADOS · MG", "Simão Pereira": "OUTROS ESTADOS · MG",
     # Estações de outros estados (06/12/2026): grupos além das REDECs (mesma tabela de MUNICIPIOS_OUTROS_ESTADOS no front)
     "Cunha": "OUTROS ESTADOS · SP", "São José do Barreiro": "OUTROS ESTADOS · SP",
     "Bocaina de Minas": "OUTROS ESTADOS · MG", "Pequeri": "OUTROS ESTADOS · MG", "Passa-Vinte": "OUTROS ESTADOS · MG",
