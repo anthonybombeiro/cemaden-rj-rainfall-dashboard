@@ -197,8 +197,15 @@ export default function CompartilharChuva({
     const curta = m ? `${m[1]}${m[2].toLowerCase()}` : "";
     const faixaDe = (v: number | null | undefined) => FAIXAS.find((f) => (v ?? -1) >= f.min);
     const ativas = finais.filter((l) => !l.atrasada && faixaDe(l.v[escolha.ordem]));
-    const rodape = (fontes: (string | undefined)[]) => `Fonte: ${[...new Set(fontes.filter(Boolean))].join(", ") || "Painel Integrado de Monitoramento - CEMADEN-RJ/SEDEC"}`;
-    if (!ativas.length) return `Acumulados pluviométricos em ${janela}. Sem registro de chuva nas estações selecionadas.\n\n${rodape([])}`;
+    // 12/12/2026 (pedido do usuário): a 1ª linha é sempre o Painel (a imagem vem de várias abas e fontes) e o rodapé diz a fonte DA TABELA, não a da 1ª estação:
+    // rede única → o nome dela ("DCM/Plugfield"); tabela com todas as fontes → "Todas as fontes", e "menos X" para as redes tiradas (ou "só X" se sobraram poucas).
+    const cabecalho = "*Painel Integrado de Monitoramento - CEMADEN-RJ/SEDEC*";
+    const rodape = () => {
+      if (!comFonte) return `Fonte: ${titulo}`;
+      if (!redesTiradas.length) return "Fonte: Todas as fontes";
+      return redesLigadas.length <= 3 ? `Fonte: ${lista(redesLigadas) || "nenhuma rede"}` : `Fonte: Todas as fontes, menos ${lista(redesTiradas)}`;
+    };
+    if (!ativas.length) return `${cabecalho}\nAcumulados pluviométricos em ${janela}. Sem registro de chuva nas estações selecionadas.\n\n${rodape()}`;
     const topo = ativas[0];
     const faixa = faixaDe(topo.v[escolha.ordem])!;
     const nomeDe = (l: LinhaChuva) => (comMunicipio && l.municipio ? l.municipio : l.nome);
@@ -207,8 +214,10 @@ export default function CompartilharChuva({
     const classe = faixa.id === "forte" || faixa.id === "muito_forte" ? faixa.curto.toUpperCase() : faixa.curto.toLowerCase();
     const valor = `${fmt(topo.v[escolha.ordem])}mm${curta ? `/${curta}` : ""}`;
     const maior = locais.length > 1 ? ` (maior valor: ${valor} em ${nomeDe(topo)})` : ` (${valor})`;
-    return `Acumulados pluviométricos em ${janela}.${maior}. Registro de chuva ${classe} em ${lista(locais)}${mesmos.length > locais.length && new Set(mesmos.map(nomeDe)).size > 4 ? " e outras" : ""}.\n\n${rodape(mesmos.map((l) => l.fonte))}`;
-  }, [finais, colunas, escolha.ordem, comMunicipio]);
+    const maisLocais = new Set(mesmos.map(nomeDe)).size > locais.length;
+    const onde = maisLocais ? `${locais.join(", ")} e outras` : lista(locais);
+    return `${cabecalho}\nAcumulados pluviométricos em ${janela}.${maior}. Registro de chuva ${classe} em ${onde}.\n\n${rodape()}`;
+  }, [finais, colunas, escolha.ordem, comMunicipio, comFonte, titulo, redesTiradas, redesLigadas]);
 
   const corpo = (p: Proporcao) => {
     const area = ALTURA_POR_PROPORCAO[p] - 150;
@@ -314,7 +323,7 @@ export default function CompartilharChuva({
               flutuante
               label="Redes"
               options={redes.map((r) => ({ value: r, label: r }))}
-              selected={escolha.redesFora.length ? redesLigadas : []}
+              selected={redesLigadas} // todas marcadas por padrão: para tirar uma rede basta desmarcá-la
               onChange={(lig) => mudar({ redesFora: lig.length && lig.length < redes.length ? redes.filter((r) => !lig.includes(r)) : [] })}
             />
           )}
