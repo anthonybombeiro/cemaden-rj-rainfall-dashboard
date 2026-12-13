@@ -59,6 +59,7 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
   }, [data.semRolagem, ALTURA_CARD]);
   const [gerandoImagem, setGerandoImagem] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [curtoCopiado, setCurtoCopiado] = useState(false);
   const [imagemCopiada, setImagemCopiada] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -140,6 +141,23 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
     setCopiado(ok);
     if (ok) setTimeout(() => setCopiado(false), 2000);
     else setErro("Não foi possível copiar — copie manualmente o texto abaixo.");
+  };
+
+  const copiarTextoCurto = async () => {
+    const ok = await copiarParaAreaDeTransferencia(data.textoCurto ?? "");
+    setCurtoCopiado(ok);
+    if (ok) setTimeout(() => setCurtoCopiado(false), 2000);
+    else setErro("Não foi possível copiar — copie manualmente o texto abaixo.");
+  };
+
+  const compartilharTextoCurtoNativo = async () => {
+    setErro(null);
+    try {
+      if (navigator.share) await navigator.share({ text: data.textoCurto ?? "", title: data.titulo });
+      else setErro("Compartilhamento direto não suportado neste navegador — use \"Copiar texto curto\".");
+    } catch (e) {
+      if (e instanceof Error && e.name !== "AbortError") setErro(e.message);
+    }
   };
 
   const compartilharTextoNativo = async () => {
@@ -324,6 +342,25 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
               {copiado ? "✓ Copiado!" : "📋 Copiar texto"}
             </button>
             {data.acoes}
+            {data.textoCurto && (
+              <button
+                type="button"
+                onClick={copiarTextoCurto}
+                title="Só o texto resumido (sem imagem), no formato das mensagens do plantão"
+                className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                {curtoCopiado ? "✓ Copiado!" : "📝 Copiar só texto curto"}
+              </button>
+            )}
+            {data.textoCurto && mostrarShareNativo && (
+              <button
+                type="button"
+                onClick={compartilharTextoCurtoNativo}
+                className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                📤 Compartilhar só texto curto
+              </button>
+            )}
             {mostrarShareNativo && (
               <button
                 type="button"
@@ -337,6 +374,12 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer select-none">Ver texto gerado</summary>
             <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-[11px] text-gray-700">{texto}</pre>
+            {data.textoCurto && (
+              <>
+                <p className="mt-2 font-medium text-gray-600">Texto curto:</p>
+                <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-[11px] text-gray-700">{data.textoCurto}</pre>
+              </>
+            )}
           </details>
         </div>
       </div>

@@ -971,6 +971,9 @@ export const MUNICIPIOS_OUTROS_ESTADOS: Record<string, (typeof OUTROS_ESTADOS)[n
   "Pequeri": OUTROS_ESTADOS[1],
   "Passa-Vinte": OUTROS_ESTADOS[1],
   "Mimoso do Sul": OUTROS_ESTADOS[2],
+  "Matias Barbosa": OUTROS_ESTADOS[1], // 12/12/2026: Belmiro Braga era mostrada como Sul I por engano — as três cidades do Paraibuna são de MG (o Monitoramento dos rios segue com a REDEC do backend)
+  "Belmiro Braga": OUTROS_ESTADOS[1],
+  "Simão Pereira": OUTROS_ESTADOS[1],
   "Juiz de Fora": OUTROS_ESTADOS[1], // 07/12/2026: saiu da Sul I a pedido (a aba Monitoramento dos rios segue com a REDEC do próprio backend)
 };
 /** Rótulo no filtro: "1 — Capital" para as REDECs; "Outros estados · SP" para os grupos. */
@@ -981,8 +984,6 @@ export function rotuloGrupoRedec(nome: string): string {
 }
 
 const MUNICIPIOS_MG_NOROESTE = ["Patrocínio do Muriaé", "Carangola"];
-/** Estações do Rio Paraibuna (MG), a montante de Três Rios: ficam na REDEC Sul I. */
-const MUNICIPIOS_MG_SUL_I = ["Matias Barbosa", "Belmiro Braga", "Simão Pereira"];
 
 /** Município → REDEC, montado a partir do endpoint de risco geológico por
  * município (o único que sempre traz os 92 municípios — ver AlertsPanel).
@@ -994,7 +995,6 @@ export async function fetchMunicipioRedecMap(): Promise<Record<string, string>> 
   for (const a of data) mapa[normalizeMunicipioName(a.municipio)] = a.redec;
   // Estações da bacia do Rio Muriaé em Minas Gerais (SGB/CPRM, incluídas a pedido): ficam na REDEC Noroeste.
   for (const m of MUNICIPIOS_MG_NOROESTE) mapa[normalizeMunicipioName(m)] = "NOROESTE";
-  for (const m of MUNICIPIOS_MG_SUL_I) mapa[normalizeMunicipioName(m)] = "SUL I";
   for (const [m, grupo] of Object.entries(MUNICIPIOS_OUTROS_ESTADOS)) mapa[normalizeMunicipioName(m)] = grupo;
   return mapa;
 }

@@ -64,6 +64,8 @@ export type ShareData = {
    * tabela e `textoPronto` é o texto para copiar/enviar (`gerarTextoCompartilhavel` é ignorado). */
   corpo?: import("react").ReactNode;
   textoPronto?: string;
+  /** Segundo texto, curto, só para colar sem imagem (botões "texto curto"). O `textoPronto` atual continua como está. */
+  textoCurto?: string;
   /** Rótulo antes de `dataHora` no cabeçalho do card (padrão "Dados de"). */
   rotuloData?: string;
   /** Formatos oferecidos para a imagem (o primeiro é o padrão): 1:1 (760×760), 4:3 (760×570) e 3:4 (760×1013). Com `corpoPor`, o corpo se adapta ao formato. */
