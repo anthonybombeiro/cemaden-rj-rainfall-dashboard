@@ -120,7 +120,8 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
       const blob = await gerarPng();
       if (!blob) return;
       const arquivo = new File([blob], `${data.nomeArquivo}.png`, { type: "image/png" });
-      const comTexto = data.textoComImagem ? { files: [arquivo], text: texto, title: data.titulo } : null;
+      // 12/12/2026: quando a tabela tem texto curto (chuva), é ele a legenda que vai junto com a imagem; o texto longo segue em "Copiar texto"
+      const comTexto = data.textoComImagem ? { files: [arquivo], text: data.textoCurto ?? texto, title: data.titulo } : null;
       if (comTexto && navigator.canShare?.(comTexto)) {
         await navigator.share(comTexto); // imagem + texto como legenda
       } else if (navigator.canShare?.({ files: [arquivo] })) {
