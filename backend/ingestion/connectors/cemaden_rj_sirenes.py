@@ -371,4 +371,22 @@ def sync() -> SirenesSyncResult:
     except Exception:  # noqa: BLE001
         logger.exception("Falha ao gravar histórico de acumulados oficiais das sirenes")
 
+    # 18/12/2026: de madrugada, fecha ontem (24 h da meia-noite, provisório) e anteontem (48 h − 24 h, definitivo) no total
+    # oficial do portal — as leituras do dia são ajustadas para somar isso (ver core/reconciliacao_chuva.py).
+    try:
+        from core.reconciliacao_chuva import TZ, acumulados_sirenes, fechar_dia
+
+        local = timezone.localtime(now, TZ)
+        if local.hour < 3:
+            for external_id, snap in snapshots.items():
+                st = estacoes_pluv.get(external_id)
+                ref = dt.datetime.fromisoformat(snap["referencia"]) if snap.get("referencia") else None
+                acc = acumulados_sirenes(snap.get("acc") or {})
+                if st is None or ref is None or not acc:
+                    continue
+                for dias_atras in (1, 2):
+                    fechar_dia(st, local.date() - dt.timedelta(days=dias_atras), retratos=[(ref, acc)])
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao fechar o dia das sirenes no total oficial")
+
     return result

@@ -295,3 +295,9 @@ class INEAConnector(BaseConnector):
         }
         gravar_acumulados_oficiais(station_objs, snapshots, {1: "1", 24: "24", 96: "96"})
         registrar_qualidade_chuva(leituras_criadas, timezone.now())
+        # 18/12/2026: a tabela do INEA muda de hora em hora e `chuva_mm` é só o último quarto de hora (gravávamos ~75% em 24 h).
+        # O valor passa a ser a variação do oficial de 24 h; de madrugada o dia anterior é fechado no total oficial.
+        from core.reconciliacao_chuva import ajustar_leituras_novas, fechar_pendentes
+
+        ajustar_leituras_novas(self.slug, leituras_criadas)
+        fechar_pendentes(self.slug)

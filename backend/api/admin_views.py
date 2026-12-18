@@ -772,6 +772,98 @@ class LimparBaldesDuplicadosSuperuserView(APIView):
             return Response({"detail": str(exc)}, status=400)
 
 
+class AuditoriaChuvaSuperuserView(APIView):
+    """POST /api/admin/auditoria-chuva/ (superusuário, só leitura) — `{"acao": "estacoes", "fonte": "inea"}` ou
+    `{"acao": "amostra", "station_id": 123, "horas": 24, "campos": ["acc1hr", ...], "ate": "ISO"}`. Ver `core/auditoria_chuva.py`."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        import datetime as dt
+
+        from core import auditoria_chuva
+
+        dados = request.data or {}
+        acao = dados.get("acao")
+        try:
+            if acao == "estacoes":
+                return Response({"estacoes": auditoria_chuva.estacoes(str(dados.get("fonte", "")))})
+            if acao == "amostra":
+                ate = dt.datetime.fromisoformat(dados["ate"]) if dados.get("ate") else None
+                return Response(
+                    auditoria_chuva.amostra(int(dados["station_id"]), int(dados.get("horas", 24)), dados.get("campos") or None, ate)
+                )
+            if acao == "sirenes_importar":
+                # {"station_id": N | "offset": 0, "limite": 2, "desde": "2026-10-04", "ate": "2026-12-17", "aplicar": false}
+                import time
+
+                from core import sirenes_historico
+                from core.models import Station
+
+                desde, ate = dt.date.fromisoformat(dados["desde"]), dt.date.fromisoformat(dados["ate"])
+                todas = [
+                    s for s in Station.objects.select_related("source").filter(source__slug="cemaden_rj_sirenes").order_by("id")
+                    if (s.raw_metadata or {}).get("tem_pluviometro")
+                ]
+                if dados.get("station_id"):
+                    estacoes = [s for s in todas if s.id == int(dados["station_id"])]
+                else:
+                    off, lim = int(dados.get("offset", 0)), min(int(dados.get("limite", 2)), 5)
+                    estacoes = todas[off:off + lim]
+                if dados.get("restaurar_sem_fechamento") is True:
+                    return Response({"estacoes": [sirenes_historico.restaurar_dias_sem_fechamento(st, desde, ate) for st in estacoes]})
+                if dados.get("restaurar") is True:
+                    return Response({"estacoes": [sirenes_historico.restaurar(st, desde, ate) for st in estacoes]})
+                inicio, saida = time.monotonic(), []
+                for st in estacoes:
+                    if time.monotonic() - inicio > 60:
+                        saida.append({"estacao": st.id, "pulada": "tempo esgotado nesta chamada"})
+                        continue
+                    try:
+                        saida.append(sirenes_historico.importar(st, desde, ate, aplicar=dados.get("aplicar") is True))
+                    except Exception as exc:  # noqa: BLE001
+                        saida.append({"estacao": st.id, "nome": st.name, "erro": str(exc)[:300]})
+                return Response({"estacoes": saida, "total_com_pluviometro": len(todas)})
+            if acao == "sirenes_periodo":
+                return Response(auditoria_chuva.sirenes_periodo(dados.get("params") or {}))
+            if acao == "wunderground_viradas":
+                desde = dt.datetime.fromisoformat(dados["desde"])
+                return Response(auditoria_chuva.wunderground_viradas(desde, aplicar=dados.get("aplicar") is True))
+            if acao == "fechar_dias":
+                # {"fonte": "cemaden_mctic", "desde": "2026-12-01", "ate": "2026-12-16", "offset": 0, "limite": 5, "aplicar": false}
+                # ou {"station_id": N, ...}. Dias em ordem (a forma de cada dia usa o dia anterior já ajustado).
+                import time
+
+                from core.models import Station
+                from core.reconciliacao_chuva import EXTRATORES_PAYLOAD, fechar_dia
+
+                desde, ate = dt.date.fromisoformat(dados["desde"]), dt.date.fromisoformat(dados["ate"])
+                aplicar = dados.get("aplicar") is True
+                if dados.get("station_id"):
+                    estacoes = list(Station.objects.select_related("source").filter(pk=int(dados["station_id"])))
+                else:
+                    fonte = str(dados.get("fonte", ""))
+                    if fonte not in EXTRATORES_PAYLOAD:
+                        return Response({"detail": f"fonte sem acumulados oficiais por leitura: use {sorted(EXTRATORES_PAYLOAD)}"}, status=400)
+                    off, lim = int(dados.get("offset", 0)), min(int(dados.get("limite", 5)), 50)
+                    estacoes = list(Station.objects.select_related("source").filter(source__slug=fonte).order_by("id")[off:off + lim])
+                inicio, saida = time.monotonic(), []
+                for st in estacoes:
+                    if time.monotonic() - inicio > 85:
+                        saida.append({"estacao": st.id, "pulada": "tempo esgotado nesta chamada"})
+                        continue
+                    dias, d = [], desde
+                    while d <= ate:
+                        r = fechar_dia(st, d, aplicar=aplicar)
+                        dias.append(r or {"data": str(d), "sem_retrato": True})
+                        d += dt.timedelta(days=1)
+                    saida.append({"estacao": st.id, "nome": st.name, "dias": dias})
+                return Response({"aplicado": aplicar, "estacoes": saida})
+        except (KeyError, ValueError) as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response({"detail": "acao deve ser 'estacoes', 'amostra' ou 'fechar_dias'."}, status=400)
+
+
 class AnaDiagnosticoSuperuserView(APIView):
     """POST /api/admin/ana/ — diagnóstico da API HidroWebService da ANA (superusuário logado, sessão + CSRF).
     Corpo: {"acao": "inventario"} lista as estações do RJ que entrariam (e as descartadas, por motivo);

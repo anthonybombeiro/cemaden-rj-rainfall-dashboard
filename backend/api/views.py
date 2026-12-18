@@ -103,14 +103,18 @@ MAPA_ACUMULADOS_OFICIAIS = {
     },
     "inea": {
         "acumulado_1h_mm": "1", "acumulado_4h_mm": "4", "acumulado_24h_mm": "24",
-        "acumulado_96h_mm": "96", "acumulado_1mes_mm": "720",
+        "acumulado_96h_mm": "96",
+        # 18/12/2026: `chuva_30d` do INEA saiu do mapa — em 81 de 95 estações, só 1 a 17/12 (soma dos 24 h oficiais do próprio
+        # INEA) já passa do "30 dias" publicado (Cantagalo: 260 × 40 mm). Fica o nosso cálculo, com os dias fechados no oficial.
     },
     "macae_ufrj": {"acumulado_1h_mm": "1", "acumulado_24h_mm": "24", "acumulado_96h_mm": "96"},
     # 16/10/2026: Plugfield (rainDay/rainMonth) e Wunderground (precipTotal do dia) passam a ter o valor oficial na tabela geral,
     # como já tinham nas tabelas individuais (retrato montado em `_snapshot_oficial`).
     "plugfield": {"acumulado_hoje_mm": "hoje", "acumulado_mes_mm": "mes"},
     "wunderground": {"acumulado_hoje_mm": "hoje"},
-    "ecowitt_paracambi": {"acumulado_1h_mm": "1", "acumulado_hoje_mm": "hoje", "acumulado_mes_mm": "mes"},
+    # 18/12/2026: "mes" saiu — é o contador interno do aparelho (Sabugo: mês 0 depois de 91 mm), incoerente com o histórico
+    # diário da própria Ecowitt (api/v3/device/history), que bate dia a dia com o que gravamos nas 4 estações.
+    "ecowitt_paracambi": {"acumulado_1h_mm": "1", "acumulado_hoje_mm": "hoje"},
     "cemaden_rj_sirenes": {
         "acumulado_15min_mm": "m15", "acumulado_1h_mm": "1", "acumulado_4h_mm": "4", "acumulado_12h_mm": "12",
         "acumulado_24h_mm": "24", "acumulado_48h_mm": "48", "acumulado_72h_mm": "72", "acumulado_96h_mm": "96",

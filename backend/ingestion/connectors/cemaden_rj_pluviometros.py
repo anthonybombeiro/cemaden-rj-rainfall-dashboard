@@ -463,3 +463,11 @@ class CemadenMcticConnector(BaseConnector):
                 LeituraQualidade.objects.get_or_create(
                     reading=leitura, defaults={"qualidade": q[0], "motivo": q[1]}
                 )
+
+        # 3) 18/12/2026: o `ultimovalor` é só o último pedaço do lote que a estação manda (gravávamos 37,5% da chuva oficial
+        # em dezembro). O valor passa a ser a variação do oficial de 24 h, e de madrugada o dia anterior é fechado no total
+        # oficial (ver core/reconciliacao_chuva.py).
+        from core.reconciliacao_chuva import ajustar_leituras_novas, fechar_pendentes
+
+        ajustar_leituras_novas(self.slug, leituras_criadas)
+        fechar_pendentes(self.slug)

@@ -349,17 +349,17 @@ class WundergroundConnector(BaseConnector):
                 # intermediários do histórico de 5 min da própria fonte ANTES de calcular
                 # o balde atual (assim a chuva não é "jogada" toda no horário da volta).
                 self._preencher_lacuna(api_key, codigo, timestamp)
-                balde, ja_registrado = bucket_from_running_daily_detalhe("wunderground", codigo, float(precip_total), timestamp)
-                hint = None
-                if ja_registrado is None:
-                    hint = ("ok", "1a leitura do dia: o balde é o total desde 00h")
-                elif obs.get("qcStatus") == 0:
+                # 18/12/2026: balde = total agora − total da leitura ANTERIOR (de qualquer dia); se o total caiu, a estação
+                # zerou e o balde é o total novo. Antes era "total − soma gravada hoje": estação que não zera à meia-noite
+                # (ex.: id 135, Rio de Janeiro) tinha o total de ontem gravado de novo na 1a leitura do dia (58,17 mm em 18/12).
+                pela_dif = balde_pela_diferenca(codigo, float(precip_total), timestamp)
+                if pela_dif is not None:
+                    balde, hint = pela_dif
+                else:
+                    balde, ja_registrado = bucket_from_running_daily_detalhe("wunderground", codigo, float(precip_total), timestamp)
+                    hint = ("ok", "1a leitura do dia: o balde é o total desde 00h") if ja_registrado is None else None
+                if obs.get("qcStatus") == 0:
                     hint = ("suspeito", "reprovado no controle de qualidade do Wunderground (qcStatus 0)")
-                elif ja_registrado is not None and float(precip_total) < ja_registrado - 0.5:
-                    hint = (
-                        "suspeito",
-                        f"total do dia regrediu ({ja_registrado:.1f} -> {float(precip_total):.1f} mm): contador reiniciou?",
-                    )
                 add(Reading.ReadingType.CHUVA_MM, balde, qc_hint=hint)
             add(Reading.ReadingType.VENTO_DIR_GRAUS, obs.get("winddir"))
             # Extras (2026-09-25). A pressão do Weather Company é ao NÍVEL DO MAR (ex.: 1016 hPa
@@ -462,6 +462,46 @@ class WundergroundConnector(BaseConnector):
             estacao.raw_metadata = meta
             estacao.save(update_fields=["raw_metadata"])
         registrar_qualidade_chuva(leituras_criadas, timezone.now())
+
+
+def _total_do_payload(p) -> float | None:
+    """`precipTotal` guardado com a leitura (observação inteira da API ou linha do histórico de 5 min)."""
+    if not isinstance(p, dict):
+        return None
+    v = (p.get("metric") or {}).get("precipTotal", p.get("precipTotal"))
+    try:
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def balde_pela_diferenca(codigo: str, total: float, ts: dt.datetime):
+    """(balde, dica_de_qualidade) pela diferença do total corrido da estação para o da leitura anterior (até 26 h antes).
+    Devolve None se não há leitura anterior com total (aí vale o método antigo, pelo total desde 00h)."""
+    from django.utils import timezone
+
+    anteriores = (
+        Reading.objects.filter(
+            station__source__slug="wunderground", station__external_id=codigo, reading_type=Reading.ReadingType.CHUVA_MM,
+            timestamp__lt=ts, timestamp__gte=ts - dt.timedelta(hours=26),
+        ).order_by("-timestamp").values_list("timestamp", "raw_payload")[:5]
+    )
+    for t_ant, p in anteriores:
+        total_ant = _total_do_payload(p)
+        if total_ant is None:
+            continue
+        if total >= total_ant - 0.01:
+            balde, dica = max(total - total_ant, 0.0), None
+        else:
+            # o total caiu: a estação zerou o contador (normalmente na virada do dia) e o balde é o total novo
+            balde = total
+            mesmo_dia = timezone.localtime(t_ant).date() == timezone.localtime(ts).date()
+            dica = ("suspeito", f"total regrediu no mesmo dia ({total_ant:.1f} -> {total:.1f} mm): contador reiniciou?") if mesmo_dia else None
+        if balde > TETO_PLAUSIVEL_BALDE_MM:
+            logger.warning("wunderground/%s: balde de %.1f mm passou do teto de plausibilidade, descartado.", codigo, balde)
+            return None, ("invalido", "balde acima do teto de plausibilidade")
+        return round(balde, 4), dica
+    return None
 
 
 def _parse_timestamp(valor: str | None) -> dt.datetime | None:

@@ -564,6 +564,34 @@ class AcumuladoOficial(models.Model):
         return f"{self.station.name} · {self.janela_h}h = {self.valor_mm} @ {self.referencia:%Y-%m-%d %H:%M}"
 
 
+class ChuvaDiaria(models.Model):
+    """Chuva de um DIA (00h–24h, hora de Brasília) por estação, igual ao total OFICIAL da fonte (18/12/2026).
+
+    Base para estatísticas (média por cidade/região, climatologia) e para conferir as leituras: ao fechar o dia, as leituras
+    de chuva daquele dia são ajustadas para somar exatamente `mm`. `origem` diz de onde veio o valor:
+      - "oficial_48_24": (48 h − 24 h) do retrato da meia-noite SEGUINTE — definitivo (já inclui lotes que chegaram atrasados);
+      - "oficial_24": 24 h do retrato da meia-noite do fim do dia — provisório até o definitivo;
+      - "total_do_dia": último total corrido do dia informado pela própria estação (Plugfield/Wunderground/Ecowitt).
+    `mm_antes` = soma das leituras gravadas antes do ajuste (auditoria); `ref` = horário do retrato usado."""
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="chuva_diaria")
+    data = models.DateField()
+    mm = models.FloatField()
+    mm_antes = models.FloatField(null=True, blank=True)
+    origem = models.CharField(max_length=20)
+    ref = models.DateTimeField(null=True, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["station", "data"], name="unique_chuva_diaria")]
+        indexes = [models.Index(fields=["data"])]
+        verbose_name = "chuva diária oficial"
+        verbose_name_plural = "chuva diária oficial"
+
+    def __str__(self):
+        return f"{self.station.name} · {self.data:%d/%m/%Y} = {self.mm} mm ({self.origem})"
+
+
 class LeituraQualidade(models.Model):
     """Qualificação de uma leitura (03/10/2026, inspirada na coluna
     "Qualificação: válido" da Rede Salvar do CEMADEN). Só se grava a exceção:

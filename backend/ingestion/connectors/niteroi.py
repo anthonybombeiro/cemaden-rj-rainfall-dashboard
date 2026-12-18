@@ -152,6 +152,10 @@ class NiteroiConnector(BaseConnector):
             station_objs, getattr(self, "_oficiais", {}), {1: "h01", 24: "h24", 96: "h96"}
         )
         registrar_qualidade_chuva(leituras_criadas, timezone.now())
+        # 18/12/2026: de madrugada, o dia anterior é fechado no total oficial (48 h − 24 h / 24 h da meia-noite)
+        from core.reconciliacao_chuva import fechar_pendentes
+
+        fechar_pendentes(self.slug)
 
 
 def _parse_timestamp(valor: str | None) -> dt.datetime | None:

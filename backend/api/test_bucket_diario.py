@@ -109,6 +109,12 @@ class LimpezaTotalCorridoTest(TestCase):
         self.assertTrue(Reading.objects.filter(pk=self.legit.pk).exists())
 
     def test_reconciliacao_corrige_sozinha_e_deixa_auditoria(self):
+        # 18/12/2026: o teste passou a falhar sozinho em 07/12 (dados de 07/11 saíram da janela de 30 dias contada de "hoje").
+        # Fixa o "hoje" logo depois dos dados.
+        with mock.patch("django.utils.timezone.localdate", return_value=dt.date(2026, 11, 10)):
+            self._reconciliacao()
+
+    def _reconciliacao(self):
         from core import limpeza_baldes
         from core.models import BaldeCorrigido
 
