@@ -20,7 +20,7 @@ from scipy.spatial import cKDTree
 
 import gerar_grades as G
 
-BASE = "https://opendata.dwd.de/weather/nwp/icon/grib"
+BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p"
 RES = 0.125
 PASSOS_ICON = G._passos((0, 120, 3), (126, 180, 6))
 CFG = dict(dominio=G.SUDESTE, passos=PASSOS_ICON, teste=120)
@@ -60,11 +60,19 @@ for n in (925, 850, 700, 500, 250):
     v(f"v{n}", f"Vento {n} hPa (componente v)", "m/s", 10, "Altitude", "vento", "v", "V", nivel=n)
 
 
+def _run_dir(rodada: str) -> str:
+    """'2026121812' -> 'r/2026-12-18T12%3A00/s' (layout v1 do DWD; ':' codificado)."""
+    return f"r/{rodada[:4]}-{rodada[4:6]}-{rodada[6:8]}T{rodada[8:]}%3A00/s"
+
+
 def _url(rodada: str, passo: int, it: dict) -> str:
-    hh = rodada[8:]
+    # Layout v1 do opendata do DWD (o antigo icon/grib/HH/... com .bz2 foi desligado em dez/2026):
+    #   superfície: {BASE}/{VAR}/r/{AAAA-MM-DDTHH:00}/s/PT{hhh}H00M.grib2
+    #   isobárico:  {BASE}/{VAR}/lvt1/100/lv1/{nível em Pa}/r/.../s/PT{hhh}H00M.grib2
+    arq = f"{_run_dir(rodada)}/PT{passo:03d}H00M.grib2"
     if it["nivel"] is None:
-        return f"{BASE}/{hh}/{it['dir']}/icon_global_icosahedral_single-level_{rodada}_{passo:03d}_{it['nome']}.grib2.bz2"
-    return f"{BASE}/{hh}/{it['dir']}/icon_global_icosahedral_pressure-level_{rodada}_{passo:03d}_{it['nivel']}_{it['nome']}.grib2.bz2"
+        return f"{BASE}/{it['nome']}/{arq}"
+    return f"{BASE}/{it['nome']}/lvt1/100/lv1/{it['nivel'] * 100}/{arq}"
 
 
 def rodada_icon(teste: int) -> str | None:
@@ -80,7 +88,7 @@ def rodada_icon(teste: int) -> str | None:
 def _valores(bz: bytes) -> np.ndarray:
     from eccodes import codes_get_array, codes_new_from_message, codes_release
 
-    h = codes_new_from_message(bz2.decompress(bz))
+    h = codes_new_from_message(bz2.decompress(bz) if bz[:3] == b"BZh" else bz)
     try:
         return codes_get_array(h, "values")
     finally:
@@ -89,10 +97,9 @@ def _valores(bz: bytes) -> np.ndarray:
 
 def _preparar_grade(rodada: str):
     """Pesos de interpolação (3 células mais próximas, inverso da distância) para a grade regular do domínio."""
-    hh = rodada[8:]
     coords = {}
     for nome in ("clat", "clon"):
-        b = G.http(f"{BASE}/{hh}/{nome}/icon_global_icosahedral_time-invariant_{rodada}_{nome.upper()}.grib2.bz2")
+        b = G.http(f"{BASE}/{nome.upper()}/{_run_dir(rodada)}/PT000H00M.grib2")
         if not b:
             raise SystemExit(f"sem {nome} do ICON")
         coords[nome] = _valores(b)
