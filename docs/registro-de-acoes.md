@@ -888,3 +888,14 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - Mudança: a sub-aba "Marés" saiu de Meteorologia e virou a sub-aba "Praias e mar" da Hidrologia (mesmo componente MaresPanel). Arquivos: frontend/src/components/Dashboard.tsx, MeteorologiaPanel.tsx, MaresPanel.tsx (comentário), DataTable.tsx (comentário); docs/mares-praia.md (local da tela).
 - Verificação: `next build` sem erro; ESLint dos arquivos alterados igual ao do main. A tela não foi aberta no navegador (exige login).
 - Pendências: confirmar de produção o id da boia RJ-4 na API do SiMCosta e criar o conector; baixar um boletim recente de balneabilidade do INEA para ver se os resultados vêm como texto; publicar o frontend depois do merge.
+
+## 18/12/2026 — Publicada a sub-aba Hidrologia > Praias e mar (PR #11)
+
+Resultado: a sub-aba Praias e mar está no ar em produção e a sub-aba Marés saiu da Meteorologia.
+
+- Origem: PR #11 juntado à `main` no GitHub (commit a16e5ac); `main` local atualizada com `git pull`.
+- Build: cópia limpa da `main` fora do Google Drive (`git archive a16e5ac frontend` em `C:\Users\antho\tmp-build\deploy-a16e5ac`), `npm ci` e `NEXT_PUBLIC_API_BASE_URL=https://cemadenrj.preserve.rio.br/api npm run build` (Next 16.3.5, 7 rotas estáticas). Como manda a regra de produção da Meteorologia, a arte e o Suporte (ainda sem aprovação) entraram como stubs só nessa cópia (`AcumuladosArte.tsx`, `AvisoArte.tsx`, `SuporteMeteorologia.tsx`) e `public/arte/` foi retirada; o repositório não foi alterado. A primeira tentativa de build falhou na checagem de tipos dos stubs (erro meu nos stubs, não no código do PR); corrigidos, o build passou.
+- Conferências antes do envio: `grep "SIGA NOSSAS REDES" out` = 0; API compilada = produção (o `localhost:8000` que aparece é só o valor reserva do código); "Praias e mar" presente no pacote.
+- Envio: `frontend/out/` por SFTP para `~/cemadenrj.preserve.rio.br/` (124 arquivos, 0 falhas).
+- Conferência em produção: `/`, `/chuva/`, `/publico/`, `/tv/`, `/rios/`, `praias-rj.json`, `mares-2026.json` e a API respondem 200. No painel logado (Chrome, após recarregar sem cache por causa do service worker), Hidrologia mostra as 4 sub-abas e Praias e mar abre com a tábua do Porto do Rio de Janeiro de 18/12, condições, Sol e Lua e a previsão por hora. Print: docs/praias-e-mar-producao-18-12-2026.jpg.
+- Quem estiver com o painel aberto pode precisar recarregar a página (Ctrl+Shift+R) para ver a versão nova.
