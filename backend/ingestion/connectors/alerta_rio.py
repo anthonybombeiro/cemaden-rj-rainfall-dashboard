@@ -193,6 +193,17 @@ class AlertaRioConnector(BaseConnector):
             .values("station__external_id")
             .annotate(m=Max("timestamp"))
         }
+        # m05 do JSON da leitura anterior de cada estação (últimos 40 min) — p/ calcular os 10 min só pelo JSON (18/12/2026)
+        from django.utils import timezone as _tz
+
+        m05_anterior: dict = {}
+        for ext, ts, p in _Reading.objects.filter(
+            station__source__slug=self.slug, reading_type=_Reading.ReadingType.CHUVA_MM,
+            timestamp__gte=_tz.now() - dt.timedelta(minutes=40),
+        ).values_list("station__external_id", "timestamp", "raw_payload"):
+            v = ((p or {}).get("data") or {}).get("m05")
+            if isinstance(v, (int, float)) and v >= 0:
+                m05_anterior[(ext, ts)] = float(v)
         for obj in data.get("objects", []):
             external_id = by_bairro.get(_normalizar(obj.get("name", "")))
             if external_id is None:
@@ -208,7 +219,10 @@ class AlertaRioConnector(BaseConnector):
                 if ch in ("m05", "m15", "h01", "h02", "h03", "h04", "h24", "h96", "mes")
             }
             p = portal.get(_normalizar(obj.get("name", "")))
-            if p:
+            # 18/12/2026: o portal só completa o JSON se for do MESMO instante ("Hora Leitura" = read_at). Antes a mistura
+            # gravava o "10 min" do portal com o horário do JSON (Barra/Itanhangá, 23/11 01:05: 0,6 mm com m15 do JSON = 0,2).
+            mesmo_instante = bool(p) and p.get("hora") == timezone_local_hhmm(timestamp)
+            if p and mesmo_instante:
                 # O portal completa (10 min, 30 min, 6 h, 12 h, TX-15) e é a referência visual;
                 # onde ele diz "ND" (None) vale o valor do JSON.
                 for ch, v in p["acc"].items():
@@ -216,6 +230,11 @@ class AlertaRioConnector(BaseConnector):
                         acc[ch] = v
                     else:
                         acc.setdefault(ch, None)
+            elif acc.get("m15") is not None:
+                # 10 min só pelo JSON: m15(t) − m05 da leitura de 10 min antes (que cobre exatamente (t−15, t−10]).
+                ant = m05_anterior.get((external_id, ultimas.get(external_id)))
+                if ant is not None and ultimas.get(external_id) and abs((timestamp - ultimas[external_id]).total_seconds() - 600) < 60:
+                    acc["m10"] = max(acc["m15"] - ant, 0.0)
             self._oficiais[external_id] = {
                 "referencia": timestamp.astimezone(dt.timezone.utc).isoformat(),
                 "acc": acc,
@@ -226,6 +245,11 @@ class AlertaRioConnector(BaseConnector):
             # (normalmente 10 min: a estação só atualiza a cada 10 min).
             valor = _valor_janela(acc, timestamp, ultimas.get(external_id))
             if valor is None:
+                continue
+            if valor > TETO_INTERVALO_MM:
+                # 18/12/2026: o próprio feed publicou 350,6 mm em 5 min (Barra/Itanhangá 13/11) e 581,4 mm em 15 min (04/12),
+                # depois descartados pelo Alerta Rio (o 24 h oficial voltou a 0). Fisicamente impossível: não grava.
+                logger.warning("alerta_rio/%s: %.1f mm num intervalo de até 30 min — descartado (pico espúrio do feed)", external_id, valor)
                 continue
             readings.append(
                 {
@@ -253,6 +277,10 @@ class AlertaRioConnector(BaseConnector):
             station_objs, getattr(self, "_oficiais", {}), {1: "h01", 24: "h24", 96: "h96"}
         )
         registrar_qualidade_chuva(leituras_criadas, timezone.now())
+        # 18/12/2026: de madrugada, o dia anterior é fechado no total oficial (h24 da meia-noite) — ver core/reconciliacao_chuva.py
+        from core.reconciliacao_chuva import fechar_pendentes
+
+        fechar_pendentes(self.slug)
 
     def _fetch_meteorologicos(self, by_cod: dict[str, str]) -> list[dict]:
         try:
@@ -319,6 +347,14 @@ class AlertaRioConnector(BaseConnector):
 
 
 JANELAS_MIN = (("m05", 5), ("m10", 10), ("m15", 15), ("m30", 30))
+TETO_INTERVALO_MM = 60.0  # nenhum intervalo de até 30 min passa disso no RJ (recordes do Alerta Rio ficam bem abaixo)
+
+
+def timezone_local_hhmm(t: dt.datetime) -> str:
+    """"HH:MM" do instante em hora de Brasília (a "Hora Leitura" do portal é local)."""
+    from django.utils import timezone
+
+    return timezone.localtime(t).strftime("%H:%M")
 
 
 def _valor_janela(acc: dict, timestamp: dt.datetime, ultima: dt.datetime | None) -> float | None:
@@ -358,7 +394,9 @@ def _fetch_portal() -> dict[str, dict]:
         for ch, v in zip(COLUNAS_PORTAL, c[4 : 4 + len(COLUNAS_PORTAL)]):
             n = _parse_br_float(v)
             acc[ch] = n if (n is not None and n >= 0) else None
-        saida[_normalizar(c[1])] = {"numero": c[0], "localizacao": c[2], "acc": acc}
+        horas = re.findall(r"\b(\d{1,2}):(\d{2})\b", c[3])
+        hora = f"{int(horas[-1][0]):02d}:{horas[-1][1]}" if horas else None
+        saida[_normalizar(c[1])] = {"numero": c[0], "localizacao": c[2], "acc": acc, "hora": hora}
     return saida
 
 

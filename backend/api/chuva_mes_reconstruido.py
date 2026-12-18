@@ -79,6 +79,13 @@ def _reconstruir(stations, agora) -> dict:
         .annotate(**anotacoes)
     }
 
+    # 18/12/2026: dia já fechado no total oficial (ChuvaDiaria) — a soma gravada JÁ é a oficial; não mistura com o retrato.
+    from core.models import ChuvaDiaria
+
+    fechados = set(
+        ChuvaDiaria.objects.filter(station_id__in=list(snaps), data__gte=inicio_mes.date(), data__lt=inicio_hoje.date())
+        .values_list("station_id", "data")
+    )
     horas_desde_meia_noite = (agora - inicio_hoje).total_seconds() / 3600
     saida = {}
     for sid, dias in snaps.items():
@@ -89,6 +96,9 @@ def _reconstruir(stations, agora) -> dict:
         total = 0.0
         for i in range(n_hoje):
             nosso = linha.get(f"d{i}") or 0.0
+            if (sid, fronteiras[i].date()) in fechados:
+                total += nosso
+                continue
             total += max(dias.get(i, 0.0), nosso)
         hoje = linha.get(f"d{n_hoje}") or 0.0
         hoje = max(hoje, _oficial_hoje(por_id[sid], agora, horas_desde_meia_noite))

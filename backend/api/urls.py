@@ -8,6 +8,7 @@ from .admin_views import (
     FixSirenesChuvaSobrepostaSuperuserView,
     ImportarAvisosMeteorologicosSuperuserView,
     LimparBaldesDuplicadosSuperuserView,
+    AuditoriaChuvaSuperuserView,
     ImportarInformativosSuperuserView,
     ImportarRecomendacoesSuperuserView,
     MigrateSuperuserView,
@@ -93,6 +94,7 @@ urlpatterns = [
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
     path("admin/importar-avisos-meteorologicos/", ImportarAvisosMeteorologicosSuperuserView.as_view(), name="admin-importar-avisos-meteorologicos"),
     path("admin/limpar-baldes-duplicados/", LimparBaldesDuplicadosSuperuserView.as_view(), name="admin-limpar-baldes-duplicados"),
+    path("admin/auditoria-chuva/", AuditoriaChuvaSuperuserView.as_view(), name="admin-auditoria-chuva"),
     path("admin/populate-sirene-ref/", PopulateSireneRefSuperuserView.as_view(), name="admin-populate-sirene-ref"),
     path("admin/set-risco-sirene/", SetRiscoSireneSuperuserView.as_view(), name="admin-set-risco-sirene"),
     path(
