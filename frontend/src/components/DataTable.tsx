@@ -79,7 +79,7 @@ export const METEOROLOGICAL_READING_TYPES = [
   "vento_rajada_ms",
   "vento_dir_graus",
   // 02/12/2026: nível do rio e maré saíram — estação que só mede nível (hidrológica) ou maré não tem condição de tempo a mostrar e
-  // já tem tela própria (Hidrologia > Estações hidrológicas / Marés). Pluviométricas com temperatura, umidade, vento etc. continuam.
+  // já tem tela própria (Hidrologia > Estações hidrológicas / Praias e mar). Pluviométricas com temperatura, umidade, vento etc. continuam.
 ];
 
 /** Cabeçalhos curtos da tabela (02/12/2026): "Temperatura (°C)" quebrava no meio da palavra no celular. O nome completo fica no
