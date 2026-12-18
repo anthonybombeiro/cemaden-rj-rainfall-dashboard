@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import CartasSinoticasPanel from "@/components/CartasSinoticasPanel";
 import ClimaPanel from "@/components/ClimaPanel";
-import MaresPanel from "@/components/MaresPanel";
 import MeteogramasPanel from "@/components/MeteogramasPanel";
 import PrevisaoNumericaPanel from "@/components/PrevisaoNumericaPanel";
 import PrevisaoForm from "@/components/PrevisaoForm";
@@ -456,7 +455,6 @@ const SUBABAS = [
   { key: "modelos", label: "Previsão numérica", Icone: Layers },
   { key: "meteogramas", label: "Meteogramas", Icone: ChartLine },
   { key: "sondagem", label: "Sondagem", Icone: Activity },
-  { key: "mares", label: "Marés", Icone: Waves },
   { key: "clima", label: "Clima", Icone: Thermometer },
   { key: "cadastro", label: "Cadastro", Icone: ClipboardList },
 ] as const;
@@ -493,8 +491,6 @@ export default function MeteorologiaPanel({ abrirCadastro = null }: { abrirCadas
           <MeteogramasPanel />
         ) : sub === "sondagem" ? (
           <SondagemPanel />
-        ) : sub === "mares" ? (
-          <MaresPanel />
         ) : (
           <PrevisaoForm dataInicial={abrirCadastro ?? undefined} />
         )}
