@@ -114,7 +114,9 @@ MAPA_ACUMULADOS_OFICIAIS = {
     "cemaden_rj_sirenes": {
         "acumulado_15min_mm": "m15", "acumulado_1h_mm": "1", "acumulado_4h_mm": "4", "acumulado_12h_mm": "12",
         "acumulado_24h_mm": "24", "acumulado_48h_mm": "48", "acumulado_72h_mm": "72", "acumulado_96h_mm": "96",
-        "acumulado_mes_mm": "mes",
+        # 17/12/2026: a coluna do portal é "1 Mês" (janela corrida ~30 dias), NÃO "no mês" de calendário. Estava mapeada para
+        # `acumulado_mes_mm` e inflava o mês (Barra do Piraí: 297–520 mm contra ~200 mm da ANA em 17 dias).
+        "acumulado_1mes_mm": "mes",
     },
     "cemaden_mctic": {
         "acumulado_1h_mm": "1", "acumulado_3h_mm": "3", "acumulado_6h_mm": "6", "acumulado_12h_mm": "12",
@@ -727,6 +729,10 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
             if atual is None or (q["qualidade"] == "invalido" and atual[0] != "invalido"):
                 qualidade_por_estacao[q["reading__station_id"]] = (q["qualidade"], q["motivo"])
 
+        from .chuva_mes_reconstruido import reconstruir_mes
+
+        mes_reconstruido = reconstruir_mes([s for s in stations if s.source.slug in PRECIPITACAO_BUCKET_SOURCES], now)
+
         data = []
         for station in stations:
             slug = station.source.slug
@@ -785,6 +791,12 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
                 entry["acumulado_168h_mm"] = soma_168h_por_estacao.get(station.id)
                 entry["acumulado_1mes_mm"] = soma_1mes_corrido_por_estacao.get(station.id)
                 entry["acumulado_mes_mm"] = soma_mes_calendario_por_estacao.get(station.id)
+                if station.id in mes_reconstruido:
+                    # 17/12/2026: dias perdidos pela fonte "balde" recuperados dos acumulados oficiais de 24 h (nunca abaixo do calculado).
+                    entry["acumulado_mes_mm"] = mes_reconstruido[station.id]
+                    entry["mes_reconstruido"] = True
+                    if entry["acumulado_1mes_mm"] is not None:
+                        entry["acumulado_1mes_mm"] = max(entry["acumulado_1mes_mm"], mes_reconstruido[station.id])
                 entry["pico_mm"] = pico_24h_por_estacao.get(station.id)
                 if slug == "wunderground":
                     # Fonte coletada a cada 15 min (balde = chuva desde a coleta anterior): 15 e 30 min = última e duas últimas
