@@ -19,7 +19,7 @@ Pedido do usuário: verificar, nos links tideschart.com e tabuademares.com (Nite
 Observações: o **tideschart** respondeu HTTP 402 à leitura automática (acesso pago); o **tabuademares** não cita nenhum órgão como fonte e diz que a temperatura da água é "algoritmo próprio, em desenvolvimento". Não há API pública oficial brasileira (Marinha/INMET/CPTEC) com ondas, temperatura da água e UV por ponto; por isso o complemento vem de **modelos numéricos via Open-Meteo** (gratuito, CORS aberto, uso não comercial), sempre rotulado como indicativo.
 
 ## Onde fica
-Aba Meteorologia → **Marés**, abaixo do gráfico: cartões "Sol e Lua", "Maré", "Mar" e "Tempo" (hora escolhida; hoje = hora atual), **tabela hora a hora de 3 em 3 h** e uma faixa **"Atenção (indicativo de modelo)"**: ondas ≥ 1,5 m (mar agitado) e ≥ 2,5 m (possível ressaca), rajadas ≥ 50 km/h, UV ≥ 8. Pontos de consulta = coordenadas de cada porto da tábua (Niterói usa Ilha Fiscal).
+Aba **Hidrologia → Praias e mar** (até 18/12/2026 era Meteorologia → Marés), abaixo do gráfico: cartões "Sol e Lua", "Maré", "Mar" e "Tempo" (hora escolhida; hoje = hora atual), **tabela hora a hora de 3 em 3 h** e uma faixa **"Atenção (indicativo de modelo)"**: ondas ≥ 1,5 m (mar agitado) e ≥ 2,5 m (possível ressaca), rajadas ≥ 50 km/h, UV ≥ 8. Pontos de consulta = coordenadas de cada porto da tábua (Niterói usa Ilha Fiscal).
 
 ## Limites
 * Previsão de modelo para o ponto do porto, não para a praia; **não substitui** os avisos oficiais (Marinha, INMET, Defesa Civil — aba Avisos de mau tempo).

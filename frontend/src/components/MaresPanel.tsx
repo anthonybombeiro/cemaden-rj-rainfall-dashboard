@@ -33,7 +33,7 @@ function pontosDoDia(porto: PortoMare, dia: string): Ponto[] {
   return [...mk(somaDias(dia, -1), -1440), ...mk(dia, 0), ...mk(somaDias(dia, 1), 1440)];
 }
 
-/** Sub-aba "Marés" (Meteorologia): tábuas de maré da Marinha (CHM/DHN) para os portos do RJ. Dados extraídos dos PDFs
+/** Sub-aba "Praias e mar" (Hidrologia; até 18/12/2026 era Meteorologia > Marés): tábuas de maré da Marinha (CHM/DHN) para os portos do RJ. Dados extraídos dos PDFs
  * anuais por backend/scripts/gerar_mares_marinha.py (public/mares-AAAA.json). */
 export default function MaresPanel() {
   const [hoje, setHoje] = useState(hojeLocal);

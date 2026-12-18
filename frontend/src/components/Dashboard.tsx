@@ -18,6 +18,7 @@ import Footer from "@/components/Footer";
 import HidrologicaTable from "@/components/HidrologicaTable";
 import MonitoramentoRios from "@/components/MonitoramentoRios";
 import NowcastingHidrologia from "@/components/NowcastingHidrologia";
+import MaresPanel from "@/components/MaresPanel";
 import MeteorologiaPanel from "@/components/MeteorologiaPanel";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import CemadenNacionalTable from "@/components/CemadenNacionalTable";
@@ -261,7 +262,9 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   // (filtros, carga, atualização a cada 5 min, exportação), por isso nessa aba a sub-aba efetiva é sempre "hidrologico".
   const dadosSub: DadosSub = viewMode === "hidrologia" ? "hidrologico" : dadosSubEscolhida;
   const emDados = viewMode === "dados" || viewMode === "hidrologia";
-  const [hidroSub, setHidroSub] = useState<"rios" | "nowcasting" | "estacoes">("rios");
+  // Sub-aba "Praias e mar" (18/12/2026, pedido do usuário): marés, condições de praia (ondas, água, vento, UV) e busca das 351 praias
+  // saíram de Meteorologia > Marés e passaram a viver aqui, na Hidrologia. Levantamento do app SeaSpot em docs/seaspot-levantamento.md.
+  const [hidroSub, setHidroSub] = useState<"rios" | "nowcasting" | "estacoes" | "praias">("rios");
   // Painel de filtros flutuante sobre o mapa — pedido do usuário: no mapa o
   // filtro precisa ficar sobre o mapa (não empurrando layout), escondível
   // por um botão que funcione em mouse (desktop) e touch (celular/tablet).
@@ -1424,7 +1427,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           {viewMode === "hidrologia" && (
             <div className="flex h-full w-full flex-col">
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
-                {([["rios", "Monitoramento dos rios"], ["nowcasting", "Nowcasting"], ["estacoes", "Estações hidrológicas"]] as const).map(([key, label]) => (
+                {([["rios", "Monitoramento dos rios"], ["nowcasting", "Nowcasting"], ["estacoes", "Estações hidrológicas"], ["praias", "Praias e mar"]] as const).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
@@ -1440,6 +1443,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                   <MonitoramentoRios />
                 ) : hidroSub === "nowcasting" ? (
                   <NowcastingHidrologia />
+                ) : hidroSub === "praias" ? (
+                  <MaresPanel />
                 ) : (
                   <HidrologicaTable ref={hidrologicoTableRef} stations={filteredHidrologicas} municipioRedecMap={municipioRedecMap} onOpenStation={setPainelEstacaoId} />
                 )}
