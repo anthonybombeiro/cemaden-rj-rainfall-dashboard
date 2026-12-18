@@ -27,3 +27,6 @@ docs/linha-do-tempo-29-11-2026-formato-infografico.docx
 docs/relatorio-linha-do-tempo-29-11-2026.docx
 docs/relatorio-linha-do-tempo-29-11-2026.md
 docs/resumo-das-acoes-29-11-2026-formato-relatorio.docx
+
+# Configuracao local do Claude Code (permissoes e launch.json desta maquina)
+.claude/
