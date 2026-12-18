@@ -854,3 +854,17 @@ A pedido do usuario, a tabela "Monitoramento dos rios" (so ela) virou pagina pub
 - **Legenda da imagem**: modelo visual enviado ao usuário (legenda no topo, letra maior, com os valores de cada faixa); aguardando OK antes de publicar (regra: mostrar modelo antes).
 - 12/12/2026 (a pedido): em "Compartilhar imagem + texto" (celular) da tabela de chuva, a legenda que vai junto com a imagem passou a ser o **texto curto**; "Copiar texto" e "Compartilhar texto" seguem com o texto longo. A imagem não mudou. Outras tabelas (sem texto curto) seguem como antes. Publicado.
 - 12/12/2026 (correção pedida): **texto curto da chuva** — 1ª linha sempre `*Painel Integrado de Monitoramento - CEMADEN-RJ/SEDEC*` e rodapé com a fonte DA TABELA (não a da 1ª estação): rede única → nome da rede ("Fonte: DCM/Plugfield", "Fonte: CEMADEN-RJ"); Precipitação → "Fonte: Todas as fontes"; com redes tiradas → "Fonte: Todas as fontes, menos DCM/Wunderground e INEA" (ou, se sobraram até 3, só as que ficaram: "Fonte: AlertaRio e INEA"). A lista de locais passou a "A, B, C, D e outras". Na caixa **Redes** todas vêm marcadas: para tirar uma basta desmarcá-la (antes era preciso marcar as outras 10). Publicado e conferido em produção (Todas / menos 1 / menos 2).
+
+## 17/12/2026 — Sirenes: coluna "1 Mês" do portal gravada como "no mês"
+- Causa: MAPA_ACUMULADOS_OFICIAIS['cemaden_rj_sirenes'] ligava a coluna "1 Mês" do portal (30 dias corridos) a cumulado_mes_mm; o mês das sirenes ficava inflado (Barra do Piraí 297–520 mm contra ~200 mm da ANA).
+- Correção: a coluna passa a alimentar cumulado_1mes_mm; o mês de calendário volta ao cálculo do painel. Publicado em api/views.py (py_compile OK, API pública 200, conferido em produção).
+
+## 17/12/2026 — Mês reconstruído a partir dos acumulados oficiais de 24 h
+- Problema: fontes balde (CEMADEN Nacional/MCTIC, INEA) perdem leituras; o mês ficava abaixo do oficial de 96 h (44 de 237 estações MCTIC, 11 do INEA).
+- Solução: novo api/chuva_mes_reconstruido.py soma, por dia, o maior entre o acumulado oficial de 24 h lido logo após a meia-noite (AcumuladoOficial) e a nossa soma; hoje = maior entre a nossa soma e a janela oficial que cabe. Nunca abaixo do calculado; mes_reconstruido=True no item. Teste novo: api/test_chuva_mes_reconstruido.py (3 OK).
+- Publicado (py_compile OK, API 200). Resultado: MCTIC com mês < 96h oficial caiu de 44 para 22; INEA de 11 para 0. Barra do Piraí MCTIC: 75,2 -> 141,0 e 63,6 -> 76,2 mm.
+
+## 18/12/2026 — Radar x estações em São João da Barra (consulta, nada publicado)
+- Radar de Macaé (INEA, 297 quadros/24 h), Pico do Couto (143) e mosaico INEA (145) analisados sobre o contorno do município (rj_municipios.geojson); 2 episódios com núcleos: 17/12 18h45–20h00 (até 38–43 dBZ) e 23h00–23h55 (até 38–43 dBZ).
+- Estações: só 3 do CEMADEN (MCTIC) no município (G2-330500001A/2A/3A). Leituras gravadas no painel cobrem só uma fração do oficial de 24 h (perda de baldes da fonte).
+- Imagens: docs/radar-sao-joao-da-barra-17-12-2026.png (Macaé), docs/radar-pico-do-couto-sao-joao-da-barra-17-12-2026.png, docs/mosaico-inea-sao-joao-da-barra-17-12-2026.png.
