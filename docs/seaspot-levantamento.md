@@ -1,5 +1,8 @@
 # Levantamento do app SeaSpot (OceanPact) — 18/12/2026
 
+> **Resultado do levantamento no emulador (seção 7):** das quatro boias do SiMCosta no RJ só a RJ-4 transmite,
+> a balneabilidade do INEA já existe em 252 pontos com coordenadas, e o vento do app vem quase todo do INMET.
+
 Pedido do usuário (18/12/2026): investigar o app **SeaSpot**, da OceanPact, para ver o que vale trazer
 para o painel; documentar o levantamento aqui; ver se as boias do **SiMCosta** e a **balneabilidade do
 INEA** dão dado em tempo real; e tirar a parte de praia/mar de Meteorologia para uma aba própria em
@@ -115,3 +118,75 @@ praias favoritas.
   `MeteorologiaPanel.tsx`, `MaresPanel.tsx`, `DataTable.tsx` (comentário).
 - Os produtos de ondas e oceano da Marinha continuam em Meteorologia → Previsão numérica (estão
   junto com os atmosféricos no mesmo painel).
+
+## 7. Levantamento no emulador Android (18/12/2026, noite)
+
+Resultado: o app foi percorrido tela a tela no emulador; os dados vêm de um backend próprio da OceanPact,
+e as fontes públicas por trás dele são SiMCosta (boias), INMET (vento) e INEA (balneabilidade).
+
+**Como foi feito.** Emulador Android 15 com Google Play (`SeaSpot_API35`, ver `registro-de-acoes.md`);
+o usuário entrou com a conta Google, instalou o app (versão 2.0.1.0, pacote `app.oceanpact.seaspot.twa`)
+e fez o primeiro acesso. A navegação foi feita por `adb` (toques e capturas de tela). Como o app é um site
+empacotado no Chrome, a lista de recursos carregados pela página foi lida pelo canal de depuração do Chrome
+(`adb forward tcp:9333 localabstract:chrome_devtools_remote`): só endereços e nomes de parâmetros, sem
+cabeçalhos, cookies ou tokens. Nenhuma tela de conta ou perfil foi fotografada.
+
+Obs. técnica: com a GPU em modo software (SwiftShader, padrão do emulador) o mapa fica em branco;
+abrindo com `-gpu host` (usa a placa NVIDIA do computador) o mapa aparece normalmente.
+
+### 7.1 Telas (prints em `docs/seaspot/`)
+
+| Print | O que mostra |
+|---|---|
+| `01-mapa-praias.jpg` | Mapa inicial (MapLibre + MapTiler) com agrupamentos de praias pelo litoral do RJ (137, 98, 83, 45). |
+| `02-mapa-zona-sul.jpg` | Zona Sul do Rio: ícones de praia (guarda-sol) e de raia de vela. |
+| `03-cartao-copacabana.jpg` | Cartão da praia: temperatura, vento (kt e seta), onda (m, s, seta) e surfabilidade 2/5. |
+| `04-praia-agora.jpg` | Aba **Agora**: vento e rajada; temperatura com mínima e máxima, UV e chuva; onda com **swell** e **wind sea** separados, água e surfabilidade; maré com baixa e alta do dia; "Última atualização 18/12 às 06h52" (uma rodada por dia). |
+| `05-praia-tabela.jpg`, `06-praia-tabela-dias-seguintes.jpg` | Aba **Tabela**: hora a hora no dia corrente e de 6 em 6 h nos dias seguintes, até **24/12 às 18h (7 dias)**; linhas de vento, rajada, direção, altura, período e direção da onda, surfabilidade, água, ar, tempo, chuva, UV e maré, com células coloridas por faixa. |
+| `07`, `08`, `09-praia-graficos-*.jpg` | Aba **Gráficos** por dia (seletor Sex 18/12, Sáb 19/12…): vento com barras coloridas por faixa de rajada; onda com barras coloridas por período (0–3 … >20 s) e setas; temperatura do ar e da água; maré; chuva. |
+| `10-boia-rj3-sem-dados.jpg` | Boia RJ-3 (SiMCosta, em frente a Copacabana): sem dados. |
+| `11-boia-rj4-com-dados.jpg` | Boia RJ-4 (SiMCosta, entrada da Baía de Guanabara): swell 1,0 m SE 9 s, vento 2 kt NE, rajada 3 kt, água 23,5 °C, atualizada 22h00 de 18/12. |
+| `12-estacao-vento-crg.jpg` | Estação de vento "CRG" (Urca/Botafogo): 0 kt ENE, rajada 1 kt, fonte AtmosMarine, 22h00. |
+| `13-balneabilidade-mapa.jpg`, `14-balneabilidade-cartao.jpg` | Bandeiras: vermelhas no Flamengo e Botafogo, verdes em Copacabana e Leme; cartão "Água imprópria para banho — atualização 14/12/2026 — fonte INEA". |
+| `15-vento-particulas.jpg` | Vento animado: campo colorido 0–12 m/s com partículas em movimento. |
+| `16-menu-legendas.jpg` | Menu: legendas (praias, raias de vela, boias, estações de vento, Frota OceanPact, balneabilidade), calendário SeaSports e suporte. |
+
+Textos do "Sobre o Aplicativo": cobre as principais praias de SC, PR, SP, RJ e ES; modelo SOPHIA (Atmos
+Marine) com modelos numéricos, observações em campo, satélite e IA; aviso de que toda previsão tem incerteza.
+
+### 7.2 De onde vêm os dados
+
+| Função | Rota do app | Observação |
+|---|---|---|
+| Lista de praias | `appmetocean-backend.azurewebsites.net/localidades` | Backend próprio da OceanPact (Azure). |
+| Previsão por praia | `appmetocean-function-cache.azurewebsites.net/api/function_http_cache_get_metocean_info?location_id=` | Cache da rodada diária do SOPHIA. |
+| Boias | `.../boias` (lista) e `.../boia/{id}` (detalhe) | 10 boias, **todas SiMCosta**. |
+| Estações de vento | `.../estacoes` e `.../estacao/{id}` | 28 estações: **INMET 21**, AtmosMarine 4, IBM 2, OceanPact 1. |
+| Navios (Frota OceanPact) | `.../function_http_cache_get_ship_data` | Navios da empresa como estação de vento. |
+| Balneabilidade | `.../balneabilidade` | 517 pontos com `data`, `lat`, `lon`, `status`: **INEA 252**, CETESB 162, IAT (PR) 76, Prefeitura de Vitória 27. |
+| Vento animado | `.../particles-fields` e imagens WebP em `appmetoceandata.blob.core.windows.net/particles/wind/...` | O campo de vento vai codificado numa imagem por horário (técnica comum de partículas em WebGL). |
+
+**Boias do SiMCosta no RJ** (código, posição, situação às 22h de 18/12/2026):
+
+| Boia | Lat | Lon | Dados |
+|---|---|---|---|
+| RJ-1 | −22,962 | −43,125 | sem dados |
+| RJ-2 | −22,932 | −43,148 | sem dados |
+| RJ-3 | −22,983 | −43,174 | sem dados |
+| RJ-4 | −22,972 | −43,150 | **com dados** (22h00) |
+
+Campos da boia no app: `hs` (altura significativa), `tp` (período de pico), `dp` (direção de pico),
+`prmsl`, `wspd2m`, `wdir2m`, `gust2m`, `tmp2m`, `rh2m`, `dpt2m`, `dswrfsfc` (radiação), `hmax`, `tsm` (temperatura do mar).
+
+### 7.3 O que isso muda nas recomendações (seção 5)
+
+- **SiMCosta:** confirmado que só a **RJ-4** está transmitindo no RJ (leitura de hora em hora). As posições
+  acima servem para o nosso conector, que deve buscar direto no SiMCosta (seção 4), não no backend da OceanPact.
+- **Balneabilidade do INEA:** a OceanPact já transformou o boletim do INEA em **252 pontos com coordenadas e
+  data**. Isso mostra que o boletim dá para estruturar; o nosso caminho continua sendo o boletim oficial do
+  INEA (ou pedir a planilha ao INEA), não o backend da OceanPact.
+- **Vento nas praias:** a maior parte das "estações de vento" do app é do **INMET**, que o painel já coleta.
+- **Previsão:** uma rodada por dia (06h52 em 18/12), 7 dias, hora a hora no primeiro dia. O painel já tem
+  previsão por praia (Open-Meteo); o que falta é o estilo de gráfico e tabela (seção 3).
+- **Rotas da OceanPact:** são de uso interno do app, sem documentação pública nem autorização de uso; não
+  devem ser consumidas pelo painel. Ficam registradas só para saber de onde vem cada dado.
