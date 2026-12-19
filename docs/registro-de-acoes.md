@@ -909,3 +909,12 @@ Resultado: emulador Android 15 com Google Play pronto e aberto neste computador,
 - Obs.: o `sdkmanager.bat` quebra nomes de pacote com `;` quando chamado do bash; a imagem foi instalada pela CLI nova (`android sdk install system-images/android-35/google_apis_playstore/x86_64`).
 - Para reabrir o emulador: `C:\Users\antho\Android\Sdk\emulator\emulator.exe -avd SeaSpot_API35`. adb: `C:\Users\antho\Android\Sdk\platform-tools\adb.exe`.
 - Print da tela inicial: docs/seaspot/00-emulador-pronto.png. Login na Play Store e instalação do SeaSpot ficam com o usuário; o levantamento do app vai para docs/seaspot-levantamento.md.
+
+## 18/12/2026 (noite) — Levantamento do SeaSpot no emulador
+
+Resultado: app percorrido no emulador, 16 prints e o mapa das fontes de dados registrados em docs/seaspot-levantamento.md (seção 7).
+
+- O usuário entrou na Play Store com a própria conta e instalou o SeaSpot 2.0.1.0; navegação por adb, sem fotografar telas de conta.
+- O mapa ficava em branco com a GPU em software (SwiftShader); emulador reaberto com `-gpu host` (NVIDIA GTX 1650) e o mapa passou a aparecer.
+- Lista de recursos da página lida pelo canal de depuração do Chrome via adb (só endereços e nomes de parâmetros). Fontes por trás do app: SiMCosta (10 boias; no RJ só a RJ-4 com dados), INMET (21 de 28 estações de vento), INEA (252 de 517 pontos de balneabilidade, com coordenadas).
+- Prints em docs/seaspot/ (00 a 16, JPEG 540×1200); o print 00 do emulador passou de PNG para JPEG.
