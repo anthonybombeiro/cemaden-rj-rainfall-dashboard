@@ -7,6 +7,12 @@ export type HoraCondicao = {
   ondaDir: number | null;
   ondaPer: number | null;
   ondulacao: number | null;
+  /** Swell (ondulação que vem de longe) e onda gerada pelo vento local, separados (Open-Meteo Marine). */
+  swellPer: number | null;
+  swellDir: number | null;
+  mvAlt: number | null;
+  mvPer: number | null;
+  mvDir: number | null;
   tAgua: number | null;
   temp: number | null;
   ur: number | null;
@@ -20,8 +26,11 @@ export type HoraCondicao = {
 };
 
 type Serie = Record<string, (number | string | null)[]>;
-const url = (host: string, rota: string, lat: number, lon: number, dia: string, vars: string) =>
-  `https://${host}/v1/${rota}?latitude=${lat}&longitude=${lon}&hourly=${vars}&timezone=America%2FSao_Paulo&start_date=${dia}&end_date=${dia}`;
+const url = (host: string, rota: string, lat: number, lon: number, dia: string, vars: string, fim: string = dia) =>
+  `https://${host}/v1/${rota}?latitude=${lat}&longitude=${lon}&hourly=${vars}&timezone=America%2FSao_Paulo&start_date=${dia}&end_date=${fim}`;
+
+const VARS_MAR = "wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,wind_wave_period,wind_wave_direction,sea_surface_temperature";
+const VARS_TEMPO = "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,pressure_msl,precipitation_probability";
 
 async function get(u: string): Promise<Serie> {
   const r = await fetch(u);
@@ -30,10 +39,13 @@ async function get(u: string): Promise<Serie> {
   return j.hourly ?? {};
 }
 
-export async function fetchCondicoes(lat: number, lon: number, dia: string): Promise<HoraCondicao[]> {
+export type HoraPrevisao = HoraCondicao & { dia: string };
+
+/** Previsão hora a hora de `inicio` até `fim` (datas locais AAAA-MM-DD). */
+export async function fetchCondicoesPeriodo(lat: number, lon: number, inicio: string, fim: string): Promise<HoraPrevisao[]> {
   const [mar, tempo] = await Promise.allSettled([
-    get(url("marine-api.open-meteo.com", "marine", lat, lon, dia, "wave_height,wave_direction,wave_period,swell_wave_height,sea_surface_temperature")),
-    get(url("api.open-meteo.com", "forecast", lat, lon, dia, "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,pressure_msl,precipitation_probability")),
+    get(url("marine-api.open-meteo.com", "marine", lat, lon, inicio, VARS_MAR, fim)),
+    get(url("api.open-meteo.com", "forecast", lat, lon, inicio, VARS_TEMPO, fim)),
   ]);
   if (mar.status === "rejected" && tempo.status === "rejected") throw new Error("Condições do mar e do tempo indisponíveis.");
   const m: Serie = mar.status === "fulfilled" ? mar.value : {};
@@ -42,24 +54,69 @@ export async function fetchCondicoes(lat: number, lon: number, dia: string): Pro
     const v = s[k]?.[i];
     return typeof v === "number" ? v : null;
   };
-  return Array.from({ length: 24 }, (_, h) => ({
-    hora: h,
-    onda: n(m, "wave_height", h),
-    ondaDir: n(m, "wave_direction", h),
-    ondaPer: n(m, "wave_period", h),
-    ondulacao: n(m, "swell_wave_height", h),
-    tAgua: n(m, "sea_surface_temperature", h),
-    temp: n(t, "temperature_2m", h),
-    ur: n(t, "relative_humidity_2m", h),
-    vento: n(t, "wind_speed_10m", h),
-    rajada: n(t, "wind_gusts_10m", h),
-    ventoDir: n(t, "wind_direction_10m", h),
-    uv: n(t, "uv_index", h),
-    visib: n(t, "visibility", h),
-    pressao: n(t, "pressure_msl", h),
-    chuvaProb: n(t, "precipitation_probability", h),
+  const tempos = (m.time ?? t.time ?? []) as string[];
+  return tempos.map((iso, i) => ({
+    dia: String(iso).slice(0, 10),
+    hora: Number(String(iso).slice(11, 13)),
+    onda: n(m, "wave_height", i),
+    ondaDir: n(m, "wave_direction", i),
+    ondaPer: n(m, "wave_period", i),
+    ondulacao: n(m, "swell_wave_height", i),
+    swellPer: n(m, "swell_wave_period", i),
+    swellDir: n(m, "swell_wave_direction", i),
+    mvAlt: n(m, "wind_wave_height", i),
+    mvPer: n(m, "wind_wave_period", i),
+    mvDir: n(m, "wind_wave_direction", i),
+    tAgua: n(m, "sea_surface_temperature", i),
+    temp: n(t, "temperature_2m", i),
+    ur: n(t, "relative_humidity_2m", i),
+    vento: n(t, "wind_speed_10m", i),
+    rajada: n(t, "wind_gusts_10m", i),
+    ventoDir: n(t, "wind_direction_10m", i),
+    uv: n(t, "uv_index", i),
+    visib: n(t, "visibility", i),
+    pressao: n(t, "pressure_msl", i),
+    chuvaProb: n(t, "precipitation_probability", i),
   }));
 }
+
+export async function fetchCondicoes(lat: number, lon: number, dia: string): Promise<HoraCondicao[]> {
+  const horas = await fetchCondicoesPeriodo(lat, lon, dia, dia);
+  return Array.from({ length: 24 }, (_, h) => horas.find((x) => x.hora === h) ?? { ...VAZIA, hora: h });
+}
+
+const VAZIA: HoraCondicao = {
+  hora: 0, onda: null, ondaDir: null, ondaPer: null, ondulacao: null, swellPer: null, swellDir: null, mvAlt: null, mvPer: null, mvDir: null,
+  tAgua: null, temp: null, ur: null, vento: null, rajada: null, ventoDir: null, uv: null, visib: null, pressao: null, chuvaProb: null,
+};
+
+/** Risco ao banhista pela previsão (mesmos limiares dos alertas): verde < 1,5 m; amarelo 1,5–2,5 m ou vento ≥ 37 km/h (20 nós); vermelho ≥ 2,5 m. */
+export type NivelRisco = "baixo" | "atencao" | "alto" | "sem_dado";
+export function riscoPraia(ondaMax: number | null, ventoMaxKmh: number | null): NivelRisco {
+  if (ondaMax == null) return "sem_dado";
+  if (ondaMax >= 2.5) return "alto";
+  if (ondaMax >= 1.5 || (ventoMaxKmh != null && ventoMaxKmh >= 37)) return "atencao";
+  return "baixo";
+}
+export const COR_RISCO: Record<NivelRisco, string> = { baixo: "#16a34a", atencao: "#eab308", alto: "#dc2626", sem_dado: "#9ca3af" };
+export const ROTULO_RISCO: Record<NivelRisco, string> = { baixo: "Mar calmo a moderado", atencao: "Atenção", alto: "Ressaca / risco alto", sem_dado: "Sem previsão" };
+
+/** Cor por faixa de período da onda (quanto maior o período, mais energia na arrebentação). */
+export function corPeriodo(per: number | null | undefined): string {
+  if (per == null) return "#cbd5e1";
+  if (per < 6) return "#93c5fd";
+  if (per < 8) return "#34d399";
+  if (per < 10) return "#facc15";
+  if (per < 12) return "#fb923c";
+  return "#ef4444";
+}
+export const FAIXAS_PERIODO = [
+  { rotulo: "< 6 s", cor: "#93c5fd" },
+  { rotulo: "6–8 s", cor: "#34d399" },
+  { rotulo: "8–10 s", cor: "#facc15" },
+  { rotulo: "10–12 s", cor: "#fb923c" },
+  { rotulo: "≥ 12 s", cor: "#ef4444" },
+];
 
 export const PONTOS_CARDEAIS = ["N", "NNE", "NE", "ENE", "L", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 export const cardeal = (g: number | null | undefined) => (g == null ? "—" : PONTOS_CARDEAIS[Math.round(g / 22.5) % 16]);

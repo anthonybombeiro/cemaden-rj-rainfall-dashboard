@@ -1225,3 +1225,8 @@ export async function fetchSondagemNumerica(estacao: string, data: string, hora:
   return getJson<SondagemNumerica>(`/sondagem/numerica/?estacao=${encodeURIComponent(estacao)}&data=${encodeURIComponent(data)}&hora=${encodeURIComponent(hora)}`);
 }
 
+
+/** Chuva de cada estação em (t − minutos, t] — barra do tempo do Mapa: estações no horário do quadro do radar (21/12/2026). */
+export async function fetchChuvaNoHorario(tIso: string, minutos = 60): Promise<{ t: string; minutos: number; valores: Record<string, number> }> {
+  return getJson(`/chuva-no-horario/?t=${encodeURIComponent(tIso)}&minutos=${minutos}`);
+}

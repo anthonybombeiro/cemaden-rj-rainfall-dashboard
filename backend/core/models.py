@@ -1344,3 +1344,25 @@ class SuspensaoEstacao(models.Model):
 
     def __str__(self):
         return f"{self.station.name} · {self.get_variavel_display()} · {self.motivo[:40]}"
+
+
+class BoiaLeitura(models.Model):
+    """Leitura de uma boia oceanográfica do SiMCosta (FURG; dado público) — medição real do mar (21/12/2026).
+
+    `boia` = código público ("RJ-4"); `instante` = horário da medição (UTC, como a fonte publica); `dados` = valores da fonte
+    sem conversão, com os nomes do SiMCosta (Hsig/Hmax em m, Tp em s, Avg_Wv_Dir_N em graus verdadeiros, Avg_Wnd_Sp e
+    Gust_Sp em m/s, Avg_Wnd_Dir_N em graus verdadeiros, Avg_W_Tmp1 em °C, Avg_Air_Tmp em °C, Avg_Air_Press em hPa)."""
+
+    boia = models.CharField(max_length=20)
+    instante = models.DateTimeField()
+    dados = models.JSONField(default=dict)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["boia", "instante"], name="unique_boia_instante")]
+        indexes = [models.Index(fields=["boia", "-instante"])]
+        verbose_name = "leitura de boia (SiMCosta)"
+        verbose_name_plural = "leituras de boias (SiMCosta)"
+
+    def __str__(self):
+        return f"{self.boia} {self.instante:%d/%m/%Y %H:%M}"

@@ -52,6 +52,8 @@ from .verificacao_views import DiferencasView, GravarVerificacaoView, ImportarVe
 from .sistemas_atuantes_views import SistemasAtuantesView, SistemasRelatorioView
 from .sondagem_views import SondagemNumericaView
 from .saude_views import FontesSaudeView
+from .chuva_horario_views import ChuvaNoHorarioView
+from .publico_boias_views import PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
@@ -165,6 +167,8 @@ urlpatterns = [
     path("publico/sirenes/", PublicoSirenesView.as_view(), name="publico-sirenes"),
     path("publico/rios/", PublicoRiosView.as_view(), name="publico-rios"),
     path("publico/chuva/", PublicoChuvaView.as_view(), name="publico-chuva"),
+    path("publico/boias/", PublicoBoiasView.as_view(), name="publico-boias"),
+    path("chuva-no-horario/", ChuvaNoHorarioView.as_view(), name="chuva-no-horario"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),
     path("imagery/radar-petropolis/", RadarPetropolisView.as_view(), name="imagery-radar-petropolis"),

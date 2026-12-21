@@ -87,6 +87,7 @@ ACOES_PERMITIDAS = {
     "teste_dsat",
     "teste_redemet",
     "sync_floodhub",
+    "sync_simcosta",
     "floodhub_pares",
     "floodhub_proximas",
     "auditoria_precip",
@@ -177,6 +178,11 @@ class AdminOpsView(APIView):
                     fh = floodhub_mod.sync_se_vencido(30)
                     if fh is not None:
                         saida.write(f"\n  floodhub: {fh}")
+                    from ingestion import simcosta as simcosta_mod
+
+                    bo = simcosta_mod.sync_se_vencido(35)
+                    if bo is not None:
+                        saida.write(f"\n  boias SiMCosta: {bo}")
                 for erro in resultado.errors:
                     saida.write(f"\n  - {erro}")
             elif action == "sync_risk_alerts":
@@ -549,6 +555,13 @@ class AdminOpsView(APIView):
                     except Exception as exc:  # noqa: BLE001
                         res[caminho] = f"{type(exc).__name__}: {exc}"
                 saida.write(json_module.dumps(res, ensure_ascii=False))
+            elif action == "sync_simcosta":
+                import json as json_module
+
+                from ingestion import simcosta
+
+                horas = int((request.data or {}).get("horas") or 26)
+                saida.write(json_module.dumps(simcosta.sync(horas=min(max(horas, 1), 24 * 30)), ensure_ascii=False))
             elif action == "sync_floodhub":
                 import json as json_module
 

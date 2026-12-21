@@ -116,10 +116,13 @@ export function CamadaChuva({
   janela,
   estacoes,
   onOpenStation,
+  noHorario,
 }: {
   janela: "1h" | "24h";
   estacoes: PrecipitacaoStation[];
   onOpenStation?: (id: number) => void;
+  /** "HH:MM": os valores são a chuva de 1 h até essa hora (quadro do radar), não a de agora — sem marcar atraso. */
+  noHorario?: string;
 }) {
   const tam = useTamanho();
   const itens = useMemo(
@@ -127,13 +130,13 @@ export function CamadaChuva({
       estacoes
         .map((s) => {
           const mm = janela === "1h" ? s.acumulado_1h_mm : s.acumulado_24h_mm;
-          const atrasado = getDelayStatus(s.updated_at, s.source).atrasado;
+          const atrasado = noHorario ? false : getDelayStatus(s.updated_at, s.source).atrasado;
           if (mm == null && !atrasado) return null; // sem dado de chuva nessa janela e em dia: não há o que mostrar
           return { s, mm, atrasado, cor: corChuva(janela, mm, atrasado) };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null)
         .sort((a, b) => (a.mm ?? -1) - (b.mm ?? -1)), // as maiores ficam por cima
-    [estacoes, janela],
+    [estacoes, janela, noHorario],
   );
   return (
     <>
@@ -150,7 +153,7 @@ export function CamadaChuva({
               <p className="text-gray-600">{s.municipality || "Município não informado"}</p>
               <p className="text-xs uppercase tracking-wide text-gray-400">Fonte: {SOURCE_LABELS[s.source] ?? s.source}</p>
               <p>
-                Chuva {janela === "1h" ? "1 h" : "24 h"}: <strong>{mm == null ? "sem dado" : `${rotuloMm(mm)} mm`}</strong>
+                Chuva {janela === "1h" ? (noHorario ? `1 h até ${noHorario}` : "1 h") : "24 h"}: <strong>{mm == null ? "sem dado" : `${rotuloMm(mm)} mm`}</strong>
                 {" · "}
                 <span className="text-gray-500">{cor.faixa}</span>
               </p>

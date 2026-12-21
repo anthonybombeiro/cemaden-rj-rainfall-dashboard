@@ -92,3 +92,15 @@ body {
 .leaflet-pane .evento-fh.leaflet-interactive {
   pointer-events: stroke;
 }
+
+/* Mapa (21/12/2026): os controles nativos do rodapé (atribuição, escala) sobem acima da barra do tempo do radar/satélite. */
+.leaflet-container .leaflet-bottom {
+  bottom: var(--rodape-mapa, 0px);
+}
+
+/* Enquanto o radar/satélite anima, as bolhas das estações viram pontos pequenos para não esconder os ecos; ao pausar, voltam. */
+.estacoes-discretas .mapa-bolha {
+  transform: scale(0.38);
+  font-size: 0 !important;
+  transition: transform 0.15s;
+}
