@@ -13,6 +13,11 @@ import { CircleMarker, GeoJSON, ImageOverlay, MapContainer, Pane, Popup, TileLay
 import "leaflet/dist/leaflet.css";
 import CamadaCalorChuva from "@/components/CamadaCalorChuva";
 import PainelModeloMapa from "@/components/modelos/PainelModeloMapa";
+import BarraTempo from "@/components/mapa/BarraTempo";
+import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
+import ColunaControles, { PainelColuna } from "@/components/mapa/ColunaControles";
+import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
+import { fetchChuvaNoHorario } from "@/lib/api";
 
 import {
   AlertEvent,
@@ -136,59 +141,40 @@ function formatReadingValue(readingType: string, value: number): number {
 /** Botão flutuante com a legenda de cor por fonte/rede — pedido do usuário
  * (item 5), mesmo padrão visual do botão "Filtros" já existente no mapa
  * (Dashboard.tsx), só que no canto oposto pra não brigar com ele. */
-function LegendaFlutuante({ sourcesPresentes, modo, legendaRadar }: { sourcesPresentes: string[]; modo: ModoMapa; legendaRadar?: { rotulo: string; valores: string[]; cores: string[] } | null }) {
-  const [aberta, setAberta] = useState(false);
+function LegendaConteudo({ sourcesPresentes, modo, legendaRadar }: { sourcesPresentes: string[]; modo: ModoMapa; legendaRadar?: { rotulo: string; valores: string[]; cores: string[] } | null }) {
   return (
-    <div className="absolute bottom-3 right-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
-      {aberta && (
-        <div className="mb-2 max-h-[60vh] w-56 overflow-y-auto rounded-md border border-gray-200 bg-white p-3 text-xs shadow-lg sm:w-64">
-          {legendaRadar && (
-            <div className="mb-3 border-b border-gray-100 pb-3">
-              <p className="mb-1 font-semibold text-gray-700">{legendaRadar.rotulo}</p>
-              <div className="flex">
-                {legendaRadar.cores.map((cor, i) => (
-                  <div key={i} className="flex-1 text-center">
-                    <span className="block h-3" style={{ backgroundColor: cor }} />
-                    <span className="block text-[8px] leading-tight text-gray-500">{legendaRadar.valores[i]}</span>
-                  </div>
-                ))}
+    <div>
+      {legendaRadar && (
+        <div className="mb-3 border-b border-gray-100 pb-3">
+          <p className="mb-1 font-semibold text-gray-700">{legendaRadar.rotulo}</p>
+          <div className="flex">
+            {legendaRadar.cores.map((cor, i) => (
+              <div key={i} className="flex-1 text-center">
+                <span className="block h-3" style={{ backgroundColor: cor }} />
+                <span className="block text-[8px] leading-tight text-gray-500">{legendaRadar.valores[i]}</span>
               </div>
-            </div>
-          )}
-          {modo !== "redes" && <ConteudoLegendaModo modo={modo} />}
-          {modo === "redes" && <p className="mb-2 font-semibold text-gray-700">Estações por rede</p>}
-          <ul className={`space-y-1.5 ${modo !== "redes" ? "hidden" : ""}`}>
-            {sourcesPresentes.map((slug) => (
-              <li key={slug} className="flex items-center gap-2">
-                <span
-                  className="inline-block h-3 w-3 shrink-0 rounded-full border border-black/10"
-                  style={{ backgroundColor: SOURCE_COLORS[slug] ?? "#6b7280" }}
-                />
-                <span className="text-gray-700">{SOURCE_LABELS[slug] ?? slug}</span>
-              </li>
             ))}
-            <li className="flex items-center gap-2 border-t border-gray-100 pt-1.5">
-              <span className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/10 bg-red-600" />
-              <span className="font-medium text-gray-700">Sirene tocando agora</span>
-            </li>
-          </ul>
-          <p className="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-400">
-            Linhas: <span className="font-medium" style={{ color: REDEC_LINE.color }}>azul</span> = REDEC,{" "}
-            <span className="font-medium" style={{ color: MUNICIPIO_LINE.color }}>cinza</span> = município.
-          </p>
+          </div>
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => setAberta((v) => !v)}
-        className="flex w-full items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-md hover:bg-gray-50"
-      >
-        <span
-          className="inline-block h-3 w-3 rounded-full"
-          style={{ background: "conic-gradient(from 0deg, #817C13, #0047F6, #A91D3A, #FF6500, #007261, #dc2626)" }}
-        />
-        {aberta ? "Ocultar legenda" : "Legenda"}
-      </button>
+      {modo !== "redes" && <ConteudoLegendaModo modo={modo} />}
+      {modo === "redes" && <p className="mb-2 font-semibold text-gray-700">Estações por rede</p>}
+      <ul className={`space-y-1.5 ${modo !== "redes" ? "hidden" : ""}`}>
+        {sourcesPresentes.map((slug) => (
+          <li key={slug} className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: SOURCE_COLORS[slug] ?? "#6b7280" }} />
+            <span className="text-gray-700">{SOURCE_LABELS[slug] ?? slug}</span>
+          </li>
+        ))}
+        <li className="flex items-center gap-2 border-t border-gray-100 pt-1.5">
+          <span className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/10 bg-red-600" />
+          <span className="font-medium text-gray-700">Sirene tocando agora</span>
+        </li>
+      </ul>
+      <p className="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-400">
+        Linhas: <span className="font-medium" style={{ color: REDEC_LINE.color }}>azul</span> = REDEC,{" "}
+        <span className="font-medium" style={{ color: MUNICIPIO_LINE.color }}>cinza</span> = município.
+      </p>
     </div>
   );
 }
@@ -253,6 +239,9 @@ interface ConfigCamada {
   mostrarBacias: boolean;
   /** Opacidade da imagem de satélite/radar (0,1–1), escolhida pelo usuário e lembrada no navegador. */
   opacidade: number;
+  /** Camada de vento animado (partículas) a partir das grades u10/v10 dos modelos (21/12/2026). */
+  vento: boolean;
+  modeloVento: ModeloGrade;
 }
 
 interface AnimacaoFrame {
@@ -611,50 +600,28 @@ function CamadaMeteorologica({ imagem, opacidade }: { imagem: ImageryLayer | nul
   );
 }
 
-/** Botão flutuante pra alternar a camada de satélite/radar. Canto inferior
- * esquerdo — os outros 3 cantos já têm controle fixo: topo esquerdo é o
- * zoom nativo do Leaflet, topo direito é o painel "Filtros" do
- * Dashboard.tsx (vem ABERTO por padrão, confirmado visualmente — colidia
- * com este seletor quando os dois tentavam ocupar o mesmo canto), e
- * inferior direito já é a `LegendaFlutuante`. Recolhido por padrão (mesmo
- * padrão de botão único que a `LegendaFlutuante` já usa) pra ocupar pouco
- * espaço quando a camada está desligada (caso mais comum). */
-function SeletorCamadaMeteorologica({
+/** Conteúdo do painel "Camadas" (coluna de controles à direita, 21/12/2026): radar ou satélite, produto, opacidade, vento animado
+ * e camada das estações. O histórico de imagens saiu daqui para a barra do tempo no rodapé (BarraTempo), para não cobrir a imagem. */
+function PainelCamadas({
   config,
   onConfigChange,
   timestamp,
   notaMosaico,
-  animacao,
-  onPlayPause,
-  onFrame,
-  atualizando,
   erro,
-  onAtualizarAgora,
+  modo,
+  onModoChange,
 }: {
   config: ConfigCamada;
   onConfigChange: (c: ConfigCamada) => void;
   timestamp: string | null;
   notaMosaico?: string | null;
-  animacao: AnimacaoState | null;
-  onPlayPause?: (play: boolean) => void;
-  onFrame?: (i: number) => void;
-  atualizando: boolean;
   erro: boolean;
-  onAtualizarAgora: () => void;
+  modo: ModoMapa;
+  onModoChange?: (m: ModoMapa) => void;
 }) {
-  const [aberto, setAberto] = useState(false);
   const [tipoAbertoSatelite, setTipoAbertoSatelite] = useState(false);
   // "Gerar imagem": recorte do estado do RJ da camada escolhida (radar ou satélite), para enviar nos grupos
   const [gerandoImagem, setGerandoImagem] = useState(false);
-  // O painel fica DENTRO do mapa: sem isto, rolar a lista (roda do mouse/toque) ou arrastar nela
-  // movia/zoomava o mapa ao fundo. Os eventos de scroll/clique/toque param no painel.
-  const painelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = painelRef.current;
-    if (!el) return;
-    L.DomEvent.disableScrollPropagation(el);
-    L.DomEvent.disableClickPropagation(el);
-  }, []);
 
   const opcoes: { valor: CamadaImagem; label: string }[] = [
     { valor: "nenhuma", label: "Nenhuma" },
@@ -673,298 +640,195 @@ function SeletorCamadaMeteorologica({
   ];
 
   return (
-    <div ref={painelRef} className="absolute bottom-3 left-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
+    <div>
       {gerandoImagem && typeof document !== "undefined" && createPortal(
         <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
         document.body,
       )}
-      {aberto && (
-        <div className="mb-2 w-72 max-h-[60vh] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white p-3 text-xs shadow-lg">
-          <p className="mb-2 font-semibold text-gray-700">Camada de imagem</p>
+      <p className="mb-2 font-semibold text-gray-700">Imagem sobre as estações</p>
+      <div className="mb-3 flex flex-wrap items-center gap-1">
+        {opcoes.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            onClick={() => {
+              onConfigChange({ ...config, tipo: o.valor });
+              setTipoAbertoSatelite(false);
+            }}
+            className={`rounded px-2 py-1 text-xs font-medium ${config.tipo === o.valor ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+        {config.tipo !== "nenhuma" && (
+          <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto rounded p-1.5 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
+        )}
+      </div>
 
-          {/* Seleção principal: Nenhuma / Satélite / Radar */}
-          <div className="flex flex-wrap items-center gap-1 mb-3">
-            {opcoes.map((o) => (
-              <button
-                key={o.valor}
-                type="button"
-                onClick={() => {
-                  onConfigChange({ ...config, tipo: o.valor });
-                  setTipoAbertoSatelite(false);
-                }}
-                className={`rounded px-2 py-1 font-medium text-xs ${
-                  config.tipo === o.valor ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-            {config.tipo !== "nenhuma" && (
-              <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto rounded p-1.5 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
-            )}
-          </div>
-
-          {/* Dropdown de tipo para Satélite */}
-          {config.tipo === "satelite" && (
-            <div className="mb-3 pb-3 border-b border-gray-100">
-              <button
-                type="button"
-                onClick={() => setTipoAbertoSatelite(!tipoAbertoSatelite)}
-                className="w-full text-left px-2 py-1.5 rounded border border-gray-300 bg-gray-50 hover:bg-gray-100 font-medium text-xs text-gray-700 flex items-center justify-between"
-              >
-                {tiposSatelite.find((t) => t.valor === config.tipoSatelite)?.label || "Selecionar"}
-                <span className={`transform transition-transform ${tipoAbertoSatelite ? "rotate-180" : ""}`}>▾</span>
-              </button>
-              {tipoAbertoSatelite && (
-                <div className="mt-1 max-h-[9.5rem] overflow-y-auto overscroll-contain rounded border border-gray-200 bg-white shadow">
-                  {tiposSatelite.map((t) => (
-                    <button
-                      key={t.valor}
-                      type="button"
-                      onClick={() => {
-                        onConfigChange({ ...config, tipoSatelite: t.valor });
-                        setTipoAbertoSatelite(false);
-                      }}
-                      className={`w-full text-left px-3 py-1.5 text-xs ${
-                        config.tipoSatelite === t.valor
-                          ? "bg-blue-100 text-blue-700 font-medium"
-                          : "text-gray-700 hover:bg-gray-50"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Radar: escolhe o radar e, separado, o produto (as opções de produto dependem do radar) */}
-          {config.tipo === "radar" && (
-            <div className="mb-3 pb-3 border-b border-gray-100 space-y-2">
-              <label className="block">
-                <span className="mb-1 block font-medium text-gray-600">Radar</span>
-                <select
-                  value={config.radar}
-                  onChange={(e) => {
-                    const radar = e.target.value as RadarId;
-                    const produtos = RADARES_CAT.find((r) => r.id === radar)?.produtos ?? [];
-                    const produtoRadar = produtos.some((p) => p.id === config.produtoRadar) ? config.produtoRadar : (produtos[0]?.id ?? "");
-                    onConfigChange({ ...config, radar, produtoRadar });
-                  }}
-                  className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
-                  aria-label="Radar"
-                >
-                  {RADARES_CAT.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block font-medium text-gray-600">Produto</span>
-                <select
-                  value={config.produtoRadar}
-                  onChange={(e) => onConfigChange({ ...config, produtoRadar: e.target.value })}
-                  className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
-                  aria-label="Produto do radar"
-                >
-                  {(RADARES_CAT.find((r) => r.id === config.radar)?.produtos ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
-
-          {/* Opacidade da imagem (satélite/radar) — fica acima do player de animação (pedido 16/10/2026) */}
-          {config.tipo !== "nenhuma" && (
-            <div className="mb-3 pb-3 border-b border-gray-100">
-              <label className="flex items-center justify-between gap-2 mb-1 font-medium text-gray-600" htmlFor="opacidade-imagem">
-                <span>Opacidade da imagem</span>
-                <span className="tabular-nums text-gray-500">{Math.round(config.opacidade * 100)}%</span>
-              </label>
-              <input
-                id="opacidade-imagem"
-                type="range"
-                min={10}
-                max={100}
-                step={5}
-                value={Math.round(config.opacidade * 100)}
-                onChange={(e) => onConfigChange({ ...config, opacidade: Number(e.target.value) / 100 })}
-                className="w-full accent-blue-600"
-              />
-            </div>
-          )}
-
-          {/* Animação com player play/pause + atualizar agora — botão de
-              atualizar é só o ícone (mesmo tamanho do play/pause), colado
-              ao lado dele, pra não aumentar a altura do painel (pedido do
-              usuário, 02/10/2026). */}
-          {config.tipo !== "nenhuma" && (
-            <div className="mb-3 pb-3 border-b border-gray-100">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-gray-600">Histórico de imagens</span>
+      {config.tipo === "satelite" && (
+        <div className="mb-3 border-b border-gray-100 pb-3">
+          <button
+            type="button"
+            onClick={() => setTipoAbertoSatelite(!tipoAbertoSatelite)}
+            className="flex w-full items-center justify-between rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-100"
+          >
+            {tiposSatelite.find((t) => t.valor === config.tipoSatelite)?.label || "Selecionar"}
+            <span className={`transform transition-transform ${tipoAbertoSatelite ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {tipoAbertoSatelite && (
+            <div className="mt-1 max-h-[9.5rem] overflow-y-auto overscroll-contain rounded border border-gray-200 bg-white shadow">
+              {tiposSatelite.map((t) => (
                 <button
+                  key={t.valor}
                   type="button"
-                  onClick={onAtualizarAgora}
-                  disabled={atualizando}
-                  title="Atualizar imagens agora"
-                  className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                  onClick={() => {
+                    onConfigChange({ ...config, tipoSatelite: t.valor });
+                    setTipoAbertoSatelite(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left text-xs ${config.tipoSatelite === t.valor ? "bg-blue-100 font-medium text-blue-700" : "text-gray-700 hover:bg-gray-50"}`}
                 >
-                  <span className={atualizando ? "animate-spin inline-block" : "inline-block"}>⟳</span>
+                  {t.label}
                 </button>
-              </div>
-              {animacao && animacao.frames.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onPlayPause?.(false);
-                        onFrame?.(Math.max(0, animacao.frameAtual - 1));
-                      }}
-                      disabled={animacao.frameAtual <= 0}
-                      className="px-2 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 text-xs flex-shrink-0"
-                      title="Imagem anterior"
-                      aria-label="Imagem anterior"
-                    >
-                      ◀
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onPlayPause?.(!animacao.isPlaying)}
-                      className="px-2.5 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-700 font-medium text-xs flex-shrink-0"
-                      title={animacao.isPlaying ? "Pausar" : "Reproduzir"}
-                    >
-                      {animacao.isPlaying ? "⏸" : "▶"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onPlayPause?.(false);
-                        onFrame?.(Math.min(animacao.frames.length - 1, animacao.frameAtual + 1));
-                      }}
-                      disabled={animacao.frameAtual >= animacao.frames.length - 1}
-                      className="px-2 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 text-xs flex-shrink-0"
-                      title="Próxima imagem"
-                      aria-label="Próxima imagem"
-                    >
-                      ▶
-                    </button>
-                    <span className="ml-auto text-gray-600 text-xs whitespace-nowrap">
-                      {animacao.frameAtual + 1}/{animacao.frames.length}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={animacao.frames.length - 1}
-                    step={1}
-                    value={animacao.frameAtual}
-                    onChange={(e) => {
-                      onPlayPause?.(false);
-                      onFrame?.(Number(e.target.value));
-                    }}
-                    className="mt-2 w-full accent-blue-600"
-                    aria-label="Escolher a imagem do histórico"
-                    disabled={animacao.frames.length < 2}
-                  />
-                  <div className="flex justify-between text-[10px] text-gray-400">
-                    <span>{formatTimestamp(isoUtcFromRedemetTimestamp(animacao.frames[0].data))}</span>
-                    <span>{formatTimestamp(isoUtcFromRedemetTimestamp(animacao.frames[animacao.frames.length - 1].data))}</span>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           )}
+        </div>
+      )}
 
-          {/* Info timestamp — fonte muda conforme a camada: Niterói e INEA
-              têm radar próprio, o resto (satélite e demais radares) vem
-              da REDEMET/DECEA. */}
-          {config.tipo !== "nenhuma" && (
-            <p className="text-[11px] text-gray-400">
-              {timestamp
-                ? `${formatTimestamp(isoUtcFromRedemetTimestamp(timestamp))} · ${
-                    config.tipo === "radar" && config.radar === "petropolis"
-                      ? "CEMADEN-RJ (radar de Petrópolis)"
-                      : config.tipo === "radar" && config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
+      {config.tipo === "radar" && (
+        <div className="mb-3 space-y-2 border-b border-gray-100 pb-3">
+          <label className="block">
+            <span className="mb-1 block font-medium text-gray-600">Radar</span>
+            <select
+              value={config.radar}
+              onChange={(e) => {
+                const radar = e.target.value as RadarId;
+                const produtos = RADARES_CAT.find((r) => r.id === radar)?.produtos ?? [];
+                const produtoRadar = produtos.some((p) => p.id === config.produtoRadar) ? config.produtoRadar : (produtos[0]?.id ?? "");
+                onConfigChange({ ...config, radar, produtoRadar });
+              }}
+              className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
+              aria-label="Radar"
+            >
+              {RADARES_CAT.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block font-medium text-gray-600">Produto</span>
+            <select
+              value={config.produtoRadar}
+              onChange={(e) => onConfigChange({ ...config, produtoRadar: e.target.value })}
+              className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
+              aria-label="Produto do radar"
+            >
+              {(RADARES_CAT.find((r) => r.id === config.radar)?.produtos ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      {config.tipo !== "nenhuma" && (
+        <div className="mb-3 border-b border-gray-100 pb-3">
+          <label className="mb-1 flex items-center justify-between gap-2 font-medium text-gray-600" htmlFor="opacidade-imagem">
+            <span>Opacidade da imagem</span>
+            <span className="tabular-nums text-gray-500">{Math.round(config.opacidade * 100)}%</span>
+          </label>
+          <input
+            id="opacidade-imagem"
+            type="range"
+            min={10}
+            max={100}
+            step={5}
+            value={Math.round(config.opacidade * 100)}
+            onChange={(e) => onConfigChange({ ...config, opacidade: Number(e.target.value) / 100 })}
+            className="w-full accent-blue-600"
+          />
+          <p className="mt-1 text-[11px] text-gray-400">
+            {timestamp
+              ? `${formatTimestamp(isoUtcFromRedemetTimestamp(timestamp))} · ${
+                  config.tipo === "radar" && config.radar === "petropolis"
+                    ? "CEMADEN-RJ (radar de Petrópolis)"
+                    : config.tipo === "radar" && config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
                       ? "Niterói (Prefeitura)"
                       : config.tipo === "radar" && (config.radar.startsWith("inea-") || config.radar === "niteroi")
                         ? "INEA"
                         : config.tipo === "satelite" && eDsat(config.tipoSatelite)
                           ? "DSAT/CPTEC-INPE (GOES-19)"
                           : "REDEMET"
-                  }`
-                : erro
-                  ? "Sem imagem disponível agora (a fonte não respondeu ou ainda não publicou). Tente atualizar."
-                  : "Carregando…"}
-            </p>
-          )}
+                }`
+              : erro
+                ? "Sem imagem disponível agora (a fonte não respondeu ou ainda não publicou). Tente atualizar."
+                : "Carregando…"}
+          </p>
           {config.tipo === "radar" && (config.radar === "mosaico-sudeste" || config.radar === "petropolis") && notaMosaico && <p className="mt-1 text-[10px] leading-snug text-gray-500">{notaMosaico}</p>}
-          {config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) && (
-            <div className="mt-2">
-              <p className="mb-1 text-[10px] font-medium text-gray-600">{LEGENDAS_INEA[config.produtoRadar].rotulo}</p>
-              <div className="flex">
-                {LEGENDAS_INEA[config.produtoRadar].cores.map((cor, i) => (
-                  <div key={i} className="flex-1 text-center">
-                    <div className="h-2.5" style={{ background: cor }} />
-                    <span className="block text-[8px] leading-tight text-gray-500">{LEGENDAS_INEA[config.produtoRadar].valores[i]}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Camada das estações — separada da camada de imagem; item 5 do
-              pedido do usuário (02/10/2026): estava sem referência dentro
-              do painel de imagem e sem efeito real no mapa. */}
-          <div className="mt-3 pt-3 border-t border-gray-200">
-            <p className="mb-2 font-semibold text-gray-700">Camada das estações</p>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={config.mostrarEstacoes}
-                onChange={(e) => onConfigChange({ ...config, mostrarEstacoes: e.target.checked })}
-                className="w-3 h-3"
-              />
-              <span className="font-medium text-gray-600">Mostrar estações no mapa</span>
-            </label>
-            <label className="mt-1.5 flex items-center gap-2 cursor-pointer" title="Desmarque para esconder do mapa só as estações atrasadas (as em dia continuam)">
-              <input
-                type="checkbox"
-                checked={config.mostrarAtrasadas}
-                onChange={(e) => onConfigChange({ ...config, mostrarAtrasadas: e.target.checked })}
-                disabled={!config.mostrarEstacoes}
-                className="w-3 h-3"
-              />
-              <span className="font-medium text-gray-600">Mostrar estações atrasadas</span>
-            </label>
-            <label className="mt-1.5 flex items-center gap-2 cursor-pointer" title="Modo Rios e Cotas: contorno da bacia do Rio Muriaé e seus rios (SGB/CPRM)">
-              <input
-                type="checkbox"
-                checked={config.mostrarBacias}
-                onChange={(e) => onConfigChange({ ...config, mostrarBacias: e.target.checked })}
-                className="w-3 h-3"
-              />
-              <span className="font-medium text-gray-600">Mostrar bacia e rios (Muriaé)</span>
-            </label>
-          </div>
+          <p className="mt-1 text-[11px] text-gray-500">O histórico de imagens fica na barra do rodapé.</p>
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        className="flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-md hover:bg-gray-50"
-      >
-        {aberto ? "Ocultar" : "Opções"}
-      </button>
+
+      <div className="mb-3 border-b border-gray-100 pb-3">
+        <p className="mb-2 font-semibold text-gray-700">Vento</p>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={config.vento} onChange={(e) => onConfigChange({ ...config, vento: e.target.checked })} className="h-3 w-3" />
+          <span className="font-medium text-gray-600">Vento animado (previsão do modelo)</span>
+        </label>
+        {config.vento && (
+          <select
+            value={config.modeloVento}
+            onChange={(e) => onConfigChange({ ...config, modeloVento: e.target.value as ModeloGrade })}
+            className="mt-1.5 w-full rounded border border-gray-300 bg-gray-50 px-2 py-1 text-xs text-gray-700"
+            aria-label="Modelo do vento animado"
+          >
+            {(["icon", "gfs", "ifs", "aifs"] as ModeloGrade[]).map((m) => (
+              <option key={m} value={m}>
+                {rotuloModelo(m)}
+              </option>
+            ))}
+          </select>
+        )}
+        {onModoChange && (
+          <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Mostra nas estações o vento e a rajada medidos agora (modo Vento)">
+            <input type="checkbox" checked={modo === "vento"} onChange={(e) => onModoChange(e.target.checked ? "vento" : "redes")} className="h-3 w-3" />
+            <span className="font-medium text-gray-600">Vento e rajada medidos nas estações</span>
+          </label>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-2 font-semibold text-gray-700">Camada das estações</p>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={config.mostrarEstacoes} onChange={(e) => onConfigChange({ ...config, mostrarEstacoes: e.target.checked })} className="h-3 w-3" />
+          <span className="font-medium text-gray-600">Mostrar estações no mapa</span>
+        </label>
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Desmarque para esconder do mapa só as estações atrasadas (as em dia continuam)">
+          <input type="checkbox" checked={config.mostrarAtrasadas} onChange={(e) => onConfigChange({ ...config, mostrarAtrasadas: e.target.checked })} disabled={!config.mostrarEstacoes} className="h-3 w-3" />
+          <span className="font-medium text-gray-600">Mostrar estações atrasadas</span>
+        </label>
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Modo Rios e Cotas: contorno da bacia do Rio Muriaé e seus rios (SGB/CPRM)">
+          <input type="checkbox" checked={config.mostrarBacias} onChange={(e) => onConfigChange({ ...config, mostrarBacias: e.target.checked })} className="h-3 w-3" />
+          <span className="font-medium text-gray-600">Mostrar bacia e rios (Muriaé)</span>
+        </label>
+      </div>
     </div>
   );
 }
+
+/** Nome curto da camada para o botão da barra do tempo. */
+function rotuloCurtoCamada(c: ConfigCamada): string {
+  if (c.tipo === "satelite") return eDsat(c.tipoSatelite) ? "Satélite GOES-19" : "Satélite REDEMET";
+  const r = RADARES_CAT.find((x) => x.id === c.radar)?.rotulo ?? c.radar;
+  return r.replace(/^REDEMET — /, "").replace(/^INEA — /, "INEA ").replace(/^CEMADEN-RJ — /, "").replace(/\s*\(.*$/, "");
+}
+
+/** Horário de um quadro (o servidor/fontes mandam "AAAA-MM-DD HH:MM:SS" em UTC). */
+const msDoQuadro = (data: string) => new Date(isoUtcFromRedemetTimestamp(data)).getTime();
 
 export default function MapView({
   stations,
@@ -982,7 +846,12 @@ export default function MapView({
   sirenes = [],
   carregandoModo = false,
   onOpenStation,
+  painelFiltros,
+  filtrosAtivos = false,
 }: {
+  /** Conteúdo do painel "Filtros" (vem do Dashboard), aberto pela coluna de controles à direita. */
+  painelFiltros?: React.ReactNode;
+  filtrosAtivos?: boolean;
   /** Modo de visualização das bolinhas (botão "Estações", 08/10/2026). */
   modo?: ModoMapa;
   onModoChange?: (m: ModoMapa) => void;
@@ -1021,7 +890,10 @@ export default function MapView({
     mostrarAtrasadas: true,
     mostrarBacias: true,
     opacidade: 0.7,
+    vento: false,
+    modeloVento: "icon",
   });
+  const [painel, setPainel] = useState<PainelColuna>(null);
   // lembra a opacidade escolhida (por navegador); falha silenciosa se o armazenamento estiver bloqueado
   useEffect(() => {
     try {
@@ -1048,6 +920,41 @@ export default function MapView({
     atualizarAgora,
     irParaFrame,
   } = useCamadaMeteorologica(config, animacaoPlaying);
+
+  // Barra do tempo (21/12/2026): quadros do histórico e o quadro atual; ao tocar/arrastar, o painel de camadas fecha sozinho.
+  const framesAnim = animacao?.frames;
+  const instantes = useMemo(() => (config.tipo !== "nenhuma" && framesAnim ? framesAnim.map((f) => msDoQuadro(f.data)) : []), [config.tipo, framesAnim]);
+  const quadroAtual = animacao?.frameAtual ?? 0;
+  const tocar = (v: boolean) => {
+    setAnimacaoPlaying(v);
+    if (v) setPainel((p) => (p === "camadas" ? null : p));
+  };
+  const irQuadro = (i: number) => {
+    irParaFrame(i);
+    setPainel((p) => (p === "camadas" ? null : p));
+  };
+  // Estações no horário do quadro: com o histórico parado num quadro que não é o último, a chuva de 1 h das estações passa a
+  // ser a observada até a hora daquele quadro (comparar o radar com o solo).
+  const [noHorario, setNoHorario] = useState(true);
+  const quadroPassado = !animacaoPlaying && instantes.length > 1 && quadroAtual < instantes.length - 1 ? instantes[quadroAtual] : null;
+  const [chuvaQuadro, setChuvaQuadro] = useState<{ t: number; valores: Record<string, number> } | null>(null);
+  useEffect(() => {
+    if (quadroPassado === null || !noHorario || modo !== "chuva1h") return;
+    let cancelado = false;
+    const t = setTimeout(() => {
+      fetchChuvaNoHorario(new Date(quadroPassado).toISOString(), 60)
+        .then((r) => !cancelado && setChuvaQuadro({ t: quadroPassado, valores: r.valores }))
+        .catch(() => !cancelado && setChuvaQuadro(null));
+    }, 250);
+    return () => {
+      cancelado = true;
+      clearTimeout(t);
+    };
+  }, [quadroPassado, noHorario, modo]);
+  const usarChuvaQuadro = quadroPassado !== null && noHorario && modo === "chuva1h" && chuvaQuadro?.t === quadroPassado;
+  const discreto = config.tipo !== "nenhuma" && animacaoPlaying;
+  const barraVisivel = config.tipo !== "nenhuma";
+  const RODAPE = barraVisivel ? (config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? 66 : 48) : 0;
 
   const [baciaMuriae, setBaciaMuriae] = useState<GeoJsonFeatureCollection | null>(null);
   const [riosMuriae, setRiosMuriae] = useState<GeoJsonFeatureCollection | null>(null);
@@ -1100,15 +1007,21 @@ export default function MapView({
     [hidrologicas, mostrarAtrasadas], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const sirenesVisiveis = useMemo(() => sirenes?.filter((s) => mostrarAtrasadas || s.status_estacao !== "inativa"), [sirenes, mostrarAtrasadas]);
+  const precipitacaoNoQuadro = useMemo(
+    () => (usarChuvaQuadro && chuvaQuadro ? precipitacaoVisivel.map((e) => ({ ...e, acumulado_1h_mm: chuvaQuadro.valores[String(e.id)] ?? null })) : precipitacaoVisivel),
+    [usarChuvaQuadro, chuvaQuadro, precipitacaoVisivel],
+  );
+  const horaQuadroTxt = quadroPassado !== null ? new Date(quadroPassado).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
-    <>
+    <div className={`relative h-full w-full ${discreto ? "estacoes-discretas" : ""}`} style={{ ["--rodape-mapa" as string]: `${RODAPE}px` }}>
     <MapContainer center={RJ_CENTER} zoom={8} className="h-full w-full" scrollWheelZoom>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <CamadaMeteorologica imagem={imagemAtual} opacidade={config.opacidade} />
+      {config.vento && <CamadaVentoParticulas modelo={config.modeloVento} rodape={RODAPE} />}
       {/* Mapa de calor da chuva (25/11/2026): vem ANTES das linhas de município/REDEC para elas ficarem por cima do preenchimento */}
       {modo === "calor" && <CamadaCalorChuva municipioGeo={municipioGeo} />}
       {/* Divisões administrativas (pedido do usuário, 2026-09-27): municípios
@@ -1138,7 +1051,7 @@ export default function MapView({
         municipalityFilter={municipalityFilter}
       />
       {config.mostrarEstacoes && modo === "sirenes" && <CamadaSirenes sirenes={sirenesVisiveis} onOpenStation={onOpenStation} />}
-      {config.mostrarEstacoes && modo === "chuva1h" && <CamadaChuva janela="1h" estacoes={precipitacaoVisivel} onOpenStation={onOpenStation} />}
+      {config.mostrarEstacoes && modo === "chuva1h" && <CamadaChuva janela="1h" estacoes={precipitacaoNoQuadro} onOpenStation={onOpenStation} noHorario={usarChuvaQuadro ? horaQuadroTxt : undefined} />}
       {config.mostrarEstacoes && modo === "chuva24h" && <CamadaChuva janela="24h" estacoes={precipitacaoVisivel} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && (modo === "hidrologia" || modo === "vazao") && <CamadaHidrologia grandeza={modo === "vazao" ? "vazao" : "nivel"} estacoes={hidrologicasVisiveis} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && (modo === "temperatura" || modo === "tmax" || modo === "tmin" || modo === "umax" || modo === "umin") && (
@@ -1154,7 +1067,7 @@ export default function MapView({
           <CircleMarker
             key={`${station.source}-${station.id}`}
             center={[station.latitude, station.longitude]}
-            radius={tocando ? 12 : 7}
+            radius={tocando ? 12 : discreto ? 3.5 : 7}
             pathOptions={{
               color: tocando ? "#dc2626" : cor,
               fillColor: tocando ? "#dc2626" : cor,
@@ -1198,7 +1111,6 @@ export default function MapView({
           </CircleMarker>
         );
       })}
-      {modo !== "calor" && <LegendaFlutuante sourcesPresentes={sourcesPresentes} modo={modo} legendaRadar={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null} />}
       {onModoChange && (
         <SeletorModoMapa
           modo={modo}
@@ -1211,20 +1123,64 @@ export default function MapView({
         />
       )}
       <PainelModeloMapa />
-      <SeletorCamadaMeteorologica
-        config={config}
-        onConfigChange={setConfig}
-        timestamp={imagemAtual?.timestamp ?? null}
-        notaMosaico={imagemAtual?.nota ?? null}
-        animacao={config.animacao ? animacao : null}
-        onPlayPause={setAnimacaoPlaying}
-        onFrame={irParaFrame}
-        atualizando={atualizando}
-        erro={erroCamada}
-        onAtualizarAgora={atualizarAgora}
+      <ColunaControles
+        aberto={painel}
+        onAbrir={setPainel}
+        fundo={RODAPE}
+        filtros={painelFiltros}
+        filtrosAtivos={filtrosAtivos}
+        camadaAtiva={config.tipo !== "nenhuma" || config.vento}
+        camadas={
+          <PainelCamadas
+            config={config}
+            onConfigChange={setConfig}
+            timestamp={imagemAtual?.timestamp ?? null}
+            notaMosaico={imagemAtual?.nota ?? null}
+            erro={erroCamada}
+            modo={modo}
+            onModoChange={onModoChange}
+          />
+        }
+        legenda={
+          modo === "calor" ? (
+            <p className="text-gray-600">A legenda do mapa de calor fica no próprio painel do mapa de calor.</p>
+          ) : (
+            <LegendaConteudo sourcesPresentes={sourcesPresentes} modo={modo} legendaRadar={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null} />
+          )
+        }
       />
+      {barraVisivel && (
+        <BarraTempo
+          instantes={instantes}
+          atual={quadroAtual}
+          tocando={animacaoPlaying}
+          onTocar={tocar}
+          onQuadro={irQuadro}
+          rotuloFonte={rotuloCurtoCamada(config)}
+          onAbrirOpcoes={() => setPainel((p) => (p === "camadas" ? null : "camadas"))}
+          onAtualizar={atualizarAgora}
+          atualizando={atualizando}
+          legenda={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null}
+          extra={
+            quadroPassado !== null && onModoChange ? (
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow">
+                <input
+                  type="checkbox"
+                  className="h-3 w-3"
+                  checked={noHorario && modo === "chuva1h"}
+                  onChange={(e) => {
+                    setNoHorario(e.target.checked);
+                    if (e.target.checked && modo !== "chuva1h") onModoChange("chuva1h");
+                  }}
+                />
+                {usarChuvaQuadro ? `Estações: chuva de 1 h até ${horaQuadroTxt}` : "Ver nas estações a chuva de 1 h até a hora deste quadro"}
+              </label>
+            ) : null
+          }
+        />
+      )}
     </MapContainer>
       {fichaFH && <FloodHubFicha posto={fichaFH} onClose={() => setFichaFH(null)} onOpenStation={onOpenStation} />}
-    </>
+    </div>
   );
 }

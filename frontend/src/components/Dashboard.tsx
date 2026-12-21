@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, BellOff, BookOpen, ClipboardCheck, ClipboardList, CloudSun, Database, Droplets, Filter, LogOut, Map, Mountain, User, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, BookOpen, ClipboardCheck, ClipboardList, CloudSun, Database, Droplets, LogOut, Map, MapPin, Mountain, Phone, User, Waves, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -19,6 +19,7 @@ import HidrologicaTable from "@/components/HidrologicaTable";
 import MonitoramentoRios from "@/components/MonitoramentoRios";
 import NowcastingHidrologia from "@/components/NowcastingHidrologia";
 import MaresPanel from "@/components/MaresPanel";
+import type { Praia } from "@/lib/praias";
 import MeteorologiaPanel from "@/components/MeteorologiaPanel";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import CemadenNacionalTable from "@/components/CemadenNacionalTable";
@@ -30,6 +31,7 @@ import PrevisaoAmanhaBanner from "@/components/PrevisaoAmanhaBanner";
 import FaixaInformativo from "@/components/FaixaInformativo";
 import FaixaFechavel from "@/components/FaixaFechavel";
 import SaudeFontesBanner from "@/components/SaudeFontesBanner";
+import AvisosRecolhiveis from "@/components/AvisosRecolhiveis";
 import { lerModoSalvo, ModoMapa, salvarModo } from "@/lib/mapaModos";
 import { PreRecomendacao, preDeSirene } from "@/lib/recomendacoes";
 import PrecipitationTable from "@/components/PrecipitationTable";
@@ -73,6 +75,11 @@ import {
   Station,
 } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
+
+const MapaMar = dynamic(() => import("@/components/mapa/MapaMar"), {
+  ssr: false,
+  loading: () => <div className="flex h-full w-full items-center justify-center text-gray-400">Carregando mapa…</div>,
+});
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -268,10 +275,11 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   // Painel de filtros flutuante sobre o mapa — pedido do usuário: no mapa o
   // filtro precisa ficar sobre o mapa (não empurrando layout), escondível
   // por um botão que funcione em mouse (desktop) e touch (celular/tablet).
-  const [mapFiltersOpen, setMapFiltersOpen] = useState(false);
   // Sub-abas da aba Mapa (pedido do usuário, 2026-09-24): "Estações" (mapa
   // antigo) e "Contatos" (mapa de REDECs com contatos de prefeitos/gestores).
-  const [mapaSub, setMapaSub] = useState<"estacoes" | "contatos" | "previsao">("estacoes");
+  const [mapaSub, setMapaSub] = useState<"estacoes" | "mar" | "contatos" | "previsao">("estacoes");
+  // Praia escolhida no mapa do Mar: abre Hidrologia → Praias e mar já nela (21/12/2026).
+  const [praiaAberta, setPraiaAberta] = useState<Praia | null>(null);
   // Visualização das bolinhas do mapa (botão "Estações", 08/10/2026): por rede (padrão), sirenes,
   // chuva 1 h, chuva 24 h ou rajada de vento. A escolha fica salva no navegador.
   const [modoMapa, setModoMapa] = useState<ModoMapa>("redes");
@@ -1082,9 +1090,11 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             . O painel pode NÃO estar mostrando toques de sirene — confirme pelo portal do CBMERJ.
           </FaixaFechavel>
         )}
+        <AvisosRecolhiveis recolher={viewMode === "mapa"}>
         <SaudeFontesBanner />
         <FaixaInformativo />
         <PrevisaoAmanhaBanner onCadastrar={abrirCadastroPrevisao} onPendente={setPrevisaoAmanhaPendente} />
+        </AvisosRecolhiveis>
         {activeAlertEvents.length > 0 && (
           // Fechar vale enquanto o conjunto de sirenes tocando for o mesmo; se mudar (ou em 30 min), a faixa volta.
           <FaixaFechavel id="sirenes-tocando" chave={activeAlertEvents.map((e) => e.station_name).sort().join("|")} voltaEmMin={30} className="bg-red-600 px-4 py-1.5 text-sm font-bold text-white">
@@ -1263,25 +1273,37 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             // `isolate`: contém os z-index do Leaflet e dos controles (até 1000) dentro do mapa, para o painel
             // de histórico da estação (z-40) ficar POR CIMA dele (antes o mapa aparecia sobre os dados).
             <div className="isolate flex h-full w-full flex-col">
-              <div className="flex shrink-0 gap-1 border-b border-gray-200 bg-white px-3 py-1.5">
+              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
                 {([
-                  ["estacoes", "Estações"],
-                  ["contatos", "Contatos"],
-                  ["previsao", "Previsão"],
-                ] as const).map(([k, l]) => (
+                  ["estacoes", "Estações", MapPin],
+                  ["mar", "Mar", Waves],
+                  ["previsao", "Previsão", CloudSun],
+                  ["contatos", "Contatos", Phone],
+                ] as const).map(([k, l, Icone]) => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => setMapaSub(k)}
-                    className={`rounded-full px-3 py-1 text-sm font-medium ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${
                       mapaSub === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
+                    <Icone size={14} aria-hidden />
                     {l}
                   </button>
                 ))}
               </div>
-              {mapaSub === "contatos" ? (
+              {mapaSub === "mar" ? (
+                <div className="min-h-0 flex-1">
+                  <MapaMar
+                    onAbrirPraia={(p) => {
+                      setPraiaAberta(p);
+                      setHidroSub("praias");
+                      setViewMode("hidrologia");
+                    }}
+                  />
+                </div>
+              ) : mapaSub === "contatos" ? (
                 <div className="min-h-0 flex-1">
                   <ContatosMap />
                 </div>
@@ -1311,29 +1333,15 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                   ((modoMapa === "hidrologia" || modoMapa === "vazao") && hidrologicasLoading)
                 }
                 onOpenStation={setPainelEstacaoId}
-              />
-              {/* Painel de filtro flutuante sobre o mapa — pedido do usuário
-                  (item 9): escondível por um botão de expansão/contração,
-                  funciona em mouse e touch (onClick cobre os dois). Fica à
-                  direita pra não brigar com o controle de zoom do Leaflet
-                  (que fica no canto superior esquerdo). */}
-              <div className="absolute right-3 top-3 z-[1000] max-w-[calc(100vw-1.5rem)]">
-                <button
-                  type="button"
-                  onClick={() => setMapFiltersOpen((v) => !v)}
-                  className="flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-md hover:bg-gray-50"
-                >
-                  <Filter size={14} />
-                  {mapFiltersOpen ? "Ocultar filtros" : "Filtros"}
-                </button>
-                {mapFiltersOpen && (
-                  <div className="mt-2 flex max-w-xs flex-col gap-3 rounded-md border border-gray-200 bg-white p-3 shadow-lg sm:max-w-sm sm:flex-row sm:flex-wrap">
+                filtrosAtivos={redecFilter.length > 0 || municipalityFilter.length > 0 || typeFilter.length > 0 || sourceFilter.length > 0}
+                painelFiltros={
+                  <div className="flex flex-col gap-3">
                     {filterControls}
                     <div className="w-full text-xs text-gray-500">{filterStatusText}</div>
                     {error && <div className="w-full rounded bg-red-50 p-2 text-xs text-red-600">{error}</div>}
                   </div>
-                )}
-              </div>
+                }
+              />
                 </div>
               )}
             </div>
@@ -1444,7 +1452,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                 ) : hidroSub === "nowcasting" ? (
                   <NowcastingHidrologia />
                 ) : hidroSub === "praias" ? (
-                  <MaresPanel />
+                  <MaresPanel key={praiaAberta ? `${praiaAberta.n}-${praiaAberta.lat}` : "praias"} stations={stations} praiaInicial={praiaAberta} />
                 ) : (
                   <HidrologicaTable ref={hidrologicoTableRef} stations={filteredHidrologicas} municipioRedecMap={municipioRedecMap} onOpenStation={setPainelEstacaoId} />
                 )}

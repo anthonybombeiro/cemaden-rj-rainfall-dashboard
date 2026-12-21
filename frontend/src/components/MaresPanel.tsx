@@ -1,12 +1,18 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 import CondicoesDia from "@/components/CondicoesDia";
+import PraiaMedicoes from "@/components/PraiaMedicoes";
+import Previsao7Dias from "@/components/Previsao7Dias";
+import { Station } from "@/lib/api";
 import MareGrafico, { alturaEm, ExtremoMare, PontoMare, solNascerOcaso } from "@/components/MareGrafico";
 import { fetchPraias, normaliza, Praia, portoMaisProximo } from "@/lib/praias";
 import { fetchMares, MaresAno, PortoMare } from "@/lib/produtosMarinha";
+
+const MapaMar = dynamic(() => import("@/components/mapa/MapaMar"), { ssr: false, loading: () => <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div> });
 
 const TZ = "America/Sao_Paulo";
 
@@ -35,13 +41,14 @@ function pontosDoDia(porto: PortoMare, dia: string): Ponto[] {
 
 /** Sub-aba "Praias e mar" (Hidrologia; até 18/12/2026 era Meteorologia > Marés): tábuas de maré da Marinha (CHM/DHN) para os portos do RJ. Dados extraídos dos PDFs
  * anuais por backend/scripts/gerar_mares_marinha.py (public/mares-AAAA.json). */
-export default function MaresPanel() {
+export default function MaresPanel({ stations = [], praiaInicial = null }: { stations?: Station[]; praiaInicial?: Praia | null }) {
   const [hoje, setHoje] = useState(hojeLocal);
   const [dados, setDados] = useState<MaresAno | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [porto, setPorto] = useState(0);
   const [praias, setPraias] = useState<Praia[]>([]);
-  const [praia, setPraia] = useState<Praia | null>(null);
+  const [praia, setPraia] = useState<Praia | null>(praiaInicial);
+  const [verMapa, setVerMapa] = useState(false);
   const [busca, setBusca] = useState("");
   const [dia, setDia] = useState(() => hojeLocal().data);
 
@@ -180,6 +187,19 @@ export default function MaresPanel() {
             )}
           </div>
 
+          <details className="mb-2 rounded-lg border border-gray-200 bg-white shadow-sm" open={verMapa} onToggle={(e) => setVerMapa((e.target as HTMLDetailsElement).open)}>
+            <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar: risco nas praias, boia e balneabilidade</summary>
+            {verMapa && (
+              <div className="h-[22rem] border-t border-gray-100 sm:h-[28rem]">
+                <MapaMar
+                  onAbrirPraia={(x) => {
+                    setPraia(x);
+                    setVerMapa(false);
+                  }}
+                />
+              </div>
+            )}
+          </details>
           {doDia.length === 0 ? (
             <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">Sem tábua para {dataBR(dia)} neste arquivo.</p>
           ) : (
@@ -228,6 +248,8 @@ export default function MaresPanel() {
           {lat != null && lon != null && (
             <CondicoesDia lat={lat} lon={lon} dia={dia} minutosAgora={ehHoje ? hoje.minutos : null} sol={sol} amplitude={amplitude} amplitudeMaxMes={amplitudeMaxMes} />
           )}
+          {lat != null && lon != null && <PraiaMedicoes lat={lat} lon={lon} stations={stations} />}
+          {lat != null && lon != null && <Previsao7Dias lat={lat} lon={lon} hoje={hoje.data} horaAgora={Math.floor(hoje.minutos / 60)} />}
 
           <details className="mt-3 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
             <summary className="cursor-pointer text-sm font-bold text-gray-700">Tábua do mês ({mes.split("-").reverse().join("/")})</summary>

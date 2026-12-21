@@ -116,7 +116,12 @@ export default function CondicoesDia({
               <Linha rotulo="Período / direção">
                 {c?.ondaPer != null ? `${nf(c.ondaPer, 0)} s` : "—"} · {cardeal(c?.ondaDir)}
               </Linha>
-              <Linha rotulo="Ondulação (swell)">{c?.ondulacao != null ? `${nf(c.ondulacao, 2)} m` : "—"}</Linha>
+              <Linha rotulo="Swell (ondulação de longe)">
+                {c?.ondulacao != null ? `${nf(c.ondulacao, 2)} m` : "—"} · {c?.swellPer != null ? `${nf(c.swellPer, 0)} s` : "—"} · {cardeal(c?.swellDir)}
+              </Linha>
+              <Linha rotulo="Onda do vento local">
+                {c?.mvAlt != null ? `${nf(c.mvAlt, 2)} m` : "—"} · {c?.mvPer != null ? `${nf(c.mvPer, 0)} s` : "—"} · {cardeal(c?.mvDir)}
+              </Linha>
               <Linha rotulo="🌡 Temperatura da água">{c?.tAgua != null ? `${nf(c.tAgua)} °C` : "—"}</Linha>
             </>
           )}

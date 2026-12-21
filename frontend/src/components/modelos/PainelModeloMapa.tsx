@@ -82,7 +82,7 @@ export default function PainelModeloMapa() {
       </div>
 
       {ativo && produto && hora !== null && (
-        <div ref={barraRef} className="absolute bottom-14 left-1/2 z-[1000] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-md border border-gray-200 bg-white/95 p-2 shadow-lg sm:bottom-3 sm:w-[min(26rem,calc(100vw-24rem))] lg:w-[34rem]">
+        <div ref={barraRef} className="absolute left-1/2 z-[1000] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-md border border-gray-200 bg-white/95 p-2 shadow-lg sm:w-[min(26rem,calc(100vw-24rem))] lg:w-[34rem]" style={{ bottom: "calc(var(--rodape-mapa, 0px) + 0.75rem)" }}>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5 sm:grid-cols-1">
             <LegendaModelo escala={produto.escala} rotulo={produto.rotulo} nota={resultado?.nota} valor={hover} />
             <RankingMunicipios valores={resultado?.valores ?? null} geo={geo} un={produto.un} rotulo={produto.rotulo} onFoco={(b) => map.flyToBounds(b, { maxZoom: 10, duration: 0.6 })} />
