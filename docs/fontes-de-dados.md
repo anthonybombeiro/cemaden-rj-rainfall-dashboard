@@ -1667,3 +1667,11 @@ O CHM (`marinha.mil.br/chm`) bloqueia as imagens com Cloudflare, mas o **IDEM-DH
 **Ajustes de interface das Cartas sinóticas (18/10/2026, a pedido do usuário):** (1) sub-abas de Meteorologia viram **só ícones no celular** (uma linha; texto volta a partir de `sm`); (2) título e fonte numa linha: "**Cartas sinóticas** · MB/SMM/CHM (últimos 7 dias, 00Z e 12Z)"; (3) barra de controles compacta (setas e botões só com ícone no celular); (4) **"Comparar 2" só aparece no PC** (`lg`), pois no celular não há espaço para dividir a tela; (5) o mapa ocupa exatamente a altura disponível (flex), **sem barra de rolagem no PC**; (6) botão **"Carta inteira"** (`fitBounds` −70…20° lat, −90…0° lon) restaura o enquadramento da carta depois de dar zoom.
 
 > **Produtos da Marinha (modelos, meteogramas, marés) — 18/10/2026:** ver `produtos-marinha.md` (servidor `assets.marinha.mil.br`, IDEM-DHN, padrões de arquivo, rotina anual das tábuas de maré).
+
+## SiMCosta (FURG) — boia RJ-4, medição real do mar (21/12/2026)
+
+- Rota: `https://simcosta.furg.br/api/intrans_data?boiaID=12&type=json&time1=<unix>&time2=<unix>&params=<lista>` (`params` é obrigatório; sem ele a API devolve 400). Lista de boias: `https://simcosta.furg.br/api/equipamentos/mapa`.
+- RJ-4 = id 12 (-22,97155; -43,1502167), entrada da Baía de Guanabara. RJ-1 (id 1) e RJ-2 (id 2) estão inativas (status 5); RJ-3 = id 3.
+- Parâmetros usados: `Hsig, Hmax, Tp, Avg_Wv_Dir_N, Avg_Wnd_Sp, Gust_Sp, Avg_Wnd_Dir_N, Avg_W_Tmp1, Avg_W_Tmp2, Avg_Air_Tmp, Avg_Air_Press, Avg_Hmt`. Vento em m/s; direções com `_N` já no norte verdadeiro.
+- Leituras a cada 30 min (minutos :21 e :51), publicadas com cerca de 1 h de atraso; o servidor às vezes responde 502 (o conector tenta de novo).
+- No painel: `backend/ingestion/simcosta.py`, tabela `BoiaLeitura` (grava os valores como a fonte manda), carona no ciclo do INEA, rota pública `/api/publico/boias/`.

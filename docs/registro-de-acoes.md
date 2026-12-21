@@ -918,3 +918,32 @@ Resultado: app percorrido no emulador, 16 prints e o mapa das fontes de dados re
 - O mapa ficava em branco com a GPU em software (SwiftShader); emulador reaberto com `-gpu host` (NVIDIA GTX 1650) e o mapa passou a aparecer.
 - Lista de recursos da página lida pelo canal de depuração do Chrome via adb (só endereços e nomes de parâmetros). Fontes por trás do app: SiMCosta (10 boias; no RJ só a RJ-4 com dados), INMET (21 de 28 estações de vento), INEA (252 de 517 pontos de balneabilidade, com coordenadas).
 - Prints em docs/seaspot/ (00 a 16, JPEG 540×1200); o print 00 do emulador passou de PNG para JPEG.
+
+## 21/12/2026 — 19 itens do SeaSpot e do Mapa: código pronto e modelo visual (nada publicado)
+
+Resultado: 18 dos 19 itens aprovados estão prontos e testados no painel local; o item 4 (balneabilidade do INEA em pontos) ainda não tem os dados; nada foi publicado, aguardando o OK do modelo visual.
+
+- **Dados (backend, sem mudança visual):**
+  - Boia RJ-4 do SiMCosta (FURG): `backend/ingestion/simcosta.py`, modelo `BoiaLeitura` (migração 0044), rota pública `/api/publico/boias/?horas=48`, carona no ciclo do INEA (só baixa se a última leitura tiver mais de 35 min) e ação admin `sync_simcosta`. Rota da fonte: `https://simcosta.furg.br/api/intrans_data?boiaID=12&type=json&time1=<unix>&time2=<unix>&params=...` (o `params` é obrigatório). RJ-1 e RJ-2 estão inativas. Grava os valores como a fonte manda (vento em m/s, direções no norte verdadeiro). Teste real: 89 leituras de 48 h.
+  - Chuva no horário do quadro do radar: rota `/api/chuva-no-horario/?t=ISO&minutos=60` (só logado), soma das leituras `chuva_mm` em (t−60 min, t] por estação.
+  - Testes: `api.test_simcosta` (3) e `api.test_chuva_horario` (3) passam.
+- **Frente (`frontend/src`):**
+  - Praias e mar: swell e onda do vento separados; cartão da boia mais próxima; cartão do vento medido no INMET mais próximo; previsão de 7 dias com gráfico de onda colorido pelo período e tabela colorida (hora a hora hoje, de 6 em 6 h depois).
+  - Mapa → Estações: barra do tempo no rodapé (`components/mapa/BarraTempo.tsx`) com hora do quadro em destaque e escala de cores; painel de opções que fecha ao dar play ou mudar o quadro; estações em pontos pequenos durante a animação; opção "chuva de 1 h até a hora deste quadro" ao pausar num quadro antigo; coluna de controles à direita (filtros, camadas, legenda, localização); vento animado com partículas a partir das grades ICON/GFS/IFS/AIFS que o painel já gera.
+  - Mapa → Mar (sub-aba nova, também dentro de Praias e mar): praias coloridas pelo risco das próximas 24 h (verde < 1,5 m; amarelo 1,5–2,5 m ou vento ≥ 37 km/h; vermelho ≥ 2,5 m), boia RJ-4 e camada de balneabilidade (sem dados ainda).
+  - Faixas de aviso recolhidas numa linha só na aba Mapa (as faixas das sirenes ficam sempre visíveis); sub-abas do Mapa como pílulas com ícone.
+- **Verificação:** tipos (tsc) sem erro; lint sem erros nos arquivos novos (os erros que restam em `Dashboard.tsx`, `MapView.tsx` e `MapaBolhas.tsx` já existiam). Painel local com banco SQLite de teste e dados reais de Alerta Rio, INEA, Niterói e da boia; o vento do INMET nas imagens é fictício (o banco local não tem a chave do INMET). Corrigidos durante o teste: atribuição do mapa escondida atrás da barra, gráfico de 7 dias ilegível no celular, mapa do Mar mal enquadrado no celular (agora abre no litoral inteiro e a legenda recolhe).
+- **Modelo visual:** 8 imagens em `docs/modelo-mapa-21-12/` (PC e celular), enviadas ao usuário para OK antes de publicar.
+- **Pendências:** item 4 (pontos de balneabilidade a partir do boletim semanal do INEA, que só traz mapas em imagem); publicar backend (migração 0044) e frente depois do OK; atualizar `fontes-de-dados.md` com o SiMCosta.
+
+## 21/12/2026 — Publicação dos 19 itens (Mapa, Mar, Praias e mar, boia RJ-4)
+
+Resultado: backend e painel publicados com o OK do usuário ao modelo visual; radar com barra do tempo, sub-aba Mar e Praias e mar novos estão no ar.
+
+- Backend por SFTP: primeiro `core/models.py`, a migração `0044_boia_leitura` e `ingestion/simcosta.py`; migração aplicada por `POST /api/admin/migrate/` (sessão de administrador no Chrome; o servidor não tem shell); depois `api/publico_boias_views.py`, `api/chuva_horario_views.py`, `api/admin_views.py` e `api/urls.py`. Todos compilados antes do envio.
+- Conferência: `/api/publico/chuva/` e `/api/publico/boias/` respondem 200; `/api/chuva-no-horario/` responde 403 sem login e 200 logado (564 estações na última hora).
+- A ação `sync_simcosta` exige o segredo de administração, que não fica neste computador; a boia passa a ser preenchida pela carona no ciclo do INEA (a primeira passada busca 26 h).
+- Frente: cópia limpa em `C:\Users\antho\tmp-build\deploy-2112`, com arte e Suporte da Meteorologia trocados pelos arquivos provisórios e sem `public/arte/`; `npm ci` e build com `NEXT_PUBLIC_API_BASE_URL=https://cemadenrj.preserve.rio.br/api` (7 rotas); `SIGA NOSSAS REDES` = 0; 125 arquivos enviados por SFTP.
+- Conferência em produção: `/`, `/chuva/`, `/publico/`, `/tv/`, `/rios/` e `praias-rj.json` respondem 200; no painel logado (depois de limpar o service worker) aparecem as pílulas, a coluna de controles, "2 avisos" recolhidos e o radar Pico do Couto com a barra do tempo (print em `docs/modelo-mapa-21-12/09-producao-radar-barra.jpg`).
+- Boia conferida em produção minutos depois: carona do INEA gravou a RJ-4 (última medição 00h21 de 21/12, onda 0,36 m, 13,3 s, água 24,4 °C; 10 medições nas últimas 6 h).
+- Pendências: item 4 (balneabilidade em pontos); quem estiver com o painel aberto pode precisar recarregar com Ctrl+Shift+R.
