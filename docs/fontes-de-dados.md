@@ -1675,3 +1675,21 @@ O CHM (`marinha.mil.br/chm`) bloqueia as imagens com Cloudflare, mas o **IDEM-DH
 - Parâmetros usados: `Hsig, Hmax, Tp, Avg_Wv_Dir_N, Avg_Wnd_Sp, Gust_Sp, Avg_Wnd_Dir_N, Avg_W_Tmp1, Avg_W_Tmp2, Avg_Air_Tmp, Avg_Air_Press, Avg_Hmt`. Vento em m/s; direções com `_N` já no norte verdadeiro.
 - Leituras a cada 30 min (minutos :21 e :51), publicadas com cerca de 1 h de atraso; o servidor às vezes responde 502 (o conector tenta de novo).
 - No painel: `backend/ingestion/simcosta.py`, tabela `BoiaLeitura` (grava os valores como a fonte manda), carona no ciclo do INEA, rota pública `/api/publico/boias/`.
+- Histórico (21/12/2026): a API aceita no máximo ~35 dias por consulta; o painel carrega mês a mês (`carregar_historico`). Produção tem a RJ-4 desde 21/12/2025 (15.165 medições). Rotas: `GET /api/publico/boias/<codigo>/?horas=` ou `?inicio=&fim=` (até 35 dias) e `POST /api/admin/boias/historico/` (superusuário; `{"boia","inicio","meses":1..4}`). Variáveis extras: Tp5, 2ª temperatura da água, salinidade, turbidez, clorofila e oxigênio dissolvido. Página pública `/boia?codigo=RJ-4`.
+
+## Mapas de fundo (21/12/2026)
+
+- Padrão: OpenStreetMap (atribuição obrigatória).
+- Esri: Canvas Light/Dark Gray (com camada de rótulos), World Topo Map e World Imagery (com Boundaries and Places). Uso conforme os termos da Esri, com a atribuição exibida no mapa.
+- OpenTopoMap (relevo): CC BY-SA, atribuição obrigatória.
+- EOX Sentinel-2 cloudless 2024 (`s2cloudless-2024_3857`): CC BY-NC-SA 4.0 (uso não comercial), zoom nativo até 15.
+- CARTO ficou de fora: os mapas base passaram a exigir chave de API.
+- Código: `frontend/src/lib/fundoMapa.ts` e `components/mapa/CamadaFundo.tsx`.
+
+## INEA — balneabilidade das praias (21/12/2026)
+
+- Página: https://www.inea.rj.gov.br/ar-agua-e-solo/balneabilidade-das-praias/ ; boletim semanal em PDF (`wp-content/uploads/AAAA/MM/Site-Boletim-de-Balneabilidade-do-Estado-do-RJ-*.pdf`), cerca de 35 MB.
+- Sem tabela nem coordenadas: 23 mapas com alfinetes verde (própria) e vermelho (imprópria), data da "Última Amostragem" por região. Datas diferentes por região (ex.: no boletim de 18/12, Arraial do Cabo era de 25/11 e Búzios de 16/12).
+- A planilha de dados brutos do portal parou em 22/10/2026 e não tem coordenadas.
+- Leitura automática e catálogo: `docs/balneabilidade-inea.md`. Barra de escala errada em alguns mapas do boletim (não usar).
+- Coordenadas da calibração em parte do OpenStreetMap/Nominatim (ODbL, © colaboradores do OpenStreetMap).
