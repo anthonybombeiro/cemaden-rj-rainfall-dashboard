@@ -18,18 +18,20 @@ import {
 } from "@/lib/catalogoModelos";
 import { MARINHA_FILES } from "@/lib/produtosMarinha";
 
-export type FonteId = "ifs" | "ifs01" | "aifs" | "icon" | "ifsens" | "gefs" | "gfs" | "monan" | "wrf" | "brams" | "bam" | "wwatch" | "marinha" | "marinha-ondas" | "marinha-oceano" | "cosmo2p8" | "cosmo7" | "wpc";
+export type FonteId = "ifs" | "ifs01" | "ifs_as" | "gfs_as" | "aifs" | "icon" | "ifsens" | "gefs" | "gfs" | "monan" | "wrf" | "brams" | "bam" | "wwatch" | "marinha" | "marinha-ondas" | "marinha-oceano" | "cosmo2p8" | "cosmo7" | "wpc";
 export type Fonte = { id: FonteId; rotulo: string; grupo: "CPTEC" | "Marinha" | "INMET" | "ECMWF" | "NOAA" | "DWD" };
 
 /** Ordem = prioridade ao escolher as fontes padrão dos quadros. */
 export const FONTES: Fonte[] = [
   // modelos globais em grade (mapa interativo; dados do GitHub Actions — scripts/modelos/gerar_grades.py)
   { id: "ifs", rotulo: "IFS 0,25° (interativo)", grupo: "ECMWF" },
-  { id: "ifs01", rotulo: "IFS 0,1° RJ (interativo)", grupo: "ECMWF" },
+  { id: "ifs01", rotulo: "IFS 0,1° Sudeste (interativo)", grupo: "ECMWF" },
+  { id: "ifs_as", rotulo: "IFS 0,5° América do Sul (interativo)", grupo: "ECMWF" },
   { id: "aifs", rotulo: "AIFS 0,25° IA (interativo)", grupo: "ECMWF" },
   { id: "ifsens", rotulo: "IFS ENS probabilidades (interativo)", grupo: "ECMWF" },
   { id: "icon", rotulo: "ICON global 13 km (interativo)", grupo: "DWD" },
   { id: "gfs", rotulo: "GFS 0,25° (interativo)", grupo: "NOAA" },
+  { id: "gfs_as", rotulo: "GFS 0,5° América do Sul (interativo)", grupo: "NOAA" },
   { id: "gefs", rotulo: "GEFS probabilidades (interativo)", grupo: "NOAA" },
   { id: "wpc", rotulo: "WPC — convecção e frentes (GFS)", grupo: "NOAA" },
   { id: "monan", rotulo: "MONAN 10 km", grupo: "CPTEC" },

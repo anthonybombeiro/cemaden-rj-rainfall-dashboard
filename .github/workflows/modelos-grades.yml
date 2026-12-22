@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modelo: [gfs, ifs, aifs, ifs01, ifsens, gefs, icon]
+        modelo: [gfs, ifs, aifs, ifs01, ifsens, gefs, icon, gfs_as, ifs_as]
     steps:
       - uses: actions/checkout@v4
 

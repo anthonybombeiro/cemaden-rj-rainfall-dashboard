@@ -4,7 +4,7 @@ import { Pause, Play, StepBack, StepForward } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { carregarMunicipios, LinhaRanking, Municipio, rankingMunicipios } from "@/lib/modelosExtras";
-import { BandaPonto, bandaNoPonto, Escala, Geo, itensLegenda, MODELOS_CONJUNTO, MODELOS_GRADE, ModeloGrade, Produto, rotuloRun, SeriePonto, serieNoPonto } from "@/lib/modelosGrade";
+import { BandaPonto, bandaNoPonto, ehAmericaSul, Escala, Geo, itensLegenda, MODELOS_CONJUNTO, MODELOS_GRADE, ModeloGrade, modeloNaArea, Produto, rotuloRun, SeriePonto, serieNoPonto } from "@/lib/modelosGrade";
 
 const campo = "min-w-0 rounded border border-gray-300 bg-white px-2 py-1 text-xs";
 const FUSO = "America/Sao_Paulo";
@@ -14,28 +14,57 @@ export const fmtValidade = (ms: number) =>
 
 const fmtNum = (v: number, un: string) => (un === "mm" || un === "km" || un === "Pa/s" || un === "%" ? v.toFixed(v < 10 ? 1 : 0) : Math.round(v).toString()).replace(".", ",");
 
+const fmtHoraCurta = (ms: number) => {
+  const p = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
+  const dia = (p.find((x) => x.type === "weekday")?.value ?? "").replace(".", "");
+  return `${dia} ${p.find((x) => x.type === "hour")?.value ?? ""}h`;
+};
+const ROSA = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
+/** Texto da cruz no ponto (22/12/2026): "27 °C · ter 15h" e, com as partículas ligadas, "· vento 14 km/h NE". */
+export function rotuloPonto(valor: number, un: string, validoMs: number | null, vento?: { u: number; v: number } | null) {
+  const base = `${fmtNum(valor, un)} ${un}${validoMs ? ` · ${fmtHoraCurta(validoMs)}` : ""}`;
+  if (!vento || !(vento.u === vento.u) || !(vento.v === vento.v)) return base;
+  const kmh = Math.round(Math.hypot(vento.u, vento.v) * 3.6);
+  const de = ((Math.atan2(-vento.u, -vento.v) * 180) / Math.PI + 360) % 360; // de onde o vento vem
+  return `${base} · vento ${kmh} km/h ${ROSA[Math.round(de / 45) % 8]}`;
+}
+
 // ---------------------------------------------------------------- seletores
 export function SeletoresModelo({
-  modelo, onModelo, produtos, produtoId, onProduto, opacidade, onOpacidade, contornos, contornoId, onContorno,
+  modelo, onModelo, produtos, produtoId, onProduto, opacidade, onOpacidade, contornos, contornoId, onContorno, particulas, onParticulas,
 }: {
   modelo: ModeloGrade; onModelo: (m: ModeloGrade) => void; produtos: Produto[]; produtoId: string; onProduto: (p: string) => void;
   opacidade?: number; onOpacidade?: (o: number) => void;
   contornos?: { id: string; rotulo: string }[]; contornoId?: string; onContorno?: (id: string) => void;
+  /** Partículas de vento a 10 m por cima do campo (mesmo modelo, rodada e hora). */
+  particulas?: boolean; onParticulas?: (p: boolean) => void;
 }) {
   const grupos = useMemo(() => Array.from(new Set(produtos.map((p) => p.grupo))), [produtos]);
+  const as = ehAmericaSul(modelo);
+  const lista = MODELOS_GRADE.filter((m) => !!m.americaSul === as);
+  const temVento = produtos.some((p) => p.vars.includes("u10"));
   return (
     <div className="grid grid-cols-2 gap-1.5">
+      <label className="col-span-2 flex items-center gap-2 text-[11px] text-gray-600">
+        Área
+        <select aria-label="Área do modelo" value={as ? "as" : "se"} onChange={(e) => onModelo(modeloNaArea(modelo, e.target.value === "as"))} className={`${campo} flex-1`}>
+          <option value="se">Sudeste e RJ (alta resolução)</option>
+          <option value="as">América do Sul e Atlântico (0,5°)</option>
+        </select>
+      </label>
       <select aria-label="Modelo" value={modelo} onChange={(e) => onModelo(e.target.value as ModeloGrade)} className={`${campo} font-semibold`}>
         <optgroup label="Determinísticos">
-          {MODELOS_GRADE.filter((m) => !m.conjunto).map((m) => (
+          {lista.filter((m) => !m.conjunto).map((m) => (
             <option key={m.id} value={m.id}>{m.rotulo}</option>
           ))}
         </optgroup>
-        <optgroup label="Conjuntos (probabilidades)">
-          {MODELOS_GRADE.filter((m) => m.conjunto).map((m) => (
-            <option key={m.id} value={m.id}>{m.rotulo}</option>
-          ))}
-        </optgroup>
+        {!as && (
+          <optgroup label="Conjuntos (probabilidades)">
+            {lista.filter((m) => m.conjunto).map((m) => (
+              <option key={m.id} value={m.id}>{m.rotulo}</option>
+            ))}
+          </optgroup>
+        )}
       </select>
       <select aria-label="Produto" value={produtoId} onChange={(e) => onProduto(e.target.value)} className={campo} disabled={!produtos.length}>
         {grupos.map((g) => (
@@ -53,6 +82,12 @@ export function SeletoresModelo({
             <option key={c.id} value={c.id}>Contornos: {c.rotulo}</option>
           ))}
         </select>
+      )}
+      {onParticulas && (
+        <label className={`col-span-2 flex items-center gap-2 text-[11px] ${temVento ? "text-gray-700" : "text-gray-400"}`} title={temVento ? "" : "Este modelo não tem vento a 10 m"}>
+          <input type="checkbox" checked={!!particulas && temVento} disabled={!temVento} onChange={(e) => onParticulas(e.target.checked)} className="h-3 w-3" />
+          Partículas de vento por cima (10 m, mesma hora)
+        </label>
       )}
       {onOpacidade && (
         <label className="col-span-2 flex items-center gap-2 text-[11px] text-gray-600">

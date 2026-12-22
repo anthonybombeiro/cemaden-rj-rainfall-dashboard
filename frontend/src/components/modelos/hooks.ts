@@ -74,6 +74,7 @@ export function useEstadoModelo(modeloInicial: ModeloGrade, ativo = true, alvoEx
   const hora = produto ? horaMaisProxima(produto.horas, runMs, alvo) : null;
   const [opacidade, setOpacidade] = useState(0.78);
   const [tocando, setTocando] = useState(false);
+  const [particulas, setParticulas] = useState(false);
   const { resultado, geo, carregando: carregandoGrade, erro: erroGrade } = useResultadoProduto(ativo ? modelo : null, meta, produto, hora);
   const irParaHora = (h: number) => setAlvoLocal(runMs + h * 3600000);
 
@@ -103,6 +104,6 @@ export function useEstadoModelo(modeloInicial: ModeloGrade, ativo = true, alvoEx
   return {
     contornoId, setContornoId, opcoesContorno, contorno,
     modelo, setModelo, meta, produtos, produto, produtoId: produto?.id ?? "", setProdutoId, runMs, hora, irParaHora, opacidade, setOpacidade,
-    tocando, setTocando, resultado, geo, carregando: carregandoMeta || carregandoGrade, erro: erroMeta || erroGrade,
+    tocando, setTocando, particulas, setParticulas, resultado, geo, carregando: carregandoMeta || carregandoGrade, erro: erroMeta || erroGrade,
   };
 }

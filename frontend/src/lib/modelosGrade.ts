@@ -5,18 +5,30 @@
 export const BASE_DADOS =
   process.env.NEXT_PUBLIC_DADOS_MODELOS ?? "https://raw.githubusercontent.com/anthonybombeiro/cemaden-rj-rainfall-dashboard/dados-modelos";
 
-export type ModeloGrade = "gfs" | "ifs" | "ifs01" | "aifs" | "icon" | "ifsens" | "gefs";
+export type ModeloGrade = "gfs" | "ifs" | "ifs01" | "aifs" | "icon" | "ifsens" | "gefs" | "gfs_as" | "ifs_as";
 export const MODELOS_CONJUNTO: ModeloGrade[] = ["ifsens", "gefs"];
 export const ehConjunto = (m: string) => (MODELOS_CONJUNTO as string[]).includes(m);
-export const MODELOS_GRADE: { id: ModeloGrade; rotulo: string; detalhe: string; grupo: "NOAA" | "ECMWF" | "DWD"; cor: string; atribuicao: string; conjunto?: boolean }[] = [
+export const MODELOS_GRADE: { id: ModeloGrade; rotulo: string; detalhe: string; grupo: "NOAA" | "ECMWF" | "DWD"; cor: string; atribuicao: string; conjunto?: boolean; americaSul?: boolean }[] = [
   { id: "ifs", rotulo: "IFS 0,25°", detalhe: "ECMWF, ~25 km, 4 rodadas/dia", grupo: "ECMWF", cor: "#2a78d6", atribuicao: "ECMWF Open Data (CC-BY-4.0)" },
-  { id: "ifs01", rotulo: "IFS 0,1° (RJ)", detalhe: "ECMWF, ~9 km, só o RJ e superfície", grupo: "ECMWF", cor: "#0b3d91", atribuicao: "ECMWF Open Data (CC-BY-4.0)" },
+  { id: "ifs01", rotulo: "IFS 0,1° (Sudeste)", detalhe: "ECMWF, ~9 km, Sudeste e superfície", grupo: "ECMWF", cor: "#0b3d91", atribuicao: "ECMWF Open Data (CC-BY-4.0)" },
   { id: "aifs", rotulo: "AIFS 0,25° (IA)", detalhe: "ECMWF, modelo de IA, passo de 6 h até 15 dias", grupo: "ECMWF", cor: "#1baf7a", atribuicao: "ECMWF Open Data (CC-BY-4.0)" },
   { id: "gfs", rotulo: "GFS 0,25°", detalhe: "NOAA/NCEP, ~25 km, 4 rodadas/dia", grupo: "NOAA", cor: "#eb6834", atribuicao: "NOAA/NCEP (domínio público)" },
   { id: "icon", rotulo: "ICON global 13 km (DWD)", detalhe: "DWD (Alemanha), 13 km, grade regridada para 0,125°, até 7 dias", grupo: "DWD", cor: "#d4537e", atribuicao: "Deutscher Wetterdienst (DWD), dados abertos" },
   { id: "ifsens", rotulo: "IFS ENS — probabilidades (50 membros)", detalhe: "ECMWF, conjunto de 50 membros, passo de 6 h até 10 dias", grupo: "ECMWF", cor: "#6250d6", atribuicao: "ECMWF Open Data (CC-BY-4.0)", conjunto: true },
   { id: "gefs", rotulo: "GEFS — probabilidades (31 membros)", detalhe: "NOAA, conjunto de 31 membros, passo de 6 h até 10 dias", grupo: "NOAA", cor: "#c9302f", atribuicao: "NOAA/NCEP (domínio público)", conjunto: true },
+  // 22/12/2026: recorte da América do Sul e do Atlântico (0,5°, passo de 6 h até 7 dias, variáveis sinóticas)
+  { id: "ifs_as", rotulo: "IFS 0,5° (América do Sul)", detalhe: "ECMWF, 0,5°, 5°N–45°S e 85°W–20°W, passo de 6 h até 7 dias", grupo: "ECMWF", cor: "#2a78d6", atribuicao: "ECMWF Open Data (CC-BY-4.0)", americaSul: true },
+  { id: "gfs_as", rotulo: "GFS 0,5° (América do Sul)", detalhe: "NOAA/NCEP, 0,5°, 5°N–45°S e 85°W–20°W, passo de 6 h até 7 dias", grupo: "NOAA", cor: "#eb6834", atribuicao: "NOAA/NCEP (domínio público)", americaSul: true },
 ];
+export const ehAmericaSul = (m: string) => !!MODELOS_GRADE.find((x) => x.id === m)?.americaSul;
+/** Par do mesmo modelo na outra área (troca do seletor "Área"). */
+export const modeloNaArea = (m: ModeloGrade, americaSul: boolean): ModeloGrade => {
+  if (ehAmericaSul(m) === americaSul) return m;
+  if (americaSul) return m === "gfs" || m === "gefs" ? "gfs_as" : "ifs_as";
+  return m === "gfs_as" ? "gfs" : "ifs";
+};
+/** Enquadramento do mapa por área. */
+export const LIMITES_AREA = { americaSul: [[-45, -85], [5, -20]] as [[number, number], [number, number]] };
 export const ehModeloGrade = (f: string): f is ModeloGrade => MODELOS_GRADE.some((m) => m.id === f);
 export const rotuloModelo = (m: ModeloGrade) => MODELOS_GRADE.find((x) => x.id === m)?.rotulo ?? m;
 
@@ -194,7 +206,8 @@ const velocidade = (u: Float32Array, v: Float32Array, f: number) => {
 };
 
 const FAIXAS: Record<string, [number, number, string]> = {
-  t2m: [5, 38, "temp"], td2m: [0, 26, "umid"], t850: [4, 28, "temp"], t700: [-6, 16, "temp"], t500: [-20, -2, "temp"],
+  // 22/12/2026: escala fixa de -5 a 45 °C (havia previsões acima de 38 °C saturando a cor)
+  t2m: [-5, 45, "temp"], td2m: [0, 26, "umid"], t850: [4, 28, "temp"], t700: [-6, 16, "temp"], t500: [-20, -2, "temp"],
   rh2m: [0, 100, "umid"], r850: [0, 100, "umid"], r700: [0, 100, "umid"], r500: [0, 100, "umid"],
   msl: [1004, 1024, "pressao"], cape: [0, 4000, "cape"], cin: [0, 250, "cin"], tcwv: [10, 70, "agua"],
   tcc: [0, 100, "nuvem"], lcc: [0, 100, "nuvem"], mcc: [0, 100, "nuvem"], hcc: [0, 100, "nuvem"],
@@ -203,6 +216,10 @@ const FAIXAS: Record<string, [number, number, string]> = {
   w700: [-1.5, 1.5, "omega"], w500: [-1.5, 1.5, "omega"],
   tprate: [0, 40, "vento"], sp: [900, 1020, "pressao"], ro: [0, 20, "agua"], aptmp: [5, 45, "temp"], lftx: [-10, 6, "li"], hlcy: [0, 400, "cape"], cape_ml: [0, 3000, "cape"],
   q925: [2, 20, "agua"], q850: [2, 18, "agua"], q700: [1, 12, "agua"], t925: [8, 30, "temp"], r925: [0, 100, "umid"], gh700: [2900, 3200, "altura"],
+};
+/** No recorte da América do Sul as faixas do Sudeste saturam (ciclones, ar frio): escalas próprias. */
+const FAIXAS_AS: Record<string, [number, number, string]> = {
+  msl: [980, 1032, "pressao"], t850: [-12, 28, "temp"], gh500: [5300, 5950, "altura"], tcwv: [0, 70, "agua"],
 };
 const NIVEIS_VENTO: { n: number; max: number }[] = [
   { n: 925, max: 90 }, { n: 850, max: 90 }, { n: 700, max: 110 }, { n: 500, max: 150 }, { n: 250, max: 250 },
@@ -217,10 +234,12 @@ export function produtosDoModelo(meta: MetaModelo): Produto[] {
   const janelasAcum = (vid: "tp" | "cp", prefixo: string, nome: string, janelas: number[]) => {
     const vm = tem(vid);
     if (!vm) return;
+    const passoMin = Math.min(...vm.passos.slice(1).map((p, k) => p - vm.passos[k]));
     for (const w of janelas) {
+      if (w < passoMin) continue; // ex.: 3 h num modelo de passo de 6 h (AIFS, recorte América do Sul)
       out.push({
         id: `${prefixo}${w}`, rotulo: `${nome} nas últimas ${w} h`, grupo: "Chuva", un: "mm", vars: [vid],
-        escala: { rampa: "chuva", min: 0, max: 200, un: "mm" }, horas: vm.passos.filter((h) => h > 0),
+        escala: { rampa: "chuva", min: 0, max: 200, un: "mm" }, horas: vm.passos.filter((h) => h > 0 && (h - w <= 0 || vm.passos.includes(h - w))),
         calcula: (g, h) => {
           const t = g[vid];
           const i = idxHora(t, h);
@@ -299,7 +318,7 @@ export function produtosDoModelo(meta: MetaModelo): Produto[] {
 
   for (const v of meta.variaveis) {
     if (v.id === "tp" || v.id === "cp" || v.id === "gust" || v.id === "mwd" || /^[uv](10|100|\d{3})$/.test(v.id)) continue;
-    const f = FAIXAS[v.id];
+    const f = (ehAmericaSul(meta.modelo) ? FAIXAS_AS[v.id] : undefined) ?? FAIXAS[v.id];
     out.push({
       id: v.id, rotulo: v.rotulo, grupo: v.grupo, un: v.un, vars: [v.id],
       escala: { rampa: f?.[2] ?? v.paleta, min: v.faixa?.[0] ?? f?.[0] ?? 0, max: v.faixa?.[1] ?? f?.[1] ?? 100, un: v.un }, horas: v.passos,

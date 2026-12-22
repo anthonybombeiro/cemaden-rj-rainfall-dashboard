@@ -1,5 +1,6 @@
 "use client";
 
+import ImagemZoom from "@/components/ui/ImagemZoom";
 import { useEffect, useMemo, useState } from "react";
 
 import { fetchCidadesRJ, fetchMeteogramaCidade, fetchMeteogramaCoordenada, Opcao } from "@/lib/inmet";
@@ -140,8 +141,7 @@ export default function MeteogramasPanel() {
                     {erroMar[url] ? (
                       <p className="p-6 text-center text-sm text-gray-500">Gráfico indisponível nesta rodada.</p>
                     ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt={`Meteograma Marinha ${pontoMarinha.nome} ${g + 1}`} className="mx-auto w-full max-w-xl" onError={() => setErroMar((e) => ({ ...e, [url]: true }))} />
+                      <ImagemZoom src={url} alt={`Meteograma Marinha ${pontoMarinha.nome} ${g + 1}`} className="relative mx-auto w-full max-w-xl" onError={() => setErroMar((e) => ({ ...e, [url]: true }))} />
                     )}
                   </figure>
                 );
@@ -159,8 +159,7 @@ export default function MeteogramasPanel() {
               {inmet.carregando && <p className="p-8 text-center text-sm text-gray-400">Carregando…</p>}
               {inmet.erro && <p className="p-6 text-center text-sm text-gray-500">{inmet.erro}</p>}
               {inmet.base64 && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={inmet.base64} alt="Meteograma INMET" className="mx-auto w-full max-w-xl" />
+                <ImagemZoom src={inmet.base64} alt="Meteograma INMET" className="relative mx-auto w-full max-w-xl" />
               )}
             </figure>
           </section>

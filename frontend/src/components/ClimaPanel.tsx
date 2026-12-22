@@ -1,5 +1,6 @@
 "use client";
 
+import ImagemZoom from "@/components/ui/ImagemZoom";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -32,26 +33,11 @@ const isoDeAAAAMMDD = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slic
 
 /** Imagem sempre INTEIRA na tela (sem cortes), com botão para ampliar em tela cheia. `alturaClasse` limita a altura. */
 function ImagemInteira({ src, alt, alturaClasse = "max-h-[calc(100dvh-17rem)]", onErro }: { src: string; alt: string; alturaClasse?: string; onErro?: () => void }) {
-  const [ampliada, setAmpliada] = useState(false);
+  // 22/12/2026: zoom na própria imagem e "Ampliar" em janela separada, iguais aos dos outros produtos (ImagemZoom).
   return (
-    <>
-      <div className="relative flex w-full items-center justify-center rounded-lg border border-gray-200 bg-white p-1">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} className={`h-auto w-auto max-w-full object-contain ${alturaClasse}`} onError={onErro} />
-        <button type="button" onClick={() => setAmpliada(true)} className="absolute right-2 top-2 rounded bg-black/55 px-2 py-1 text-[11px] font-medium text-white hover:bg-black/75">
-          Ampliar
-        </button>
-      </div>
-      {ampliada && (
-        <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/90 p-2" onClick={() => setAmpliada(false)} role="dialog" aria-label={alt}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} className="max-h-full max-w-full object-contain" />
-          <button type="button" className="absolute right-3 top-3 rounded bg-white/90 px-3 py-1.5 text-sm font-semibold text-gray-800" onClick={() => setAmpliada(false)}>
-            Fechar
-          </button>
-        </div>
-      )}
-    </>
+    <div className="flex w-full items-center justify-center rounded-lg border border-gray-200 bg-white p-1">
+      <ImagemZoom src={src} alt={alt} className="relative max-w-full" imgClassName={`block h-auto w-auto max-w-full object-contain ${alturaClasse}`} onError={onErro} />
+    </div>
   );
 }
 
@@ -281,16 +267,16 @@ function Tendencia({ tipo }: { tipo: "subsazonal" | "sazonal" }) {
   );
 }
 
-/** Sub-aba "Clima": anomalias e chuva acumulada (INMET) e previsão subsazonal e sazonal (CPTEC). */
+/** Sub-aba "Tempo" (era "Clima" até 22/12/2026): anomalias e chuva acumulada (INMET) e previsão subsazonal e sazonal (CPTEC). */
 export default function ClimaPanel() {
   const [modo, setModo] = useState<Modo>("anomalia");
   return (
     <div className="h-full w-full overflow-auto bg-gray-50 p-2 sm:p-3">
       <h2 className="mb-2 text-sm text-gray-800">
-        <span className="font-bold">Clima</span>
+        <span className="font-bold">Tempo</span>
         <span className="text-xs text-gray-500"> · observado (INMET) e tendência (CPTEC)</span>
       </h2>
-      <div className="mb-3 flex flex-wrap gap-1 text-sm" role="tablist" aria-label="Produto de clima">
+      <div className="mb-3 flex flex-wrap gap-1 text-sm" role="tablist" aria-label="Produto de tempo">
         {MODOS.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={modo === m.id} onClick={() => setModo(m.id)} className={`rounded-full px-3 py-1 font-medium ${modo === m.id ? "bg-sedec-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {m.rotulo} <span className="text-[10px] opacity-70">· {m.fonte}</span>

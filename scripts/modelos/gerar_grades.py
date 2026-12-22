@@ -25,7 +25,10 @@ from eccodes import codes_get, codes_get_array, codes_new_from_message, codes_re
 NULO = -32768
 ONDAS_IDS = {"swh", "mwp", "pp1d", "mwd"}
 SUDESTE = dict(lat_n=-17.0, lat_s=-26.0, lon_w=-50.0, lon_e=-38.0)  # 0,25°: 37 x 49
-RJ = dict(lat_n=-20.2, lat_s=-24.2, lon_w=-45.2, lon_e=-40.6)  # 0,1°: 41 x 47
+RJ = dict(lat_n=-20.2, lat_s=-24.2, lon_w=-45.2, lon_e=-40.6)  # 0,1°: 41 x 47 (domínio do ifs01 até 22/12/2026)
+# América do Sul e Atlântico (22/12/2026, pedido da Meteorologia para previsão e nowcasting): 0,5° (um ponto a cada dois da
+# grade de 0,25°), passo de 6 h até 7 dias e só as variáveis de escala sinótica — ~101 x 131 pontos.
+AMERICA_SUL = dict(lat_n=5.0, lat_s=-45.0, lon_w=-85.0, lon_e=-20.0)
 
 sessao = requests.Session()
 sessao.headers["User-Agent"] = "cemaden-rj-painel/modelos (defesa civil RJ)"
@@ -108,6 +111,9 @@ for n in (925, 850, 700, 500, 250):
 for n in (700, 500):
     var(f"w{n}", f"Velocidade vertical {n} hPa (negativa = ascendente)", "Pa/s", 1000, "Altitude", "omega", ifs=("w", "pl", n, _ident), gfs=("VVEL", f"{n} mb", _ident))
 
+# recorte América do Sul (0,5°): pressão, chuva, vento em superfície e altitude, geopotencial e temperatura
+VARS_AS = {"tp", "msl", "u10", "v10", "t2m", "t850", "u850", "v850", "gh500", "u500", "v500", "u250", "v250", "r700", "tcwv"}
+
 # subconjunto do IFS 0,1° (arquivos 6x maiores: só superfície, só o essencial)
 VARS_IFS01 = {"tp", "cp", "tprate", "t2m", "td2m", "rh2m", "u10", "v10", "u100", "v100", "gust", "msl", "sp", "cape", "tcwv", "tcc", "lcc", "mcc", "hcc"}
 
@@ -123,8 +129,11 @@ def _passos(*faixas):
 MODELOS: dict[str, dict] = {
     "gfs": dict(tipo="gfs", dominio=SUDESTE, passos=_passos((0, 120, 3), (126, 240, 6)), teste=240),
     "ifs": dict(tipo="ecmwf", base="ifs/0p25/oper", stream="oper-fc", sufixos=None, dominio=SUDESTE, passos=_passos((0, 144, 3), (150, 240, 6)), teste=144),
-    "ifs01": dict(tipo="ecmwf", base="ifs/0p1/oper", stream="oper-fc", sufixos={"sfc": "-sfc", "sol": "-sfc", "pl": "-pl"}, dominio=RJ, passos=_passos((0, 144, 3)), teste=144, vars=VARS_IFS01),
+    # 22/12/2026: o 0,1° passou do RJ para o Sudeste inteiro (arquivos ~6x maiores; mesmas variáveis)
+    "ifs01": dict(tipo="ecmwf", base="ifs/0p1/oper", stream="oper-fc", sufixos={"sfc": "-sfc", "sol": "-sfc", "pl": "-pl"}, dominio=SUDESTE, passos=_passos((0, 144, 3)), teste=144, vars=VARS_IFS01),
     "aifs": dict(tipo="ecmwf", base="aifs-single/0p25/oper", stream="oper-fc", sufixos=None, dominio=SUDESTE, passos=_passos((0, 360, 6)), teste=360),
+    "gfs_as": dict(tipo="gfs", dominio=AMERICA_SUL, salto=2, passos=_passos((0, 168, 6)), teste=168, vars=VARS_AS),
+    "ifs_as": dict(tipo="ecmwf", base="ifs/0p25/oper", stream="oper-fc", sufixos=None, dominio=AMERICA_SUL, salto=2, passos=_passos((0, 168, 6)), teste=168, vars=VARS_AS),
 }
 
 
@@ -155,8 +164,8 @@ def http_grib(url: str, faixa: tuple[int, int] | None = None, tentativas: int = 
     return None
 
 
-def decodificar(msg: bytes, dom: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(valores recortados [norte→sul, oeste→leste], lats, lons)."""
+def decodificar(msg: bytes, dom: dict, salto: int = 1) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(valores recortados [norte→sul, oeste→leste], lats, lons). `salto` = 2 pega um ponto a cada dois (0,25° → 0,5°)."""
     h = codes_new_from_message(msg)
     try:
         lats = codes_get_array(h, "distinctLatitudes")
@@ -172,6 +181,7 @@ def decodificar(msg: bytes, dom: dict) -> tuple[np.ndarray, np.ndarray, np.ndarr
     vals, lats, lons = vals[ol][:, oc], lats[ol], lons[oc]
     il = np.where((lats <= dom["lat_n"] + 1e-6) & (lats >= dom["lat_s"] - 1e-6))[0]
     jc = np.where((lons >= dom["lon_w"] - 1e-6) & (lons <= dom["lon_e"] + 1e-6))[0]
+    il, jc = il[::salto], jc[::salto]
     return vals[np.ix_(il, jc)], lats[il], lons[jc]
 
 
@@ -202,14 +212,19 @@ def rodada_mais_recente(modelo: str, passo_teste: int) -> str | None:
     for atras in range(0, 72, 6):
         t = (agora - dt.timedelta(hours=atras)).replace(minute=0, second=0, microsecond=0)
         r = t.replace(hour=(t.hour // 6) * 6).strftime("%Y%m%d%H")
-        if sessao.head(url_indice(modelo, r, passo_teste), timeout=30).status_code == 200:
-            return r
+        for k in range(3):  # o servidor do ECMWF às vezes fecha a conexão: tenta de novo antes de desistir da rodada
+            try:
+                if sessao.head(url_indice(modelo, r, passo_teste), timeout=30).status_code == 200:
+                    return r
+                break
+            except requests.RequestException:
+                time.sleep(5 * (k + 1))
     return None
 
 
 def spec_var(v: dict, modelo: str):
     tipo = MODELOS[modelo]["tipo"]
-    s = v["gfs"] if tipo == "gfs" else (v["aifs"] if modelo == "aifs" else v["ifs"])
+    s = v["gfs"] if tipo == "gfs" else (v["aifs"] if modelo == "aifs" else v["ifs"])  # gfs_as/ifs_as usam as do gfs/ifs
     return None if s is False else s
 
 
@@ -278,7 +293,7 @@ def processar(modelo: str, rodada: str, passos: list[int], saida: Path) -> dict:
             bruto = http_grib(arq, faixa)
             if bruto:
                 try:
-                    res[vid] = (decodificar(bruto, dom), intervalo)
+                    res[vid] = (decodificar(bruto, dom, cfg.get("salto", 1)), intervalo)
                 except Exception as exc:  # noqa: BLE001
                     print(f"  falha decodificando {vid} f{passo}: {exc}", file=sys.stderr)
         return passo, res

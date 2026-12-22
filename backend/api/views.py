@@ -1204,7 +1204,18 @@ class StationViewSet(viewsets.ReadOnlyModelViewSet):
         """Aba Hidrologia > Nowcasting: informe operacional sugerido por município (estações em alerta ou acima), ver core/nowcasting_hidrologia.py."""
         from core import nowcasting_hidrologia
 
-        return Response(nowcasting_hidrologia.gerar(incluir_atencao=request.query_params.get("atencao") in ("1", "true")))
+        q = request.query_params
+        return Response(nowcasting_hidrologia.gerar(incluir_atencao=q.get("atencao") in ("1", "true"), negrito=q.get("negrito") in ("1", "true")))
+
+    @action(detail=False, methods=["get"], url_path="nowcasting-hidrologia/situacao")
+    def nowcasting_hidrologia_situacao(self, request):
+        """Situação detalhada de um município (nível atual, pico e mínimo de 7 dias, cotas): `?municipio=Barra Mansa&negrito=1`."""
+        from core import nowcasting_hidrologia
+
+        mun = (request.query_params.get("municipio") or "").strip()
+        if not mun:
+            return Response({"detail": "Informe o município."}, status=400)
+        return Response(nowcasting_hidrologia.situacao(mun, negrito=request.query_params.get("negrito") in ("1", "true")))
 
     @staticmethod
     def _tendencia_vazao(vazoes: list, now) -> dict:

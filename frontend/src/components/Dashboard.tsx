@@ -76,6 +76,10 @@ import {
 } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
+const BaciasRios = dynamic(() => import("@/components/BaciasRios"), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center text-sm text-gray-400">Carregando bacias…</div>,
+});
 const MapaMar = dynamic(() => import("@/components/mapa/MapaMar"), {
   ssr: false,
   loading: () => <div className="flex h-full w-full items-center justify-center text-gray-400">Carregando mapa…</div>,
@@ -271,7 +275,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   const emDados = viewMode === "dados" || viewMode === "hidrologia";
   // Sub-aba "Praias e mar" (18/12/2026, pedido do usuário): marés, condições de praia (ondas, água, vento, UV) e busca das 351 praias
   // saíram de Meteorologia > Marés e passaram a viver aqui, na Hidrologia. Levantamento do app SeaSpot em docs/seaspot-levantamento.md.
-  const [hidroSub, setHidroSub] = useState<"rios" | "nowcasting" | "estacoes" | "praias">("rios");
+  const [hidroSub, setHidroSub] = useState<"rios" | "nowcasting" | "bacias" | "estacoes" | "praias">("rios");
   // Painel de filtros flutuante sobre o mapa — pedido do usuário: no mapa o
   // filtro precisa ficar sobre o mapa (não empurrando layout), escondível
   // por um botão que funcione em mouse (desktop) e touch (celular/tablet).
@@ -1436,7 +1440,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           {viewMode === "hidrologia" && (
             <div className="flex h-full w-full flex-col">
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
-                {([["rios", "Monitoramento dos rios"], ["nowcasting", "Nowcasting"], ["estacoes", "Estações hidrológicas"], ["praias", "Praias e mar"]] as const).map(([key, label]) => (
+                {([["rios", "Monitoramento dos rios"], ["nowcasting", "Nowcasting"], ["bacias", "Bacias e rios"], ["estacoes", "Estações hidrológicas"], ["praias", "Praias e mar"]] as const).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
@@ -1452,6 +1456,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                   <MonitoramentoRios />
                 ) : hidroSub === "nowcasting" ? (
                   <NowcastingHidrologia />
+                ) : hidroSub === "bacias" ? (
+                  <BaciasRios onOpenStation={setPainelEstacaoId} />
                 ) : hidroSub === "praias" ? (
                   <MaresPanel key={praiaAberta ? `${praiaAberta.n}-${praiaAberta.lat}` : "praias"} stations={stations} praiaInicial={praiaAberta} />
                 ) : (

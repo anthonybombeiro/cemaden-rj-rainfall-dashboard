@@ -3,6 +3,7 @@
 import { ExternalLink, Link2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { baciaDoPonto, carregarGeo, carregarLigacoes, indexar, montanteDaEstacao, NOME_RH, ondeFica } from "@/lib/bacias";
 import {
   COTA_DEFINICOES,
   COTA_ESTILOS,
@@ -138,7 +139,7 @@ function BlocoChuva({ d }: { d: DadosEstacaoMapa }) {
   );
 }
 
-function BlocoRio({ h }: { h: HidrologicaStation }) {
+function BlocoRio({ h, lat, lon }: { h: HidrologicaStation; lat?: number; lon?: number }) {
   const [horas, setHoras] = useState<"24" | "72" | "168">("72");
   const leit = useLeituras(h.id, "nivel_m", Number(horas));
   const refs: LinhaRef[] = h.cota
@@ -169,8 +170,44 @@ function BlocoRio({ h }: { h: HidrologicaStation }) {
       ) : (
         <p className="mt-1 text-[11px] text-gray-600">{COTA_DEFINICOES[classe] ?? "Cotas não cadastradas para esta estação."}</p>
       )}
-      {(h.bacia || h.regiao_hidrografica) && <p className="text-[10px] text-gray-500">{[h.bacia && `Bacia: ${h.bacia}`, h.regiao_hidrografica && `RH: ${h.regiao_hidrografica}`].filter(Boolean).join(" · ")}</p>}
+      {lat != null && lon != null ? (
+        <BaciaDaEstacao id={h.id} lat={lat} lon={lon} cadastro={h.bacia} rhCadastro={h.regiao_hidrografica} />
+      ) : (
+        (h.bacia || h.regiao_hidrografica) && <p className="text-[10px] text-gray-500">{[h.bacia && `Bacia: ${h.bacia}`, h.regiao_hidrografica && `RH: ${h.regiao_hidrografica}`].filter(Boolean).join(" · ")}</p>
+      )}
     </SecaoFicha>
+  );
+}
+
+/** Bacia, região hidrográfica e área a montante da estação (22/12/2026), calculadas no navegador com as camadas do INEA e da ANA (lib/bacias.ts). */
+function BaciaDaEstacao({ id, lat, lon, cadastro, rhCadastro }: { id: number; lat: number; lon: number; cadastro?: string; rhCadastro?: string }) {
+  const [info, setInfo] = useState<{ bacia: string | null; rh: string | null; area: number | null; aprox: boolean } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    Promise.all([carregarLigacoes(), Promise.all(["bacias-rj-inea.geojson", "otto4.geojson", "rh-inea.geojson", "otto6.geojson"].map(carregarGeo))])
+      .then(([lig, [bRj, o4, rh, o6]]) => {
+        if (!vivo) return;
+        const m = montanteDaEstacao(indexar(o6), lig[String(id)], lon, lat);
+        const r = ondeFica(indexar(rh), lon, lat);
+        setInfo({
+          bacia: baciaDoPonto(indexar(bRj), indexar(o4), lon, lat),
+          rh: r ? `${r.f.properties.rh} · ${NOME_RH[String(r.f.properties.rh)] ?? ""}` : null,
+          area: m?.area ?? null,
+          aprox: m?.aproximado ?? true,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [id, lat, lon]);
+  const bacia = info?.bacia ?? cadastro ?? null;
+  const rh = info?.rh ?? rhCadastro ?? null;
+  if (!bacia && !rh && info?.area == null) return null;
+  return (
+    <p className="mt-1 text-[10px] text-gray-500">
+      {[bacia && `Bacia: ${bacia}`, rh && `RH: ${rh}`, info?.area != null && `área a montante ${info.aprox ? "≈ " : ""}${Math.round(info.area).toLocaleString("pt-BR")} km²`].filter(Boolean).join(" · ")}
+    </p>
   );
 }
 
@@ -268,7 +305,7 @@ export default function FichaEstacao({ d, onOpenStation, link }: { d: DadosEstac
     <div>
       {atraso?.atrasado && <p className="mb-3 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Estação atrasada: última leitura em {fmtHora(ultima)}.</p>}
       {d.sirene && <BlocoSirene s={d.sirene} tocando={!!d.tocando} />}
-      {d.hidro && d.hidro.nivel_atual_m != null && <BlocoRio h={d.hidro} />}
+      {d.hidro && d.hidro.nivel_atual_m != null && <BlocoRio h={d.hidro} lat={d.base?.latitude ?? d.chuva?.latitude} lon={d.base?.longitude ?? d.chuva?.longitude} />}
       {temChuva && <BlocoChuva d={d} />}
       {base && <BlocoTempo st={base} />}
 

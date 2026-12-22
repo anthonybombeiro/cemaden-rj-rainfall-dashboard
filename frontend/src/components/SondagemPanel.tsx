@@ -1,5 +1,6 @@
 "use client";
 
+import ImagemZoom from "@/components/ui/ImagemZoom";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -75,13 +76,9 @@ function ObservadaCptec({ est, onSlot }: { est: string; onSlot: (s: Slot) => voi
         <button type="button" aria-label="Mais recente" disabled={i <= 0} onClick={() => setI(i - 1)} className={botaoIcone}>
           <ChevronRight size={16} />
         </button>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
-          abrir em tela cheia
-        </a>
       </div>
       {disponivel ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={`Sondagem observada CPTEC ${est}`} className="w-full rounded border border-gray-200 bg-white" />
+        <ImagemZoom src={url} alt={`Sondagem observada CPTEC ${est}`} className="relative w-full rounded border border-gray-200 bg-white" />
       ) : (
         <p className="p-6 text-center text-sm text-gray-500">Sem sondagem do CPTEC para este horário/estação.</p>
       )}
@@ -177,8 +174,7 @@ function ObservadaInmet({ est, onSlot }: { est: string; onSlot: (s: Slot) => voi
       {msg && <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">{msg}</p>}
       {carregando && <p className="p-6 text-center text-sm text-gray-400">Carregando…</p>}
       {img && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt={`Sondagem INMET ${est}`} className="mx-auto w-full max-w-2xl rounded border border-gray-200 bg-white" />
+        <ImagemZoom src={img} alt={`Sondagem INMET ${est}`} className="relative mx-auto w-full max-w-2xl rounded border border-gray-200 bg-white" />
       )}
     </div>
   );
@@ -238,8 +234,7 @@ function SondagemMonan({ est }: { est: string }) {
         <span className="text-xs font-semibold text-gray-700">{rot}</span>
       </div>
       <p className="mb-1 text-xs text-gray-500">Ponto do modelo: {nomePonto}</p>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={url} src={url} alt={`Sondagem do MONAN ${nomePonto} ${rot}`} className="w-full rounded border border-gray-200 bg-white" onError={(e) => ((e.currentTarget.style.opacity = "0.2"))} />
+      <ImagemZoom key={url} src={url} alt={`Sondagem do MONAN ${nomePonto} ${rot}`} className="relative w-full rounded border border-gray-200 bg-white" onError={(e) => ((e.currentTarget.style.opacity = "0.2"))} />
     </div>
   );
 }
