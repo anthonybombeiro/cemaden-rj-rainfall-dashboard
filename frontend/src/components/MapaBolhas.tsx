@@ -19,6 +19,7 @@ import {
   Station,
 } from "@/lib/api";
 import { ModoMapa, MODOS_MAPA } from "@/lib/mapaModos";
+import { fmtLimiar, LIMIARES } from "@/lib/mapaLimiar";
 import { useFicha } from "@/components/mapa/FichaLayout";
 import {
   COR_ACAO,
@@ -232,7 +233,7 @@ export function CamadaVento({ estacoes, onOpenStation }: { estacoes: Station[]; 
 }
 
 // --------------------------------------------------------------------------- temperatura e umidade
-type ModoClima = "temperatura" | "tmax" | "tmin" | "umax" | "umin";
+export type ModoClima = "temperatura" | "tmax" | "tmin" | "umax" | "umin";
 
 const CFG_CLIMA: Record<ModoClima, { rotulo: string; unidade: string; faixas: typeof FAIXAS_TEMP; casas: number }> = {
   temperatura: { rotulo: "Temperatura agora", unidade: "°C", faixas: FAIXAS_TEMP, casas: 1 },
@@ -242,7 +243,7 @@ const CFG_CLIMA: Record<ModoClima, { rotulo: string; unidade: string; faixas: ty
   umin: { rotulo: "Umidade mínima (24 h)", unidade: "%", faixas: FAIXAS_UMID, casas: 0 },
 };
 
-function valorClima(s: Station, modo: ModoClima): number | null {
+export function valorClima(s: Station, modo: ModoClima): number | null {
   const ex = s.extremos_24h;
   if (modo === "tmax") return ex?.temp_max ?? null;
   if (modo === "tmin") return ex?.temp_min ?? null;
@@ -451,6 +452,29 @@ export function CamadaSirenes({ sirenes, onOpenStation }: { sirenes: SireneStati
   );
 }
 
+/** Filtro "mostrar só a partir de" das bolinhas (22/12/2026). Fica no painel Camadas, logo depois da "Camada das estações" (pedido do usuário). */
+export function FiltroLimiar({ modo, limiar = null, onLimiar }: { modo: ModoMapa; limiar?: number | null; onLimiar: (v: number | null) => void }) {
+  const cfgLimiar = LIMIARES[modo];
+  const nomeModo = (MODOS_MAPA.find((m) => m.key === modo)?.label ?? "").replace(/\s*\(.*$/, "");
+  if (!cfgLimiar) {
+    return <p className="mt-1 text-[11px] leading-snug text-gray-500">Para esconder valores baixos, escolha no botão Estações um modo de chuva, vento, temperatura ou umidade.</p>;
+  }
+  return (
+        <div className="mt-2 rounded bg-gray-50 p-2">
+          <p className="mb-1 text-[11px] font-semibold text-gray-700">{cfgLimiar.op === "min" ? "Mostrar só a partir de" : "Mostrar só até"}{nomeModo ? ` · ${nomeModo}` : ""}</p>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Limiar das bolinhas">
+            <button type="button" onClick={() => onLimiar(null)} aria-pressed={limiar == null} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${limiar == null ? "bg-blue-600 text-white" : "bg-white text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100"}`}>todas</button>
+            {cfgLimiar.valores.map((v) => (
+              <button key={v} type="button" onClick={() => onLimiar(v)} aria-pressed={limiar === v} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${limiar === v ? "bg-blue-600 text-white" : "bg-white text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100"}`}>
+                {cfgLimiar.op === "min" ? "≥" : "≤"} {fmtLimiar(v, cfgLimiar)}
+              </button>
+            ))}
+          </div>
+          {limiar != null && <p className="mt-1 text-[10px] leading-snug text-gray-500">Estações fora da faixa e sem leitura (—) ficam escondidas. A escolha vale para este modo e fica guardada neste navegador.</p>}
+        </div>
+  );
+}
+
 // --------------------------------------------------------------------------- botão "Estações" na coluna à direita (21/12/2026)
 /** Conteúdo do painel "Estações" da coluna de controles: modo das bolinhas e opções do Flood Hub. */
 export function ConteudoModosMapa({
@@ -502,8 +526,25 @@ export function ConteudoModosMapa({
 }
 
 /** Etiqueta pequena no canto do mapa com o modo atual e quantas estações aparecem (toque abre o painel "Estações"). */
-export function EtiquetaModoMapa({ modo, contagem, carregando, onAbrir }: { modo: ModoMapa; contagem: number | null; carregando: boolean; onAbrir: () => void }) {
-  const ref = useRef<HTMLButtonElement | null>(null);
+export function EtiquetaModoMapa({
+  modo,
+  contagem,
+  carregando,
+  onAbrir,
+  floodhubTodos = false,
+  onFloodhubTodos,
+  eventosTexto = "",
+}: {
+  modo: ModoMapa;
+  contagem: number | null;
+  carregando: boolean;
+  onAbrir: () => void;
+  /** Flood Hub (22/12/2026): a opção "postos não verificados" e o resumo dos eventos voltam a ficar logo abaixo da etiqueta, no mapa. */
+  floodhubTodos?: boolean;
+  onFloodhubTodos?: (v: boolean) => void;
+  eventosTexto?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (ref.current) {
       L.DomEvent.disableClickPropagation(ref.current);
@@ -512,20 +553,29 @@ export function EtiquetaModoMapa({ modo, contagem, carregando, onAbrir }: { modo
   }, []);
   const atual = MODOS_MAPA.find((m) => m.key === modo) ?? MODOS_MAPA[0];
   return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onAbrir}
-      className="absolute z-[1000] flex max-w-[calc(100%-7.5rem)] items-center gap-1.5 truncate rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow hover:bg-white"
-      style={{ left: 54, top: 10 }}
-      title="Trocar o que as bolinhas mostram"
-    >
-      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />
-      <span className="truncate">
-        {atual.label.replace("Todas as estações (por rede)", "Estações por rede")}
-        {carregando ? " · carregando…" : contagem != null ? ` · ${contagem}` : ""}
-      </span>
-    </button>
+    <div ref={ref} className="absolute z-[1000] flex max-w-[calc(100%-7.5rem)] flex-col items-start gap-1" style={{ left: 54, top: 10 }}>
+      <button
+        type="button"
+        onClick={onAbrir}
+        className="flex max-w-full items-center gap-1.5 truncate rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow hover:bg-white"
+        title="Trocar o que as bolinhas mostram"
+      >
+        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />
+        <span className="truncate">
+          {atual.label.replace("Todas as estações (por rede)", "Estações por rede")}
+          {carregando ? " · carregando…" : contagem != null ? ` · ${contagem}` : ""}
+        </span>
+      </button>
+      {modo === "floodhub" && onFloodhubTodos && (
+        <label className="flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] text-gray-700 shadow hover:bg-white">
+          <input type="checkbox" checked={floodhubTodos} onChange={(e) => onFloodhubTodos(e.target.checked)} />
+          <span>
+            Incluir postos <b>não verificados</b> pelo Google <span className="text-gray-400">(usar com cautela)</span>
+          </span>
+        </label>
+      )}
+      {modo === "floodhub" && eventosTexto && <p className="max-w-full rounded-lg bg-white/95 px-2.5 py-1 text-[11px] text-gray-700 shadow">{eventosTexto}</p>}
+    </div>
   );
 }
 

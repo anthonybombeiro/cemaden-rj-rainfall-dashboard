@@ -13,8 +13,16 @@ const PANE = "modeloGradePane";
 const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const latDeMercY = (y: number) => ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 
+const CRUZ =
+  '<svg width="22" height="22" viewBox="0 0 22 22" style="position:absolute;left:-11px;top:-11px;overflow:visible">' +
+  '<path d="M11 0v8M11 14v8M0 11h8M14 11h8" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>' +
+  '<path d="M11 0v8M11 14v8M0 11h8M14 11h8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const ESTILO_TXT = "background:rgba(17,24,39,.9);color:#fff;font:600 11px system-ui,sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap";
+
 /** Camada de grade interativa: desenha o campo do modelo (bilinear, a cada pixel da tela) e setas de vento sobre o mapa Leaflet.
- * Redesenha ao mover/ampliar, então fica nítida em qualquer zoom. Fica ABAIXO das linhas de REDEC/município e das estações. */
+ * Redesenha ao mover/ampliar, então fica nítida em qualquer zoom. Fica ABAIXO das linhas de REDEC/município e das estações.
+ * 22/12/2026: troca de hora com transição suave (o quadro anterior some em 0,45 s) e, com `rotular`, cruz com o valor junto do
+ * cursor (PC) ou, no toque (celular), uma cruz arrastável com o valor e o botão "Meteograma ›" (que chama `onClick`). */
 export default function CamadaGradeCanvas({
   geo,
   resultado,
@@ -23,6 +31,7 @@ export default function CamadaGradeCanvas({
   contorno = null,
   onHover,
   onClick,
+  rotular,
 }: {
   contorno?: ContornoDesenho;
   geo: Geo | null;
@@ -31,17 +40,22 @@ export default function CamadaGradeCanvas({
   opacidade: number;
   onHover?: (p: { lat: number; lon: number; valor: number } | null) => void;
   onClick?: (p: { lat: number; lon: number }) => void;
+  /** Texto da cruz no ponto (ex.: "27,4 °C · ter 15h"). Sem ele, não há cruz e o clique/toque chama `onClick` direto. */
+  rotular?: (valor: number, lat: number, lon: number) => string;
 }) {
   const map = useMap();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dados = useRef<{ geo: Geo | null; resultado: ResultadoProduto | null; escala: Escala; contorno: ContornoDesenho }>({ geo, resultado, escala, contorno });
-  const cb = useRef({ onHover, onClick });
+  const cb = useRef({ onHover, onClick, rotular });
 
   useEffect(() => {
-    cb.current = { onHover, onClick };
-  }, [onHover, onClick]);
+    cb.current = { onHover, onClick, rotular };
+  }, [onHover, onClick, rotular]);
 
   const desenhar = useRef<() => void>(() => {});
+  const esmaecer = useRef<() => void>(() => {});
+  const atualizarMira = useRef<() => void>(() => {});
+  const ultimoResultado = useRef<ResultadoProduto | null>(null);
 
   useEffect(() => {
     let pane = map.getPane(PANE);
@@ -56,6 +70,103 @@ export default function CamadaGradeCanvas({
     pane.appendChild(canvas);
     canvasRef.current = canvas;
     const off = document.createElement("canvas");
+    // quadro anterior por cima, sumindo aos poucos (transição entre horas)
+    const antes = document.createElement("canvas");
+    antes.style.pointerEvents = "none";
+    antes.style.opacity = "0";
+    pane.appendChild(antes);
+    esmaecer.current = () => {
+      if (!canvas.width || !canvas.height) return;
+      antes.width = canvas.width;
+      antes.height = canvas.height;
+      const actx = antes.getContext("2d");
+      if (!actx) return;
+      actx.clearRect(0, 0, antes.width, antes.height);
+      actx.drawImage(canvas, 0, 0);
+      L.DomUtil.setPosition(antes, map.containerPointToLayerPoint([0, 0]));
+      antes.style.transition = "none";
+      antes.style.opacity = canvas.style.opacity || "1";
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          antes.style.transition = "opacity 450ms ease";
+          antes.style.opacity = "0";
+        }),
+      );
+    };
+    const esconderAntes = () => {
+      antes.style.transition = "none";
+      antes.style.opacity = "0";
+      mira.style.display = "none"; // o mapa andou: a cruz volta no próximo movimento do mouse
+    };
+
+    // cruz com o valor: segue o cursor no PC; no toque vira um marcador arrastável
+    const toque = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+    const container = map.getContainer();
+    const cursorAntigo = container.style.cursor;
+    const mira = L.DomUtil.create("div", "", container);
+    mira.style.cssText = "position:absolute;left:0;top:0;z-index:650;pointer-events:none;display:none";
+    mira.innerHTML = `${CRUZ}<div data-txt style="position:absolute;left:14px;top:-30px;${ESTILO_TXT}"></div>`;
+    const miraTxt = mira.querySelector("[data-txt]") as HTMLDivElement;
+    const valorEm = (lat: number, lon: number) => {
+      const { geo: g, resultado: r } = dados.current;
+      if (!g || !r) return NaN;
+      return amostrar(r.valores, g, lat, lon);
+    };
+    let pin: L.Marker | null = null;
+    const textoPin = () => {
+      if (!pin) return;
+      const ll = pin.getLatLng();
+      const v = valorEm(ll.lat, ll.lng);
+      const el = pin.getElement()?.querySelector("[data-txt]");
+      if (el) el.textContent = v === v && cb.current.rotular ? cb.current.rotular(v, ll.lat, ll.lng) : "sem dado aqui";
+    };
+    let ultimo: { ll: L.LatLng; pt: L.Point } | null = null;
+    const textoMira = () => {
+      if (!ultimo || mira.style.display === "none" || !cb.current.rotular) return;
+      const v = valorEm(ultimo.ll.lat, ultimo.ll.lng);
+      if (!(v === v)) {
+        mira.style.display = "none";
+        return;
+      }
+      miraTxt.textContent = cb.current.rotular(v, ultimo.ll.lat, ultimo.ll.lng);
+      const largura = miraTxt.offsetWidth;
+      miraTxt.style.left = ultimo.pt.x + largura + 24 > map.getSize().x ? `${-largura - 14}px` : "14px";
+      miraTxt.style.top = ultimo.pt.y < 40 ? "14px" : "-30px";
+    };
+    // trocou a hora/produto sem mexer o mouse: o texto da cruz e do marcador acompanham
+    atualizarMira.current = () => {
+      textoPin();
+      textoMira();
+    };
+    const porPin = (lat: number, lon: number) => {
+      if (!pin) {
+        pin = L.marker([lat, lon], {
+          draggable: true,
+          zIndexOffset: 1000,
+          icon: L.divIcon({
+            className: "",
+            iconSize: [0, 0],
+            html:
+              `<div style="position:relative;width:0;height:0">${CRUZ}` +
+              `<div style="position:absolute;left:-90px;bottom:16px;width:180px;display:flex;flex-direction:column;align-items:center;gap:4px">` +
+              `<span data-txt style="${ESTILO_TXT};font-size:12px"></span>` +
+              `<button type="button" data-btn style="background:#2563eb;color:#fff;font:600 12px system-ui,sans-serif;padding:4px 10px;border-radius:6px;border:0">Meteograma ›</button>` +
+              `</div></div>`,
+          }),
+        }).addTo(map);
+        pin.on("drag", textoPin);
+        const btn = pin.getElement()?.querySelector("[data-btn]") as HTMLButtonElement | null;
+        if (btn) {
+          L.DomEvent.disableClickPropagation(btn);
+          L.DomEvent.on(btn, "click", (ev) => {
+            L.DomEvent.stop(ev);
+            const ll = pin!.getLatLng();
+            cb.current.onClick?.({ lat: ll.lat, lon: ll.lng });
+          });
+        }
+      } else pin.setLatLng([lat, lon]);
+      textoPin();
+    };
 
     const redesenhar = () => {
       const { geo: g, resultado: r, escala: e, contorno: ct } = dados.current;
@@ -190,24 +301,40 @@ export default function CamadaGradeCanvas({
     };
     let raf = 0;
     const aoMover = (ev: L.LeafletMouseEvent) => {
-      if (!cb.current.onHover) return;
+      if (!cb.current.onHover && !cb.current.rotular) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const { geo: g, resultado: r } = dados.current;
-        if (!g || !r) return cb.current.onHover?.(null);
-        const valor = amostrar(r.valores, g, ev.latlng.lat, ev.latlng.lng);
+        const valor = valorEm(ev.latlng.lat, ev.latlng.lng);
         cb.current.onHover?.(valor === valor ? { lat: ev.latlng.lat, lon: ev.latlng.lng, valor } : null);
+        if (toque || !cb.current.rotular) return;
+        const sobreEstacao = (ev.originalEvent?.target as HTMLElement | undefined)?.closest?.(".leaflet-interactive, .leaflet-popup, .leaflet-marker-icon");
+        if (!(valor === valor) || sobreEstacao) {
+          mira.style.display = "none";
+          container.style.cursor = cursorAntigo;
+          return;
+        }
+        container.style.cursor = "crosshair";
+        mira.style.display = "block";
+        L.DomUtil.setPosition(mira, ev.containerPoint);
+        ultimo = { ll: ev.latlng, pt: ev.containerPoint };
+        textoMira();
       });
     };
     const aoClicar = (ev: L.LeafletMouseEvent) => {
       // clique numa estação/linha interativa não abre o meteograma
       const alvo = ev.originalEvent?.target as HTMLElement | undefined;
-      if (alvo?.closest?.(".leaflet-interactive, .leaflet-popup")) return;
+      if (alvo?.closest?.(".leaflet-interactive, .leaflet-popup, .leaflet-marker-icon")) return;
+      if (toque && cb.current.rotular) return porPin(ev.latlng.lat, ev.latlng.lng);
       cb.current.onClick?.({ lat: ev.latlng.lat, lon: ev.latlng.lng });
     };
-    const aoSair = () => cb.current.onHover?.(null);
+    const aoSair = () => {
+      cb.current.onHover?.(null);
+      mira.style.display = "none";
+      container.style.cursor = cursorAntigo;
+    };
 
     map.on("moveend zoomend resize", redesenhar);
+    map.on("movestart zoomstart", esconderAntes);
     map.on("zoomanim", aoZoomAnim);
     map.on("mousemove", aoMover);
     map.on("click", aoClicar);
@@ -216,19 +343,28 @@ export default function CamadaGradeCanvas({
     return () => {
       cancelAnimationFrame(raf);
       map.off("moveend zoomend resize", redesenhar);
+      map.off("movestart zoomstart", esconderAntes);
       map.off("zoomanim", aoZoomAnim);
       map.off("mousemove", aoMover);
       map.off("click", aoClicar);
       map.off("mouseout", aoSair);
       canvas.remove();
+      antes.remove();
+      mira.remove();
+      pin?.remove();
+      container.style.cursor = cursorAntigo;
       canvasRef.current = null;
     };
   }, [map]);
 
   useEffect(() => {
+    // outra hora do mesmo campo: o quadro anterior some aos poucos por cima do novo
+    if (resultado && ultimoResultado.current && resultado !== ultimoResultado.current) esmaecer.current();
+    ultimoResultado.current = resultado;
     dados.current = { geo, resultado, escala, contorno };
     if (canvasRef.current) canvasRef.current.style.opacity = String(opacidade);
     desenhar.current();
+    atualizarMira.current();
   }, [geo, resultado, escala, opacidade, contorno]);
 
   return null;

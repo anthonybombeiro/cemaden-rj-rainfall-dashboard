@@ -6,10 +6,11 @@ import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { GeoJSON, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 
-import { MODELOS_GRADE, ModeloGrade, rotuloRun } from "@/lib/modelosGrade";
+import CamadaVentoParticulas, { CampoVento } from "@/components/mapa/CamadaVentoParticulas";
+import { amostrar, ehAmericaSul, LIMITES_AREA, MODELOS_GRADE, ModeloGrade, rotuloRun } from "@/lib/modelosGrade";
 import CamadaGradeCanvas from "./CamadaGradeCanvas";
 import { useEstadoModelo } from "./hooks";
-import { LegendaModelo, PontoMeteograma, RankingMunicipios } from "./UiModelo";
+import { LegendaModelo, PontoMeteograma, RankingMunicipios, rotuloPonto } from "./UiModelo";
 
 type Estado = ReturnType<typeof useEstadoModelo>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,6 +38,16 @@ export default function MapaModelo({ estado }: { estado: Estado }) {
   const [ponto, setPonto] = useState<{ lat: number; lon: number } | null>(null);
   const painelRef = useRef<HTMLDivElement | null>(null);
   const mapaRef = useRef<L.Map | null>(null);
+  const ventoRef = useRef<CampoVento | null>(null);
+  const as = ehAmericaSul(estado.modelo);
+  const asAnterior = useRef(as);
+  useEffect(() => {
+    const m = mapaRef.current;
+    if (!m || asAnterior.current === as) return;
+    asAnterior.current = as;
+    if (as) m.flyToBounds(LIMITES_AREA.americaSul, { duration: 0.6 });
+    else m.flyTo(RJ_CENTER, 7, { duration: 0.6 });
+  }, [as]);
 
   useEffect(() => {
     let cancelado = false;
@@ -54,13 +65,19 @@ export default function MapaModelo({ estado }: { estado: Estado }) {
     }
   });
 
-  const { produto, resultado, geo, meta } = estado;
+  const { produto, resultado, geo, meta, hora, runMs } = estado;
   const atrib = MODELOS_GRADE.find((m) => m.id === estado.modelo)?.atribuicao;
   return (
     <MapContainer center={RJ_CENTER} zoom={7} className="h-full w-full" scrollWheelZoom>
       <CapturaMapa destinoRef={mapaRef} />
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <CamadaGradeCanvas geo={geo} resultado={resultado} escala={produto?.escala ?? { rampa: "temp", min: 0, max: 1, un: "" }} opacidade={estado.opacidade} contorno={estado.contorno} onHover={(p) => setHover(p ? p.valor : null)} onClick={setPonto} />
+      <CamadaGradeCanvas geo={geo} resultado={resultado} escala={produto?.escala ?? { rampa: "temp", min: 0, max: 1, un: "" }} opacidade={estado.opacidade} contorno={estado.contorno} onHover={(p) => setHover(p ? p.valor : null)} onClick={setPonto}
+        rotular={(valor, lat, lon) => {
+          const c = estado.particulas ? ventoRef.current : null;
+          return rotuloPonto(valor, produto?.un ?? "", hora === null ? null : runMs + hora * 3600000, c ? { u: amostrar(c.u, c.g, lat, lon), v: amostrar(c.v, c.g, lat, lon) } : null);
+        }}
+      />
+      {estado.particulas && <CamadaVentoParticulas modelo={estado.modelo} hora={hora} rodape={0} legenda={false} onCampo={(c) => (ventoRef.current = c)} />}
       {municipios && <GeoJSON key="m" data={municipios} style={() => MUNICIPIO_LINE} />}
       {redecs && <GeoJSON key="r" data={redecs} style={() => REDEC_LINE} />}
       {ponto && (

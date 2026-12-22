@@ -549,6 +549,10 @@ export type RioEstacao = {
   vazao_tendencia: "subindo" | "descendo" | "estavel" | null;
   vazao_variacao: number | null;
   vazao_tendencia_h: number | null;
+  /** Posição e UF (22/12/2026) — usadas nos mapas da Hidrologia. */
+  latitude?: number | null;
+  longitude?: number | null;
+  uf?: string;
 };
 export type RiosMonitoramento = { gerado_em: string; horas: string[]; estacoes: RioEstacao[] };
 export async function fetchRiosMonitoramento(horas: 12 | 24 | 48, publico = false): Promise<RiosMonitoramento> {
@@ -584,19 +588,50 @@ export async function fetchMapaCalorChuva(p: MapaCalorParams): Promise<MapaCalor
   return getJson<MapaCalorChuva>(`/stations/mapa-calor-chuva/?${q.toString()}`);
 }
 
+export type EstacaoInforme = {
+  id: number;
+  name: string;
+  rio: string;
+  classe: CotaClasse;
+  entrou: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  atual_m: number | null;
+  atual_em: string | null;
+  tendencia: "subindo" | "descendo" | "estavel" | null;
+  variacao_cm: number | null;
+  tendencia_h: number | null;
+  atencao_m: number | null;
+  alerta_m: number | null;
+  transbordo_m: number | null;
+};
 export type InformeHidrologia = {
   redec: number | null;
   regiao: string;
+  /** "RJ" ou o estado do município (ex.: Belmiro Braga = "MG", agrupado na REDEC que recebe a água). */
+  uf: string;
   municipio: string;
   classe: CotaClasse;
   evento: string;
-  estacoes: { id: number; name: string; rio: string; classe: CotaClasse; entrou: boolean }[];
+  estacoes: EstacaoInforme[];
   texto: string;
 };
-export type NowcastingHidrologia = { gerado_em: string; informes: InformeHidrologia[] };
-export async function fetchNowcastingHidrologia(atencao: boolean): Promise<NowcastingHidrologia> {
-  return getJson<NowcastingHidrologia>(`/stations/nowcasting-hidrologia/${atencao ? "?atencao=1" : ""}`);
+export type ResumoHidrologia = { cabecalho: string; texto: string; itens: { municipio: string; uf: string; redec: number | null; classe: CotaClasse; linha: string }[] };
+export type NowcastingHidrologia = { gerado_em: string; informes: InformeHidrologia[]; resumo: ResumoHidrologia };
+export async function fetchNowcastingHidrologia(atencao: boolean, negrito = false): Promise<NowcastingHidrologia> {
+  const q = new URLSearchParams();
+  if (atencao) q.set("atencao", "1");
+  if (negrito) q.set("negrito", "1");
+  return getJson<NowcastingHidrologia>(`/stations/nowcasting-hidrologia/${q.toString() ? `?${q}` : ""}`);
 }
+export const fetchSituacaoHidrologia = (municipio: string, negrito = false) =>
+  getJson<{ municipio: string; uf?: string; estacoes: number; texto: string }>(`/stations/nowcasting-hidrologia/situacao/?municipio=${encodeURIComponent(municipio)}${negrito ? "&negrito=1" : ""}`);
+
+export type NotaHidrologica = { id: number; numero: number; ano: number; atualizacao: number; emitida_em: string; texto: string; criado_por: string };
+export const fetchNotasHidrologicas = () => getJson<{ notas: NotaHidrologica[] }>("/notas-hidrologicas/").then((r) => r.notas);
+export const fetchRascunhoNotaHidrologica = (atualiza: number | null, negrito: boolean) =>
+  getJson<{ numero: number; ano: number; atualizacao: number; texto: string }>(`/notas-hidrologicas/rascunho/?negrito=${negrito ? 1 : 0}${atualiza ? `&atualiza=${atualiza}` : ""}`);
+export const registrarNotaHidrologica = (texto: string, atualiza: number | null) => postComCsrf<NotaHidrologica>("/notas-hidrologicas/", { texto, atualiza });
 
 /** Camada de satélite/radar da REDEMET (ver backend/api/redemet_imagery_views.py
  * e docs/fontes-de-dados.md) — `bounds` já vem pronto no formato que o

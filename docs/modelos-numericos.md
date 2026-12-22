@@ -21,7 +21,8 @@ O **servidor HostGator não participa** (Python 3.9, sem shell, sem `eccodes`). 
 | id | Modelo | Grade/recorte | Passos | Observação |
 |---|---|---|---|---|
 | `ifs` | ECMWF IFS 0,25° | Sudeste, 0,25° | 3 h até 144 h, 6 h até 240 h | rodadas 06/18 só até 144 h |
-| `ifs01` | ECMWF IFS 0,1° (~9 km) | **só o RJ** (20,2–24,2°S, 45,2–40,6°W), 0,1° | 3 h até 144 h | só superfície (arquivos 6× maiores) |
+| `ifs01` | ECMWF IFS 0,1° (~9 km) | **Sudeste** (17–26°S, 50–38°W), 0,1° — até 22/12/2026 era só o RJ | 3 h até 144 h | só superfície (arquivos 6× maiores) |
+| `gfs_as` / `ifs_as` | GFS e IFS no recorte **América do Sul e Atlântico** (22/12/2026) | 5°N–45°S, 85°W–20°W, 0,5° (um ponto a cada dois da grade de 0,25°) | 6 h até 168 h | só sinóticas: chuva, pressão, vento 10 m/850/500/250, geopotencial 500, T 2 m/850, UR 700, água precipitável |
 | `aifs` | ECMWF AIFS (IA) | Sudeste, 0,25° | 6 h até 360 h | sem rajada, CAPE nem umidade relativa (UR de níveis calculada de T e q) |
 | `gfs` | NOAA GFS 0,25° | Sudeste, 0,25° | 3 h até 120 h, 6 h até 240 h | chuva em blocos de 3/6 h convertida em acumulado |
 | `icon` | DWD ICON global 13 km | Sudeste, **regridado para 0,125°** | 3 h até 120 h, 6 h até 180 h | ver abaixo |
@@ -81,3 +82,14 @@ Comparei o que cada fonte publica com o que o painel mostra.
 
 ## Próximas etapas sugeridas
 OLR/ttr como indicador de convecção; ondulação (swell) separada do GFS-wave; AIFS ENS quando disponível; IFS 0,1° em níveis de pressão só para o RJ; alertas por limiar (probabilidade de chuva ≥ X mm em município) ligados ao registro de acionamentos; comparação lado a lado “modelo × estações” (verificação).
+
+## 22/12/2026 — área América do Sul, IFS 0,1° no Sudeste, partículas, transição e cruz
+
+* **Seletor "Área"** nos painéis do modelo (Mapa e Previsão numérica): "Sudeste e RJ (alta resolução)" ou "América do Sul e Atlântico (0,5°)". Ao trocar, o mapa enquadra a área. No recorte da América do Sul a pressão vai de 980 a 1032 hPa, a T 850 de -12 a 28 °C e o geopotencial 500 de 5300 a 5950 m (as faixas do Sudeste saturavam).
+* **Temperatura a 2 m**: escala fixa de -5 a 45 °C (antes 5 a 38 °C).
+* **Partículas de vento** saíram do painel Camadas e entraram no painel do Modelo numérico ("Partículas de vento por cima"): usam o vento a 10 m do mesmo modelo, rodada e hora do campo colorido, e acompanham a animação.
+* **Troca de hora suave**: o quadro anterior some em 0,45 s por cima do novo.
+* **Cruz com o valor**: no PC, junto do cursor ("27 °C · ter 15h", e o vento quando as partículas estão ligadas); some sobre estações. No celular, o toque fixa uma cruz arrastável com o valor e o botão "Meteograma ›".
+* Janelas de chuva menores que o passo do modelo (3 h no AIFS e no recorte da América do Sul) deixaram de aparecer.
+* Volume a mais no branch `dados-modelos` por rodada (medido localmente): ~22 MB por modelo da América do Sul e ~37 MB do IFS 0,1° no Sudeste (antes ~6 MB).
+

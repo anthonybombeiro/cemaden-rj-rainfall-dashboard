@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
     AdminOpsView,
     AnaDiagnosticoSuperuserView,
@@ -130,6 +131,8 @@ urlpatterns = [
     path("meteorologia/acumulados/", AcumuladosView.as_view(), name="meteorologia-acumulados"),
     path("meteorologia/limiares/", LimiaresView.as_view(), name="meteorologia-limiares"),
     path("avisos-meteorologicos/", AvisosMeteorologicosView.as_view(), name="avisos-meteorologicos"),
+    path("notas-hidrologicas/", NotasHidrologicasView.as_view(), name="notas-hidrologicas"),
+    path("notas-hidrologicas/rascunho/", NotaHidrologicaRascunhoView.as_view(), name="notas-hidrologicas-rascunho"),
     path("avisos-meteorologicos/<int:pk>/", AvisoMeteorologicoDetalheView.as_view(), name="avisos-meteorologicos-detalhe"),
     path("avisos-meteorologicos/<int:pk>/<str:acao>/", AvisoMeteorologicoAcaoView.as_view(), name="avisos-meteorologicos-acao"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),

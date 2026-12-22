@@ -455,7 +455,7 @@ const SUBABAS = [
   { key: "modelos", label: "Previsão numérica", Icone: Layers },
   { key: "meteogramas", label: "Meteogramas", Icone: ChartLine },
   { key: "sondagem", label: "Sondagem", Icone: Activity },
-  { key: "clima", label: "Clima", Icone: Thermometer },
+  { key: "clima", label: "Tempo", Icone: Thermometer },
   { key: "cadastro", label: "Cadastro", Icone: ClipboardList },
 ] as const;
 

@@ -1141,6 +1141,28 @@ class AvisoMeteorologico(models.Model):
         return f"Aviso nº {self.numero:02d}/{self.ano} · {self.get_estado_display()}"
 
 
+class NotaHidrologica(models.Model):
+    """Nota Hidrológica do CEMADEN-RJ (22/12/2026): nº/AAAA e atualizações (00 = nota original, 01, 02… = atualizações da mesma nota),
+    no modelo usado pela equipe ("Nota Hidrológica - dd/mm/aaaa - HHhMM"). O painel só sugere o rascunho e guarda o que foi emitido; não envia nada."""
+
+    numero = models.PositiveIntegerField()
+    ano = models.PositiveIntegerField(db_index=True)
+    atualizacao = models.PositiveIntegerField(default=0, help_text="0 = nota original; 1, 2… = atualizações da mesma nota.")
+    emitida_em = models.DateTimeField(db_index=True)
+    texto = TextFieldSeguro(blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-ano", "-numero", "-atualizacao"]
+        constraints = [models.UniqueConstraint(fields=["ano", "numero", "atualizacao"], name="unique_nota_hidro_numero_atualizacao")]
+        verbose_name = "nota hidrológica"
+        verbose_name_plural = "notas hidrológicas"
+
+    def __str__(self):
+        return f"Nota Hidrológica nº {self.numero:02d}/{self.ano} · atualização {self.atualizacao:02d}"
+
+
 class OcorrenciaPlantao(models.Model):
     """Livro de ocorrências (L.O.) do plantão da meteorologia: um registro por turno (07 h → 07 h), identificado pela data em que o turno COMEÇOU.
     Guarda os campos do procedimento 03 e o texto final que a equipe copia para o e-mail e para o arquivo "Livro de ocorrências"."""
@@ -1360,7 +1382,7 @@ class BoiaLeitura(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["boia", "instante"], name="unique_boia_instante")]
-        indexes = [models.Index(fields=["boia", "-instante"])]
+        indexes = [models.Index(fields=["boia", "-instante"], name="core_boiale_boia_6a1f0e_idx")]
         verbose_name = "leitura de boia (SiMCosta)"
         verbose_name_plural = "leituras de boias (SiMCosta)"
 

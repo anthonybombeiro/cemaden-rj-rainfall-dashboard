@@ -15,6 +15,7 @@ const lista = (nomes: string[]) => (nomes.length <= 1 ? nomes.join("") : `${nome
 
 export default function CompartilharNM({ dados, onClose }: { dados: NiveisResposta; onClose: () => void }) {
   const [parte, setParte] = useState<1 | 2>(1);
+  const [minNome, setMinNome] = useState(3); // nomes no mapa da imagem 1 (22/12/2026): NM 3+, NM 4+ ou nenhum (99)
   const semSelecao = useMemo(() => new Set<string>(), []);
 
   const regioes = useMemo(() => {
@@ -55,7 +56,7 @@ export default function CompartilharNM({ dados, onClose }: { dados: NiveisRespos
           ))}
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
-          <MapaNiveis niveis={dados.niveis} selecionados={semSelecao} semControles escalaRotulo={1.5} rotuloMin={3} altura={`${mapaH}px`} />
+          <MapaNiveis niveis={dados.niveis} selecionados={semSelecao} semControles escalaRotulo={1.5} rotuloMin={minNome} altura={`${mapaH}px`} />
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[10px] text-gray-600">
           {NIVEIS_NM.map((n) => <span key={n} className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm border border-black/20" style={{ background: ESCALA_NM[n].cor }} />{ESCALA_NM[n].sigla} {ESCALA_NM[n].nome}</span>)}
@@ -171,10 +172,18 @@ export default function CompartilharNM({ dados, onClose }: { dados: NiveisRespos
         {([[1, "1 — Mapa e cards"], [2, "2 — Tabelas (regionais e municípios)"]] as const).map(([v, rot]) => (
           <button key={v} type="button" onClick={() => setParte(v)} className={`rounded-full px-3 py-1 font-semibold ${parte === v ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{rot}</button>
         ))}
+        {parte === 1 && (
+          <>
+            <span className="ml-2 text-gray-500">Nomes no mapa:</span>
+            {([[3, "NM 3+"], [4, "NM 4+"], [99, "nenhum"]] as const).map(([v, rot]) => (
+              <button key={v} type="button" onClick={() => setMinNome(v)} className={`rounded-full px-3 py-1 font-semibold ${minNome === v ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{rot}</button>
+            ))}
+          </>
+        )}
         <span className="text-gray-400">Cada uma é baixada/copiada separadamente; o texto copiado é o mesmo.</span>
       </div>
     ),
   };
 
-  return <ShareModal key={parte} data={dadosShare} onClose={onClose} />;
+  return <ShareModal key={`${parte}-${minNome}`} data={dadosShare} onClose={onClose} />;
 }

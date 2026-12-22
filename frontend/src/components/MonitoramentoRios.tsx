@@ -101,6 +101,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
   const [somenteComAlerta, setSomenteComAlerta] = useState(false);
   const [tendencias, setTendencias] = useState<string[]>([]); // filtro por tendência (vazio = todas); vale para nível ou vazão, conforme a alternância
   const [grandeza, setGrandeza] = useState<"nivel" | "vazao">("nivel");
+  const [fontes, setFontes] = useState<string[]>([]); // filtro por fonte do dado (22/12/2026; vazio = todas)
   const vazao = grandeza === "vazao";
 
   const carregar = useCallback(() => {
@@ -118,8 +119,12 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
   }, [carregar]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const opcoesFonte = useMemo(() => [...new Set((dados?.estacoes ?? []).map((e) => e.fonte).filter(Boolean))].sort().map((f) => ({ value: f, label: f })), [dados]);
+  // A fonte filtra antes de tudo e vale também para o Compartilhar.
+  const dadosFonte = useMemo(() => (dados && fontes.length ? { ...dados, estacoes: dados.estacoes.filter((e) => fontes.includes(e.fonte)) } : dados), [dados, fontes]);
+
   const grupos = useMemo(() => {
-    const lista = filtrarRios(dados?.estacoes ?? [], { redecs, tendencias, somenteAlerta: somenteComAlerta, vazao });
+    const lista = filtrarRios(dadosFonte?.estacoes ?? [], { redecs, tendencias, somenteAlerta: somenteComAlerta, vazao });
     const porRedec = new Map<string, { titulo: string; rios: Map<string, RioEstacao[]> }>();
     for (const e of lista) {
       const chave = String(e.redec ?? "x");
@@ -128,7 +133,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
       g.rios.set(e.rio, [...(g.rios.get(e.rio) ?? []), e]);
     }
     return [...porRedec.values()];
-  }, [dados, redecs, somenteComAlerta, vazao, tendencias]);
+  }, [dadosFonte, redecs, somenteComAlerta, vazao, tendencias]);
 
   const total = grupos.reduce((n, g) => n + [...g.rios.values()].reduce((m, l) => m + l.length, 0), 0);
   const marcas = dados?.horas ?? [];
@@ -161,6 +166,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
           ))}
         </div>
         <MultiSelectFilter inline label="Tendência" options={OPCOES_TENDENCIA} selected={tendencias} onChange={setTendencias} />
+        {opcoesFonte.length > 0 && <MultiSelectFilter inline label="Fonte" options={opcoesFonte} selected={fontes} onChange={setFontes} />}
         <label className="flex items-center gap-1 text-[11px] text-gray-600 sm:text-xs">
           <input type="checkbox" checked={somenteComAlerta} onChange={(ev) => setSomenteComAlerta(ev.target.checked)} />
           só em alerta ou acima
@@ -251,7 +257,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
         </table>
       )}
       {compartilhando && dados && (
-        <CompartilharRios dados={dados} redecsNaTela={redecs} somenteAlertaNaTela={somenteComAlerta} tendenciasNaTela={tendencias} vazaoNaTela={vazao} onClose={() => setCompartilhando(false)} />
+        <CompartilharRios dados={dadosFonte ?? dados} redecsNaTela={redecs} somenteAlertaNaTela={somenteComAlerta} tendenciasNaTela={tendencias} vazaoNaTela={vazao} onClose={() => setCompartilhando(false)} />
       )}
       <div className="h-6 sm:h-2" aria-hidden />{/* folga no fim: a última linha nunca fica sob a barra inferior do celular */}
     </div>

@@ -39,6 +39,12 @@ const MapaNiveis = forwardRef<
   const [redec, setRedec] = useState<GeoJsonFeatureCollection | null>(cacheRedec);
   const [dica, setDica] = useState<{ x: number; y: number; n: NivelMunicipio } | null>(null);
   const [vista, setVista] = useState({ k: 1, x: 0, y: 0 });
+  // Nomes dos municípios (22/12/2026): o botão "Nomes" alterna NM 3+ → NM 4+ → sem nomes, para o mapa não ficar poluído em dia de muitos municípios em NM alto.
+  const [minNome, setMinNome] = useState(rotuloMin);
+  const [minNomeProp, setMinNomeProp] = useState(rotuloMin);
+  if (rotuloMin !== minNomeProp) { setMinNomeProp(rotuloMin); setMinNome(rotuloMin); }
+  const proximoNome = () => setMinNome((m) => (m <= 3 ? 4 : m === 4 ? 99 : 3));
+  const rotuloBotaoNome = minNome >= 99 ? "sem nomes" : `nomes NM ${minNome}+`;
   const arrasto = useRef<{ x: number; y: number; vx: number; vy: number; moveu: boolean } | null>(null);
 
   useEffect(() => {
@@ -145,7 +151,7 @@ const MapaNiveis = forwardRef<
           ))}
           {caminhos.map((c) => {
             const n = porNome.get(c.chave);
-            if (!n || n.nivel < rotuloMin) return null;
+            if (!n || n.nivel < minNome) return null;
             const cor = ESCALA_NM[n.nivel].cor;
             return (
               <text key={`t-${c.chave}`} x={c.cx} y={c.cy} textAnchor="middle" fontSize={(10 * escalaRotulo) / Math.sqrt(vista.k)} fontWeight={700} fill={corTextoSobre(cor)} stroke={corTextoSobre(cor) === "#ffffff" ? "#00000066" : "#ffffff99"} strokeWidth={2 / vista.k} paintOrder="stroke" pointerEvents="none">
@@ -159,6 +165,7 @@ const MapaNiveis = forwardRef<
         <button type="button" className="px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1.4)} aria-label="Ampliar o mapa">+</button>
         <button type="button" className="border-t border-gray-200 px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1 / 1.4)} aria-label="Reduzir o mapa">−</button>
         <button type="button" className="border-t border-gray-200 px-2 py-1 text-[10px] leading-none hover:bg-gray-100" onClick={() => setVista({ k: 1, x: 0, y: 0 })} aria-label="Ver o estado todo">todo</button>
+        <button type="button" className={`border-t border-gray-200 px-1.5 py-1 text-[10px] leading-tight hover:bg-gray-100 ${minNome >= 99 ? "text-gray-400" : ""}`} onClick={proximoNome} title="Nomes dos municípios: NM 3 ou mais → NM 4 ou mais → sem nomes" aria-label={`Nomes dos municípios: ${rotuloBotaoNome}`}>{rotuloBotaoNome}</button>
       </div>}
       {dica && (
         <div className="pointer-events-none absolute z-10 max-w-[14rem] rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${Math.min((dica.x / W) * 100, 70)}%`, top: `${Math.min((dica.y / H) * 100 + 3, 85)}%` }}>

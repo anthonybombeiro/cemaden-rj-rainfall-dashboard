@@ -12,15 +12,29 @@ const CORES = ["#7048e8", "#4263eb", "#1c7ed6", "#0ca678", "#37b24d", "#94d82d",
 const corIdx = (v: number) => Math.min(CORES.length - 1, Math.floor(v / 1.5));
 export const LEGENDA_VENTO = { rotulo: "Vento a 10 m (m/s)", valores: ["0", "1,5", "3", "4,5", "6", "7,5", "9", "10,5", "12+"], cores: CORES };
 
-type Campo = { u: Float32Array; v: Float32Array; g: Grade; validoMs: number; run: string };
+export type CampoVento = { u: Float32Array; v: Float32Array; g: Grade; validoMs: number; run: string };
+type Campo = CampoVento;
 
 /** Vento a 10 m dos modelos em grade (u10/v10, mesmas grades da previsão numérica) animado com partículas (21/12/2026).
- * Usa o passo da rodada mais próximo de agora. O canvas fica num pane próprio acima das imagens e abaixo das estações. */
-export default function CamadaVentoParticulas({ modelo, rodape }: { modelo: ModeloGrade; rodape: number }) {
+ * Sem `hora`, usa o passo da rodada mais próximo de agora; com `hora` (22/12/2026, dentro do painel do Modelo numérico) segue
+ * a hora escolhida na barra do modelo. O canvas fica num pane próprio acima das imagens e abaixo das estações. */
+export default function CamadaVentoParticulas({
+  modelo, rodape, hora = null, legenda = true, onCampo,
+}: { modelo: ModeloGrade; rodape: number; hora?: number | null; legenda?: boolean; onCampo?: (c: CampoVento | null) => void }) {
   const map = useMap();
   const [campo, setCampo] = useState<Campo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const campoRef = useRef<Campo | null>(null);
+  const cbCampo = useRef(onCampo);
+  useEffect(() => {
+    cbCampo.current = onCampo;
+  }, [onCampo]);
+  useEffect(() => {
+    campoRef.current = campo;
+    cbCampo.current?.(campo);
+  }, [campo]);
+  useEffect(() => () => cbCampo.current?.(null), []);
 
   useEffect(() => {
     let cancelado = false;
@@ -32,9 +46,10 @@ export default function CamadaVentoParticulas({ modelo, rodape }: { modelo: Mode
         if (!ids.includes("u10") || !ids.includes("v10")) throw new Error("sem vento a 10 m neste modelo");
         const [gu, gv] = await Promise.all([fetchGrade(modelo, "u10", meta.run), fetchGrade(modelo, "v10", meta.run)]);
         const r0 = runParaMs(meta.run);
+        const alvo = hora === null ? Date.now() : r0 + hora * HORA;
         let melhor = 0;
         gu.passos.forEach((p, i) => {
-          if (Math.abs(r0 + p * HORA - Date.now()) < Math.abs(r0 + gu.passos[melhor] * HORA - Date.now())) melhor = i;
+          if (Math.abs(r0 + p * HORA - alvo) < Math.abs(r0 + gu.passos[melhor] * HORA - alvo)) melhor = i;
         });
         if (!cancelado) setCampo({ u: gu.dados[melhor], v: gv.dados[melhor], g: gu, validoMs: r0 + gu.passos[melhor] * HORA, run: meta.run });
       } catch (e) {
@@ -44,10 +59,11 @@ export default function CamadaVentoParticulas({ modelo, rodape }: { modelo: Mode
     return () => {
       cancelado = true;
     };
-  }, [modelo]);
+  }, [modelo, hora]);
 
+  const temCampo = !!campo;
   useEffect(() => {
-    if (!campo) return;
+    if (!temCampo) return;
     const pane = map.getPane("ventoParticulas") ?? map.createPane("ventoParticulas");
     pane.style.zIndex = "460";
     pane.style.pointerEvents = "none";
@@ -92,6 +108,8 @@ export default function CamadaVentoParticulas({ modelo, rodape }: { modelo: Mode
       ctx.globalCompositeOperation = "source-over";
       const escala = 0.18 * Math.pow(1.35, map.getZoom() - 8);
       const caminhos: Path2D[] = CORES.map(() => new Path2D());
+      const campo = campoRef.current;
+      if (!campo) return;
       for (const p of ps) {
         const ll = map.containerPointToLatLng([p.x, p.y]);
         const u = amostrar(campo.u, campo.g, ll.lat, ll.lng);
@@ -140,11 +158,16 @@ export default function CamadaVentoParticulas({ modelo, rodape }: { modelo: Mode
       map.off("moveend zoomend resize", volta);
       canvas.remove();
     };
-  }, [campo, map]);
+  }, [temCampo, map]);
 
   const quando = campo
     ? new Date(campo.validoMs).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
     : null;
+  if (!legenda) return erro ? (
+    <div className="pointer-events-none absolute left-2 z-[1000]" style={{ bottom: rodape + 8 }}>
+      <span className="rounded bg-white/95 px-2 py-1 text-[10px] text-red-600 shadow">Vento do modelo indisponível ({erro}).</span>
+    </div>
+  ) : null;
   return (
     <div className="pointer-events-none absolute left-2 z-[1000] max-w-[calc(100vw-5rem)]" style={{ bottom: rodape + 8 }}>
       <div className="pointer-events-auto rounded-md border border-gray-200 bg-white/95 px-2 py-1 text-[10px] text-gray-600 shadow">

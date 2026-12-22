@@ -1,5 +1,6 @@
 "use client";
 
+import ImagemZoom from "@/components/ui/ImagemZoom";
 import { Pause, Play, StepBack, StepForward } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -104,7 +105,7 @@ function QuadroGrade({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { i
           {meta ? <option value={meta.run}>Rodada {rotuloRunGrade(meta.run)} (última)</option> : <option>Carregando…</option>}
         </select>
         <div className="col-span-2">
-          <SeletoresModelo modelo={estado.modelo} onModelo={estado.setModelo} produtos={estado.produtos} produtoId={estado.produtoId} onProduto={estado.setProdutoId} opacidade={estado.opacidade} onOpacidade={estado.setOpacidade} contornos={estado.opcoesContorno} contornoId={estado.contornoId} onContorno={estado.setContornoId} />
+          <SeletoresModelo modelo={estado.modelo} onModelo={estado.setModelo} produtos={estado.produtos} produtoId={estado.produtoId} onProduto={estado.setProdutoId} opacidade={estado.opacidade} onOpacidade={estado.setOpacidade} contornos={estado.opcoesContorno} contornoId={estado.contornoId} onContorno={estado.setContornoId} particulas={estado.particulas} onParticulas={estado.setParticulas} />
         </div>
       </figcaption>
       <div className="relative min-h-[22rem] flex-1 sm:min-h-[16rem]">
@@ -420,8 +421,7 @@ function Quadro({ idx, fonteInicial, sync, vtSync, onVtSync, onFonte }: { idx: n
         ) : falhou === chaveFalha ? (
           <p className="p-6 text-center text-sm text-gray-500">Imagem indisponível nesta fonte/horário.</p>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={`${src.slice(0, 200)}#${n503}`} src={srcTentativa ?? src} alt={`${nomeFonte.rotulo} — ${rotuloProduto}`} className="max-h-full max-w-full object-contain" onError={aoFalhar} />
+          <ImagemZoom key={`${src.slice(0, 200)}#${n503}`} src={srcTentativa ?? src} alt={`${nomeFonte.rotulo} — ${rotuloProduto}`} className="relative h-full w-full" imgClassName="h-full w-full object-contain" onError={aoFalhar} />
         )}
       </div>
 

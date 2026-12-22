@@ -978,3 +978,84 @@ Resultado: clicar numa estação, posto do Flood Hub, ponto do modelo, boia ou p
 - Modelo visual em `docs/modelo-ficha-21-12/` (9 imagens), aguardando o OK do usuário. No banco local os rios têm uma leitura só, então o gráfico de nível aparece como "Poucas leituras"; em produção mostra a linha.
 - Pendências após o OK: enviar o backend (`ingestion/simcosta.py`, `api/publico_boias_views.py`, `api/admin_views.py`, `api/urls.py`; sem migração), carregar os 12 meses da boia em produção, regra `.htaccess` para `/boia`, publicar a frente e conferir.
 - Publicação (21/12, com OK do usuário): backend da boia enviado por SFTP (4 arquivos, sem migração; rota `/api/publico/boias/RJ-4/` respondendo). Histórico de 12 meses da RJ-4 carregado em produção pela rota de administração (5 chamadas, 21/12/2025 até agora): 15.165 medições, 70 delas atualizadas com as variáveis novas. Regra `RewriteRule ^boia/?$ /boia.html [L]` adicionada ao `.htaccess` da raiz (cópia em `.htaccess.bak-boia`). Frente gerada em `tmp-build/deploy-2112` com os arquivos provisórios da arte e do Suporte e enviada (132 arquivos). Conferido no painel logado: ficha de rio (UHE Simplício Moura Brasil) aberta à direita com gráfico de nível de 72 h e chuva; página `/boia/?codigo=RJ-4` com gráficos e tabela. Prints `10-producao-ficha-rio.jpg` e `11-producao-pagina-boia.jpg` em `docs/modelo-ficha-21-12/`. Na primeira abertura o mapa mostrou "Rios · 0" por alguns segundos enquanto as estações carregavam (não é erro).
+
+## 21/12/2026 — Radar de Petrópolis: o que chega pelo FTP
+
+Resultado: o radar envia um único produto, o MAX em PNG transparente, de 5 em 5 minutos; não há outro produto, volume bruto ou pasta de radar no servidor.
+
+- Pedido do usuário: verificar se o radar de Petrópolis manda mais algum dado pelo FTP além do que o painel já usa.
+- Listagem só de leitura por SFTP de `preserve.rio.br/radar_petropolis` (raiz do FTP do radar): `index.html`, `.ftpquota` e `Mapa_Morin/max_png` com 4.662 arquivos `iris-focusAAMMDDhhmmss.MAX####_transparente.png` (198 MB, média de 42 KB), de 26/11 23h55 a 22/12 01h30 UTC. O número depois de `MAX` é um contador sequencial da varredura, não um produto diferente.
+- Intervalo: 5 min em 4.616 casos. Lacunas acima de 1 h: 27/11–29/11 (59 h), 03/12 (4,7 h), 05/12–07/12 (44 h), 07/12–09/12 (51 h), 16/12 (1,4 h) e 16/12–18/12 (48 h).
+- Procurei também arquivos de radar (IRIS/RAW, volume, HDF5, CAPPI, PPI) em `public_ftp`, nos sites `monitoramento.preserve.rio(.br)`, em `public_html`, `tmp` e nos uploads do WordPress: nada.
+
+## 22/12/2026 — Filtro de fonte nos rios, nomes no mapa do NM, limiar nas bolinhas, zoom único nas imagens e "Tempo" (nada publicado)
+
+Resultado: itens 1, 2, 3, 5 e 6 do pedido de 22/12 prontos e testados no painel local; 4, 7 e 8 aguardam decisão sobre as propostas.
+
+- Pedido do usuário (8 itens, com prints): (1) filtro por fonte em Hidrologia → Monitoramento dos rios; (2) desligar os nomes dos municípios no mapa do NM; (3) esconder estações abaixo de um valor (chuva 1 h/24 h, rajada e outros); (4) área maior dos modelos numéricos; (5) mesmo zoom/ampliar em todas as imagens da Meteorologia, com várias janelas ao mesmo tempo; (6) sub-aba Clima → Tempo; (7) temperatura e chuva animadas como o vento e escala de temperatura até 45 °C; (8) valor junto do cursor no modelo numérico.
+- (1) `MonitoramentoRios.tsx`: filtro "Fonte" (múltipla escolha, montado das fontes presentes); vale também para o Compartilhar.
+- (2) `monitoramento/MapaNiveis.tsx`: botão "nomes NM 3+" na coluna de zoom alterna NM 3+ → NM 4+ → sem nomes; `CompartilharNM.tsx`: escolha "Nomes no mapa" (NM 3+, NM 4+, nenhum) na imagem 1.
+- (3) `lib/mapaLimiar.ts` + painel Estações (`ConteudoModosMapa`) + `MapView.tsx`: "Mostrar só a partir de" (chuva 1 h, chuva 24 h, rajada, temperatura, máxima, umidade máxima) e "Mostrar só até" (mínima, umidade mínima); com o filtro ligado, as sem leitura (—) também somem; a contagem da etiqueta acompanha; guardado por modo no navegador.
+- (5) `components/ui/ImagemZoom.tsx`: zoom na própria imagem (+, −, ⟲, duplo clique, Ctrl + roda, pinça, arrastar) e "Ampliar" em janela separada do navegador (várias ao mesmo tempo; cabem em outro monitor); no celular ou com a janela bloqueada, abre por cima da tela. Aplicado em: cartas do INMET, quadros de imagem da Previsão numérica (o COSMO passou a ocupar o quadro todo), meteogramas (Marinha e INMET), sondagens (CPTEC, INMET, MONAN; saiu o "abrir em tela cheia") e sub-aba Tempo. As cartas da Marinha já eram mapa com zoom.
+- (6) `MeteorologiaPanel.tsx` e `ClimaPanel.tsx`: rótulo e título "Tempo".
+- Teste local: `tsc` limpo e `eslint` sem erros novos. Para testar no banco local (só teste) foram gravadas leituras fictícias de chuva, rajada e temperatura em 107 estações e níveis de NM fictícios em 44 municípios. Ajuste durante o teste: os botões da imagem mudavam de lugar quando o ⟲ aparecia (o 2º clique caía no −); agora ficam fixos. A janela separada ganhou enquadramento inicial com margem para o título.
+- Modelo visual em `docs/modelo-melhorias-22-12/`, aguardando o OK do usuário.
+- Ajuste pedido depois (22/12): a opção do Flood Hub "Incluir postos não verificados pelo Google" tinha ido para o topo do painel Estações (difícil de achar). Voltou para logo abaixo da etiqueta do modo, no canto do mapa, junto do resumo dos eventos, como era antes de 21/12 (`EtiquetaModoMapa` em `MapaBolhas.tsx`); continua também no painel. Testado no PC e no celular: marcar a opção recarrega os postos com `?todos=1`. Imagens `07a` e `07b` em `docs/modelo-melhorias-22-12/`.
+
+## 22/12/2026 — Levantamento: nowcasting hidrológico, Belmiro Braga e bases de bacias (nada alterado)
+
+Resultado: proposta enviada ao usuário; nenhuma mudança no código.
+
+- Pedido: mudar o texto do Nowcasting da hidrologia (modelo "SEDEC-RJ / CEMADEN-RJ / NOWCASTING HIDROLÓGICO – REDEC 5"), mapa e card de imagem dos informes, Nota Hidrológica, Belmiro Braga como MG, e mapa de bacias/rios na Hidrologia (fontes ANA BHO 6, BHB250, IBGE BC250, INEA).
+- Belmiro Braga: nas tabelas de chuva já é "Outros estados · MG" desde 12/12; na Hidrologia (Monitoramento dos rios e Nowcasting) continua REDEC 5 de propósito, pela decisão de 29/11 (`MG_SUL_I` em `core/rios_monitoramento.py`, que também vale para Matias Barbosa, Simão Pereira e Juiz de Fora; Carangola e Patrocínio do Muriaé ficam na REDEC 11 por `MG_NOROESTE`).
+- Fontes conferidas: o GeoServer da INDE responde WFS em GeoJSON para o INEA (`INEA:bacias_hidrograficas_50k`, 146 polígonos e 25 bacias, ~5 MB; `INEA:regioes_hidro_rj_50k`; `INEA:gpl_rh_2024_25`; hidrografia linear 1:25.000 por RH, `INEA:gln_trecho_drenagem_rh_*_25`). Os nomes chegam com acentuação quebrada e precisam de correção. BHO 6 da ANA só existe como arquivo nacional (nível 5 = 1,1 GB, nível 6 = 2,6 GB, curso d'água = 2,9 GB, trecho de drenagem = 4,1 GB), sem serviço de recorte; BHB250 nível 4 = 25 MB. Nenhum arquivo foi baixado.
+
+## 22/12/2026 — Publicado: filtro de fonte nos rios, nomes no mapa do NM, filtro de valores no painel Camadas, zoom único nas imagens, "Tempo" e Flood Hub
+
+Resultado: no ar; painel enviado ao servidor (131 arquivos) e páginas conferidas (/, /publico/, /boia/, balneabilidade).
+
+- Aprovados pelo usuário: itens 1, 2, 5 e 6 e o ajuste do Flood Hub. O item 3 (mostrar só a partir de um valor) foi movido, a pedido, do painel Estações para o painel **Camadas**, logo depois de "Camada das estações" (`FiltroLimiar` em `MapaBolhas.tsx`, usado por `PainelCamadas` em `MapView.tsx`); sem modo com filtro, o painel explica que é preciso escolher chuva, vento, temperatura ou umidade no botão Estações. Imagem `docs/modelo-melhorias-22-12/03b-pc-limiar-no-painel-camadas.jpg`.
+- Build em `tmp-build/deploy-2112` com os stubs da arte e do Suporte da Meteorologia. O `balneabilidade-inea.json` ficou fora do envio de propósito: agora ele é atualizado pelo robô e não pode ser trocado por uma cópia mais antiga.
+- BHO 6 da ANA: download autorizado e iniciado em `C:\Users\antho\dados-geo\bho6` (ottobacias nível 6, 2,6 GB, e cursos d'água, 2,9 GB), fora do repositório.
+
+## 22/12/2026 — Nowcasting hidrológico refeito, MG, resumo, situação, Nota Hidrológica, mapa e card (só local)
+
+Resultado: itens 1 a 7 da proposta da hidrologia prontos e testados no painel local; aguardando o OK do modelo visual para publicar.
+
+- Texto do informe no modelo pedido: "SEDEC-RJ / CEMADEN-RJ / NOWCASTING HIDROLÓGICO – REDEC n", sem "INFORME OPERACIONAL" e sem "COMDEC e REDEC seguem monitorando!"; a linha da estação ganhou a cota de referência e o horário da leitura ("nível 3,63 m (alerta 3,50 m · transbordo 4,00 m) · estável · leitura 02:30"); opção "negrito do WhatsApp" (`core/nowcasting_hidrologia.py`).
+- MG: município de outro estado continua agrupado na REDEC que recebe a água (decisão de 29/11), mas aparece como "MG" no texto ("NOWCASTING HIDROLÓGICO – MG", "Município: Belmiro Braga/MG") e "MG · a montante da REDEC 5" no card. Novo campo `uf` em `core/rios_monitoramento.py` (com cotas de atenção/alerta/extrema e posição da estação).
+- Resumo do monitoramento (vários municípios, escolhidos com caixas), Situação detalhada por município (pico e mínimo de 7 dias, subida/queda, cotas; rota `/api/stations/nowcasting-hidrologia/situacao/`), Nota Hidrológica com rascunho dos fatos por REDEC e registro nº/AAAA + atualizações (modelo `NotaHidrologica`, migração 0045, `api/nota_hidrologica_views.py`, rotas `/api/notas-hidrologicas/` e `/rascunho/`).
+- Tela (`NowcastingHidrologia.tsx`): abas Informes / Resumo / Nota Hidrológica; mapa das estações dos informes (`mapa/MapaInformes.tsx`) à esquerda no PC e em cima no celular (recolhível), clique no ponto leva ao card; card de imagem 1:1, 3:4 e 4:3 com mapinha e estações (`CompartilharNowcasting.tsx`).
+- A migração 0045 vinha com um "rename index" da boia por diferença de nome; o nome do índice foi fixado no modelo para a migração só criar a tabela nova.
+- Testes: 15 passando (`api.test_nowcasting_hidrologia`, `api.test_rios_monitoramento`); `tsc` limpo. Dados fictícios de cota e nível só no banco local de teste (5 estações do INEA e a Sobraji/MG). Imagens em `docs/modelo-hidrologia-22-12/`.
+
+## 22/12/2026 — Bacias e rios (Hidrologia), camadas no Mapa e bacia na ficha (só local)
+
+Resultado: itens 8 a 11 da proposta da hidrologia prontos no painel local; aguardando o OK do modelo visual para publicar.
+
+- Download autorizado da BHO 6 da ANA (ottobacias nível 6, cursos d'água e trechos de drenagem, ~9,6 GB) em `C:\Users\antho\dados-geo\bho6` (fora do repositório). Camadas do INEA (RH 2024 e bacias 1:50 mil) pelo WFS do INDE.
+- Arquivos novos em `frontend/public/geo/` (~2,4 MB no total): `rh-inea.geojson`, `bacias-rj-inea.geojson`, `otto4.geojson` (bacias fora do RJ com nome do rio principal), `otto6.geojson` (base do cálculo a montante), `rios-principais.geojson` (72 rios da ANA com área ≥ 300 km²), `estacoes-otto.json` (189 estações hidrológicas ligadas ao trecho de rio da ANA; 153 pelo nome do rio, as demais pelo trecho mais próximo). Scripts e passo a passo em `scripts/bacias/`.
+- Sub-aba nova Hidrologia → **Bacias e rios** (`BaciasRios.tsx`, contas em `lib/bacias.ts`): RH, bacias do RJ e de fora, rios principais e estações na cor da cota; clique na estação = área a montante desenhada, área oficial da ANA (km²), estações a montante (pelo código Otto) e chuva média em 24 h e 72 h das estações de chuva dentro da área (média simples, sem as inválidas). Mapa à esquerda no PC, em cima no celular.
+- Mapa → Estações, modo Rios: a opção "Mostrar bacia e rios (Muriaé)" virou "Mostrar bacias e rios", com as camadas novas.
+- Ficha da estação hidrológica: linha "Bacia · RH · área a montante".
+- Cuidado registrado: a área desenhada usa ottobacias nível 6 (aproximada); estações a mais de 1 km do trecho da ANA aparecem com "≈". O arquivo de ligação usa o id da estação em produção; no teste local foi gerada uma cópia com os ids do banco de teste só na pasta de build local.
+
+## 22/12/2026 — Modelos numéricos: América do Sul, IFS 0,1° no Sudeste, partículas, transição e cruz (só local)
+
+Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do modelo visual. O gerador só passa a produzir as áreas novas depois do push (GitHub Actions).
+
+- `scripts/modelos/gerar_grades.py`: modelos novos `gfs_as` e `ifs_as` (5°N–45°S, 85°W–20°W, 0,5°, passo de 6 h até 168 h, 15 variáveis sinóticas) e `ifs01` passou do RJ para o Sudeste. A busca da rodada tenta de novo quando o servidor do ECMWF fecha a conexão (aconteceu duas vezes no teste). Workflow `modelos-grades.yml` com os dois modelos novos na matriz.
+- Testado localmente: rodadas curtas de `gfs_as`, `ifs_as`, `ifs01`, `ifs` e `gfs` geradas e servidas ao painel local (`NEXT_PUBLIC_DADOS_MODELOS=/_modelos` só no ambiente de teste).
+- Frontend: seletor "Área" (`UiModelo.tsx`), escalas próprias da América do Sul e t2m de -5 a 45 °C (`lib/modelosGrade.ts`), fontes novas na Previsão numérica (`lib/previsaoNumerica.ts`), partículas dentro do painel do Modelo numérico seguindo a hora (`CamadaVentoParticulas.tsx`, `PainelModeloMapa.tsx`, `MapaModelo.tsx`; a opção saiu do painel Camadas em `MapView.tsx`), transição suave e cruz com valor/marcador arrastável (`CamadaGradeCanvas.tsx`).
+- `tsc` limpo; lint sem erros novos (restam só os antigos do `MapView.tsx`).
+- Imagens: `docs/modelo-melhorias-22-12/20` a `24`.
+
+
+## 22/12/2026 — Publicado: hidrologia (Nowcasting, Nota Hidrológica, Bacias e rios) e modelos (América do Sul, IFS 0,1° Sudeste, partículas, cruz)
+
+- Aprovação do usuário às 15 imagens (`docs/modelo-hidrologia-22-12/01..11`, `docs/modelo-melhorias-22-12/20,21,23,24`).
+- Backend enviado por SFTP (compilado antes): `core/rios_monitoramento.py`, `core/nowcasting_hidrologia.py`, `core/models.py`, `core/migrations/0045_nota_hidrologica.py`, `api/views.py`, `api/nota_hidrologica_views.py`, `api/urls.py`. Migração `core.0045_nota_hidrologica` aplicada sem erro.
+- Rotas conferidas logado: `/api/notas-hidrologicas/` (200, lista vazia) e `/api/notas-hidrologicas/rascunho/` (200, rascunho nº 01/2026 gerado com as cotas atuais). Rotas públicas seguem 200.
+- Painel publicado (sem arte/Suporte da Meteorologia; sem dados de teste `_modelos`/`.env.local`), com `public/geo/` (RH, bacias INEA, otto4/otto6, rios principais e `estacoes-otto.json` com IDs de produção). Nenhuma página nova, sem mudança no `.htaccess`.
+- Conferido em produção: Bacias e rios → clique em UHE Rosal Montante 2 mostra Bacia do Itabapoana, RH IX, 998 km² a montante e chuva média 24/72 h; Nowcasting mostra 5 municípios em Alerta no formato novo, com mapa e card. Prints `docs/modelo-hidrologia-22-12/12-producao-nowcasting.jpg` e `13-producao-bacias.jpg`.
+- Modelos: o seletor "América do Sul" mostra "Dados do modelo indisponíveis" até a primeira rodada do robô (GitHub Actions) publicar `gfs_as`/`ifs_as` no branch `dados-modelos`, o que só acontece depois do push.

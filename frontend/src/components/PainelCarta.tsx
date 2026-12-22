@@ -1,5 +1,6 @@
 "use client";
 
+import ImagemZoom from "@/components/ui/ImagemZoom";
 import type { Map as LeafletMap } from "leaflet";
 import { Maximize, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -194,8 +195,7 @@ export default function PainelCarta({
         <div className="min-h-0 flex-1 overflow-auto">
           <div className="relative flex h-[calc(100dvh-24rem)] min-h-[16rem] items-center justify-center rounded border border-gray-200 bg-gray-50 p-1">
             {cartaInmet[chaveAnalise(atualI)] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cartaInmet[chaveAnalise(atualI)] as string} alt={`Carta sinótica INMET ${rotuloAnalise(atualI)}`} className="max-h-full max-w-full object-contain" />
+              <ImagemZoom src={cartaInmet[chaveAnalise(atualI)] as string} alt={`Carta sinótica INMET ${rotuloAnalise(atualI)}`} className="relative h-full w-full" imgClassName="h-full w-full object-contain" />
             ) : chaveAnalise(atualI) in cartaInmet ? (
               <div className="px-4 text-center text-sm text-gray-600">
                 <p>A imagem da carta do INMET está fora do ar neste momento (o servidor de imagens do INMET não responde). O texto da análise segue abaixo.</p>

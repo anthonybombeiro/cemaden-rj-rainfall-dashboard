@@ -20,9 +20,8 @@ import CamadaFundo, { SeletorFundo } from "@/components/mapa/CamadaFundo";
 import FichaLayout, { AjusteMapaFicha, fichaDoEndereco, ItemFicha, ProvedorFicha } from "@/components/mapa/FichaLayout";
 import FichaEstacao, { cabecalhoEstacao, DadosEstacaoMapa } from "@/components/mapa/FichaEstacao";
 import BarraTempo from "@/components/mapa/BarraTempo";
-import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
 import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
-import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
+import { ModeloGrade } from "@/lib/modelosGrade";
 import { fetchChuvaNoHorario } from "@/lib/api";
 
 import {
@@ -39,6 +38,7 @@ import {
   getDelayStatus,
   normalizeMunicipioName,
 } from "@/lib/api";
+import { carregarGeo } from "@/lib/bacias";
 import { computeBBox, GeoJsonFeatureCollection } from "@/lib/geo";
 import { ModoMapa } from "@/lib/mapaModos";
 import {
@@ -53,7 +53,11 @@ import {
   contagemModo,
   ConteudoModosMapa,
   EtiquetaModoMapa,
+  FiltroLimiar,
+  valorClima,
+  ModoClima,
 } from "@/components/MapaBolhas";
+import { lerLimiares, Limiares, passaLimiar, salvarLimiares } from "@/lib/mapaLimiar";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
 const RJ_CENTER: [number, number] = [-22.25, -42.6];
@@ -232,7 +236,7 @@ interface ConfigCamada {
   mostrarEstacoes: boolean;
   /** Desmarcado: esconde só as estações atrasadas (mesma regra de atraso das tabelas), em qualquer modo do mapa. */
   mostrarAtrasadas: boolean;
-  /** Modo "Rios e Cotas": contorno da bacia e rios do Muriaé (dados do SGB/CPRM, SACE). */
+  /** Modo "Rios e Cotas": bacias (INEA no RJ, ANA fora dele) e rios principais (ANA BHO 6). Até 22/12/2026 era só o Muriaé (SGB). */
   mostrarBacias: boolean;
   /** Opacidade da imagem de satélite/radar (0,1–1), escolhida pelo usuário e lembrada no navegador. */
   opacidade: number;
@@ -607,6 +611,8 @@ function PainelCamadas({
   erro,
   modo,
   onModoChange,
+  limiar = null,
+  onLimiar,
 }: {
   config: ConfigCamada;
   onConfigChange: (c: ConfigCamada) => void;
@@ -615,6 +621,8 @@ function PainelCamadas({
   erro: boolean;
   modo: ModoMapa;
   onModoChange?: (m: ModoMapa) => void;
+  limiar?: number | null;
+  onLimiar?: (v: number | null) => void;
 }) {
   const [tipoAbertoSatelite, setTipoAbertoSatelite] = useState(false);
   // "Gerar imagem": recorte do estado do RJ da camada escolhida (radar ou satélite), para enviar nos grupos
@@ -772,24 +780,8 @@ function PainelCamadas({
 
       <div className="mb-3 border-b border-gray-100 pb-3">
         <p className="mb-2 font-semibold text-gray-700">Vento</p>
-        <label className="flex cursor-pointer items-center gap-2">
-          <input type="checkbox" checked={config.vento} onChange={(e) => onConfigChange({ ...config, vento: e.target.checked })} className="h-3 w-3" />
-          <span className="font-medium text-gray-600">Vento animado (previsão do modelo)</span>
-        </label>
-        {config.vento && (
-          <select
-            value={config.modeloVento}
-            onChange={(e) => onConfigChange({ ...config, modeloVento: e.target.value as ModeloGrade })}
-            className="mt-1.5 w-full rounded border border-gray-300 bg-gray-50 px-2 py-1 text-xs text-gray-700"
-            aria-label="Modelo do vento animado"
-          >
-            {(["icon", "gfs", "ifs", "aifs"] as ModeloGrade[]).map((m) => (
-              <option key={m} value={m}>
-                {rotuloModelo(m)}
-              </option>
-            ))}
-          </select>
-        )}
+        {/* 22/12/2026: o vento animado foi para o painel do Modelo numérico, com o mesmo modelo, rodada e hora do campo */}
+        <p className="text-[11px] leading-snug text-gray-500">Vento animado da previsão: botão <b>Modelo numérico</b> → “Partículas de vento por cima”.</p>
         {onModoChange && (
           <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Mostra nas estações o vento e a rajada medidos agora (modo Vento)">
             <input type="checkbox" checked={modo === "vento"} onChange={(e) => onModoChange(e.target.checked ? "vento" : "redes")} className="h-3 w-3" />
@@ -808,10 +800,11 @@ function PainelCamadas({
           <input type="checkbox" checked={config.mostrarAtrasadas} onChange={(e) => onConfigChange({ ...config, mostrarAtrasadas: e.target.checked })} disabled={!config.mostrarEstacoes} className="h-3 w-3" />
           <span className="font-medium text-gray-600">Mostrar estações atrasadas</span>
         </label>
-        <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Modo Rios e Cotas: contorno da bacia do Rio Muriaé e seus rios (SGB/CPRM)">
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Modo Rios e Cotas: bacias do RJ (INEA), bacias de MG/ES a montante (ANA) e rios principais (ANA)">
           <input type="checkbox" checked={config.mostrarBacias} onChange={(e) => onConfigChange({ ...config, mostrarBacias: e.target.checked })} className="h-3 w-3" />
-          <span className="font-medium text-gray-600">Mostrar bacia e rios (Muriaé)</span>
+          <span className="font-medium text-gray-600">Mostrar bacias e rios</span>
         </label>
+        {onLimiar && <FiltroLimiar modo={modo} limiar={limiar} onLimiar={onLimiar} />}
       </div>
     </div>
   );
@@ -957,8 +950,7 @@ export default function MapView({
   const barraVisivel = config.tipo !== "nenhuma";
   const RODAPE = barraVisivel ? (config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? 66 : 48) : 0;
 
-  const [baciaMuriae, setBaciaMuriae] = useState<GeoJsonFeatureCollection | null>(null);
-  const [riosMuriae, setRiosMuriae] = useState<GeoJsonFeatureCollection | null>(null);
+  const [baciasGeo, setBaciasGeo] = useState<{ rj: GeoJsonFeatureCollection; fora: GeoJsonFeatureCollection; rios: GeoJsonFeatureCollection } | null>(null);
   const [redecGeo, setRedecGeo] = useState<GeoJsonFeatureCollection | null>(null);
   const [municipioGeo, setMunicipioGeo] = useState<GeoJsonFeatureCollection | null>(null);
 
@@ -981,16 +973,19 @@ export default function MapView({
     };
   }, []);
 
-  // Contorno da bacia e rios (SGB/CPRM): só baixa quando o modo "Rios e Cotas" é aberto pela primeira vez.
+  // Bacias e rios (INEA/ANA, 22/12/2026): só baixa quando o modo "Rios e Cotas" é aberto pela primeira vez.
   useEffect(() => {
-    if ((modo !== "hidrologia" && modo !== "vazao") || baciaMuriae) return;
+    if ((modo !== "hidrologia" && modo !== "vazao") || baciasGeo) return;
     let cancelado = false;
-    fetch("/geo/muriae_bacia.geojson").then((r) => r.json()).then((d: GeoJsonFeatureCollection) => !cancelado && setBaciaMuriae(d)).catch(() => {});
-    fetch("/geo/muriae_hidrografia.geojson").then((r) => r.json()).then((d: GeoJsonFeatureCollection) => !cancelado && setRiosMuriae(d)).catch(() => {});
+    Promise.all(["bacias-rj-inea.geojson", "otto4.geojson", "rios-principais.geojson"].map(carregarGeo))
+      .then(([rj, fora, rios]) => {
+        if (!cancelado) setBaciasGeo({ rj: rj as unknown as GeoJsonFeatureCollection, fora: fora as unknown as GeoJsonFeatureCollection, rios: rios as unknown as GeoJsonFeatureCollection });
+      })
+      .catch(() => {});
     return () => {
       cancelado = true;
     };
-  }, [modo, baciaMuriae]);
+  }, [modo, baciasGeo]);
 
   const sourcesPresentes = useMemo(
     () => Array.from(new Set(stations.map((s) => s.source))).sort(),
@@ -1012,6 +1007,18 @@ export default function MapView({
     () => (usarChuvaQuadro && chuvaQuadro ? precipitacaoVisivel.map((e) => ({ ...e, acumulado_1h_mm: chuvaQuadro.valores[String(e.id)] ?? null })) : precipitacaoVisivel),
     [usarChuvaQuadro, chuvaQuadro, precipitacaoVisivel],
   );
+  // Limiar "mostrar só a partir de" do painel Estações (22/12/2026), um por modo, guardado no navegador.
+  const [limiares, setLimiares] = useState<Limiares>(() => (typeof window === "undefined" ? {} : lerLimiares()));
+  const limiar = limiares[modo] ?? null;
+  const mudarLimiar = (v: number | null) => setLimiares((l) => { const n = { ...l, [modo]: v }; salvarLimiares(n); return n; });
+  const ehClima = (m: ModoMapa): m is ModoClima => m === "temperatura" || m === "tmax" || m === "tmin" || m === "umax" || m === "umin";
+  const rajadaKmh = (s: Station) => { const r = s.latest_readings.find((x) => x.reading_type === "vento_rajada_ms"); return r ? r.value * 3.6 : null; };
+  const stationsNoLimiar = useMemo(
+    () => (limiar == null ? stationsVisiveis : stationsVisiveis.filter((s) => passaLimiar(modo, limiar, modo === "vento" ? rajadaKmh(s) : ehClima(modo) ? valorClima(s, modo) : null))),
+    [stationsVisiveis, limiar, modo],
+  );
+  const chuva1hNoLimiar = useMemo(() => (limiar == null || modo !== "chuva1h" ? precipitacaoNoQuadro : precipitacaoNoQuadro?.filter((e) => passaLimiar(modo, limiar, e.acumulado_1h_mm))), [precipitacaoNoQuadro, limiar, modo]);
+  const chuva24hNoLimiar = useMemo(() => (limiar == null || modo !== "chuva24h" ? precipitacaoVisivel : precipitacaoVisivel?.filter((e) => passaLimiar(modo, limiar, e.acumulado_24h_mm))), [precipitacaoVisivel, limiar, modo]);
   const horaQuadroTxt = quadroPassado !== null ? new Date(quadroPassado).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "";
 
   // ----- ficha: dados da estação/posto escolhido, montados do que o mapa já tem (sempre os valores mais novos)
@@ -1103,7 +1110,7 @@ export default function MapView({
       rotulo: "Camadas: radar, satélite e vento",
       titulo: "Radar, satélite e vento",
       icone: <Layers size={18} />,
-      ativo: config.tipo !== "nenhuma" || config.vento,
+      ativo: config.tipo !== "nenhuma",
       conteudo: (
           <PainelCamadas
             config={config}
@@ -1113,6 +1120,8 @@ export default function MapView({
             erro={erroCamada}
             modo={modo}
             onModoChange={onModoChange}
+            limiar={limiar}
+            onLimiar={onModoChange ? mudarLimiar : undefined}
           />
       ),
     },
@@ -1127,7 +1136,6 @@ export default function MapView({
       <ProvedorFicha value={{ abrir: (it) => { setSel(it); setPainel(null); }, selecionada: sel?.chave ?? null }}>
       <CamadaFundo />
       <CamadaMeteorologica imagem={imagemAtual} opacidade={config.opacidade} />
-      {config.vento && <CamadaVentoParticulas modelo={config.modeloVento} rodape={RODAPE} />}
       {/* Mapa de calor da chuva (25/11/2026): vem ANTES das linhas de município/REDEC para elas ficarem por cima do preenchimento */}
       {modo === "calor" && <CamadaCalorChuva municipioGeo={municipioGeo} />}
       {/* Divisões administrativas (pedido do usuário, 2026-09-27): municípios
@@ -1142,13 +1150,15 @@ export default function MapView({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <GeoJSON key="redecs" data={redecGeo as any} style={() => REDEC_LINE} />
       )}
-      {(modo === "hidrologia" || modo === "vazao") && config.mostrarBacias && baciaMuriae && (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <GeoJSON key="bacia-muriae" data={baciaMuriae as any} style={() => ({ color: "#3388ff", weight: 2, fillColor: "#3388ff", fillOpacity: 0.08, interactive: false })} />
-      )}
-      {(modo === "hidrologia" || modo === "vazao") && config.mostrarBacias && riosMuriae && (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <GeoJSON key="rios-muriae" data={riosMuriae as any} style={() => ({ color: "#1d4ed8", weight: 1, fillOpacity: 0, interactive: false })} />
+      {(modo === "hidrologia" || modo === "vazao") && config.mostrarBacias && baciasGeo && (
+        <>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <GeoJSON key="bacias-fora" data={baciasGeo.fora as any} style={() => ({ color: "#6b7280", weight: 0.8, dashArray: "3 3", fillOpacity: 0, interactive: false })} />
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <GeoJSON key="bacias-rj" data={baciasGeo.rj as any} style={() => ({ color: "#0891b2", weight: 1.2, fillColor: "#0891b2", fillOpacity: 0.05, interactive: false })} />
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <GeoJSON key="rios-principais" data={baciasGeo.rios as any} style={(f) => { const a = Number(f?.properties?.a ?? 0); return { color: "#1d4ed8", weight: a >= 20000 ? 3 : a >= 5000 ? 2.2 : 1.4, opacity: 0.8, interactive: false }; }} />
+        </>
       )}
       <MapaFocusController
         redecGeo={redecGeo}
@@ -1157,13 +1167,13 @@ export default function MapView({
         municipalityFilter={municipalityFilter}
       />
       {config.mostrarEstacoes && modo === "sirenes" && <CamadaSirenes sirenes={sirenesVisiveis} onOpenStation={onOpenStation} />}
-      {config.mostrarEstacoes && modo === "chuva1h" && <CamadaChuva janela="1h" estacoes={precipitacaoNoQuadro} onOpenStation={onOpenStation} noHorario={usarChuvaQuadro ? horaQuadroTxt : undefined} />}
-      {config.mostrarEstacoes && modo === "chuva24h" && <CamadaChuva janela="24h" estacoes={precipitacaoVisivel} onOpenStation={onOpenStation} />}
+      {config.mostrarEstacoes && modo === "chuva1h" && <CamadaChuva janela="1h" estacoes={chuva1hNoLimiar} onOpenStation={onOpenStation} noHorario={usarChuvaQuadro ? horaQuadroTxt : undefined} />}
+      {config.mostrarEstacoes && modo === "chuva24h" && <CamadaChuva janela="24h" estacoes={chuva24hNoLimiar} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && (modo === "hidrologia" || modo === "vazao") && <CamadaHidrologia grandeza={modo === "vazao" ? "vazao" : "nivel"} estacoes={hidrologicasVisiveis} onOpenStation={onOpenStation} />}
       {config.mostrarEstacoes && (modo === "temperatura" || modo === "tmax" || modo === "tmin" || modo === "umax" || modo === "umin") && (
-        <CamadaClima modo={modo} estacoes={stationsVisiveis} onOpenStation={onOpenStation} />
+        <CamadaClima modo={modo} estacoes={stationsNoLimiar} onOpenStation={onOpenStation} />
       )}
-      {config.mostrarEstacoes && modo === "vento" && <CamadaVento estacoes={stationsVisiveis} onOpenStation={onOpenStation} />}
+      {config.mostrarEstacoes && modo === "vento" && <CamadaVento estacoes={stationsNoLimiar} onOpenStation={onOpenStation} />}
       {modo === "floodhub" && floodhubEventos && <CamadaEventosFH eventos={floodhubEventos.no_rj as EventoFH[]} />}
       {config.mostrarEstacoes && modo === "floodhub" && <CamadaFloodHub postos={floodhub} />}
       {config.mostrarEstacoes && modo === "redes" && stationsVisiveis.map((station) => {
@@ -1194,8 +1204,11 @@ export default function MapView({
         <EtiquetaModoMapa
           modo={modo}
           carregando={carregandoModo}
-          contagem={carregandoModo || modo === "calor" ? null : contagemModo(modo, { estacoes: stations, precipitacao, sirenes, floodhub, hidrologicas })}
+          contagem={carregandoModo || modo === "calor" ? null : contagemModo(modo, limiar == null ? { estacoes: stations, precipitacao, sirenes, floodhub, hidrologicas } : { estacoes: stationsNoLimiar, precipitacao: (modo === "chuva1h" ? chuva1hNoLimiar : chuva24hNoLimiar) ?? [], sirenes, floodhub, hidrologicas })}
           onAbrir={() => setPainel((p) => (p === "estacoes" ? null : "estacoes"))}
+          floodhubTodos={floodhubTodos}
+          onFloodhubTodos={onFloodhubTodos}
+          eventosTexto={textoEventos(floodhubEventos)}
         />
       )}
       <CamadaModeloMapa m={modelo} onPonto={(p) => { setSel({ chave: `pt:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`, lat: p.lat, lon: p.lon }); setPainel(null); }} />

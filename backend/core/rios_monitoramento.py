@@ -21,6 +21,7 @@ from django.utils import timezone
 from core.models import Reading, Station
 from core.municipios import canonico_ou_original
 from core.niveis_monitoramento import municipios_redec
+from core.outros_estados import UF_DO_MUNICIPIO
 
 SEM_RIO = "Rio a definir"
 # Município de MG (SGB/CPRM, bacia do Muriaé) → REDEC Noroeste (mesma regra de `fetchMunicipioRedecMap` no front)
@@ -134,6 +135,15 @@ def rio_da_estacao(station: Station) -> str:
     if not bruto:
         return SEM_RIO
     return RIO_CORRIGIDO.get(_sem_acento(bruto), bruto)
+
+
+def uf_do_municipio(municipio: str) -> str:
+    """UF do município (RJ, salvo os de outros estados que aparecem no painel). 22/12/2026: Belmiro Braga e os outros de MG continuam
+    agrupados na REDEC que recebe a água (decisão de 29/11), mas o rótulo mostrado passa a ser "MG"."""
+    return _UF_SEM_ACENTO.get(_sem_acento(municipio), "RJ")
+
+
+_UF_SEM_ACENTO = {_sem_acento(m): uf for m, uf in UF_DO_MUNICIPIO.items()}
 
 
 def redec_da_estacao(station: Station) -> tuple[int | None, str]:
@@ -268,6 +278,13 @@ def montar(horas: int = 12, agora: dt.datetime | None = None) -> dict:
                 "rio": rio_da_estacao(s),
                 "fonte": FONTE_ROTULO.get(s.source.slug, s.source.slug.upper()),
                 "transbordo_m": (cota.inundacao_cm / 100 if cota and cota.inundacao_cm is not None else None),
+                # 22/12/2026: cotas de referência, UF e posição (texto do Nowcasting, mapa dos informes e área a montante)
+                "atencao_m": (cota.atencao_cm / 100 if cota and cota.atencao_cm is not None else None),
+                "alerta_m": (cota.alerta_cm / 100 if cota and cota.alerta_cm is not None else None),
+                "extrema_m": (cota.extrema_calculada_cm / 100 if cota and cota.extrema_calculada_cm is not None else None),
+                "uf": uf_do_municipio(municipio_bonito(canonico_ou_original(s.municipality or ""))),
+                "latitude": s.latitude,
+                "longitude": s.longitude,
                 "atual_m": atual_m,
                 "atual_em": ult["timestamp"].isoformat() if ult else None,
                 "atual_classe": classe(atual_m),
