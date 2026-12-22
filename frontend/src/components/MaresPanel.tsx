@@ -191,12 +191,7 @@ export default function MaresPanel({ stations = [], praiaInicial = null }: { sta
             <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar: risco nas praias, boia e balneabilidade</summary>
             {verMapa && (
               <div className="h-[22rem] border-t border-gray-100 sm:h-[28rem]">
-                <MapaMar
-                  onAbrirPraia={(x) => {
-                    setPraia(x);
-                    setVerMapa(false);
-                  }}
-                />
+                <MapaMar onSelecionarPraia={setPraia} praiaSelecionada={praia} />
               </div>
             )}
           </details>

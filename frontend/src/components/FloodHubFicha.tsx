@@ -66,6 +66,94 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   );
 }
 
+/** Corpo da ficha do posto (sem a janela): usado na janela (tabela) e na ficha lateral do mapa. */
+export function FloodHubConteudo({ posto, onClose, onOpenStation }: { posto: PostoFH; onClose?: () => void; onOpenStation?: (id: number) => void }) {
+  const sev = severidadeEfetiva(posto);
+  const o = posto.observado;
+  return (
+    <div>
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+      <ChipSeveridade sev={sev} />
+      {posto.tendencia && <span>{ROTULO_TENDENCIA[posto.tendencia]}</span>}
+      {posto.previsao?.pico != null && (
+        <span>pico previsto {Math.round(posto.previsao.pico)} m³/s ({posto.previsao.severidade_prevista === "NO_FLOODING" ? "sem cheia" : "acima do limiar"})</span>
+      )}
+      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600">{posto.verificado ? "verificado pelo Google" : "NÃO verificado pelo Google — usar com cautela"}</span>
+    </div>
+
+    {posto.previsao && posto.previsao.faixas.length > 0 && (
+      <section className="mb-3">
+        <h3 className="mb-1 text-sm font-semibold text-gray-800">Tendência — vazão prevista pelo Google (m³/s)</h3>
+        <GraficoVazao p={posto} />
+      </section>
+    )}
+
+    {o ? (
+      <section className="mb-3">
+        <h3 className="mb-1 text-sm font-semibold text-gray-800">
+          Nível observado (últimas 72 h) — estação {posto.estacao?.nome}
+          {posto.estacao ? ` (${posto.estacao.distancia_km.toFixed(1).replace(".", ",")} km)` : ""}
+        </h3>
+        <p className="mb-1 text-xs text-gray-600">
+          Agora {o.nivel_cm.toFixed(0)} cm
+          {o.tendencia ? ` · ${ROTULO_TENDENCIA[o.tendencia]} (${o.variacao_6h_cm! > 0 ? "+" : ""}${o.variacao_6h_cm} cm em 6 h)` : ""}
+          {o.classe_cota ? ` · cota: ${o.classe_cota}` : ""}
+        </p>
+        <GraficoNivel o={o} />
+      </section>
+    ) : (
+      !posto.previsao && (
+        <p className="mb-3 rounded bg-gray-50 p-2 text-xs text-gray-600">
+          {posto.tem_modelo
+            ? "Sem previsão emitida para este posto agora."
+            : posto.estacao
+              ? `O Google não faz previsão para postos da ANA (só a situação atual). A estação nossa ${posto.estacao.nome} (mesmo rio) não tem leituras de nível nas últimas 72 h.`
+              : "O Google não faz previsão para postos da ANA (só a situação atual) e não há estação nossa do mesmo rio por perto para mostrar o nível."}
+        </p>
+      )
+    )}
+
+    <section className="mb-3">
+      <h3 className="mb-1 text-sm font-semibold text-gray-800">Informações do posto</h3>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+        <Campo rotulo="ID" valor={posto.gauge_id} />
+        <Campo rotulo="Origem" valor={posto.fonte === "HYBAS" ? "HYBAS (ponto virtual da rede de rios)" : posto.fonte} />
+        <Campo rotulo="Lat / Lon" valor={`${posto.latitude.toFixed(4)}, ${posto.longitude.toFixed(4)}`} />
+        <Campo rotulo="Rio" valor={posto.rio} />
+        <Campo rotulo="Município" valor={posto.municipio || "fora do RJ"} />
+        <Campo rotulo="Modelo de previsão" valor={posto.tem_modelo ? "sim" : "não (só situação)"} />
+        {posto.limiares.atencao != null && (
+          <Campo
+            rotulo="Limiares (m³/s)"
+            valor={`${Math.round(posto.limiares.atencao)} / ${Math.round(posto.limiares.perigo ?? 0)} / ${Math.round(posto.limiares.extremo ?? 0)}`}
+          />
+        )}
+        <Campo rotulo="Emitido" valor={posto.emitido_em ? new Date(posto.emitido_em).toLocaleString("pt-BR") : null} />
+      </dl>
+      <p className="mt-2 text-[11px] text-gray-500">
+        Contorno e área da bacia: não fornecidos pela API pública do Google (o site do Flood Hub usa dados internos).
+      </p>
+    </section>
+
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-[11px] text-gray-500">{ATRIBUICAO_FH}</span>
+      {posto.estacao && onOpenStation && (
+        <button
+          type="button"
+          onClick={() => {
+            onClose?.();
+            onOpenStation(posto.estacao!.id);
+          }}
+          className="rounded border border-blue-600 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
+        >
+          Ver histórico da estação {posto.estacao.nome}
+        </button>
+      )}
+    </div>
+    </div>
+  );
+}
+
 export default function FloodHubFicha({
   posto,
   onClose,
@@ -75,8 +163,6 @@ export default function FloodHubFicha({
   onClose: () => void;
   onOpenStation?: (id: number) => void;
 }) {
-  const sev = severidadeEfetiva(posto);
-  const o = posto.observado;
   return (
     <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
       <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-xl bg-white p-4 shadow-xl sm:max-w-2xl sm:rounded-xl" onClick={(e) => e.stopPropagation()}>
@@ -90,84 +176,7 @@ export default function FloodHubFicha({
           </button>
         </div>
 
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <ChipSeveridade sev={sev} />
-          {posto.tendencia && <span>{ROTULO_TENDENCIA[posto.tendencia]}</span>}
-          {posto.previsao?.pico != null && (
-            <span>pico previsto {Math.round(posto.previsao.pico)} m³/s ({posto.previsao.severidade_prevista === "NO_FLOODING" ? "sem cheia" : "acima do limiar"})</span>
-          )}
-          <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600">{posto.verificado ? "verificado pelo Google" : "NÃO verificado pelo Google — usar com cautela"}</span>
-        </div>
-
-        {posto.previsao && posto.previsao.faixas.length > 0 && (
-          <section className="mb-3">
-            <h3 className="mb-1 text-sm font-semibold text-gray-800">Tendência — vazão prevista pelo Google (m³/s)</h3>
-            <GraficoVazao p={posto} />
-          </section>
-        )}
-
-        {o ? (
-          <section className="mb-3">
-            <h3 className="mb-1 text-sm font-semibold text-gray-800">
-              Nível observado (últimas 72 h) — estação {posto.estacao?.nome}
-              {posto.estacao ? ` (${posto.estacao.distancia_km.toFixed(1).replace(".", ",")} km)` : ""}
-            </h3>
-            <p className="mb-1 text-xs text-gray-600">
-              Agora {o.nivel_cm.toFixed(0)} cm
-              {o.tendencia ? ` · ${ROTULO_TENDENCIA[o.tendencia]} (${o.variacao_6h_cm! > 0 ? "+" : ""}${o.variacao_6h_cm} cm em 6 h)` : ""}
-              {o.classe_cota ? ` · cota: ${o.classe_cota}` : ""}
-            </p>
-            <GraficoNivel o={o} />
-          </section>
-        ) : (
-          !posto.previsao && (
-            <p className="mb-3 rounded bg-gray-50 p-2 text-xs text-gray-600">
-              {posto.tem_modelo
-                ? "Sem previsão emitida para este posto agora."
-                : posto.estacao
-                  ? `O Google não faz previsão para postos da ANA (só a situação atual). A estação nossa ${posto.estacao.nome} (mesmo rio) não tem leituras de nível nas últimas 72 h.`
-                  : "O Google não faz previsão para postos da ANA (só a situação atual) e não há estação nossa do mesmo rio por perto para mostrar o nível."}
-            </p>
-          )
-        )}
-
-        <section className="mb-3">
-          <h3 className="mb-1 text-sm font-semibold text-gray-800">Informações do posto</h3>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-            <Campo rotulo="ID" valor={posto.gauge_id} />
-            <Campo rotulo="Origem" valor={posto.fonte === "HYBAS" ? "HYBAS (ponto virtual da rede de rios)" : posto.fonte} />
-            <Campo rotulo="Lat / Lon" valor={`${posto.latitude.toFixed(4)}, ${posto.longitude.toFixed(4)}`} />
-            <Campo rotulo="Rio" valor={posto.rio} />
-            <Campo rotulo="Município" valor={posto.municipio || "fora do RJ"} />
-            <Campo rotulo="Modelo de previsão" valor={posto.tem_modelo ? "sim" : "não (só situação)"} />
-            {posto.limiares.atencao != null && (
-              <Campo
-                rotulo="Limiares (m³/s)"
-                valor={`${Math.round(posto.limiares.atencao)} / ${Math.round(posto.limiares.perigo ?? 0)} / ${Math.round(posto.limiares.extremo ?? 0)}`}
-              />
-            )}
-            <Campo rotulo="Emitido" valor={posto.emitido_em ? new Date(posto.emitido_em).toLocaleString("pt-BR") : null} />
-          </dl>
-          <p className="mt-2 text-[11px] text-gray-500">
-            Contorno e área da bacia: não fornecidos pela API pública do Google (o site do Flood Hub usa dados internos).
-          </p>
-        </section>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-gray-500">{ATRIBUICAO_FH}</span>
-          {posto.estacao && onOpenStation && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenStation(posto.estacao!.id);
-              }}
-              className="rounded border border-blue-600 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
-            >
-              Ver histórico da estação {posto.estacao.nome}
-            </button>
-          )}
-        </div>
+        <FloodHubConteudo posto={posto} onClose={onClose} onOpenStation={onOpenStation} />
       </div>
     </div>
   );
