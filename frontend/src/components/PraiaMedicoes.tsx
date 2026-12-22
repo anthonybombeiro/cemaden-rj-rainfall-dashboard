@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Station } from "@/lib/api";
+import { Balneabilidade, fetchBalneabilidade, pontosProximos } from "@/lib/balneabilidade";
 import { Boia, boiaAtrasada, fetchBoias } from "@/lib/boias";
 import { cardeal } from "@/lib/condicoesPraia";
 import { distKm } from "@/lib/praias";
@@ -45,8 +46,12 @@ export function inmetMaisProximo(stations: Station[], lat: number, lon: number):
 export default function PraiaMedicoes({ lat, lon, stations }: { lat: number; lon: number; stations: Station[] }) {
   const [boias, setBoias] = useState<Boia[] | null>(null);
   const [erro, setErro] = useState(false);
+  const [bal, setBal] = useState<Balneabilidade | null | undefined>(undefined);
   useEffect(() => {
     let cancelado = false;
+    fetchBalneabilidade()
+      .then((b) => !cancelado && setBal(b))
+      .catch(() => !cancelado && setBal(null));
     fetchBoias()
       .then((b) => !cancelado && setBoias(b))
       .catch(() => !cancelado && setErro(true));
@@ -54,6 +59,7 @@ export default function PraiaMedicoes({ lat, lon, stations }: { lat: number; lon
       cancelado = true;
     };
   }, []);
+  const balPerto = useMemo(() => pontosProximos(bal ?? null, lat, lon, 1.5).slice(0, 4), [bal, lat, lon]);
   const inmet = useMemo(() => inmetMaisProximo(stations, lat, lon), [stations, lat, lon]);
   const boia = boias?.map((b) => ({ b, km: distKm(lat, lon, b.lat, b.lon) })).sort((a, c) => a.km - c.km)[0];
   const d = boia?.b.ultima?.dados;
@@ -104,6 +110,29 @@ export default function PraiaMedicoes({ lat, lon, stations }: { lat: number; lon
             <Linha rotulo="Direção">{inmet.dir != null ? `${cardeal(inmet.dir)} (${Math.round(inmet.dir)}°)` : "—"}</Linha>
             {inmet.km > 25 && <p className="mt-1 text-[11px] text-amber-700">Estação a mais de 25 km: o vento na praia pode ser bem diferente.</p>}
             <p className="mt-1 text-[11px] text-gray-400">Fonte: INMET (estação automática), mesma leitura da aba Ventos.</p>
+          </>
+        )}
+      </section>
+      <section className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm md:col-span-2">
+        <h3 className="mb-1.5 text-sm font-bold text-gray-700">🏖 Balneabilidade · INEA</h3>
+        {bal === undefined ? (
+          <p className="text-sm text-gray-400">Carregando…</p>
+        ) : bal === null ? (
+          <p className="text-sm text-gray-500">Boletim de balneabilidade indisponível no momento.</p>
+        ) : balPerto.length === 0 ? (
+          <p className="text-sm text-gray-500">O INEA não tem ponto de coleta a até 1,5 km deste local.</p>
+        ) : (
+          <>
+            {balPerto.map((b) => (
+              <Linha key={b.codigo} rotulo={`${b.praia} (a ${kmTxt(b.km)} km)`}>
+                <span className={b.propria ? "text-green-700" : "text-red-700"}>{b.propria ? "🟢 Própria" : "🔴 Imprópria"}</span>
+                <span className="ml-1 text-xs font-normal text-gray-500">
+                  coleta {b.data}
+                  {b.antigo && " · mais de 10 dias"}
+                </span>
+              </Linha>
+            ))}
+            <p className="mt-1 text-[11px] text-gray-400">Fonte: {bal.boletim}. Posição dos pontos aproximada, lida dos mapas do boletim.</p>
           </>
         )}
       </section>

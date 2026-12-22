@@ -1,0 +1,4630 @@
+{
+ "fonte": "INEA, Boletim Semanal de Balneabilidade (calibrado com o boletim de 18/12/2026)",
+ "mapas": {
+  "p04_478": {
+   "titulo": "Angra dos Reis",
+   "tam": [
+    1076,
+    648
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     563.0,
+     184
+    ],
+    [
+     55.5,
+     186
+    ],
+    [
+     271.5,
+     215
+    ],
+    [
+     609.5,
+     280
+    ],
+    [
+     576.0,
+     314
+    ],
+    [
+     825.5,
+     340
+    ],
+    [
+     759.0,
+     342
+    ],
+    [
+     624.0,
+     349
+    ],
+    [
+     843.5,
+     362
+    ],
+    [
+     589.5,
+     378
+    ],
+    [
+     570.0,
+     384
+    ],
+    [
+     489.5,
+     393
+    ],
+    [
+     38.0,
+     408
+    ],
+    [
+     522.0,
+     414
+    ],
+    [
+     837.0,
+     424
+    ],
+    [
+     54.5,
+     143
+    ],
+    [
+     407.0,
+     186
+    ],
+    [
+     138.5,
+     351
+    ],
+    [
+     241.0,
+     360
+    ],
+    [
+     539.5,
+     398
+    ],
+    [
+     557.5,
+     401
+    ],
+    [
+     86.0,
+     407
+    ],
+    [
+     1017.0,
+     438
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "angra-dos-reis-pontal-1",
+     "praia": "Pontal",
+     "municipio": "Angra dos Reis",
+     "lat": -22.95295,
+     "lon": -44.33231,
+     "amostra": [
+      563.0,
+      179
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-itinga-1",
+     "praia": "Itinga",
+     "municipio": "Angra dos Reis",
+     "lat": -22.95359,
+     "lon": -44.38696,
+     "amostra": [
+      407.0,
+      181
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-frade-1",
+     "praia": "Frade",
+     "municipio": "Angra dos Reis",
+     "lat": -22.96294,
+     "lon": -44.43443,
+     "amostra": [
+      271.5,
+      210
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-enseada-1",
+     "praia": "Enseada",
+     "municipio": "Angra dos Reis",
+     "lat": -22.98395,
+     "lon": -44.31602,
+     "amostra": [
+      609.5,
+      275
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-retiro-1",
+     "praia": "Retiro",
+     "municipio": "Angra dos Reis",
+     "lat": -22.99493,
+     "lon": -44.32776,
+     "amostra": [
+      576.0,
+      309
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-jacuecanga-1",
+     "praia": "Jacuecanga",
+     "municipio": "Angra dos Reis",
+     "lat": -23.00334,
+     "lon": -44.24035,
+     "amostra": [
+      825.5,
+      335
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-bexiga-1",
+     "praia": "Bexiga",
+     "municipio": "Angra dos Reis",
+     "lat": -23.00398,
+     "lon": -44.26365,
+     "amostra": [
+      759.0,
+      337
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-anil-1",
+     "praia": "Anil",
+     "municipio": "Angra dos Reis",
+     "lat": -23.00624,
+     "lon": -44.31095,
+     "amostra": [
+      624.0,
+      344
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-brava-1",
+     "praia": "Brava",
+     "municipio": "Angra dos Reis",
+     "lat": -23.00686,
+     "lon": -44.48103,
+     "amostra": [
+      138.5,
+      346
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-laboratorio-1",
+     "praia": "Laboratório",
+     "municipio": "Angra dos Reis",
+     "lat": -23.00977,
+     "lon": -44.44512,
+     "amostra": [
+      241.0,
+      355
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-eguas-1",
+     "praia": "Éguas",
+     "municipio": "Angra dos Reis",
+     "lat": -23.01045,
+     "lon": -44.23405,
+     "amostra": [
+      843.5,
+      357
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-costeirinha-1",
+     "praia": "Costeirinha",
+     "municipio": "Angra dos Reis",
+     "lat": -23.0156,
+     "lon": -44.32303,
+     "amostra": [
+      589.5,
+      373
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-bonfim-1",
+     "praia": "Bonfim",
+     "municipio": "Angra dos Reis",
+     "lat": -23.01754,
+     "lon": -44.32987,
+     "amostra": [
+      570.0,
+      379
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-figueira-1",
+     "praia": "Figueira",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02044,
+     "lon": -44.35807,
+     "amostra": [
+      489.5,
+      388
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-grande-1",
+     "praia": "Grande",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02206,
+     "lon": -44.34055,
+     "amostra": [
+      539.5,
+      393
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-gordas-1",
+     "praia": "Gordas",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02303,
+     "lon": -44.33425,
+     "amostra": [
+      557.5,
+      396
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-vermelha-1",
+     "praia": "Vermelha",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02494,
+     "lon": -44.49942,
+     "amostra": [
+      86.0,
+      402
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-mambucaba-1",
+     "praia": "Mambucaba",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02526,
+     "lon": -44.51624,
+     "amostra": [
+      38.0,
+      403
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-leste-1",
+     "praia": "Leste",
+     "municipio": "Angra dos Reis",
+     "lat": -23.02722,
+     "lon": -44.34668,
+     "amostra": [
+      522.0,
+      409
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-biscaia-1",
+     "praia": "Biscaia",
+     "municipio": "Angra dos Reis",
+     "lat": -23.03047,
+     "lon": -44.23633,
+     "amostra": [
+      837.0,
+      419
+     ]
+    },
+    {
+     "codigo": "angra-dos-reis-garatucaia-1",
+     "praia": "Garatucaia",
+     "municipio": "Angra dos Reis",
+     "lat": -23.035,
+     "lon": -44.17327,
+     "amostra": [
+      1017.0,
+      433
+     ]
+    }
+   ]
+  },
+  "p05_087": {
+   "titulo": "Mangaratiba (Conceição de Jacareí)",
+   "tam": [
+    1040,
+    642
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     61.0,
+     178
+    ],
+    [
+     312.0,
+     424
+    ],
+    [
+     60.5,
+     130
+    ],
+    [
+     781.0,
+     227
+    ],
+    [
+     511.0,
+     338
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "mangaratiba-conceicao-de-jacarei-1",
+     "praia": "Conceição de Jacareí",
+     "municipio": "Mangaratiba",
+     "lat": -23.03162,
+     "lon": -44.16068,
+     "amostra": [
+      781.0,
+      222
+     ]
+    },
+    {
+     "codigo": "mangaratiba-conceicao-de-jacarei-2",
+     "praia": "Conceição de Jacareí",
+     "municipio": "Mangaratiba",
+     "lat": -23.03269,
+     "lon": -44.16351,
+     "amostra": [
+      511.0,
+      333
+     ]
+    },
+    {
+     "codigo": "mangaratiba-conceicao-de-jacarei-3",
+     "praia": "Conceição de Jacareí",
+     "municipio": "Mangaratiba",
+     "lat": -23.03352,
+     "lon": -44.1656,
+     "amostra": [
+      312.0,
+      419
+     ]
+    }
+   ]
+  },
+  "p05_466": {
+   "titulo": "Mangaratiba e Itaguaí",
+   "tam": [
+    1040,
+    645
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     1022.0,
+     149
+    ],
+    [
+     972.5,
+     154
+    ],
+    [
+     932.5,
+     167
+    ],
+    [
+     56.5,
+     185
+    ],
+    [
+     538.0,
+     283
+    ],
+    [
+     556.5,
+     287
+    ],
+    [
+     573.5,
+     296
+    ],
+    [
+     708.0,
+     301
+    ],
+    [
+     734.0,
+     304
+    ],
+    [
+     32.0,
+     358
+    ],
+    [
+     58.0,
+     381
+    ],
+    [
+     61.5,
+     468
+    ],
+    [
+     146.5,
+     472
+    ],
+    [
+     136.5,
+     475
+    ],
+    [
+     55.0,
+     143
+    ],
+    [
+     527.0,
+     280
+    ],
+    [
+     718.5,
+     303
+    ],
+    [
+     399.5,
+     305
+    ],
+    [
+     428.0,
+     310
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "itaguai-coroa-grande-1",
+     "praia": "Coroa Grande",
+     "municipio": "Itaguaí",
+     "lat": -22.90197,
+     "lon": -43.85461,
+     "amostra": [
+      1022.0,
+      144
+     ]
+    },
+    {
+     "codigo": "itaguai-coroa-grande-2",
+     "praia": "Coroa Grande",
+     "municipio": "Itaguaí",
+     "lat": -22.90306,
+     "lon": -43.86426,
+     "amostra": [
+      972.5,
+      149
+     ]
+    },
+    {
+     "codigo": "itaguai-coroa-grande-3",
+     "praia": "Coroa Grande",
+     "municipio": "Itaguaí",
+     "lat": -22.90556,
+     "lon": -43.87203,
+     "amostra": [
+      932.5,
+      162
+     ]
+    },
+    {
+     "codigo": "mangaratiba-muriqui-1",
+     "praia": "Muriqui",
+     "municipio": "Mangaratiba",
+     "lat": -22.92748,
+     "lon": -43.95079,
+     "amostra": [
+      527.0,
+      275
+     ]
+    },
+    {
+     "codigo": "mangaratiba-muriqui-2",
+     "praia": "Muriqui",
+     "municipio": "Mangaratiba",
+     "lat": -22.92797,
+     "lon": -43.94863,
+     "amostra": [
+      538.0,
+      278
+     ]
+    },
+    {
+     "codigo": "mangaratiba-muriqui-3",
+     "praia": "Muriqui",
+     "municipio": "Mangaratiba",
+     "lat": -22.92862,
+     "lon": -43.945,
+     "amostra": [
+      556.5,
+      282
+     ]
+    },
+    {
+     "codigo": "mangaratiba-muriqui-4",
+     "praia": "Muriqui",
+     "municipio": "Mangaratiba",
+     "lat": -22.93018,
+     "lon": -43.94164,
+     "amostra": [
+      573.5,
+      291
+     ]
+    },
+    {
+     "codigo": "mangaratiba-itacuruca-1",
+     "praia": "Itacuruçá",
+     "municipio": "Mangaratiba",
+     "lat": -22.93056,
+     "lon": -43.91534,
+     "amostra": [
+      708.0,
+      296
+     ]
+    },
+    {
+     "codigo": "mangaratiba-itacuruca-2",
+     "praia": "Itacuruçá",
+     "municipio": "Mangaratiba",
+     "lat": -22.93088,
+     "lon": -43.91328,
+     "amostra": [
+      718.5,
+      298
+     ]
+    },
+    {
+     "codigo": "mangaratiba-itacuruca-3",
+     "praia": "Itacuruçá",
+     "municipio": "Mangaratiba",
+     "lat": -22.931,
+     "lon": -43.91024,
+     "amostra": [
+      734.0,
+      299
+     ]
+    },
+    {
+     "codigo": "mangaratiba-praia-grande-1",
+     "praia": "Praia Grande",
+     "municipio": "Mangaratiba",
+     "lat": -22.93247,
+     "lon": -43.97561,
+     "amostra": [
+      399.5,
+      300
+     ]
+    },
+    {
+     "codigo": "mangaratiba-praia-grande-2",
+     "praia": "Praia Grande",
+     "municipio": "Mangaratiba",
+     "lat": -22.93326,
+     "lon": -43.97002,
+     "amostra": [
+      428.0,
+      305
+     ]
+    },
+    {
+     "codigo": "mangaratiba-saco-1",
+     "praia": "Saco",
+     "municipio": "Mangaratiba",
+     "lat": -22.94344,
+     "lon": -44.0472,
+     "amostra": [
+      32.0,
+      353
+     ]
+    },
+    {
+     "codigo": "mangaratiba-saco-2",
+     "praia": "Saco",
+     "municipio": "Mangaratiba",
+     "lat": -22.94748,
+     "lon": -44.04202,
+     "amostra": [
+      58.0,
+      376
+     ]
+    },
+    {
+     "codigo": "mangaratiba-mangaratiba-1",
+     "praia": "Mangaratiba",
+     "municipio": "Mangaratiba",
+     "lat": -22.96314,
+     "lon": -44.04097,
+     "amostra": [
+      61.5,
+      463
+     ]
+    },
+    {
+     "codigo": "mangaratiba-ibicui-1",
+     "praia": "Ibicuí",
+     "municipio": "Mangaratiba",
+     "lat": -22.96353,
+     "lon": -44.02435,
+     "amostra": [
+      146.5,
+      467
+     ]
+    },
+    {
+     "codigo": "mangaratiba-ibicui-2",
+     "praia": "Ibicuí",
+     "municipio": "Mangaratiba",
+     "lat": -22.96411,
+     "lon": -44.02629,
+     "amostra": [
+      136.5,
+      470
+     ]
+    }
+   ]
+  },
+  "p06_047": {
+   "titulo": "Rio de Janeiro: Zona Sudoeste",
+   "tam": [
+    1228,
+    709
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     68.5,
+     190
+    ],
+    [
+     874.5,
+     310
+    ],
+    [
+     995.0,
+     311
+    ],
+    [
+     1145.0,
+     329
+    ],
+    [
+     1120.0,
+     331
+    ],
+    [
+     53.0,
+     559
+    ],
+    [
+     67.0,
+     148
+    ],
+    [
+     831.0,
+     310
+    ],
+    [
+     814.0,
+     314
+    ],
+    [
+     549.0,
+     356
+    ],
+    [
+     459.0,
+     389
+    ],
+    [
+     356.5,
+     410
+    ],
+    [
+     308.5,
+     433
+    ],
+    [
+     237.0,
+     467
+    ],
+    [
+     205.0,
+     469
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "rio-de-janeiro-barra-da-tijuca-1",
+     "praia": "Barra da Tijuca",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01492,
+     "lon": -43.3757,
+     "amostra": [
+      831.0,
+      305
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barra-da-tijuca-2",
+     "praia": "Barra da Tijuca",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01481,
+     "lon": -43.36491,
+     "amostra": [
+      874.5,
+      305
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barra-da-tijuca-3",
+     "praia": "Barra da Tijuca",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01473,
+     "lon": -43.33499,
+     "amostra": [
+      995.0,
+      306
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barra-da-tijuca-4",
+     "praia": "Barra da Tijuca",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01587,
+     "lon": -43.37991,
+     "amostra": [
+      814.0,
+      309
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-joatinga-1",
+     "praia": "Joatinga",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01847,
+     "lon": -43.2977,
+     "amostra": [
+      1145.0,
+      324
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barra-da-tijuca-5",
+     "praia": "Barra da Tijuca",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.01899,
+     "lon": -43.3039,
+     "amostra": [
+      1120.0,
+      326
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-recreio-dos-bandeirantes-1",
+     "praia": "Recreio dos Bandeirantes",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.02616,
+     "lon": -43.44558,
+     "amostra": [
+      549.0,
+      351
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-recreio-dos-bandeirantes-pontal-1",
+     "praia": "Recreio dos Bandeirantes (Pontal)",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.03393,
+     "lon": -43.46783,
+     "amostra": [
+      459.0,
+      384
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-pontal-de-sernambetiba-1",
+     "praia": "Pontal de Sernambetiba",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.039,
+     "lon": -43.49322,
+     "amostra": [
+      356.5,
+      405
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-prainha-1",
+     "praia": "Prainha",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.04438,
+     "lon": -43.50507,
+     "amostra": [
+      308.5,
+      428
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-grumari-1",
+     "praia": "Grumari",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.05235,
+     "lon": -43.52273,
+     "amostra": [
+      237.0,
+      462
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-grumari-2",
+     "praia": "Grumari",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.05288,
+     "lon": -43.53067,
+     "amostra": [
+      205.0,
+      464
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barra-de-guaratiba-1",
+     "praia": "Barra de Guaratiba",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.07387,
+     "lon": -43.56816,
+     "amostra": [
+      53.0,
+      554
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-pontal-de-sernambetiba-2",
+     "praia": "Pontal de Sernambetiba",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.03852,
+     "lon": -43.49062,
+     "amostra": [
+      367,
+      403
+     ]
+    }
+   ]
+  },
+  "p06_388": {
+   "titulo": "Rio de Janeiro: Zona Sul",
+   "tam": [
+    1228,
+    992
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     1070.5,
+     174
+    ],
+    [
+     75.0,
+     201
+    ],
+    [
+     1065.5,
+     239
+    ],
+    [
+     978.5,
+     336
+    ],
+    [
+     1136.0,
+     372
+    ],
+    [
+     973.5,
+     374
+    ],
+    [
+     640.0,
+     781
+    ],
+    [
+     611.0,
+     782
+    ],
+    [
+     728.5,
+     783
+    ],
+    [
+     521.5,
+     797
+    ],
+    [
+     258.0,
+     900
+    ],
+    [
+     219.0,
+     907
+    ],
+    [
+     104.0,
+     919
+    ],
+    [
+     1095.5,
+     99
+    ],
+    [
+     75.0,
+     159
+    ],
+    [
+     1127.0,
+     451
+    ],
+    [
+     1095.0,
+     542
+    ],
+    [
+     978.0,
+     605
+    ],
+    [
+     931.0,
+     648
+    ],
+    [
+     885.0,
+     731
+    ],
+    [
+     890.0,
+     762
+    ],
+    [
+     687.0,
+     783
+    ],
+    [
+     561.5,
+     783
+    ],
+    [
+     857.0,
+     805
+    ],
+    [
+     874.0,
+     804
+    ],
+    [
+     469.0,
+     826
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "rio-de-janeiro-gloria-1",
+     "praia": "Glória",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.92299,
+     "lon": -43.16788,
+     "amostra": [
+      1095.5,
+      94
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-flamengo-1",
+     "praia": "Flamengo",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.93017,
+     "lon": -43.17037,
+     "amostra": [
+      1070.5,
+      169
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-flamengo-2",
+     "praia": "Flamengo",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.93637,
+     "lon": -43.17081,
+     "amostra": [
+      1065.5,
+      234
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-botafogo-1",
+     "praia": "Botafogo",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.94572,
+     "lon": -43.17968,
+     "amostra": [
+      978.5,
+      331
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-urca-1",
+     "praia": "Urca",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.94897,
+     "lon": -43.16335,
+     "amostra": [
+      1136.0,
+      367
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-botafogo-2",
+     "praia": "Botafogo",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.94934,
+     "lon": -43.18015,
+     "amostra": [
+      973.5,
+      369
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-vermelha-1",
+     "praia": "Vermelha",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.95651,
+     "lon": -43.16418,
+     "amostra": [
+      1127.0,
+      446
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-leme-1",
+     "praia": "Leme",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.96522,
+     "lon": -43.16738,
+     "amostra": [
+      1095.0,
+      537
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-copacabana-1",
+     "praia": "Copacabana",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.97136,
+     "lon": -43.1794,
+     "amostra": [
+      978.0,
+      600
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-copacabana-2",
+     "praia": "Copacabana",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.97551,
+     "lon": -43.1842,
+     "amostra": [
+      931.0,
+      643
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-copacabana-3",
+     "praia": "Copacabana",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98348,
+     "lon": -43.18886,
+     "amostra": [
+      885.0,
+      726
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-copacabana-4",
+     "praia": "Copacabana",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98643,
+     "lon": -43.1883,
+     "amostra": [
+      890.0,
+      757
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ipanema-1",
+     "praia": "Ipanema",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98852,
+     "lon": -43.21413,
+     "amostra": [
+      640.0,
+      776
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ipanema-2",
+     "praia": "Ipanema",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98865,
+     "lon": -43.21712,
+     "amostra": [
+      611.0,
+      777
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-leblon-1",
+     "praia": "Leblon",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.9888,
+     "lon": -43.22224,
+     "amostra": [
+      561.5,
+      778
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ipanema-3",
+     "praia": "Ipanema",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98866,
+     "lon": -43.20926,
+     "amostra": [
+      687.0,
+      778
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ipanema-4",
+     "praia": "Ipanema",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.98861,
+     "lon": -43.20497,
+     "amostra": [
+      728.5,
+      778
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-leblon-2",
+     "praia": "Leblon",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.99019,
+     "lon": -43.22636,
+     "amostra": [
+      521.5,
+      792
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-diabo-1",
+     "praia": "Diabo",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.99045,
+     "lon": -43.1899,
+     "amostra": [
+      874.0,
+      799
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-arpoador-1",
+     "praia": "Arpoador",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.99056,
+     "lon": -43.19166,
+     "amostra": [
+      857.0,
+      800
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-vidigal-1",
+     "praia": "Vidigal",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.99301,
+     "lon": -43.23175,
+     "amostra": [
+      469.0,
+      821
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-sao-conrado-1",
+     "praia": "São Conrado",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.00031,
+     "lon": -43.25348,
+     "amostra": [
+      258.0,
+      895
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-sao-conrado-2",
+     "praia": "São Conrado",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.00102,
+     "lon": -43.2575,
+     "amostra": [
+      219.0,
+      902
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-pepino-sao-conrado-1",
+     "praia": "Pepino (São Conrado)",
+     "municipio": "Rio de Janeiro",
+     "lat": -23.00229,
+     "lon": -43.26938,
+     "amostra": [
+      104.0,
+      914
+     ]
+    }
+   ]
+  },
+  "p07_058": {
+   "titulo": "Rio de Janeiro: Ilha do Governador e Ramos",
+   "tam": [
+    915,
+    732
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     34.5,
+     123
+    ],
+    [
+     657.5,
+     196
+    ],
+    [
+     785.0,
+     281
+    ],
+    [
+     746.0,
+     336
+    ],
+    [
+     725.5,
+     412
+    ],
+    [
+     735.5,
+     476
+    ],
+    [
+     481.5,
+     487
+    ],
+    [
+     524.0,
+     500
+    ],
+    [
+     328.5,
+     505
+    ],
+    [
+     773.0,
+     515
+    ],
+    [
+     797.5,
+     552
+    ],
+    [
+     194.5,
+     614
+    ],
+    [
+     145.0,
+     663
+    ],
+    [
+     34.0,
+     92
+    ],
+    [
+     563.5,
+     495
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "rio-de-janeiro-pelonias-ilha-do-governador-1",
+     "praia": "Pelônias (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.79156,
+     "lon": -43.18201,
+     "amostra": [
+      657.5,
+      191
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-guanabara-ilha-do-governador-1",
+     "praia": "Guanabara (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.79985,
+     "lon": -43.17051,
+     "amostra": [
+      785.0,
+      276
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-barao-de-capanema-ilha-do-governador-1",
+     "praia": "Barão de Capanema (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.8044,
+     "lon": -43.17461,
+     "amostra": [
+      746.0,
+      331
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-bandeira-ilha-do-governador-1",
+     "praia": "Bandeira (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81092,
+     "lon": -43.1771,
+     "amostra": [
+      725.5,
+      407
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-pitangueiras-ilha-do-governador-1",
+     "praia": "Pitangueiras (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81659,
+     "lon": -43.17661,
+     "amostra": [
+      735.5,
+      471
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-jardim-guanabara-ilha-do-governador-1",
+     "praia": "Jardim Guanabara (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81587,
+     "lon": -43.20081,
+     "amostra": [
+      481.5,
+      482
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-bica-ilha-do-governador-1",
+     "praia": "Bica (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81711,
+     "lon": -43.19308,
+     "amostra": [
+      563.5,
+      490
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-bica-ilha-do-governador-2",
+     "praia": "Bica (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81729,
+     "lon": -43.19687,
+     "amostra": [
+      524.0,
+      495
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-sao-bento-ilha-do-governador-1",
+     "praia": "São Bento (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.81643,
+     "lon": -43.21547,
+     "amostra": [
+      328.5,
+      500
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-engenhoca-ilha-do-governador-1",
+     "praia": "Engenhoca (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.82025,
+     "lon": -43.17333,
+     "amostra": [
+      773.0,
+      510
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ribeira-ilha-do-governador-1",
+     "praia": "Ribeira (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.82365,
+     "lon": -43.17127,
+     "amostra": [
+      797.5,
+      547
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-galeao-ilha-do-governador-1",
+     "praia": "Galeão (Ilha do Governador)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.82509,
+     "lon": -43.22898,
+     "amostra": [
+      194.5,
+      609
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ramos-1",
+     "praia": "Ramos",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.82905,
+     "lon": -43.23403,
+     "amostra": [
+      145.0,
+      658
+     ]
+    }
+   ]
+  },
+  "p07_448": {
+   "titulo": "Rio de Janeiro: Paquetá",
+   "tam": [
+    1040,
+    850
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     604.0,
+     442
+    ],
+    [
+     269.5,
+     616
+    ],
+    [
+     80.5,
+     795
+    ],
+    [
+     194.0,
+     231
+    ],
+    [
+     661.0,
+     332
+    ],
+    [
+     450.5,
+     350
+    ],
+    [
+     851.0,
+     426
+    ],
+    [
+     459.0,
+     483
+    ],
+    [
+     222.5,
+     561
+    ],
+    [
+     905.5,
+     573
+    ],
+    [
+     81.0,
+     758
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "rio-de-janeiro-prainha-paqueta-1",
+     "praia": "Prainha (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.76776,
+     "lon": -43.11382,
+     "amostra": [
+      194.0,
+      226
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-moreninha-paqueta-1",
+     "praia": "Moreninha (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.75616,
+     "lon": -43.11127,
+     "amostra": [
+      661.0,
+      327
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-jose-bonifacio-paqueta-1",
+     "praia": "José Bonifácio (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.76137,
+     "lon": -43.11071,
+     "amostra": [
+      450.5,
+      345
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-coqueiros-paqueta-1",
+     "praia": "Coqueiros (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.75142,
+     "lon": -43.10882,
+     "amostra": [
+      851.0,
+      421
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-tamoios-paqueta-1",
+     "praia": "Tamoios (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.75753,
+     "lon": -43.1083,
+     "amostra": [
+      604.0,
+      437
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-grossa-paqueta-1",
+     "praia": "Grossa (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.76111,
+     "lon": -43.10714,
+     "amostra": [
+      459.0,
+      478
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-imbuca-paqueta-1",
+     "praia": "Imbuca (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.76695,
+     "lon": -43.10496,
+     "amostra": [
+      222.5,
+      556
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-catimbau-paqueta-1",
+     "praia": "Catimbau (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.75002,
+     "lon": -43.10489,
+     "amostra": [
+      905.5,
+      568
+     ]
+    },
+    {
+     "codigo": "rio-de-janeiro-ribeira-paqueta-1",
+     "praia": "Ribeira (Paquetá)",
+     "municipio": "Rio de Janeiro",
+     "lat": -22.76576,
+     "lon": -43.1035,
+     "amostra": [
+      269.5,
+      611
+     ]
+    }
+   ]
+  },
+  "p08_075": {
+   "titulo": "Maricá",
+   "tam": [
+    1228,
+    662
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     82.0,
+     197
+    ],
+    [
+     714.0,
+     294
+    ],
+    [
+     82.0,
+     160
+    ],
+    [
+     1127.0,
+     396
+    ],
+    [
+     725.0,
+     408
+    ],
+    [
+     193.0,
+     425
+    ],
+    [
+     115.0,
+     426
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "marica-aracatiba-1",
+     "praia": "Araçatiba",
+     "municipio": "Maricá",
+     "lat": -22.93415,
+     "lon": -42.82619,
+     "amostra": [
+      714.0,
+      289
+     ]
+    },
+    {
+     "codigo": "marica-ponta-negra-1",
+     "praia": "Ponta Negra",
+     "municipio": "Maricá",
+     "lat": -22.96152,
+     "lon": -42.69784,
+     "amostra": [
+      1127.0,
+      391
+     ]
+    },
+    {
+     "codigo": "marica-barra-de-marica-1",
+     "praia": "Barra de Maricá",
+     "municipio": "Maricá",
+     "lat": -22.96664,
+     "lon": -42.82226,
+     "amostra": [
+      725.0,
+      403
+     ]
+    },
+    {
+     "codigo": "marica-itaipuacu-1",
+     "praia": "Itaipuaçu",
+     "municipio": "Maricá",
+     "lat": -22.97374,
+     "lon": -42.98691,
+     "amostra": [
+      193.0,
+      420
+     ]
+    },
+    {
+     "codigo": "marica-itaipuacu-2",
+     "praia": "Itaipuaçu",
+     "municipio": "Maricá",
+     "lat": -22.97436,
+     "lon": -43.01106,
+     "amostra": [
+      115.0,
+      421
+     ]
+    }
+   ]
+  },
+  "p08_381": {
+   "titulo": "Niterói",
+   "tam": [
+    1276,
+    1040
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     77.0,
+     89
+    ],
+    [
+     273.0,
+     117
+    ],
+    [
+     207.0,
+     126
+    ],
+    [
+     295.0,
+     128
+    ],
+    [
+     239.5,
+     129
+    ],
+    [
+     161.5,
+     155
+    ],
+    [
+     328.5,
+     164
+    ],
+    [
+     353.0,
+     196
+    ],
+    [
+     507.0,
+     249
+    ],
+    [
+     519.0,
+     282
+    ],
+    [
+     518.0,
+     312
+    ],
+    [
+     512.0,
+     353
+    ],
+    [
+     219.5,
+     382
+    ],
+    [
+     221.5,
+     405
+    ],
+    [
+     290.0,
+     423
+    ],
+    [
+     481.0,
+     423
+    ],
+    [
+     326.0,
+     463
+    ],
+    [
+     411.5,
+     477
+    ],
+    [
+     75.0,
+     974
+    ],
+    [
+     472.0,
+     686
+    ],
+    [
+     507.0,
+     696
+    ],
+    [
+     593.0,
+     704
+    ],
+    [
+     728.0,
+     725
+    ],
+    [
+     783.0,
+     748
+    ],
+    [
+     927.5,
+     795
+    ],
+    [
+     1015.0,
+     850
+    ],
+    [
+     1043.5,
+     913
+    ],
+    [
+     75.5,
+     932
+    ],
+    [
+     1140.0,
+     947
+    ],
+    [
+     1206.0,
+     957
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "niteroi-gragoata-1",
+     "praia": "Gragoatá",
+     "municipio": "Niterói",
+     "lat": -22.90371,
+     "lon": -43.13655,
+     "amostra": [
+      77.0,
+      84
+     ]
+    },
+    {
+     "codigo": "niteroi-icarai-1",
+     "praia": "Icaraí",
+     "municipio": "Niterói",
+     "lat": -22.90588,
+     "lon": -43.11828,
+     "amostra": [
+      273.0,
+      112
+     ]
+    },
+    {
+     "codigo": "niteroi-flechas-1",
+     "praia": "Flechas",
+     "municipio": "Niterói",
+     "lat": -22.90673,
+     "lon": -43.1244,
+     "amostra": [
+      207.0,
+      121
+     ]
+    },
+    {
+     "codigo": "niteroi-icarai-2",
+     "praia": "Icaraí",
+     "municipio": "Niterói",
+     "lat": -22.9068,
+     "lon": -43.11622,
+     "amostra": [
+      295.0,
+      123
+     ]
+    },
+    {
+     "codigo": "niteroi-flechas-2",
+     "praia": "Flechas",
+     "municipio": "Niterói",
+     "lat": -22.90695,
+     "lon": -43.12138,
+     "amostra": [
+      239.5,
+      124
+     ]
+    },
+    {
+     "codigo": "niteroi-boa-viagem-1",
+     "praia": "Boa Viagem",
+     "municipio": "Niterói",
+     "lat": -22.90927,
+     "lon": -43.1286,
+     "amostra": [
+      161.5,
+      150
+     ]
+    },
+    {
+     "codigo": "niteroi-icarai-3",
+     "praia": "Icaraí",
+     "municipio": "Niterói",
+     "lat": -22.90985,
+     "lon": -43.11305,
+     "amostra": [
+      328.5,
+      159
+     ]
+    },
+    {
+     "codigo": "niteroi-icarai-4",
+     "praia": "Icaraí",
+     "municipio": "Niterói",
+     "lat": -22.91257,
+     "lon": -43.11073,
+     "amostra": [
+      353.0,
+      191
+     ]
+    },
+    {
+     "codigo": "niteroi-sao-francisco-1",
+     "praia": "São Francisco",
+     "municipio": "Niterói",
+     "lat": -22.91693,
+     "lon": -43.09634,
+     "amostra": [
+      507.0,
+      244
+     ]
+    },
+    {
+     "codigo": "niteroi-sao-francisco-2",
+     "praia": "São Francisco",
+     "municipio": "Niterói",
+     "lat": -22.91975,
+     "lon": -43.09518,
+     "amostra": [
+      519.0,
+      277
+     ]
+    },
+    {
+     "codigo": "niteroi-sao-francisco-3",
+     "praia": "São Francisco",
+     "municipio": "Niterói",
+     "lat": -22.92232,
+     "lon": -43.09524,
+     "amostra": [
+      518.0,
+      307
+     ]
+    },
+    {
+     "codigo": "niteroi-sao-francisco-4",
+     "praia": "São Francisco",
+     "municipio": "Niterói",
+     "lat": -22.92585,
+     "lon": -43.09574,
+     "amostra": [
+      512.0,
+      348
+     ]
+    },
+    {
+     "codigo": "niteroi-adao-1",
+     "praia": "Adão",
+     "municipio": "Niterói",
+     "lat": -22.92867,
+     "lon": -43.12292,
+     "amostra": [
+      219.5,
+      377
+     ]
+    },
+    {
+     "codigo": "niteroi-eva-1",
+     "praia": "Eva",
+     "municipio": "Niterói",
+     "lat": -22.93064,
+     "lon": -43.12271,
+     "amostra": [
+      221.5,
+      400
+     ]
+    },
+    {
+     "codigo": "niteroi-jurujuba-1",
+     "praia": "Jurujuba",
+     "municipio": "Niterói",
+     "lat": -22.93211,
+     "lon": -43.11631,
+     "amostra": [
+      290.0,
+      418
+     ]
+    },
+    {
+     "codigo": "niteroi-jurujuba-2",
+     "praia": "Jurujuba",
+     "municipio": "Niterói",
+     "lat": -22.93189,
+     "lon": -43.09854,
+     "amostra": [
+      481.0,
+      418
+     ]
+    },
+    {
+     "codigo": "niteroi-jurujuba-3",
+     "praia": "Jurujuba",
+     "municipio": "Niterói",
+     "lat": -22.9355,
+     "lon": -43.11291,
+     "amostra": [
+      326.0,
+      458
+     ]
+    },
+    {
+     "codigo": "niteroi-jurujuba-4",
+     "praia": "Jurujuba",
+     "municipio": "Niterói",
+     "lat": -22.9366,
+     "lon": -43.10494,
+     "amostra": [
+      411.5,
+      472
+     ]
+    },
+    {
+     "codigo": "niteroi-piratininga-1",
+     "praia": "Piratininga",
+     "municipio": "Niterói",
+     "lat": -22.95445,
+     "lon": -43.09905,
+     "amostra": [
+      472.0,
+      681
+     ]
+    },
+    {
+     "codigo": "niteroi-piratininga-2",
+     "praia": "Piratininga",
+     "municipio": "Niterói",
+     "lat": -22.95527,
+     "lon": -43.09578,
+     "amostra": [
+      507.0,
+      691
+     ]
+    },
+    {
+     "codigo": "niteroi-piratininga-3",
+     "praia": "Piratininga",
+     "municipio": "Niterói",
+     "lat": -22.95586,
+     "lon": -43.08777,
+     "amostra": [
+      593.0,
+      699
+     ]
+    },
+    {
+     "codigo": "niteroi-piratininga-4",
+     "praia": "Piratininga",
+     "municipio": "Niterói",
+     "lat": -22.9575,
+     "lon": -43.07518,
+     "amostra": [
+      728.0,
+      720
+     ]
+    },
+    {
+     "codigo": "niteroi-sossego-1",
+     "praia": "Sossego",
+     "municipio": "Niterói",
+     "lat": -22.95941,
+     "lon": -43.07004,
+     "amostra": [
+      783.0,
+      743
+     ]
+    },
+    {
+     "codigo": "niteroi-camboinhas-1",
+     "praia": "Camboinhas",
+     "municipio": "Niterói",
+     "lat": -22.96327,
+     "lon": -43.05653,
+     "amostra": [
+      927.5,
+      790
+     ]
+    },
+    {
+     "codigo": "niteroi-camboinhas-2",
+     "praia": "Camboinhas",
+     "municipio": "Niterói",
+     "lat": -22.96789,
+     "lon": -43.04832,
+     "amostra": [
+      1015.0,
+      845
+     ]
+    },
+    {
+     "codigo": "niteroi-itaipu-1",
+     "praia": "Itaipu",
+     "municipio": "Niterói",
+     "lat": -22.97326,
+     "lon": -43.04559,
+     "amostra": [
+      1043.5,
+      908
+     ]
+    },
+    {
+     "codigo": "niteroi-itacoatiara-1",
+     "praia": "Itacoatiara",
+     "municipio": "Niterói",
+     "lat": -22.97606,
+     "lon": -43.03657,
+     "amostra": [
+      1140.0,
+      942
+     ]
+    },
+    {
+     "codigo": "niteroi-itacoatiara-2",
+     "praia": "Itacoatiara",
+     "municipio": "Niterói",
+     "lat": -22.97684,
+     "lon": -43.03042,
+     "amostra": [
+      1206.0,
+      952
+     ]
+    },
+    {
+     "codigo": "niteroi-itaipu-2",
+     "praia": "Itaipu",
+     "municipio": "Niterói",
+     "lat": -22.97112,
+     "lon": -43.04632,
+     "amostra": [
+      1029,
+      879
+     ]
+    }
+   ]
+  },
+  "p09_086": {
+   "titulo": "Saquarema",
+   "tam": [
+    1087,
+    567
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     84.0,
+     221
+    ],
+    [
+     625.5,
+     289
+    ],
+    [
+     879.0,
+     353
+    ],
+    [
+     857.0,
+     357
+    ],
+    [
+     83.0,
+     178
+    ],
+    [
+     55.0,
+     361
+    ],
+    [
+     565.0,
+     365
+    ],
+    [
+     833.5,
+     387
+    ],
+    [
+     876.5,
+     390
+    ],
+    [
+     936.0,
+     400
+    ],
+    [
+     1028.0,
+     412
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "saquarema-lagoa-do-boqueirao-1",
+     "praia": "Lagoa do Boqueirão",
+     "municipio": "Saquarema",
+     "lat": -22.926,
+     "lon": -42.52405,
+     "amostra": [
+      625.5,
+      284
+     ]
+    },
+    {
+     "codigo": "saquarema-lagoa-de-itauna-1",
+     "praia": "Lagoa de Itaúna",
+     "municipio": "Saquarema",
+     "lat": -22.93285,
+     "lon": -42.49236,
+     "amostra": [
+      879.0,
+      348
+     ]
+    },
+    {
+     "codigo": "saquarema-lagoa-de-saquarema-1",
+     "praia": "Lagoa de Saquarema",
+     "municipio": "Saquarema",
+     "lat": -22.93336,
+     "lon": -42.49509,
+     "amostra": [
+      857.0,
+      352
+     ]
+    },
+    {
+     "codigo": "saquarema-gravata-1",
+     "praia": "Gravatá",
+     "municipio": "Saquarema",
+     "lat": -22.93537,
+     "lon": -42.59491,
+     "amostra": [
+      55.0,
+      356
+     ]
+    },
+    {
+     "codigo": "saquarema-boqueirao-1",
+     "praia": "Boqueirão",
+     "municipio": "Saquarema",
+     "lat": -22.93484,
+     "lon": -42.53142,
+     "amostra": [
+      565.0,
+      360
+     ]
+    },
+    {
+     "codigo": "saquarema-saquarema-1",
+     "praia": "Saquarema",
+     "municipio": "Saquarema",
+     "lat": -22.93684,
+     "lon": -42.49795,
+     "amostra": [
+      833.5,
+      382
+     ]
+    },
+    {
+     "codigo": "saquarema-saquarema-vila-1",
+     "praia": "Saquarema (Vila)",
+     "municipio": "Saquarema",
+     "lat": -22.93711,
+     "lon": -42.49259,
+     "amostra": [
+      876.5,
+      385
+     ]
+    },
+    {
+     "codigo": "saquarema-itauna-1",
+     "praia": "Itaúna",
+     "municipio": "Saquarema",
+     "lat": -22.93814,
+     "lon": -42.48517,
+     "amostra": [
+      936.0,
+      395
+     ]
+    },
+    {
+     "codigo": "saquarema-itauna-2",
+     "praia": "Itaúna",
+     "municipio": "Saquarema",
+     "lat": -22.93934,
+     "lon": -42.47369,
+     "amostra": [
+      1028.0,
+      407
+     ]
+    }
+   ]
+  },
+  "p09_467": {
+   "titulo": "Araruama",
+   "tam": [
+    1040,
+    644
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     869.5,
+     111
+    ],
+    [
+     840.0,
+     113
+    ],
+    [
+     559.0,
+     160
+    ],
+    [
+     57.5,
+     188
+    ],
+    [
+     341.0,
+     204
+    ],
+    [
+     379.0,
+     211
+    ],
+    [
+     439.5,
+     291
+    ],
+    [
+     22.0,
+     318
+    ],
+    [
+     245.0,
+     327
+    ],
+    [
+     155.0,
+     325
+    ],
+    [
+     166.5,
+     342
+    ],
+    [
+     176.5,
+     358
+    ],
+    [
+     523.0,
+     528
+    ],
+    [
+     812.0,
+     138
+    ],
+    [
+     57.5,
+     146
+    ],
+    [
+     573.5,
+     162
+    ],
+    [
+     543.0,
+     165
+    ],
+    [
+     529.5,
+     175
+    ],
+    [
+     645.0,
+     187
+    ],
+    [
+     360.5,
+     202
+    ],
+    [
+     487.0,
+     240
+    ],
+    [
+     716.0,
+     244
+    ],
+    [
+     414.0,
+     246
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "araruama-iguabinha-1",
+     "praia": "Iguabinha",
+     "municipio": "Araruama",
+     "lat": -22.8583,
+     "lon": -42.24275,
+     "amostra": [
+      869.5,
+      106
+     ]
+    },
+    {
+     "codigo": "araruama-iguabinha-2",
+     "praia": "Iguabinha",
+     "municipio": "Araruama",
+     "lat": -22.85855,
+     "lon": -42.24774,
+     "amostra": [
+      840.0,
+      108
+     ]
+    },
+    {
+     "codigo": "araruama-iguabinha-3",
+     "praia": "Iguabinha",
+     "municipio": "Araruama",
+     "lat": -22.86239,
+     "lon": -42.25253,
+     "amostra": [
+      812.0,
+      133
+     ]
+    },
+    {
+     "codigo": "araruama-barbudo-1",
+     "praia": "Barbudo",
+     "municipio": "Araruama",
+     "lat": -22.8653,
+     "lon": -42.29534,
+     "amostra": [
+      559.0,
+      155
+     ]
+    },
+    {
+     "codigo": "araruama-barbudo-2",
+     "praia": "Barbudo",
+     "municipio": "Araruama",
+     "lat": -22.86564,
+     "lon": -42.29289,
+     "amostra": [
+      573.5,
+      157
+     ]
+    },
+    {
+     "codigo": "araruama-coqueiral-1",
+     "praia": "Coqueiral",
+     "municipio": "Araruama",
+     "lat": -22.86604,
+     "lon": -42.29805,
+     "amostra": [
+      543.0,
+      160
+     ]
+    },
+    {
+     "codigo": "araruama-coqueiral-2",
+     "praia": "Coqueiral",
+     "municipio": "Araruama",
+     "lat": -22.86757,
+     "lon": -42.30036,
+     "amostra": [
+      529.5,
+      170
+     ]
+    },
+    {
+     "codigo": "araruama-gaviao-1",
+     "praia": "Gavião",
+     "municipio": "Araruama",
+     "lat": -22.86968,
+     "lon": -42.28086,
+     "amostra": [
+      645.0,
+      182
+     ]
+    },
+    {
+     "codigo": "araruama-centro-1",
+     "praia": "Centro",
+     "municipio": "Araruama",
+     "lat": -22.87143,
+     "lon": -42.32898,
+     "amostra": [
+      360.5,
+      197
+     ]
+    },
+    {
+     "codigo": "araruama-centro-2",
+     "praia": "Centro",
+     "municipio": "Araruama",
+     "lat": -22.8717,
+     "lon": -42.33228,
+     "amostra": [
+      341.0,
+      199
+     ]
+    },
+    {
+     "codigo": "araruama-centro-3",
+     "praia": "Centro",
+     "municipio": "Araruama",
+     "lat": -22.87287,
+     "lon": -42.32588,
+     "amostra": [
+      379.0,
+      206
+     ]
+    },
+    {
+     "codigo": "araruama-amores-1",
+     "praia": "Amores",
+     "municipio": "Araruama",
+     "lat": -22.87761,
+     "lon": -42.30769,
+     "amostra": [
+      487.0,
+      235
+     ]
+    },
+    {
+     "codigo": "araruama-bananeiras-1",
+     "praia": "Bananeiras",
+     "municipio": "Araruama",
+     "lat": -22.87871,
+     "lon": -42.26899,
+     "amostra": [
+      716.0,
+      239
+     ]
+    },
+    {
+     "codigo": "araruama-pontinha-1",
+     "praia": "Pontinha",
+     "municipio": "Araruama",
+     "lat": -22.8784,
+     "lon": -42.32004,
+     "amostra": [
+      414.0,
+      241
+     ]
+    },
+    {
+     "codigo": "araruama-pontinha-2",
+     "praia": "Pontinha",
+     "municipio": "Araruama",
+     "lat": -22.88546,
+     "lon": -42.31583,
+     "amostra": [
+      439.5,
+      286
+     ]
+    },
+    {
+     "codigo": "araruama-seca-lagoa-1",
+     "praia": "Seca (Lagoa)",
+     "municipio": "Araruama",
+     "lat": -22.88881,
+     "lon": -42.38645,
+     "amostra": [
+      22.0,
+      313
+     ]
+    },
+    {
+     "codigo": "araruama-areal-1",
+     "praia": "Areal",
+     "municipio": "Araruama",
+     "lat": -22.89017,
+     "lon": -42.36399,
+     "amostra": [
+      155.0,
+      320
+     ]
+    },
+    {
+     "codigo": "araruama-hospicio-1",
+     "praia": "Hospício",
+     "municipio": "Araruama",
+     "lat": -22.89067,
+     "lon": -42.34878,
+     "amostra": [
+      245.0,
+      322
+     ]
+    },
+    {
+     "codigo": "araruama-areal-2",
+     "praia": "Areal",
+     "municipio": "Araruama",
+     "lat": -22.89285,
+     "lon": -42.36208,
+     "amostra": [
+      166.5,
+      337
+     ]
+    },
+    {
+     "codigo": "araruama-areal-3",
+     "praia": "Areal",
+     "municipio": "Araruama",
+     "lat": -22.89536,
+     "lon": -42.36043,
+     "amostra": [
+      176.5,
+      353
+     ]
+    },
+    {
+     "codigo": "araruama-nobres-1",
+     "praia": "Nobres",
+     "municipio": "Araruama",
+     "lat": -22.92256,
+     "lon": -42.30224,
+     "amostra": [
+      523.0,
+      523
+     ]
+    }
+   ]
+  },
+  "p10_086": {
+   "titulo": "Iguaba Grande e São Pedro da Aldeia",
+   "tam": [
+    1040,
+    709
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     226.0,
+     212
+    ],
+    [
+     870.0,
+     242
+    ],
+    [
+     135.5,
+     323
+    ],
+    [
+     214.0,
+     331
+    ],
+    [
+     89.5,
+     383
+    ],
+    [
+     540.5,
+     389
+    ],
+    [
+     885.0,
+     553
+    ],
+    [
+     226.0,
+     169
+    ],
+    [
+     928.0,
+     306
+    ],
+    [
+     170.0,
+     319
+    ],
+    [
+     730.5,
+     331
+    ],
+    [
+     268.0,
+     353
+    ],
+    [
+     933.0,
+     391
+    ],
+    [
+     961.0,
+     434
+    ],
+    [
+     892.0,
+     480
+    ],
+    [
+     851.0,
+     553
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "sao-pedro-da-aldeia-centro-1",
+     "praia": "Centro",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.82943,
+     "lon": -42.11381,
+     "amostra": [
+      870.0,
+      237
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-centro-2",
+     "praia": "Centro",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.83806,
+     "lon": -42.105,
+     "amostra": [
+      928.0,
+      301
+     ]
+    },
+    {
+     "codigo": "iguaba-grande-iguaba-grande-1",
+     "praia": "Iguaba Grande",
+     "municipio": "Iguaba Grande",
+     "lat": -22.84181,
+     "lon": -42.21771,
+     "amostra": [
+      170.0,
+      314
+     ]
+    },
+    {
+     "codigo": "iguaba-grande-iguaba-grande-2",
+     "praia": "Iguaba Grande",
+     "municipio": "Iguaba Grande",
+     "lat": -22.84245,
+     "lon": -42.22283,
+     "amostra": [
+      135.5,
+      318
+     ]
+    },
+    {
+     "codigo": "iguaba-grande-iguaba-grande-3",
+     "praia": "Iguaba Grande",
+     "municipio": "Iguaba Grande",
+     "lat": -22.84334,
+     "lon": -42.21113,
+     "amostra": [
+      214.0,
+      326
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-balneario-1",
+     "praia": "Balneário",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.842,
+     "lon": -42.13431,
+     "amostra": [
+      730.5,
+      326
+     ]
+    },
+    {
+     "codigo": "iguaba-grande-iguaba-grande-4",
+     "praia": "Iguaba Grande",
+     "municipio": "Iguaba Grande",
+     "lat": -22.84622,
+     "lon": -42.20304,
+     "amostra": [
+      268.0,
+      348
+     ]
+    },
+    {
+     "codigo": "iguaba-grande-iguaba-grande-5",
+     "praia": "Iguaba Grande",
+     "municipio": "Iguaba Grande",
+     "lat": -22.85079,
+     "lon": -42.2295,
+     "amostra": [
+      89.5,
+      378
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-linda-1",
+     "praia": "Linda",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.85045,
+     "lon": -42.1624,
+     "amostra": [
+      540.5,
+      384
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-pitoria-1",
+     "praia": "Pitória",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.8497,
+     "lon": -42.10402,
+     "amostra": [
+      933.0,
+      386
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-porto-d-aldeia-1",
+     "praia": "Porto d'Aldeia",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.85552,
+     "lon": -42.09973,
+     "amostra": [
+      961.0,
+      429
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-sol-1",
+     "praia": "Sol",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.86201,
+     "lon": -42.10987,
+     "amostra": [
+      892.0,
+      475
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-sudoeste-1",
+     "praia": "Sudoeste",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.87213,
+     "lon": -42.11576,
+     "amostra": [
+      851.0,
+      548
+     ]
+    },
+    {
+     "codigo": "sao-pedro-da-aldeia-ponta-da-areia-1",
+     "praia": "Ponta da Areia",
+     "municipio": "São Pedro da Aldeia",
+     "lat": -22.87204,
+     "lon": -42.1107,
+     "amostra": [
+      885.0,
+      548
+     ]
+    }
+   ]
+  },
+  "p10_482": {
+   "titulo": "Arraial do Cabo",
+   "tam": [
+    945,
+    567
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     83.5,
+     221
+    ],
+    [
+     138.5,
+     313
+    ],
+    [
+     402.5,
+     334
+    ],
+    [
+     783.0,
+     464
+    ],
+    [
+     777.0,
+     481
+    ],
+    [
+     83.0,
+     178
+    ],
+    [
+     730.5,
+     355
+    ],
+    [
+     760.0,
+     409
+    ],
+    [
+     723.5,
+     470
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "arraial-do-cabo-figueira-1",
+     "praia": "Figueira",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.9421,
+     "lon": -42.17908,
+     "amostra": [
+      138.5,
+      308
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-monte-alto-1",
+     "praia": "Monte Alto",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.9457,
+     "lon": -42.11364,
+     "amostra": [
+      402.5,
+      329
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-pontal-1",
+     "praia": "Pontal",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.94902,
+     "lon": -42.03237,
+     "amostra": [
+      730.5,
+      350
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-prainha-1",
+     "praia": "Prainha",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.9612,
+     "lon": -42.0248,
+     "amostra": [
+      760.0,
+      404
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-anjos-1",
+     "praia": "Anjos",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.97365,
+     "lon": -42.01884,
+     "amostra": [
+      783.0,
+      459
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-praia-grande-1",
+     "praia": "Praia Grande",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.97529,
+     "lon": -42.03354,
+     "amostra": [
+      723.5,
+      465
+     ]
+    },
+    {
+     "codigo": "arraial-do-cabo-anjos-2",
+     "praia": "Anjos",
+     "municipio": "Arraial do Cabo",
+     "lat": -22.97755,
+     "lon": -42.02024,
+     "amostra": [
+      777.0,
+      476
+     ]
+    }
+   ]
+  },
+  "p11_029": {
+   "titulo": "Cabo Frio",
+   "tam": [
+    945,
+    709
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     68.5,
+     177
+    ],
+    [
+     111.5,
+     289
+    ],
+    [
+     215.5,
+     299
+    ],
+    [
+     68.0,
+     142
+    ],
+    [
+     815.0,
+     164
+    ],
+    [
+     840.5,
+     266
+    ],
+    [
+     581.0,
+     318
+    ],
+    [
+     522.5,
+     411
+    ],
+    [
+     577.0,
+     419
+    ],
+    [
+     463.0,
+     459
+    ],
+    [
+     321.0,
+     646
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "cabo-frio-pero-1",
+     "praia": "Peró",
+     "municipio": "Cabo Frio",
+     "lat": -22.86257,
+     "lon": -41.98497,
+     "amostra": [
+      815.0,
+      159
+     ]
+    },
+    {
+     "codigo": "cabo-frio-conchas-1",
+     "praia": "Conchas",
+     "municipio": "Cabo Frio",
+     "lat": -22.87167,
+     "lon": -41.98229,
+     "amostra": [
+      840.5,
+      261
+     ]
+    },
+    {
+     "codigo": "cabo-frio-siqueira-lagoa-1",
+     "praia": "Siqueira (Lagoa)",
+     "municipio": "Cabo Frio",
+     "lat": -22.87506,
+     "lon": -42.0532,
+     "amostra": [
+      111.5,
+      284
+     ]
+    },
+    {
+     "codigo": "cabo-frio-palmeiras-lagoa-1",
+     "praia": "Palmeiras (Lagoa)",
+     "municipio": "Cabo Frio",
+     "lat": -22.87577,
+     "lon": -42.04306,
+     "amostra": [
+      215.5,
+      294
+     ]
+    },
+    {
+     "codigo": "cabo-frio-passagem-1",
+     "praia": "Passagem",
+     "municipio": "Cabo Frio",
+     "lat": -22.87681,
+     "lon": -42.00744,
+     "amostra": [
+      581.0,
+      313
+     ]
+    },
+    {
+     "codigo": "cabo-frio-forte-1",
+     "praia": "Forte",
+     "municipio": "Cabo Frio",
+     "lat": -22.88526,
+     "lon": -42.01295,
+     "amostra": [
+      522.5,
+      406
+     ]
+    },
+    {
+     "codigo": "cabo-frio-forte-2",
+     "praia": "Forte",
+     "municipio": "Cabo Frio",
+     "lat": -22.88588,
+     "lon": -42.00763,
+     "amostra": [
+      577.0,
+      414
+     ]
+    },
+    {
+     "codigo": "cabo-frio-forte-3",
+     "praia": "Forte",
+     "municipio": "Cabo Frio",
+     "lat": -22.88968,
+     "lon": -42.01865,
+     "amostra": [
+      463.0,
+      454
+     ]
+    },
+    {
+     "codigo": "cabo-frio-foguete-1",
+     "praia": "Foguete",
+     "municipio": "Cabo Frio",
+     "lat": -22.90671,
+     "lon": -42.0321,
+     "amostra": [
+      321.0,
+      641
+     ]
+    }
+   ]
+  },
+  "p11_393": {
+   "titulo": "Armação dos Búzios",
+   "tam": [
+    1429,
+    1108
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     160.5,
+     291
+    ],
+    [
+     160.0,
+     248
+    ],
+    [
+     771.0,
+     281
+    ],
+    [
+     722.5,
+     285
+    ],
+    [
+     724.5,
+     311
+    ],
+    [
+     717.5,
+     336
+    ],
+    [
+     334.0,
+     355
+    ],
+    [
+     695.5,
+     364
+    ],
+    [
+     778.0,
+     368
+    ],
+    [
+     584.0,
+     381
+    ],
+    [
+     759.5,
+     411
+    ],
+    [
+     423.5,
+     450
+    ],
+    [
+     697.0,
+     463
+    ],
+    [
+     466.0,
+     468
+    ],
+    [
+     571.5,
+     522
+    ],
+    [
+     434.0,
+     639
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "armacao-dos-buzios-joao-fernandes-1",
+     "praia": "João Fernandes",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.74347,
+     "lon": -41.87382,
+     "amostra": [
+      771.0,
+      276
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-azeda-1",
+     "praia": "Azeda",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.74424,
+     "lon": -41.88182,
+     "amostra": [
+      722.5,
+      280
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-ossos-1",
+     "praia": "Ossos",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.74819,
+     "lon": -41.8814,
+     "amostra": [
+      724.5,
+      306
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-armacao-1",
+     "praia": "Armação",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.75203,
+     "lon": -41.88247,
+     "amostra": [
+      717.5,
+      331
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-rasa-1",
+     "praia": "Rasa",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.75617,
+     "lon": -41.94579,
+     "amostra": [
+      334.0,
+      350
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-canto-1",
+     "praia": "Canto",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.75636,
+     "lon": -41.88601,
+     "amostra": [
+      695.5,
+      359
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-brava-1",
+     "praia": "Brava",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.7567,
+     "lon": -41.87236,
+     "amostra": [
+      778.0,
+      363
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-tartaruga-1",
+     "praia": "Tartaruga",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.75932,
+     "lon": -41.90438,
+     "amostra": [
+      584.0,
+      376
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-forno-1",
+     "praia": "Forno",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.76332,
+     "lon": -41.87526,
+     "amostra": [
+      759.5,
+      406
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-manguinhos-1",
+     "praia": "Manguinhos",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.77036,
+     "lon": -41.93066,
+     "amostra": [
+      423.5,
+      445
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-ferradura-1",
+     "praia": "Ferradura",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.77144,
+     "lon": -41.88541,
+     "amostra": [
+      697.0,
+      458
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-manguinhos-2",
+     "praia": "Manguinhos",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.77296,
+     "lon": -41.92357,
+     "amostra": [
+      466.0,
+      463
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-geriba-1",
+     "praia": "Geribá",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.78084,
+     "lon": -41.90594,
+     "amostra": [
+      571.5,
+      517
+     ]
+    },
+    {
+     "codigo": "armacao-dos-buzios-tucuns-1",
+     "praia": "Tucuns",
+     "municipio": "Armação dos Búzios",
+     "lat": -22.79912,
+     "lon": -41.92825,
+     "amostra": [
+      434.0,
+      634
+     ]
+    }
+   ]
+  },
+  "p12_090": {
+   "titulo": "Cabo Frio (Unamar)",
+   "tam": [
+    945,
+    567
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     83.5,
+     202
+    ],
+    [
+     764.5,
+     368
+    ],
+    [
+     83.0,
+     159
+    ],
+    [
+     396.0,
+     327
+    ],
+    [
+     670.5,
+     338
+    ],
+    [
+     218.5,
+     344
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "cabo-frio-unamar-1",
+     "praia": "Unamar",
+     "municipio": "Cabo Frio",
+     "lat": -22.65126,
+     "lon": -41.99675,
+     "amostra": [
+      396.0,
+      322
+     ]
+    },
+    {
+     "codigo": "cabo-frio-unamar-2",
+     "praia": "Unamar",
+     "municipio": "Cabo Frio",
+     "lat": -22.61148,
+     "lon": -41.99597,
+     "amostra": [
+      670.5,
+      333
+     ]
+    },
+    {
+     "codigo": "cabo-frio-unamar-3",
+     "praia": "Unamar",
+     "municipio": "Cabo Frio",
+     "lat": -22.6769,
+     "lon": -41.99347,
+     "amostra": [
+      218.5,
+      339
+     ]
+    },
+    {
+     "codigo": "cabo-frio-pontal-unamar-1",
+     "praia": "Pontal (Unamar)",
+     "municipio": "Cabo Frio",
+     "lat": -22.59778,
+     "lon": -41.99158,
+     "amostra": [
+      764.5,
+      363
+     ]
+    }
+   ]
+  },
+  "p12_452": {
+   "titulo": "Casimiro de Abreu (Barra de São João)",
+   "tam": [
+    992,
+    614
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     79.0,
+     536
+    ],
+    [
+     132.0,
+     271
+    ],
+    [
+     356.0,
+     378
+    ],
+    [
+     676.0,
+     450
+    ],
+    [
+     79.5,
+     493
+    ],
+    [
+     919.5,
+     513
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "casimiro-de-abreu-prainha-barra-de-sao-joao-1",
+     "praia": "Prainha (Barra de São João)",
+     "municipio": "Casimiro de Abreu",
+     "lat": -22.59788,
+     "lon": -41.98978,
+     "amostra": [
+      132.0,
+      266
+     ]
+    },
+    {
+     "codigo": "casimiro-de-abreu-praiao-barra-de-sao-joao-1",
+     "praia": "Praião (Barra de São João)",
+     "municipio": "Casimiro de Abreu",
+     "lat": -22.59256,
+     "lon": -41.98702,
+     "amostra": [
+      356.0,
+      373
+     ]
+    },
+    {
+     "codigo": "casimiro-de-abreu-praiao-barra-de-sao-joao-2",
+     "praia": "Praião (Barra de São João)",
+     "municipio": "Casimiro de Abreu",
+     "lat": -22.58494,
+     "lon": -41.98516,
+     "amostra": [
+      676.0,
+      445
+     ]
+    },
+    {
+     "codigo": "casimiro-de-abreu-praiao-barra-de-sao-joao-3",
+     "praia": "Praião (Barra de São João)",
+     "municipio": "Casimiro de Abreu",
+     "lat": -22.57915,
+     "lon": -41.98353,
+     "amostra": [
+      919.5,
+      508
+     ]
+    }
+   ]
+  },
+  "p13_058": {
+   "titulo": "Rio das Ostras",
+   "tam": [
+    891,
+    647
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     41.5,
+     158
+    ],
+    [
+     589.0,
+     244
+    ],
+    [
+     267.0,
+     414
+    ],
+    [
+     318.0,
+     428
+    ],
+    [
+     326.5,
+     456
+    ],
+    [
+     355.5,
+     472
+    ],
+    [
+     704.0,
+     106
+    ],
+    [
+     40.5,
+     116
+    ],
+    [
+     528.5,
+     355
+    ],
+    [
+     506.0,
+     401
+    ],
+    [
+     460.0,
+     436
+    ],
+    [
+     205.0,
+     438
+    ],
+    [
+     165.5,
+     450
+    ],
+    [
+     360.0,
+     502
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "rio-das-ostras-mar-do-norte-1",
+     "praia": "Mar do Norte",
+     "municipio": "Rio das Ostras",
+     "lat": -22.49983,
+     "lon": -41.89923,
+     "amostra": [
+      704.0,
+      101
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-lagoa-de-iriri-1",
+     "praia": "Lagoa de Iriri",
+     "municipio": "Rio das Ostras",
+     "lat": -22.51245,
+     "lon": -41.91141,
+     "amostra": [
+      589.0,
+      239
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-costazul-1",
+     "praia": "Costazul",
+     "municipio": "Rio das Ostras",
+     "lat": -22.52269,
+     "lon": -41.91795,
+     "amostra": [
+      528.5,
+      350
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-remanso-1",
+     "praia": "Remanso",
+     "municipio": "Rio das Ostras",
+     "lat": -22.52694,
+     "lon": -41.9204,
+     "amostra": [
+      506.0,
+      396
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-centro-1",
+     "praia": "Centro",
+     "municipio": "Rio das Ostras",
+     "lat": -22.52742,
+     "lon": -41.9448,
+     "amostra": [
+      267.0,
+      409
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-centro-2",
+     "praia": "Centro",
+     "municipio": "Rio das Ostras",
+     "lat": -22.5289,
+     "lon": -41.93965,
+     "amostra": [
+      318.0,
+      423
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-areias-negras-1",
+     "praia": "Areias Negras",
+     "municipio": "Rio das Ostras",
+     "lat": -22.53009,
+     "lon": -41.92521,
+     "amostra": [
+      460.0,
+      431
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-bosque-1",
+     "praia": "Bosque",
+     "municipio": "Rio das Ostras",
+     "lat": -22.52949,
+     "lon": -41.9512,
+     "amostra": [
+      205.0,
+      433
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-tartarugas-1",
+     "praia": "Tartarugas",
+     "municipio": "Rio das Ostras",
+     "lat": -22.53049,
+     "lon": -41.95527,
+     "amostra": [
+      165.5,
+      445
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-cemiterio-1",
+     "praia": "Cemitério",
+     "municipio": "Rio das Ostras",
+     "lat": -22.53155,
+     "lon": -41.93888,
+     "amostra": [
+      326.5,
+      451
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-boca-da-barra-1",
+     "praia": "Boca da Barra",
+     "municipio": "Rio das Ostras",
+     "lat": -22.53315,
+     "lon": -41.93598,
+     "amostra": [
+      355.5,
+      467
+     ]
+    },
+    {
+     "codigo": "rio-das-ostras-joana-1",
+     "praia": "Joana",
+     "municipio": "Rio das Ostras",
+     "lat": -22.53598,
+     "lon": -41.93562,
+     "amostra": [
+      360.0,
+      497
+     ]
+    }
+   ]
+  },
+  "p13_462": {
+   "titulo": "Macaé e Carapebus",
+   "tam": [
+    889,
+    645
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     840.0,
+     42
+    ],
+    [
+     42.5,
+     159
+    ],
+    [
+     471.5,
+     246
+    ],
+    [
+     377.5,
+     325
+    ],
+    [
+     288.5,
+     379
+    ],
+    [
+     232.5,
+     444
+    ],
+    [
+     241.0,
+     474
+    ],
+    [
+     246.0,
+     493
+    ],
+    [
+     242.5,
+     505
+    ],
+    [
+     86.5,
+     610
+    ],
+    [
+     829.0,
+     63
+    ],
+    [
+     42.5,
+     116
+    ],
+    [
+     175.0,
+     558
+    ],
+    [
+     143.5,
+     581
+    ],
+    [
+     104.0,
+     605
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "carapebus-lagoa-de-carapebus-1",
+     "praia": "Lagoa de Carapebus",
+     "municipio": "Carapebus",
+     "lat": -22.23993,
+     "lon": -41.60489,
+     "amostra": [
+      840.0,
+      37
+     ]
+    },
+    {
+     "codigo": "carapebus-carapebus-1",
+     "praia": "Carapebus",
+     "municipio": "Carapebus",
+     "lat": -22.24598,
+     "lon": -41.60761,
+     "amostra": [
+      829.0,
+      58
+     ]
+    },
+    {
+     "codigo": "macae-lagomar-1",
+     "praia": "Lagomar",
+     "municipio": "Macaé",
+     "lat": -22.30525,
+     "lon": -41.7093,
+     "amostra": [
+      471.5,
+      241
+     ]
+    },
+    {
+     "codigo": "macae-barreto-1",
+     "praia": "Barreto",
+     "municipio": "Macaé",
+     "lat": -22.32933,
+     "lon": -41.7352,
+     "amostra": [
+      377.5,
+      320
+     ]
+    },
+    {
+     "codigo": "macae-aeroporto-1",
+     "praia": "Aeroporto",
+     "municipio": "Macaé",
+     "lat": -22.3464,
+     "lon": -41.76029,
+     "amostra": [
+      288.5,
+      374
+     ]
+    },
+    {
+     "codigo": "macae-barra-1",
+     "praia": "Barra",
+     "municipio": "Macaé",
+     "lat": -22.36568,
+     "lon": -41.77523,
+     "amostra": [
+      232.5,
+      439
+     ]
+    },
+    {
+     "codigo": "macae-forte-1",
+     "praia": "Forte",
+     "municipio": "Macaé",
+     "lat": -22.37372,
+     "lon": -41.77188,
+     "amostra": [
+      241.0,
+      469
+     ]
+    },
+    {
+     "codigo": "macae-imbetiba-1",
+     "praia": "Imbetiba",
+     "municipio": "Macaé",
+     "lat": -22.37882,
+     "lon": -41.76988,
+     "amostra": [
+      246.0,
+      488
+     ]
+    },
+    {
+     "codigo": "macae-imbetiba-2",
+     "praia": "Imbetiba",
+     "municipio": "Macaé",
+     "lat": -22.38221,
+     "lon": -41.77059,
+     "amostra": [
+      242.5,
+      500
+     ]
+    },
+    {
+     "codigo": "macae-campista-1",
+     "praia": "Campista",
+     "municipio": "Macaé",
+     "lat": -22.39847,
+     "lon": -41.78929,
+     "amostra": [
+      175.0,
+      553
+     ]
+    },
+    {
+     "codigo": "macae-cavaleiros-1",
+     "praia": "Cavaleiros",
+     "municipio": "Macaé",
+     "lat": -22.40558,
+     "lon": -41.79807,
+     "amostra": [
+      143.5,
+      576
+     ]
+    },
+    {
+     "codigo": "macae-pecado-1",
+     "praia": "Pecado",
+     "municipio": "Macaé",
+     "lat": -22.41317,
+     "lon": -41.8092,
+     "amostra": [
+      104.0,
+      600
+     ]
+    },
+    {
+     "codigo": "macae-lagoa-de-imboassica-1",
+     "praia": "Lagoa de Imboassica",
+     "municipio": "Macaé",
+     "lat": -22.41499,
+     "lon": -41.81429,
+     "amostra": [
+      86.5,
+      605
+     ]
+    },
+    {
+     "codigo": "macae-campista-2",
+     "praia": "Campista",
+     "municipio": "Macaé",
+     "lat": -22.40262,
+     "lon": -41.79249,
+     "amostra": [
+      163,
+      550
+     ]
+    }
+   ]
+  },
+  "p14_059": {
+   "titulo": "Campos dos Goytacazes",
+   "tam": [
+    1087,
+    709
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     83.5,
+     200
+    ],
+    [
+     82.0,
+     158
+    ],
+    [
+     924.5,
+     232
+    ],
+    [
+     749.0,
+     312
+    ],
+    [
+     632.5,
+     373
+    ],
+    [
+     430.5,
+     479
+    ],
+    [
+     196.7,
+     583
+    ],
+    [
+     209.0,
+     600
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "campos-dos-goytacazes-farol-de-sao-tome-1",
+     "praia": "Farol de São Tomé",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.03288,
+     "lon": -41.02507,
+     "amostra": [
+      924.5,
+      227
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-farol-de-sao-tome-2",
+     "praia": "Farol de São Tomé",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.0393,
+     "lon": -41.0394,
+     "amostra": [
+      749.0,
+      307
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-farol-de-sao-tome-3",
+     "praia": "Farol de São Tomé",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.04416,
+     "lon": -41.04889,
+     "amostra": [
+      632.5,
+      368
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-farol-de-sao-tome-4",
+     "praia": "Farol de São Tomé",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.05261,
+     "lon": -41.06535,
+     "amostra": [
+      430.5,
+      474
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-balneario-lagamar-1",
+     "praia": "Balneário Lagamar",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.06097,
+     "lon": -41.08443,
+     "amostra": [
+      196.7,
+      578
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-balneario-lagamar-2",
+     "praia": "Balneário Lagamar",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.06224,
+     "lon": -41.08338,
+     "amostra": [
+      209.0,
+      595
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-balneario-lagamar-3",
+     "praia": "Balneário Lagamar",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.06096,
+     "lon": -41.08424,
+     "amostra": [
+      208,
+      565
+     ]
+    },
+    {
+     "codigo": "campos-dos-goytacazes-balneario-lagamar-4",
+     "praia": "Balneário Lagamar",
+     "municipio": "Campos dos Goytacazes",
+     "lat": -22.06088,
+     "lon": -41.08375,
+     "amostra": [
+      213,
+      565
+     ]
+    }
+   ]
+  },
+  "p14_462": {
+   "titulo": "São João da Barra",
+   "tam": [
+    992,
+    614
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     229.0,
+     274
+    ],
+    [
+     279.0,
+     289
+    ],
+    [
+     294.0,
+     325
+    ],
+    [
+     481.5,
+     351
+    ],
+    [
+     633.5,
+     380
+    ],
+    [
+     739.0,
+     396
+    ],
+    [
+     805.5,
+     402
+    ],
+    [
+     85.0,
+     538
+    ],
+    [
+     275.5,
+     318
+    ],
+    [
+     217.0,
+     319
+    ],
+    [
+     355.0,
+     331
+    ],
+    [
+     689.0,
+     390
+    ],
+    [
+     85.0,
+     496
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "sao-joao-da-barra-lagoa-de-grussai-1",
+     "praia": "Lagoa de Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.70887,
+     "lon": -41.0295,
+     "amostra": [
+      229.0,
+      269
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-grussai-1",
+     "praia": "Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.70119,
+     "lon": -41.02724,
+     "amostra": [
+      279.0,
+      284
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-grussai-2",
+     "praia": "Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.7016,
+     "lon": -41.02243,
+     "amostra": [
+      275.5,
+      313
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-grussai-3",
+     "praia": "Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.71051,
+     "lon": -41.022,
+     "amostra": [
+      217.0,
+      314
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-grussai-4",
+     "praia": "Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.69875,
+     "lon": -41.02135,
+     "amostra": [
+      294.0,
+      320
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-grussai-5",
+     "praia": "Grussaí",
+     "municipio": "São João da Barra",
+     "lat": -21.68943,
+     "lon": -41.02063,
+     "amostra": [
+      355.0,
+      326
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-chapeu-do-sol-1",
+     "praia": "Chapéu do Sol",
+     "municipio": "São João da Barra",
+     "lat": -21.67007,
+     "lon": -41.01789,
+     "amostra": [
+      481.5,
+      346
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-atafona-1",
+     "praia": "Atafona",
+     "municipio": "São João da Barra",
+     "lat": -21.64678,
+     "lon": -41.01377,
+     "amostra": [
+      633.5,
+      375
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-atafona-2",
+     "praia": "Atafona",
+     "municipio": "São João da Barra",
+     "lat": -21.63828,
+     "lon": -41.01237,
+     "amostra": [
+      689.0,
+      385
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-atafona-3",
+     "praia": "Atafona",
+     "municipio": "São João da Barra",
+     "lat": -21.63063,
+     "lon": -41.0116,
+     "amostra": [
+      739.0,
+      391
+     ]
+    },
+    {
+     "codigo": "sao-joao-da-barra-pontal-de-atafona-1",
+     "praia": "Pontal de Atafona",
+     "municipio": "São João da Barra",
+     "lat": -21.62047,
+     "lon": -41.0109,
+     "amostra": [
+      805.5,
+      397
+     ]
+    }
+   ]
+  },
+  "p15_095": {
+   "titulo": "São Francisco de Itabapoana",
+   "tam": [
+    992,
+    614
+   ],
+   "metodo_georref": "grade",
+   "pontas": [
+    [
+     266.5,
+     233
+    ],
+    [
+     375.0,
+     235
+    ],
+    [
+     519.5,
+     242
+    ],
+    [
+     172.5,
+     267
+    ],
+    [
+     573.5,
+     269
+    ],
+    [
+     630.5,
+     310
+    ],
+    [
+     775.5,
+     451
+    ],
+    [
+     79.0,
+     553
+    ],
+    [
+     78.0,
+     511
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "sao-francisco-de-itabapoana-tropical-1",
+     "praia": "Tropical",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.5375,
+     "lon": -41.06778,
+     "amostra": [
+      266.5,
+      228
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-itaperuna-1",
+     "praia": "Itaperuna",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.52094,
+     "lon": -41.0679,
+     "amostra": [
+      375.0,
+      230
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-sonho-1",
+     "praia": "Sonho",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.49887,
+     "lon": -41.06734,
+     "amostra": [
+      519.5,
+      237
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-gargau-1",
+     "praia": "Gargaú",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.55171,
+     "lon": -41.06177,
+     "amostra": [
+      172.5,
+      262
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-sossego-1",
+     "praia": "Sossego",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.49053,
+     "lon": -41.0631,
+     "amostra": [
+      573.5,
+      264
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-guaxindiba-1",
+     "praia": "Guaxindiba",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.48168,
+     "lon": -41.05655,
+     "amostra": [
+      630.5,
+      305
+     ]
+    },
+    {
+     "codigo": "sao-francisco-de-itabapoana-manguinhos-1",
+     "praia": "Manguinhos",
+     "municipio": "São Francisco de Itabapoana",
+     "lat": -21.45902,
+     "lon": -41.03381,
+     "amostra": [
+      775.5,
+      446
+     ]
+    }
+   ]
+  },
+  "p04_100": {
+   "titulo": "Paraty",
+   "tam": [
+    919,
+    552
+   ],
+   "metodo_georref": "ajuste por praias conhecidas",
+   "pontas": [
+    [
+     128.0,
+     110
+    ],
+    [
+     451.0,
+     129
+    ],
+    [
+     425.5,
+     146
+    ],
+    [
+     501.5,
+     147
+    ],
+    [
+     557.0,
+     174
+    ],
+    [
+     56.5,
+     507
+    ],
+    [
+     150.0,
+     130
+    ],
+    [
+     377.0,
+     292
+    ],
+    [
+     780.0,
+     332
+    ],
+    [
+     778.0,
+     373
+    ],
+    [
+     773.5,
+     420
+    ],
+    [
+     56.0,
+     464
+    ]
+   ],
+   "pontos": [
+    {
+     "codigo": "paraty-praia-do-meio-trindade-1",
+     "praia": "Praia do Meio (Trindade)",
+     "municipio": "Paraty",
+     "lat": -23.35586,
+     "lon": -44.7253,
+     "amostra": [
+      128.0,
+      105
+     ]
+    },
+    {
+     "codigo": "paraty-jabaquara-1",
+     "praia": "Jabaquara",
+     "municipio": "Paraty",
+     "lat": -23.20251,
+     "lon": -44.71812,
+     "amostra": [
+      451.0,
+      124
+     ]
+    },
+    {
+     "codigo": "paraty-cepilho-rancho-fundo-1",
+     "praia": "Cepilho (Rancho Fundo)",
+     "municipio": "Paraty",
+     "lat": -23.34527,
+     "lon": -44.71519,
+     "amostra": [
+      150.0,
+      125
+     ]
+    },
+    {
+     "codigo": "paraty-pontal-1",
+     "praia": "Pontal",
+     "municipio": "Paraty",
+     "lat": -23.21448,
+     "lon": -44.70917,
+     "amostra": [
+      425.5,
+      141
+     ]
+    },
+    {
+     "codigo": "paraty-praia-grande-de-corumbe-1",
+     "praia": "Praia Grande de Corumbê",
+     "municipio": "Paraty",
+     "lat": -23.17843,
+     "lon": -44.70927,
+     "amostra": [
+      501.5,
+      142
+     ]
+    },
+    {
+     "codigo": "paraty-praia-grande-1",
+     "praia": "Praia Grande",
+     "municipio": "Paraty",
+     "lat": -23.1519,
+     "lon": -44.69582,
+     "amostra": [
+      557.0,
+      169
+     ]
+    },
+    {
+     "codigo": "paraty-paraty-mirim-1",
+     "praia": "Paraty-Mirim",
+     "municipio": "Paraty",
+     "lat": -23.2364,
+     "lon": -44.63366,
+     "amostra": [
+      377.0,
+      287
+     ]
+    },
+    {
+     "codigo": "paraty-sao-goncalo-1",
+     "praia": "São Gonçalo",
+     "municipio": "Paraty",
+     "lat": -23.04496,
+     "lon": -44.61633,
+     "amostra": [
+      780.0,
+      327
+     ]
+    },
+    {
+     "codigo": "paraty-tarituba-1",
+     "praia": "Tarituba",
+     "municipio": "Paraty",
+     "lat": -23.04561,
+     "lon": -44.59522,
+     "amostra": [
+      778.0,
+      368
+     ]
+    },
+    {
+     "codigo": "paraty-prainha-de-mambucaba-1",
+     "praia": "Prainha de Mambucaba",
+     "municipio": "Paraty",
+     "lat": -23.04739,
+     "lon": -44.571,
+     "amostra": [
+      773.5,
+      415
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,21 +1,27 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { Send } from "lucide-react";
+import { Info, Layers, ListFilter, Map as IconeMapa, MapPin, Send, SlidersHorizontal } from "lucide-react";
 import GerarImagemCamada from "@/components/informativo/GerarImagemCamada";
 import L from "leaflet";
 import CamadaGeografica from "@/components/CamadaGeografica";
-import FloodHubFicha from "@/components/FloodHubFicha";
+import { FloodHubConteudo } from "@/components/FloodHubFicha";
+import { ChipSeveridade } from "@/components/FloodHubChip";
+import { severidadeEfetiva } from "@/lib/floodhub";
 import { EventoFH, PostoFH, EventosFHResposta, textoEventos } from "@/lib/floodhub";
 import type { HidrologicaStation } from "@/lib/api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleMarker, GeoJSON, ImageOverlay, MapContainer, Pane, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, GeoJSON, ImageOverlay, MapContainer, Pane, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import CamadaCalorChuva from "@/components/CamadaCalorChuva";
-import PainelModeloMapa from "@/components/modelos/PainelModeloMapa";
+import CamadaModeloMapa, { ConteudoModeloMapa, MODELOS_METEOGRAMA, useModeloMapa } from "@/components/modelos/PainelModeloMapa";
+import { PontoMeteograma } from "@/components/modelos/UiModelo";
+import CamadaFundo, { SeletorFundo } from "@/components/mapa/CamadaFundo";
+import FichaLayout, { AjusteMapaFicha, fichaDoEndereco, ItemFicha, ProvedorFicha } from "@/components/mapa/FichaLayout";
+import FichaEstacao, { cabecalhoEstacao, DadosEstacaoMapa } from "@/components/mapa/FichaEstacao";
 import BarraTempo from "@/components/mapa/BarraTempo";
 import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
-import ColunaControles, { PainelColuna } from "@/components/mapa/ColunaControles";
+import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
 import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
 import { fetchChuvaNoHorario } from "@/lib/api";
 
@@ -26,11 +32,9 @@ import {
   CamadaRadar,
   ImageryLayer,
   PrecipitacaoStation,
-  READING_TYPE_LABELS,
   SOURCE_COLORS,
   SOURCE_LABELS,
   SireneStation,
-  STATION_TYPE_LABELS,
   Station,
   getDelayStatus,
   normalizeMunicipioName,
@@ -47,7 +51,8 @@ import {
   CamadaEventosFH,
   ConteudoLegendaModo,
   contagemModo,
-  SeletorModoMapa,
+  ConteudoModosMapa,
+  EtiquetaModoMapa,
 } from "@/components/MapaBolhas";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
@@ -128,14 +133,6 @@ function formatTimestamp(iso: string): string {
   } catch {
     return iso;
   }
-}
-
-// Guardamos vento em m/s (SI) no banco; exibimos em km/h a pedido do usuário.
-const WIND_READING_TYPES = new Set(["vento_ms", "vento_rajada_ms"]);
-
-function formatReadingValue(readingType: string, value: number): number {
-  const emKmh = WIND_READING_TYPES.has(readingType) ? value * 3.6 : value;
-  return Math.round(emKmh * 10) / 10;
 }
 
 /** Botão flutuante com a legenda de cor por fonte/rede — pedido do usuário
@@ -878,7 +875,11 @@ export default function MapView({
   municipalityFilter?: string[];
 }) {
   const estacoesTocandoIds = new Set(activeAlertEvents.map((e) => e.station));
-  const [fichaFH, setFichaFH] = useState<PostoFH | null>(null);
+  // Ficha da estação ao lado (PC) / embaixo (celular), no lugar do balão — 21/12/2026.
+  // undefined = ainda não escolheu nada: vale a ficha do endereço (?ficha=...), aberta quando os dados dela chegarem
+  const [selManual, setSel] = useState<ItemFicha | null | undefined>(undefined);
+  const [chaveEndereco] = useState<string | null>(() => fichaDoEndereco());
+  const modelo = useModeloMapa();
 
   const [config, setConfig] = useState<ConfigCamada>({
     tipo: "nenhuma",
@@ -1013,13 +1014,118 @@ export default function MapView({
   );
   const horaQuadroTxt = quadroPassado !== null ? new Date(quadroPassado).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "";
 
-  return (
+  // ----- ficha: dados da estação/posto escolhido, montados do que o mapa já tem (sempre os valores mais novos)
+  const dadosEstacao = (id: number): DadosEstacaoMapa => ({
+    id,
+    base: stations.find((x) => x.id === id),
+    chuva: precipitacao?.find((x) => x.id === id),
+    hidro: hidrologicas?.find((x) => x.id === id),
+    sirene: sirenes?.find((x) => x.id === id),
+    tocando: estacoesTocandoIds.has(id),
+  });
+  const coordDaChave = (chave: string): [number, number] | null => {
+    const [tipo, id] = [chave.slice(0, chave.indexOf(":")), chave.slice(chave.indexOf(":") + 1)];
+    if (tipo === "est") {
+      const d = dadosEstacao(Number(id));
+      const o = d.base ?? d.chuva ?? d.hidro ?? d.sirene;
+      return o ? [o.latitude, o.longitude] : null;
+    }
+    if (tipo === "fh") {
+      const p = floodhub.find((x) => x.gauge_id === id);
+      return p ? [p.latitude, p.longitude] : null;
+    }
+    if (tipo === "pt") {
+      const [la, lo] = id.split(",").map(Number);
+      return Number.isFinite(la) && Number.isFinite(lo) ? [la, lo] : null;
+    }
+    return null;
+  };
+  const coordEndereco = selManual === undefined && chaveEndereco ? coordDaChave(chaveEndereco) : null;
+  const sel: ItemFicha | null = selManual === undefined ? (chaveEndereco && coordEndereco ? { chave: chaveEndereco, lat: coordEndereco[0], lon: coordEndereco[1] } : null) : selManual;
+  const linkFicha = (chave: string) => (typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}?ficha=${encodeURIComponent(chave)}`);
+
+  let fichaTitulo: React.ReactNode = null;
+  let fichaSub: React.ReactNode = null;
+  let fichaExtra: React.ReactNode = null;
+  let fichaConteudo: React.ReactNode = null;
+  if (sel) {
+    const tipo = sel.chave.slice(0, sel.chave.indexOf(":"));
+    const id = sel.chave.slice(sel.chave.indexOf(":") + 1);
+    if (tipo === "est") {
+      const d = dadosEstacao(Number(id));
+      const c = cabecalhoEstacao(d);
+      [fichaTitulo, fichaSub, fichaExtra] = [c.titulo, c.subtitulo, c.extra];
+      fichaConteudo = <FichaEstacao key={id} d={d} onOpenStation={onOpenStation} link={linkFicha(sel.chave)} />;
+    } else if (tipo === "fh") {
+      const p = floodhub.find((x) => x.gauge_id === id);
+      fichaTitulo = p?.nome ?? "Posto do Flood Hub";
+      fichaSub = p ? [p.rio, p.municipio || "fora do RJ", "Google Flood Hub"].filter(Boolean).join(" · ") : "Posto fora da visualização atual";
+      fichaExtra = p ? <ChipSeveridade sev={severidadeEfetiva(p)} /> : null;
+      fichaConteudo = p ? <FloodHubConteudo posto={p} onOpenStation={onOpenStation} /> : <p className="text-sm text-gray-500">Ligue o modo Flood Hub para ver este posto.</p>;
+    } else if (tipo === "pt") {
+      fichaTitulo = "Meteograma do ponto";
+      fichaSub = `${sel.lat.toFixed(3)}, ${sel.lon.toFixed(3)} · previsão dos modelos`;
+      fichaConteudo = <PontoMeteograma key={sel.chave} lat={sel.lat} lon={sel.lon} modelos={MODELOS_METEOGRAMA} />;
+    }
+  }
+
+  const legendaConteudo = (
+          modo === "calor" ? (
+            <p className="text-gray-600">A legenda do mapa de calor fica no próprio painel do mapa de calor.</p>
+          ) : (
+            <LegendaConteudo sourcesPresentes={sourcesPresentes} modo={modo} legendaRadar={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null} />
+          )
+  );
+  const botoesColuna: BotaoColuna[] = [
+    ...(onModoChange
+      ? [
+          {
+            id: "estacoes",
+            rotulo: "Estações: o que as bolinhas mostram",
+            titulo: "Estações",
+            icone: <MapPin size={18} />,
+            conteudo: (
+              <ConteudoModosMapa
+                modo={modo}
+                onModoChange={onModoChange}
+                onEscolher={() => setPainel(null)}
+                floodhubTodos={floodhubTodos}
+                onFloodhubTodos={onFloodhubTodos}
+                eventosTexto={textoEventos(floodhubEventos)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(painelFiltros ? [{ id: "filtros", rotulo: "Filtros", titulo: "Filtros", icone: <ListFilter size={18} />, conteudo: painelFiltros, ativo: filtrosAtivos }] : []),
+    {
+      id: "camadas",
+      rotulo: "Camadas: radar, satélite e vento",
+      titulo: "Radar, satélite e vento",
+      icone: <Layers size={18} />,
+      ativo: config.tipo !== "nenhuma" || config.vento,
+      conteudo: (
+          <PainelCamadas
+            config={config}
+            onConfigChange={setConfig}
+            timestamp={imagemAtual?.timestamp ?? null}
+            notaMosaico={imagemAtual?.nota ?? null}
+            erro={erroCamada}
+            modo={modo}
+            onModoChange={onModoChange}
+          />
+      ),
+    },
+    { id: "modelo", rotulo: "Modelo numérico (previsão em grade)", titulo: "Modelo numérico", icone: <SlidersHorizontal size={18} />, ativo: modelo.ativo, conteudo: <ConteudoModeloMapa m={modelo} /> },
+    { id: "fundo", rotulo: "Mapa de fundo (satélite, relevo…)", titulo: "Mapa de fundo", icone: <IconeMapa size={18} />, conteudo: <SeletorFundo /> },
+    { id: "legenda", rotulo: "Legenda", titulo: "Legenda", icone: <Info size={18} />, conteudo: legendaConteudo },
+  ];
+
+  const mapa = (
     <div className={`relative h-full w-full ${discreto ? "estacoes-discretas" : ""}`} style={{ ["--rodape-mapa" as string]: `${RODAPE}px` }}>
     <MapContainer center={RJ_CENTER} zoom={8} className="h-full w-full" scrollWheelZoom>
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <ProvedorFicha value={{ abrir: (it) => { setSel(it); setPainel(null); }, selecionada: sel?.chave ?? null }}>
+      <CamadaFundo />
       <CamadaMeteorologica imagem={imagemAtual} opacidade={config.opacidade} />
       {config.vento && <CamadaVentoParticulas modelo={config.modeloVento} rodape={RODAPE} />}
       {/* Mapa de calor da chuva (25/11/2026): vem ANTES das linhas de município/REDEC para elas ficarem por cima do preenchimento */}
@@ -1059,7 +1165,7 @@ export default function MapView({
       )}
       {config.mostrarEstacoes && modo === "vento" && <CamadaVento estacoes={stationsVisiveis} onOpenStation={onOpenStation} />}
       {modo === "floodhub" && floodhubEventos && <CamadaEventosFH eventos={floodhubEventos.no_rj as EventoFH[]} />}
-      {config.mostrarEstacoes && modo === "floodhub" && <CamadaFloodHub postos={floodhub} onAbrirFicha={setFichaFH} />}
+      {config.mostrarEstacoes && modo === "floodhub" && <CamadaFloodHub postos={floodhub} />}
       {config.mostrarEstacoes && modo === "redes" && stationsVisiveis.map((station) => {
         const tocando = estacoesTocandoIds.has(station.id);
         const cor = SOURCE_COLORS[station.source] ?? "#6b7280";
@@ -1075,80 +1181,25 @@ export default function MapView({
               weight: tocando ? 3 : 2,
               className: tocando ? "sirene-tocando" : undefined,
             }}
-          >
-            <Popup>
-              <div className="space-y-1 text-sm">
-                {tocando && (
-                  <p className="rounded bg-red-600 px-2 py-1 text-center font-bold text-white">
-                    🔊 SIRENE TOCANDO AGORA
-                  </p>
-                )}
-                <p className="font-semibold">{station.name}</p>
-                <p className="text-gray-600">
-                  {station.municipality || "Município não informado"} ·{" "}
-                  {STATION_TYPE_LABELS[station.station_type] ?? station.station_type}
-                </p>
-                <p className="text-xs uppercase tracking-wide text-gray-400">
-                  Fonte: {SOURCE_LABELS[station.source] ?? station.source} · código {station.external_id}
-                </p>
-                {station.latest_readings.length > 0 ? (
-                  <ul className="mt-2 space-y-0.5">
-                    {station.latest_readings.map((r) => (
-                      <li key={r.reading_type}>
-                        <span className="font-medium">
-                          {READING_TYPE_LABELS[r.reading_type] ?? r.reading_type}:
-                        </span>{" "}
-                        {formatReadingValue(r.reading_type, r.value)}{" "}
-                        <span className="text-gray-400">({formatTimestamp(r.timestamp)})</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-gray-400">Sem leituras recentes.</p>
-                )}
-              </div>
-            </Popup>
-          </CircleMarker>
+            eventHandlers={{ click: () => { setSel({ chave: `est:${station.id}`, lat: station.latitude, lon: station.longitude }); setPainel(null); } }}
+          />
         );
       })}
+      {/* destaque da estação escolhida (anel azul, não intercepta o clique) */}
+      {sel && (
+        <CircleMarker center={[sel.lat, sel.lon]} radius={19} interactive={false} pathOptions={{ color: "#1d4ed8", weight: 3, fillOpacity: 0, dashArray: undefined }} />
+      )}
+      <AjusteMapaFicha alvo={sel ? [sel.lat, sel.lon] : null} />
       {onModoChange && (
-        <SeletorModoMapa
+        <EtiquetaModoMapa
           modo={modo}
-          onModoChange={onModoChange}
           carregando={carregandoModo}
           contagem={carregandoModo || modo === "calor" ? null : contagemModo(modo, { estacoes: stations, precipitacao, sirenes, floodhub, hidrologicas })}
-          floodhubTodos={floodhubTodos}
-          onFloodhubTodos={onFloodhubTodos}
-          eventosTexto={textoEventos(floodhubEventos)}
+          onAbrir={() => setPainel((p) => (p === "estacoes" ? null : "estacoes"))}
         />
       )}
-      <PainelModeloMapa />
-      <ColunaControles
-        aberto={painel}
-        onAbrir={setPainel}
-        fundo={RODAPE}
-        filtros={painelFiltros}
-        filtrosAtivos={filtrosAtivos}
-        camadaAtiva={config.tipo !== "nenhuma" || config.vento}
-        camadas={
-          <PainelCamadas
-            config={config}
-            onConfigChange={setConfig}
-            timestamp={imagemAtual?.timestamp ?? null}
-            notaMosaico={imagemAtual?.nota ?? null}
-            erro={erroCamada}
-            modo={modo}
-            onModoChange={onModoChange}
-          />
-        }
-        legenda={
-          modo === "calor" ? (
-            <p className="text-gray-600">A legenda do mapa de calor fica no próprio painel do mapa de calor.</p>
-          ) : (
-            <LegendaConteudo sourcesPresentes={sourcesPresentes} modo={modo} legendaRadar={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null} />
-          )
-        }
-      />
+      <CamadaModeloMapa m={modelo} onPonto={(p) => { setSel({ chave: `pt:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`, lat: p.lat, lon: p.lon }); setPainel(null); }} />
+      <ColunaControles aberto={painel} onAbrir={setPainel} fundo={RODAPE} botoes={botoesColuna} />
       {barraVisivel && (
         <BarraTempo
           instantes={instantes}
@@ -1179,8 +1230,20 @@ export default function MapView({
           }
         />
       )}
+      </ProvedorFicha>
     </MapContainer>
-      {fichaFH && <FloodHubFicha posto={fichaFH} onClose={() => setFichaFH(null)} onOpenStation={onOpenStation} />}
     </div>
+  );
+
+  return (
+    <FichaLayout
+      mapa={mapa}
+      chave={sel?.chave ?? null}
+      titulo={fichaTitulo}
+      subtitulo={fichaSub}
+      cabecalhoExtra={fichaExtra}
+      conteudo={fichaConteudo}
+      onFechar={() => setSel(null)}
+    />
   );
 }

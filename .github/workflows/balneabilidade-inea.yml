@@ -1,0 +1,85 @@
+name: Balneabilidade INEA
+
+# Lê o Boletim Semanal de Balneabilidade do INEA (PDF com mapas) e publica balneabilidade-inea.json no branch
+# `dados-balneabilidade`. O painel lê direto de raw.githubusercontent.com. Cada boletim novo também fica guardado em
+# historico/ (base para estatísticas futuras). Documentação: docs/balneabilidade-inea.md.
+# Se nenhum ponto for lido (boletim mudou de formato), o job falha e o GitHub avisa por e-mail; o painel continua com o
+# último boletim publicado, sem inventar dado.
+
+on:
+  schedule:
+    - cron: "15 11,21 * * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Ler de novo mesmo que o boletim já esteja publicado"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dados-balneabilidade
+  cancel-in-progress: false
+
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/balneabilidade/requirements.txt
+
+      - run: pip install -r scripts/balneabilidade/requirements.txt
+
+      - name: Baixar o que já está publicado
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$REPO_URL" dados-balneabilidade >/dev/null 2>&1; then
+            git clone -q --depth 5 --branch dados-balneabilidade "$REPO_URL" dados
+          else
+            mkdir dados && git -C dados init -q -b dados-balneabilidade
+          fi
+
+      - name: Ler o boletim
+        id: ler
+        env:
+          FORCAR: ${{ inputs.forcar }}
+        run: |
+          ARGS="--saida novo"
+          if [ "$FORCAR" != "true" ] && [ -f dados/balneabilidade-inea.json ]; then ARGS="$ARGS --publicado dados"; fi
+          python scripts/balneabilidade/ler_boletim.py $ARGS
+          if [ -f novo/balneabilidade-inea.json ]; then
+            echo "novo=1" >> "$GITHUB_OUTPUT"
+            python - <<'PY'
+          import json
+          d = json.load(open("novo/balneabilidade-inea.json", encoding="utf-8"))
+          for m in d["mapas_nao_lidos"]:
+              print(f"::warning::Mapa não reconhecido no boletim: {m['titulo']}")
+          if d["nao_lidos"]:
+              print(f"::warning::{len(d['nao_lidos'])} ponto(s) com cor não lida")
+          PY
+          fi
+
+      - name: Publicar no branch dados-balneabilidade
+        if: steps.ler.outputs.novo == '1'
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          cp novo/balneabilidade-inea.json dados/
+          mkdir -p dados/historico
+          cp novo/balneabilidade-inea.json "dados/historico/$(date -u +%Y-%m-%d).json"
+          cd dados
+          printf 'Dados gerados automaticamente (scripts/balneabilidade/ler_boletim.py) para o Painel CEMADEN-RJ. Nao edite.\nFonte: INEA, Boletim Semanal de Balneabilidade do Estado do RJ. Posicoes aproximadas, lidas dos mapas do boletim.\n' > README.md
+          git config user.name "CEMADEN-RJ bot"
+          git config user.email "noreply@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Balneabilidade INEA $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q "$REPO_URL" dados-balneabilidade

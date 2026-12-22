@@ -1,0 +1,1277 @@
+{
+"Adão|Niterói": {
+"lat": -22.9275652,
+"lon": -43.122763,
+"consulta": "Praia de Adão, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Adão, Jurujuba, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Aeroporto|Macaé": {
+"lat": -22.3417817,
+"lon": -41.7655371,
+"consulta": "Aeroporto, Macaé, RJ",
+"tipo": "aerodrome",
+"nome": "Aeroporto de Macaé, Rua Hildebrando Alves Barbosa, Nova Holanda, Macaé, Rio de Janeiro, Re"
+},
+"Amores|Araruama": {
+"lat": -22.9273848,
+"lon": -42.3088309,
+"consulta": "Amores, Araruama, RJ",
+"tipo": "residential",
+"nome": "Rua dos Amores, Praia Seca, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Anil|Angra dos Reis": {
+"lat": -23.0060742,
+"lon": -44.3099397,
+"consulta": "Praia do Anil, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Anil, Balnéario, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Anjos|Arraial do Cabo": {
+"lat": -22.9704533,
+"lon": -42.0175895,
+"consulta": "Praia da Anjos, Arraial do Cabo, RJ",
+"tipo": "marina",
+"nome": "Marina da Praia dos Anjos, Cais de Arraial do Cabo, Arraial do Cabo, Rio de Janeiro, Regiã"
+},
+"Araçatiba|Maricá": {
+"lat": -22.9279902,
+"lon": -42.8218818,
+"consulta": "Araçatiba, Maricá, RJ",
+"tipo": "administrative",
+"nome": "Araçatiba, Maricá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Areal|Araruama": {
+"lat": -22.8930003,
+"lon": -42.3578768,
+"consulta": "Areal, Araruama, RJ",
+"tipo": "administrative",
+"nome": "Areal, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Areias Negras|Rio das Ostras": {
+"lat": -22.5295621,
+"lon": -41.9259164,
+"consulta": "Areias Negras, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia das Areias Negras, Bosque Beira Rio, Costazul, Rio das Ostras, Rio de Janeiro, Regiã"
+},
+"Armação|Armação dos Búzios": {
+"lat": -22.7551552,
+"lon": -41.8652122,
+"consulta": "Praia de Armação, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia Olho de Boi, Brava, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Arpoador|Rio de Janeiro": {
+"lat": -22.9889771,
+"lon": -43.1921128,
+"consulta": "Praia de Arpoador, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Arpoador, Ipanema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Atafona|São João da Barra": {
+"lat": -21.6537276,
+"lon": -41.0176438,
+"consulta": "Praia de Atafona, São João da Barra, RJ",
+"tipo": "beach",
+"nome": "Praia de Atafona, Carrapicho, Atafona, São João da Barra, Rio de Janeiro, Região Sudeste, "
+},
+"Azeda|Armação dos Búzios": {
+"lat": -22.7422107,
+"lon": -41.8817569,
+"consulta": "Azeda, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia Azeda, Ossos, Centro, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Balneário|São Pedro da Aldeia": {
+"lat": -22.8533417,
+"lon": -42.1474864,
+"consulta": "Praia de Balneário, São Pedro da Aldeia, RJ",
+"tipo": "beach",
+"nome": "Praia da Salina, Balneário São Pedro, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste,"
+},
+"Balneário Lagamar|Campos dos Goytacazes": null,
+"Bananeiras|Araruama": {
+"lat": -22.8775936,
+"lon": -42.2600027,
+"consulta": "Bananeiras, Araruama, RJ",
+"tipo": "cape",
+"nome": "Ponta das Bananeiras, Iguaba Pequena, Iguabinha, Araruama, Rio de Janeiro, Região Sudeste,"
+},
+"Bandeira (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8117409,
+"lon": -43.1764992,
+"consulta": "Praia de Bandeira, Rio de Janeiro, RJ",
+"tipo": "secondary",
+"nome": "Praia das Pitangueiras, Praia da Bandeira, Rio de Janeiro, Região Sudeste, 21921-750, Bras"
+},
+"Barbudo|Araruama": {
+"lat": -22.8671517,
+"lon": -42.295941,
+"consulta": "Praia do Barbudo, Araruama, RJ",
+"tipo": "park",
+"nome": "Praia do Barbudo, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barra|Macaé": {
+"lat": -22.3352882,
+"lon": -41.7826105,
+"consulta": "Barra, Macaé, RJ",
+"tipo": "neighbourhood",
+"nome": "Águas Maravilhosas, Vila Nova Esperança, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barra da Tijuca|Rio de Janeiro": {
+"lat": -23.0132278,
+"lon": -43.3197108,
+"consulta": "Praia de Barra da Tijuca, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Barra da Tijuca, Barra da Tijuca, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barra de Guaratiba|Rio de Janeiro": {
+"lat": -23.0677543,
+"lon": -43.567897,
+"consulta": "Praia de Barra de Guaratiba, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Barra de Guaratiba, Barra de Guaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barra de Maricá|Maricá": {
+"lat": -22.9654407,
+"lon": -42.8696498,
+"consulta": "Praia de Barra de Maricá, Maricá, RJ",
+"tipo": "beach",
+"nome": "Praia de Itaipuaçu, Restinga de Maricá, Maricá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barreto|Macaé": {
+"lat": -22.3283926,
+"lon": -41.7339495,
+"consulta": "Barreto, Macaé, RJ",
+"tipo": "administrative",
+"nome": "São José do Barreto, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Barão de Capanema (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8848938,
+"lon": -43.4696982,
+"consulta": "Barão de Capanema, Rio de Janeiro, RJ",
+"tipo": "tertiary",
+"nome": "Avenida Barão de Capanema, Rio da Prata, Bangu, Rio de Janeiro, Região Sudeste, 21825-060,"
+},
+"Bexiga|Angra dos Reis": null,
+"Bica (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8193336,
+"lon": -43.2005048,
+"consulta": "Praia da Bica, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Bica, Jardim Guanabara, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Biscaia|Angra dos Reis": null,
+"Boa Viagem|Niterói": {
+"lat": -22.9064515,
+"lon": -43.133805,
+"consulta": "Praia de Boa Viagem, Niterói, RJ",
+"tipo": "footway",
+"nome": "Calçada Campus Praia Vermelha UFF, Gragoatá, Região Praias da Baía, Niterói, Rio de Janeir"
+},
+"Boca da Barra|Rio das Ostras": {
+"lat": -22.5342052,
+"lon": -41.9316631,
+"consulta": "Praia de Boca da Barra, Rio das Ostras, RJ",
+"tipo": "footway",
+"nome": "Acesso a Praia Virgem, Bosque Beira Rio, Boca da Barra, Rio das Ostras, Rio de Janeiro, Re"
+},
+"Bonfim|Angra dos Reis": {
+"lat": -23.020845,
+"lon": -44.3327425,
+"consulta": "Praia de Bonfim, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Bonfim, Bonfim, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Boqueirão|Saquarema": {
+"lat": -22.9248745,
+"lon": -42.5184872,
+"consulta": "Boqueirão, Saquarema, RJ",
+"tipo": "water",
+"nome": "Lagoa do Boqueirão, Saquarema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Bosque|Rio das Ostras": {
+"lat": -22.5275684,
+"lon": -41.9481924,
+"consulta": "Praia de Bosque, Rio das Ostras, RJ",
+"tipo": "trunk",
+"nome": "Rodovia Amaral Peixoto, Bosque Beira Rio, Bosque da Praia, Viverde I, Rio das Ostras, Rio "
+},
+"Botafogo|Rio de Janeiro": {
+"lat": -22.9454037,
+"lon": -43.180818,
+"consulta": "Praia de Botafogo, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia de Botafogo, Botafogo, Rio de Janeiro, Região Sudeste, 22250-150, Brasil"
+},
+"Brava|Angra dos Reis": {
+"lat": -23.0037022,
+"lon": -44.4793021,
+"consulta": "Praia de Brava, Angra dos Reis, RJ",
+"tipo": "hospital",
+"nome": "Hospital de Praia Brava, rua oito, Vila Residencial de Praia Brava, Mambucaba, Angra dos R"
+},
+"Brava|Armação dos Búzios": {
+"lat": -22.7551552,
+"lon": -41.8652122,
+"consulta": "Praia de Brava, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia Olho de Boi, Brava, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Camboinhas|Niterói": {
+"lat": -22.9630921,
+"lon": -43.0529252,
+"consulta": "Praia de Camboinhas, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Camboinhas, Camboinhas, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Campista|Macaé": {
+"lat": -22.3897034,
+"lon": -41.7762515,
+"consulta": "Praia de Campista, Macaé, RJ",
+"tipo": "trunk",
+"nome": "Avenida Rui Barbosa, Praia Campista, Macaé, Rio de Janeiro, Região Sudeste, 27923-320, Bra"
+},
+"Canto|Armação dos Búzios": {
+"lat": -22.7542039,
+"lon": -41.8945301,
+"consulta": "Praia do Canto, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia do Canto, Altos da Brava, Centro, Armação dos Búzios, Rio de Janeiro, Região Sudeste"
+},
+"Carapebus|Carapebus": {
+"lat": -22.2516801,
+"lon": -41.5876261,
+"consulta": "Praia de Carapebus, Carapebus, RJ",
+"tipo": "village",
+"nome": "Praia de Carapebus, Carapebus, Rio de Janeiro, Região Sudeste, 27998-000, Brasil"
+},
+"Catimbau (Paquetá)|Rio de Janeiro": {
+"lat": -22.750301,
+"lon": -43.1050218,
+"consulta": "Praia Catimbau, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Catimbau, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Cavaleiros|Macaé": {
+"lat": -22.4071231,
+"lon": -41.8005748,
+"consulta": "Cavaleiros, Macaé, RJ",
+"tipo": "beach",
+"nome": "Praia dos Cavaleiros, Novo Horizonte, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Cemitério|Rio das Ostras": {
+"lat": -22.532569,
+"lon": -41.9377597,
+"consulta": "Praia do Cemitério, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia do Cemitério, Bosque Beira Rio, Boca da Barra, Rio das Ostras, Rio de Janeiro, Regiã"
+},
+"Centro|Araruama": {
+"lat": -22.8703726,
+"lon": -42.3385996,
+"consulta": "Centro, Araruama, RJ",
+"tipo": "administrative",
+"nome": "Centro, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Centro|Rio das Ostras": {
+"lat": -22.5279445,
+"lon": -41.9442201,
+"consulta": "Praia de Centro, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia do Centro, Centro, Viverde I, Rio das Ostras, Rio de Janeiro, Região Sudeste, 28893-"
+},
+"Centro|São Pedro da Aldeia": {
+"lat": -22.8187743,
+"lon": -42.0908911,
+"consulta": "Centro, São Pedro da Aldeia, RJ",
+"tipo": "office",
+"nome": "Centro de Intendência da Marinha em São Pedro da Aldeia, Rua Comandante Ituriel, Vila Mili"
+},
+"Cepilho (Rancho Fundo)|Paraty": {
+"lat": -23.3445124,
+"lon": -44.7145693,
+"consulta": "Praia do Cepilho, Paraty, RJ",
+"tipo": "beach",
+"nome": "Praia do Cepilho, Paraty-Mirim, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Chapéu do Sol|São João da Barra": {
+"lat": -21.6595083,
+"lon": -41.0223277,
+"consulta": "Chapéu do Sol, São João da Barra, RJ",
+"tipo": "residential",
+"nome": "Chapéu do Sol, Chapeu do Sol, Atafona, São João da Barra, Rio de Janeiro, Região Sudeste, "
+},
+"Conceição de Jacareí|Mangaratiba": {
+"lat": -23.0326763,
+"lon": -44.1628983,
+"consulta": "Praia de Conceição de Jacareí, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia de Conceição de Jacareí, Morro do Serafim - Boa Vista, Conceição de Jacareí, Mangara"
+},
+"Conchas|Cabo Frio": {
+"lat": -22.8725073,
+"lon": -41.9808822,
+"consulta": "Conchas, Cabo Frio, RJ",
+"tipo": "peak",
+"nome": "Morro das Conchas, Cabo Frio, Rio de Janeiro, Região Sudeste, 28922-200, Brasil"
+},
+"Copacabana|Rio de Janeiro": {
+"lat": -22.9757003,
+"lon": -43.1866161,
+"consulta": "Praia de Copacabana, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia de Copacabana, Copacabana, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Coqueiral|Araruama": {
+"lat": -22.8678555,
+"lon": -42.3090805,
+"consulta": "Coqueiral, Araruama, RJ",
+"tipo": "administrative",
+"nome": "Coqueiral, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Coqueiros (Paquetá)|Rio de Janeiro": {
+"lat": -22.7507604,
+"lon": -43.1088593,
+"consulta": "Praia Coqueiros, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia dos Coqueiros, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Coroa Grande|Itaguaí": {
+"lat": -22.9025774,
+"lon": -43.8602952,
+"consulta": "Praia de Coroa Grande, Itaguaí, RJ",
+"tipo": "beach",
+"nome": "Praia de Coroa Grande, Coroa Grande, Itaguaí, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Costazul|Rio das Ostras": {
+"lat": -22.5071036,
+"lon": -41.9097663,
+"consulta": "Praia de Costazul, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia de Costazul, Costazul, Rio das Ostras, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Costeirinha|Angra dos Reis": {
+"lat": -23.0148205,
+"lon": -44.3218714,
+"consulta": "Praia da Costeirinha, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia da Costeirinha, Morro da Glória, Angra dos Reis, Rio de Janeiro, Região Sudeste, Bra"
+},
+"Diabo|Rio de Janeiro": {
+"lat": -22.9895322,
+"lon": -43.1907228,
+"consulta": "Praia do Diabo, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Diabo, Ipanema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Engenhoca (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8653032,
+"lon": -43.0782543,
+"consulta": "Praia de Engenhoca, Rio de Janeiro, RJ",
+"tipo": "secondary",
+"nome": "Rua Doutor March, Tenente Jardim, Niterói, Rio de Janeiro, Região Sudeste, 24410-375, Bras"
+},
+"Enseada|Angra dos Reis": {
+"lat": -23.1123154,
+"lon": -44.2054836,
+"consulta": "Praia de Enseada, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia de Fora, Enseada das Estrelas, Abraão, Angra dos Reis, Rio de Janeiro, Região Sudest"
+},
+"Eva|Niterói": {
+"lat": -22.9296593,
+"lon": -43.1226435,
+"consulta": "Praia da Eva, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia da Eva, Jurujuba, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Farol de São Tomé|Campos dos Goytacazes": {
+"lat": -22.0391709,
+"lon": -41.0536377,
+"consulta": "Praia de Farol de São Tomé, Campos dos Goytacazes, RJ",
+"tipo": "memorial",
+"nome": "Portal da praia do Farol de São Tomé, Avenida Deputado Alair Ferreira, Farol de São Tomé, "
+},
+"Ferradura|Armação dos Búzios": {
+"lat": -22.7823438,
+"lon": -41.8979642,
+"consulta": "Praia de Ferradura, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia dos Amores, Alto de Búzios, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Bras"
+},
+"Figueira|Angra dos Reis": {
+"lat": -23.0239893,
+"lon": -44.5158563,
+"consulta": "Figueira, Angra dos Reis, RJ",
+"tipo": "residential",
+"nome": "Rua da Figueira, Praia das Goiabas, Vila Histórica de Mambucaba, Mambucaba, Angra dos Reis"
+},
+"Figueira|Arraial do Cabo": {
+"lat": -22.9518494,
+"lon": -42.1002629,
+"consulta": "Praia de Figueira, Arraial do Cabo, RJ",
+"tipo": "beach",
+"nome": "Praia Grande, Figueira, Arraial do Cabo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Flamengo|Rio de Janeiro": {
+"lat": -22.9280478,
+"lon": -43.1707385,
+"consulta": "Praia de Flamengo, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Flamengo, Flamengo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Flechas|Niterói": {
+"lat": -22.9054564,
+"lon": -43.1215632,
+"consulta": "Flechas, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia das Flechas, Morro do Palácio, Ingá, Região Praias da Baía, Niterói, Rio de Janeiro,"
+},
+"Foguete|Cabo Frio": {
+"lat": -22.9316214,
+"lon": -42.0405069,
+"consulta": "Praia de Foguete, Cabo Frio, RJ",
+"tipo": "hotel",
+"nome": "Pousada Vida Boa Praia, 1, Rua da Restinga, Cabo Frio, Rio de Janeiro, Região Sudeste, 289"
+},
+"Forno|Armação dos Búzios": {
+"lat": -22.7613831,
+"lon": -41.8749429,
+"consulta": "Praia do Forno, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia do Forno, Altos da Brava, Brava, Armação dos Búzios, Rio de Janeiro, Região Sudeste,"
+},
+"Forte|Cabo Frio": {
+"lat": -22.8865672,
+"lon": -42.0181832,
+"consulta": "Praia do Forte, Cabo Frio, RJ",
+"tipo": "beach",
+"nome": "Praia do Forte, Passagem, Centro, Cabo Frio, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Forte|Macaé": {
+"lat": -22.3764369,
+"lon": -41.771176,
+"consulta": "Praia do Forte, Macaé, RJ",
+"tipo": "beach",
+"nome": "Praia do Forte, Centro, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Frade|Angra dos Reis": {
+"lat": -22.9647968,
+"lon": -44.4356029,
+"consulta": "Praia de Frade, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Frade, Vila Frade de Cima, Cunhambebe, Angra dos Reis, Rio de Janeiro, Região Sud"
+},
+"Galeão (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.820261,
+"lon": -43.2261444,
+"consulta": "Praia de Galeão, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia Belo Jardim, Galeão, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Garatucaia|Angra dos Reis": {
+"lat": -23.0352354,
+"lon": -44.17493,
+"consulta": "Praia de Garatucaia, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia de Garatucaia, Vila dos Pescadores, Angra dos Reis, Rio de Janeiro, Região Sudeste, "
+},
+"Gargaú|São Francisco de Itabapoana": {
+"lat": -21.5615608,
+"lon": -41.0600938,
+"consulta": "Praia de Gargaú, São Francisco de Itabapoana, RJ",
+"tipo": "beach",
+"nome": "Praia de Gargaú, Gargaú, São Francisco de Itabapoana, Rio de Janeiro, Região Sudeste, 2823"
+},
+"Gavião|Araruama": null,
+"Geribá|Armação dos Búzios": {
+"lat": -22.7803612,
+"lon": -41.9136286,
+"consulta": "Praia de Geribá, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia de Geribá, Geribá, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Glória|Rio de Janeiro": {
+"lat": -22.9280478,
+"lon": -43.1707385,
+"consulta": "Praia de Glória, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Flamengo, Flamengo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Gordas|Angra dos Reis": null,
+"Gragoatá|Niterói": {
+"lat": -22.9021446,
+"lon": -43.1361016,
+"consulta": "Praia de Gragoatá, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia do Gragoatá, São Domingos, Região Praias da Baía, Niterói, Rio de Janeiro, Região Su"
+},
+"Grande|Angra dos Reis": {
+"lat": -23.1222166,
+"lon": -44.1277027,
+"consulta": "Praia da Grande, Angra dos Reis, RJ",
+"tipo": "cape",
+"nome": "Ponta da Praia Grande, Abraão, Angra dos Reis, Rio de Janeiro, Região Sudeste, 23968-039, "
+},
+"Gravatá|Saquarema": null,
+"Grossa (Paquetá)|Rio de Janeiro": {
+"lat": -22.76333,
+"lon": -43.1068799,
+"consulta": "Praia Grossa, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia Grossa, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Grumari|Rio de Janeiro": {
+"lat": -23.0501519,
+"lon": -43.5341887,
+"consulta": "Praia de Grumari, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia de Grumari, Grumari, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Grussaí|São João da Barra": {
+"lat": -21.688009,
+"lon": -41.0231546,
+"consulta": "Praia de Grussaí, São João da Barra, RJ",
+"tipo": "beach",
+"nome": "Praia de Grussaí, Lagoa, Grussaí, São João da Barra, Rio de Janeiro, Região Sudeste, Brasi"
+},
+"Guanabara (Ilha do Governador)|Rio de Janeiro": {
+"lat": -23.0481119,
+"lon": -43.5127166,
+"consulta": "Praia de Guanabara, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Abricó, Avenida Estado da Guanabara, Grumari, Rio de Janeiro, Região Sudeste, 227"
+},
+"Guaxindiba|São Francisco de Itabapoana": {
+"lat": -21.4792521,
+"lon": -41.0577166,
+"consulta": "Praia de Guaxindiba, São Francisco de Itabapoana, RJ",
+"tipo": "beach",
+"nome": "Praia de Guaxindiba, Guaxindiba, Itabapoana, São Francisco de Itabapoana, Rio de Janeiro, "
+},
+"Hospício|Araruama": {
+"lat": -22.8906714,
+"lon": -42.3492987,
+"consulta": "Praia do Hospício, Araruama, RJ",
+"tipo": "beach",
+"nome": "Praia do Hospício, Araruama, Rio de Janeiro, Região Sudeste, 28979-285, Brasil"
+},
+"Ibicuí|Mangaratiba": {
+"lat": -22.9627159,
+"lon": -44.0273374,
+"consulta": "Praia de Ibicuí, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia de Ibicuí, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Icaraí|Niterói": {
+"lat": -22.9090238,
+"lon": -43.1114367,
+"consulta": "Praia de Icaraí, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Icaraí, Jardim Icaraí, Icaraí, Niterói, Rio de Janeiro, Região Sudeste, 24230-001"
+},
+"Iguaba Grande|Iguaba Grande": {
+"lat": -22.844782,
+"lon": -42.227269,
+"consulta": "Praia de Iguaba Grande, Iguaba Grande, RJ",
+"tipo": "beach",
+"nome": "Praia do Popeye, Centro, Iguaba Grande, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Iguabinha|Araruama": {
+"lat": -22.8593866,
+"lon": -42.2421945,
+"consulta": "Praia de Iguabinha, Araruama, RJ",
+"tipo": "administrative",
+"nome": "Condomínio Vivendas da Praia, Iguabinha, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Imbetiba|Macaé": {
+"lat": -22.3822494,
+"lon": -41.7706265,
+"consulta": "Praia de Imbetiba, Macaé, RJ",
+"tipo": "beach",
+"nome": "Praia de Imbetiba, Cajueiros, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Imbuca (Paquetá)|Rio de Janeiro": {
+"lat": -22.7677279,
+"lon": -43.1065321,
+"consulta": "Praia Imbuca, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Imbuca, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ipanema|Rio de Janeiro": {
+"lat": -22.9873109,
+"lon": -43.2021257,
+"consulta": "Praia de Ipanema, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia de Ipanema, Ipanema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Itacoatiara|Niterói": {
+"lat": -22.974856,
+"lon": -43.031957,
+"consulta": "Praia de Itacoatiara, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Itacoatiara, Itacoatiara, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Itacuruçá|Mangaratiba": {
+"lat": -23.0531246,
+"lon": -43.9798512,
+"consulta": "Praia de Itacuruçá, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia do CRCFN, Marambaia, Itacurussá, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Itaipu|Niterói": {
+"lat": -22.9707549,
+"lon": -43.0458288,
+"consulta": "Praia de Itaipu, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Itaipu, Itaipu, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Itaipuaçu|Maricá": {
+"lat": -22.9623547,
+"lon": -42.9940643,
+"consulta": "Praia de Itaipuaçu, Maricá, RJ",
+"tipo": "administrative",
+"nome": "Praia de Itaipuaçu, Itaipuaçú, Itaipuaçu, Maricá, Rio de Janeiro, Região Sudeste, 24936-97"
+},
+"Itaperuna|São Francisco de Itabapoana": {
+"lat": -21.5205724,
+"lon": -41.0801572,
+"consulta": "Itaperuna, São Francisco de Itabapoana, RJ",
+"tipo": "secondary",
+"nome": "Avenida Itaperuna, Santa Clara, São Francisco de Itabapoana, Rio de Janeiro, Região Sudest"
+},
+"Itaúna|Saquarema": {
+"lat": -22.9359818,
+"lon": -42.4825457,
+"consulta": "Praia de Itaúna, Saquarema, RJ",
+"tipo": "beach",
+"nome": "Praia de Itaúna, Itaúna, Saquarema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Itinga|Angra dos Reis": {
+"lat": -22.9527812,
+"lon": -44.3864875,
+"consulta": "Praia de Itinga, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Itinga, Vila Itinga, Cunhambebe, Angra dos Reis, Rio de Janeiro, Região Sudeste, "
+},
+"Jabaquara|Paraty": {
+"lat": -23.2131187,
+"lon": -44.7146134,
+"consulta": "Praia de Jabaquara, Paraty, RJ",
+"tipo": "hotel",
+"nome": "Pousada Praia do Jabaquara, 16, Rua Dom Pedro Primeiro, Jabaquara, Paraty, Rio de Janeiro,"
+},
+"Jacuecanga|Angra dos Reis": {
+"lat": -22.9987739,
+"lon": -44.254071,
+"consulta": "Praia de Jacuecanga, Angra dos Reis, RJ",
+"tipo": "residential",
+"nome": "Vila Praia do Machado, Vila Lambicada, Angra dos Reis, Rio de Janeiro, Região Sudeste, Bra"
+},
+"Jardim Guanabara (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.818713,
+"lon": -43.1945078,
+"consulta": "Praia de Jardim Guanabara, Rio de Janeiro, RJ",
+"tipo": "tertiary",
+"nome": "Praia da Bica, Jardim Guanabara, Rio de Janeiro, Região Sudeste, 21940-006, Brasil"
+},
+"Joana|Rio das Ostras": {
+"lat": -22.536186,
+"lon": -41.9370671,
+"consulta": "Praia da Joana, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia da Joana, Bosque Beira Rio, Boca da Barra, Rio das Ostras, Rio de Janeiro, Região Su"
+},
+"Joatinga|Rio de Janeiro": {
+"lat": -23.0146792,
+"lon": -43.2906084,
+"consulta": "Praia do Joatinga, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Joatinga, Joá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"José Bonifácio (Paquetá)|Rio de Janeiro": {
+"lat": -22.7622701,
+"lon": -43.1102212,
+"consulta": "Praia José Bonifácio, Paquetá, Rio de Janeiro, RJ",
+"tipo": "pedestrian",
+"nome": "Praia José Bonifácio, Paquetá, Rio de Janeiro, Região Sudeste, 20397-000, Brasil"
+},
+"João Fernandes|Armação dos Búzios": {
+"lat": -22.7423991,
+"lon": -41.8758765,
+"consulta": "Praia de João Fernandes, Armação dos Búzios, RJ",
+"tipo": "residential",
+"nome": "Rua Praia João Fernandes, João Fernandes, Brava, Armação dos Búzios, Rio de Janeiro, Regiã"
+},
+"Jurujuba|Niterói": {
+"lat": -22.9267345,
+"lon": -43.1191031,
+"consulta": "Praia de Jurujuba, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Jurujuba, Jurujuba, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Laboratório|Angra dos Reis": {
+"lat": -23.0098371,
+"lon": -44.4449195,
+"consulta": "Praia do Laboratório, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Laboratório, Cunhambebe, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Lagoa de Carapebus|Carapebus": {
+"lat": -22.2199027,
+"lon": -41.6223139,
+"consulta": "Lagoa de Carapebus, Carapebus, RJ",
+"tipo": "lagoon",
+"nome": "Lagoa de Carapebus, Praia de Carapebus, Carapebus, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Lagoa de Grussaí|São João da Barra": {
+"lat": -21.7024997,
+"lon": -41.0278032,
+"consulta": "Lagoa de Grussaí, São João da Barra, RJ",
+"tipo": "suburb",
+"nome": "Lagoa, Grussaí, São João da Barra, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Lagoa de Imboassica|Macaé": null,
+"Lagoa de Iriri|Rio das Ostras": null,
+"Lagoa de Itaúna|Saquarema": null,
+"Lagoa de Saquarema|Saquarema": {
+"lat": -22.8863656,
+"lon": -42.2026368,
+"consulta": "Lagoa de Saquarema, Saquarema, RJ",
+"tipo": "pond",
+"nome": "Lagoa de Araruama, Arraial do Cabo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Lagoa do Boqueirão|Saquarema": {
+"lat": -22.9248745,
+"lon": -42.5184872,
+"consulta": "Lagoa do Boqueirão, Saquarema, RJ",
+"tipo": "water",
+"nome": "Lagoa do Boqueirão, Saquarema, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Lagomar|Macaé": {
+"lat": -22.3070411,
+"lon": -41.708926,
+"consulta": "Lagomar, Macaé, RJ",
+"tipo": "administrative",
+"nome": "Lagomar, Macaé, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Leblon|Rio de Janeiro": {
+"lat": -22.9878661,
+"lon": -43.2243715,
+"consulta": "Praia de Leblon, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Leblon, Leblon, Rio de Janeiro, Região Sudeste, 22441-000, Brasil"
+},
+"Leme|Rio de Janeiro": {
+"lat": -22.9644465,
+"lon": -43.1698569,
+"consulta": "Praia de Leme, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Leme, Leme, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Leste|Angra dos Reis": {
+"lat": -23.1775662,
+"lon": -44.2759929,
+"consulta": "Praia de Leste, Angra dos Reis, RJ",
+"tipo": "locality",
+"nome": "Praia de Leste, Abraão, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Linda|São Pedro da Aldeia": {
+"lat": -22.8482287,
+"lon": -42.1831704,
+"consulta": "Linda, São Pedro da Aldeia, RJ",
+"tipo": "construction",
+"nome": "Loteamento Reserva Praia Linda, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste, Brasi"
+},
+"Mambucaba|Angra dos Reis": {
+"lat": -23.0263311,
+"lon": -44.5174704,
+"consulta": "Praia de Mambucaba, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia da Vila Histórica de Mambucaba, Vila Histórica de Mambucaba, Mambucaba, Angra dos Re"
+},
+"Mangaratiba|Mangaratiba": {
+"lat": -22.9565889,
+"lon": -44.0791785,
+"consulta": "Praia de Mangaratiba, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia de São Brás, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Manguinhos|Armação dos Búzios": {
+"lat": -22.764826,
+"lon": -41.9356827,
+"consulta": "Praia de Manguinhos, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia de Manguinhos, Manguinhos, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasi"
+},
+"Manguinhos|São Francisco de Itabapoana": {
+"lat": -21.452964,
+"lon": -41.0367367,
+"consulta": "Manguinhos, São Francisco de Itabapoana, RJ",
+"tipo": "suburb",
+"nome": "Manguinhos, Itabapoana, São Francisco de Itabapoana, Rio de Janeiro, Região Sudeste, 28245"
+},
+"Mar do Norte|Rio das Ostras": {
+"lat": -22.4496387,
+"lon": -41.8584063,
+"consulta": "Praia de Mar do Norte, Rio das Ostras, RJ",
+"tipo": "residential",
+"nome": "Estrada da Praia, Mar do Norte, Rio das Ostras, Rio de Janeiro, Região Sudeste, 28898-028,"
+},
+"Monte Alto|Arraial do Cabo": {
+"lat": -22.9461823,
+"lon": -42.0909328,
+"consulta": "Praia de Monte Alto, Arraial do Cabo, RJ",
+"tipo": "primary",
+"nome": "Avenida Pedro Francisco Sanches, Monte Alto, Arraial do Cabo, Rio de Janeiro, Região Sudes"
+},
+"Moreninha (Paquetá)|Rio de Janeiro": {
+"lat": -22.7561507,
+"lon": -43.1110721,
+"consulta": "Praia Moreninha, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Moreninha, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Muriqui|Mangaratiba": {
+"lat": -22.9281144,
+"lon": -43.9452811,
+"consulta": "Praia de Muriqui, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia de Muriqui, Muriqui, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Nobres|Araruama": {
+"lat": -22.9211814,
+"lon": -42.3062241,
+"consulta": "Nobres, Araruama, RJ",
+"tipo": "residential",
+"nome": "Avenida Praia dos Nobres, Praia Seca, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ossos|Armação dos Búzios": {
+"lat": -22.7460152,
+"lon": -41.88141,
+"consulta": "Praia de Ossos, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia dos Ossos, Ossos, Centro, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Palmeiras (Lagoa)|Cabo Frio": {
+"lat": -22.8885044,
+"lon": -42.042257,
+"consulta": "Palmeiras, Cabo Frio, RJ",
+"tipo": "residential",
+"nome": "Rua Vitória, São Cristóvão, Cabo Frio, Rio de Janeiro, Região Sudeste, 28910-190, Brasil"
+},
+"Paraty-Mirim|Paraty": {
+"lat": -23.3508296,
+"lon": -44.722377,
+"consulta": "Praia de Paraty-Mirim, Paraty, RJ",
+"tipo": "beach",
+"nome": "Praia de Fora, Paraty-Mirim, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Passagem|Cabo Frio": {
+"lat": -22.8865672,
+"lon": -42.0181832,
+"consulta": "Praia de Passagem, Cabo Frio, RJ",
+"tipo": "beach",
+"nome": "Praia do Forte, Passagem, Centro, Cabo Frio, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Pecado|Macaé": {
+"lat": -22.411424,
+"lon": -41.808443,
+"consulta": "Praia do Pecado, Macaé, RJ",
+"tipo": "beach",
+"nome": "Praia do Pecado, Macaé, Rio de Janeiro, Região Sudeste, 27930-090, Brasil"
+},
+"Pelônias (Ilha do Governador)|Rio de Janeiro": null,
+"Pepino (São Conrado)|Rio de Janeiro": {
+"lat": -23.0005882,
+"lon": -43.2687914,
+"consulta": "Praia Pepino, São Conrado, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Pepino, São Conrado, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Peró|Cabo Frio": {
+"lat": -22.8409903,
+"lon": -41.9894593,
+"consulta": "Praia de Peró, Cabo Frio, RJ",
+"tipo": "unclassified",
+"nome": "Rua Praia do Peró, Peró, Cabo Frio, Rio de Janeiro, Região Sudeste, 28924-203, Brasil"
+},
+"Piratininga|Niterói": {
+"lat": -22.9553432,
+"lon": -43.0809261,
+"consulta": "Praia de Piratininga, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de Piratininga, Piratininga, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Pitangueiras (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8172586,
+"lon": -43.1758479,
+"consulta": "Praia de Pitangueiras, Rio de Janeiro, RJ",
+"tipo": "secondary",
+"nome": "Praia das Pitangueiras, Pitangueiras, Rio de Janeiro, Região Sudeste, 21930-155, Brasil"
+},
+"Pitória|São Pedro da Aldeia": {
+"lat": -22.8426258,
+"lon": -42.1050676,
+"consulta": "Praia da Pitória, São Pedro da Aldeia, RJ",
+"tipo": "beach",
+"nome": "Praia da Pitória, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ponta Negra|Maricá": {
+"lat": -22.9397068,
+"lon": -42.6561212,
+"consulta": "Praia de Ponta Negra, Maricá, RJ",
+"tipo": "beach",
+"nome": "Praia de Jaconé, Jaconé, Ponta Negra, Maricá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ponta da Areia|São Pedro da Aldeia": null,
+"Pontal|Angra dos Reis": {
+"lat": -22.9565822,
+"lon": -44.3185982,
+"consulta": "Praia de Pontal, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Moleque, Pontal, Cunhambebe, Angra dos Reis, Rio de Janeiro, Região Sudeste, Bras"
+},
+"Pontal|Arraial do Cabo": {
+"lat": -22.9402004,
+"lon": -42.0355684,
+"consulta": "Praia do Pontal, Arraial do Cabo, RJ",
+"tipo": "beach",
+"nome": "Praia do Pontal, Arraial do Cabo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Pontal|Paraty": {
+"lat": -23.2153974,
+"lon": -44.7115167,
+"consulta": "Praia de Pontal, Paraty, RJ",
+"tipo": "restaurant",
+"nome": "Praia, Avenida Orlando Carpinelli, Pontal, Paraty, Rio de Janeiro, Região Sudeste, 23970-0"
+},
+"Pontal (Unamar)|Cabo Frio": {
+"lat": -22.8450317,
+"lon": -41.9838846,
+"consulta": "Praia de Pontal, Cabo Frio, RJ",
+"tipo": "beach",
+"nome": "Praia do Peró, Pontal do Peró, Cabo Frio, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Pontal de Atafona|São João da Barra": {
+"lat": -21.6537276,
+"lon": -41.0176438,
+"consulta": "Praia de Pontal de Atafona, São João da Barra, RJ",
+"tipo": "beach",
+"nome": "Praia de Atafona, Carrapicho, Atafona, São João da Barra, Rio de Janeiro, Região Sudeste, "
+},
+"Pontal de Sernambetiba|Rio de Janeiro": {
+"lat": -23.0324977,
+"lon": -43.471734,
+"consulta": "Praia do Pontal de Sernambetiba, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Pontal de Sernambetiba, Recreio dos Bandeirantes, Rio de Janeiro, Região Sudeste,"
+},
+"Pontinha|Araruama": {
+"lat": -22.8812683,
+"lon": -42.3155084,
+"consulta": "Pontinha, Araruama, RJ",
+"tipo": "administrative",
+"nome": "Pontinha, Araruama, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Porto d'Aldeia|São Pedro da Aldeia": {
+"lat": -22.8519058,
+"lon": -42.0428972,
+"consulta": "Porto d'Aldeia, São Pedro da Aldeia, RJ",
+"tipo": "residential",
+"nome": "Vila Valão do Porto do Carro, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Praia Grande|Arraial do Cabo": {
+"lat": -22.9706994,
+"lon": -42.0332551,
+"consulta": "Praia Praia Grande, Arraial do Cabo, RJ",
+"tipo": "beach",
+"nome": "Praia Grande, Arraial do Cabo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Praia Grande|Mangaratiba": {
+"lat": -22.9473907,
+"lon": -43.9059677,
+"consulta": "Praia Praia Grande, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia Grande, Itacurussá, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Praia Grande|Paraty": {
+"lat": -23.2674948,
+"lon": -44.5838236,
+"consulta": "Praia Praia Grande, Paraty, RJ",
+"tipo": "beach",
+"nome": "Praia Grande, Cajaíba, Paraty-Mirim, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Praia Grande de Corumbê|Paraty": null,
+"Praia do Meio (Trindade)|Paraty": {
+"lat": -23.3535628,
+"lon": -44.7264128,
+"consulta": "Praia Praia do Meio, Trindade, Paraty, RJ",
+"tipo": "beach",
+"nome": "Praia do Meio, Paraty-Mirim, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Prainha|Arraial do Cabo": {
+"lat": -22.9587433,
+"lon": -42.0253936,
+"consulta": "Praia Prainha, Arraial do Cabo, RJ",
+"tipo": "beach",
+"nome": "Prainha, Arraial do Cabo, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Prainha|Rio de Janeiro": {
+"lat": -23.0473139,
+"lon": -44.5741749,
+"consulta": "Praia Prainha, Rio de Janeiro, RJ",
+"tipo": "residential",
+"nome": "Praia Prainha, Prainha de Mambucaba, Tarituba, Paraty, Rio de Janeiro, Região Sudeste, 239"
+},
+"Prainha (Barra de São João)|Casimiro de Abreu": {
+"lat": -22.5982663,
+"lon": -41.9897769,
+"consulta": "Prainha, Casimiro de Abreu, RJ",
+"tipo": "cemetery",
+"nome": "Cemitério da prainha, Barra de São João, Casimiro de Abreu, Rio de Janeiro, Região Sudeste"
+},
+"Prainha (Paquetá)|Rio de Janeiro": {
+"lat": -23.0473139,
+"lon": -44.5741749,
+"consulta": "Praia Prainha, Rio de Janeiro, RJ",
+"tipo": "residential",
+"nome": "Praia Prainha, Prainha de Mambucaba, Tarituba, Paraty, Rio de Janeiro, Região Sudeste, 239"
+},
+"Prainha de Mambucaba|Paraty": {
+"lat": -23.0464188,
+"lon": -44.5685479,
+"consulta": "Praia Prainha de Mambucaba, Paraty, RJ",
+"tipo": "beach",
+"nome": "Prainha de Mambucaba, Tarituba, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Praião (Barra de São João)|Casimiro de Abreu": null,
+"Ramos|Rio de Janeiro": {
+"lat": -22.8389609,
+"lon": -43.249722,
+"consulta": "Praia de Ramos, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia de Ramos, Maré, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Rasa|Armação dos Búzios": {
+"lat": -22.7324073,
+"lon": -41.9619751,
+"consulta": "Praia de Rasa, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Mangue de Pedra, Rasa, Armação dos Búzios, Rio de Janeiro, Região Sudeste, 28956-128, Bras"
+},
+"Recreio dos Bandeirantes|Rio de Janeiro": {
+"lat": -23.0339375,
+"lon": -43.4874312,
+"consulta": "Praia de Recreio dos Bandeirantes, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Macumba, Recreio dos Bandeirantes, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Recreio dos Bandeirantes (Pontal)|Rio de Janeiro": {
+"lat": -23.0339375,
+"lon": -43.4874312,
+"consulta": "Praia de Recreio dos Bandeirantes, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Macumba, Recreio dos Bandeirantes, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Remanso|Rio das Ostras": {
+"lat": -22.5279445,
+"lon": -41.9442201,
+"consulta": "Praia de Remanso, Rio das Ostras, RJ",
+"tipo": "beach",
+"nome": "Praia do Centro, Centro, Viverde I, Rio das Ostras, Rio de Janeiro, Região Sudeste, 28893-"
+},
+"Retiro|Angra dos Reis": {
+"lat": -22.9940865,
+"lon": -44.3263644,
+"consulta": "Praia do Retiro, Angra dos Reis, RJ",
+"tipo": "beach",
+"nome": "Praia do Retiro, Cunhambebe, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ribeira (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8210484,
+"lon": -43.1718486,
+"consulta": "Praia de Ribeira, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Engenhoca, Ribeira, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Ribeira (Paquetá)|Rio de Janeiro": {
+"lat": -22.8210484,
+"lon": -43.1718486,
+"consulta": "Praia de Ribeira, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia da Engenhoca, Ribeira, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Saco|Mangaratiba": {
+"lat": -22.9467893,
+"lon": -44.0414054,
+"consulta": "Praia do Saco, Mangaratiba, RJ",
+"tipo": "beach",
+"nome": "Praia do Saco, Mangaratiba, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Saquarema|Saquarema": {
+"lat": -22.9093834,
+"lon": -42.3782296,
+"consulta": "Praia de Saquarema, Saquarema, RJ",
+"tipo": "primary",
+"nome": "Estrada de Praia Seca, Marrecas, Saquarema, Rio de Janeiro, Região Sudeste, 28992-170, Bra"
+},
+"Saquarema (Vila)|Saquarema": {
+"lat": -22.9093834,
+"lon": -42.3782296,
+"consulta": "Praia de Saquarema, Saquarema, RJ",
+"tipo": "primary",
+"nome": "Estrada de Praia Seca, Marrecas, Saquarema, Rio de Janeiro, Região Sudeste, 28992-170, Bra"
+},
+"Seca (Lagoa)|Araruama": {
+"lat": -22.9230966,
+"lon": -42.3098897,
+"consulta": "Praia de Seca, Araruama, RJ",
+"tipo": "primary",
+"nome": "Estrada de Praia Seca, Salinas, Praia Seca, Araruama, Rio de Janeiro, Região Sudeste, 2897"
+},
+"Siqueira (Lagoa)|Cabo Frio": {
+"lat": -22.876211,
+"lon": -42.0521943,
+"consulta": "Praia do Siqueira, Cabo Frio, RJ",
+"tipo": "beach",
+"nome": "Praia do Siqueira, Cabo Frio, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Sol|São Pedro da Aldeia": {
+"lat": -22.8605904,
+"lon": -42.1100328,
+"consulta": "Praia do Sol, São Pedro da Aldeia, RJ",
+"tipo": "beach",
+"nome": "Praia do Sol, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Sonho|São Francisco de Itabapoana": null,
+"Sossego|Niterói": {
+"lat": -22.9581215,
+"lon": -43.0698928,
+"consulta": "Praia do Sossego, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia do Sossego, Piratininga, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Sossego|São Francisco de Itabapoana": {
+"lat": -21.495537,
+"lon": -41.0694899,
+"consulta": "Praia de Sossego, São Francisco de Itabapoana, RJ",
+"tipo": "secondary",
+"nome": "Avenida Oswaldo Barbosa Resende, Praia dos Sonhos, São Francisco de Itabapoana, Rio de Jan"
+},
+"Sudoeste|São Pedro da Aldeia": {
+"lat": -22.8730107,
+"lon": -42.1163708,
+"consulta": "Praia do Sudoeste, São Pedro da Aldeia, RJ",
+"tipo": "beach",
+"nome": "Praia do Sudoeste, São Pedro da Aldeia, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"São Bento (Ilha do Governador)|Rio de Janeiro": {
+"lat": -22.8665732,
+"lon": -43.2422989,
+"consulta": "Praia de São Bento, Rio de Janeiro, RJ",
+"tipo": "residential",
+"nome": "Praia de Inhaúma, Bento Ribeiro Dantas, Maré, Rio de Janeiro, Região Sudeste, 21040-361, B"
+},
+"São Conrado|Rio de Janeiro": {
+"lat": -23.0005882,
+"lon": -43.2687914,
+"consulta": "Praia de São Conrado, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Pepino, São Conrado, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"São Francisco|Niterói": {
+"lat": -22.9180143,
+"lon": -43.0948456,
+"consulta": "Praia de São Francisco, Niterói, RJ",
+"tipo": "beach",
+"nome": "Praia de São Francisco, São Francisco, Niterói, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"São Gonçalo|Paraty": {
+"lat": -23.0326222,
+"lon": -44.6175976,
+"consulta": "São Gonçalo, Paraty, RJ",
+"tipo": "suburb",
+"nome": "São Gonçalo, Tarituba, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Tamoios (Paquetá)|Rio de Janeiro": {
+"lat": -22.7588704,
+"lon": -43.1082246,
+"consulta": "Praia Tamoios, Paquetá, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia dos Tamoios, Paquetá, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Tarituba|Paraty": {
+"lat": -23.0459301,
+"lon": -44.5940978,
+"consulta": "Praia de Tarituba, Paraty, RJ",
+"tipo": "beach",
+"nome": "Praia de Tarituba, Tarituba, Paraty, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Tartaruga|Armação dos Búzios": {
+"lat": -22.7566813,
+"lon": -41.9036328,
+"consulta": "Praia de Tartaruga, Armação dos Búzios, RJ",
+"tipo": "restaurant",
+"nome": "Restaurante Praia da Tartaruga, Estrada praia Tartaruga, Alto de Búzios, Armação dos Búzio"
+},
+"Tartarugas|Rio das Ostras": {
+"lat": -22.5310507,
+"lon": -41.9570342,
+"consulta": "Tartarugas, Rio das Ostras, RJ",
+"tipo": "hotel",
+"nome": "Pousada das Tartarugas, Rodovia Amaral Peixoto, Nova Aliança, Viverde I, Rio das Ostras, R"
+},
+"Tropical|São Francisco de Itabapoana": {
+"lat": -21.5437617,
+"lon": -41.0691021,
+"consulta": "Praia de Tropical, São Francisco de Itabapoana, RJ",
+"tipo": "beach",
+"nome": "Praia de São Luiz, São Luiz, São Francisco de Itabapoana, Rio de Janeiro, Região Sudeste, "
+},
+"Tucuns|Armação dos Búzios": {
+"lat": -22.8102712,
+"lon": -41.9422338,
+"consulta": "Praia de Tucuns, Armação dos Búzios, RJ",
+"tipo": "beach",
+"nome": "Praia de José Gonçalves, Tucuns, Armação dos Búzios, Rio de Janeiro, Região Sudeste, Brasi"
+},
+"Unamar|Cabo Frio": {
+"lat": -22.6342263,
+"lon": -42.0011306,
+"consulta": "Praia de Unamar, Cabo Frio, RJ",
+"tipo": "residential",
+"nome": "Rua Praia, Unamar, Tamoios, Cabo Frio, Rio de Janeiro, Região Sudeste, 28926-802, Brasil"
+},
+"Urca|Rio de Janeiro": {
+"lat": -22.9552571,
+"lon": -43.1647185,
+"consulta": "Praia de Urca, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia Vermelha, Urca, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Vermelha|Angra dos Reis": {
+"lat": -23.1618352,
+"lon": -44.3494574,
+"consulta": "Vermelha, Angra dos Reis, RJ",
+"tipo": "hamlet",
+"nome": "Praia Vermelha, Abraão, Angra dos Reis, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Vermelha|Rio de Janeiro": {
+"lat": -22.9552571,
+"lon": -43.1647185,
+"consulta": "Praia de Vermelha, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia Vermelha, Urca, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Vidigal|Rio de Janeiro": {
+"lat": -22.9922221,
+"lon": -43.2325857,
+"consulta": "Praia de Vidigal, Rio de Janeiro, RJ",
+"tipo": "beach",
+"nome": "Praia do Vidigal, Vidigal, Rio de Janeiro, Região Sudeste, Brasil"
+},
+"Éguas|Angra dos Reis": null
+}

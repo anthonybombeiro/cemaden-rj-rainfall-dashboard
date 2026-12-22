@@ -1296,6 +1296,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
               {mapaSub === "mar" ? (
                 <div className="min-h-0 flex-1">
                   <MapaMar
+                    comFicha
                     onAbrirPraia={(p) => {
                       setPraiaAberta(p);
                       setHidroSub("praias");

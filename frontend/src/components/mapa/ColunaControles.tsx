@@ -1,32 +1,26 @@
 "use client";
 
 import L from "leaflet";
-import { Filter, Info, Layers, LocateFixed, X } from "lucide-react";
+import { LocateFixed, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CircleMarker, useMap } from "react-leaflet";
 
-export type PainelColuna = "filtros" | "camadas" | "legenda" | null;
+export type PainelColuna = string | null;
 
-/** Coluna de botões de ícone à direita do mapa (21/12/2026): filtros, camadas (radar/satélite/vento), legenda e minha
- * localização. Cada botão abre um painel à esquerda da coluna; só um painel aberto por vez. */
+/** Um botão da coluna: ícone, rótulo (dica e leitor de tela), título e conteúdo do painel que ele abre. */
+export type BotaoColuna = { id: string; rotulo: string; titulo: string; icone: React.ReactNode; conteudo: React.ReactNode; ativo?: boolean };
+
+/** Coluna de botões de ícone à direita do mapa (21/12/2026): estações, filtros, camadas (radar/satélite/vento), modelo
+ * numérico, mapa de fundo, legenda e minha localização. Cada botão abre um painel à esquerda da coluna; só um por vez. */
 export default function ColunaControles({
   aberto,
   onAbrir,
-  filtros,
-  camadas,
-  legenda,
-  camadaAtiva,
-  filtrosAtivos,
+  botoes,
   fundo,
 }: {
   aberto: PainelColuna;
   onAbrir: (p: PainelColuna) => void;
-  filtros?: React.ReactNode;
-  camadas: React.ReactNode;
-  legenda: React.ReactNode;
-  /** Destaca o botão de camadas quando há radar/satélite/vento ligado. */
-  camadaAtiva: boolean;
-  filtrosAtivos?: boolean;
+  botoes: BotaoColuna[];
   /** Espaço reservado no rodapé (barra do tempo), para o painel não descer por baixo dela. */
   fundo: number;
 }) {
@@ -57,13 +51,9 @@ export default function ColunaControles({
     );
   };
 
-  const botoes: { id: Exclude<PainelColuna, null>; rotulo: string; icone: React.ReactNode; ativo?: boolean }[] = [
-    ...(filtros ? [{ id: "filtros" as const, rotulo: "Filtros", icone: <Filter size={18} />, ativo: filtrosAtivos }] : []),
-    { id: "camadas", rotulo: "Camadas: radar, satélite e vento", icone: <Layers size={18} />, ativo: camadaAtiva },
-    { id: "legenda", rotulo: "Legenda", icone: <Info size={18} /> },
-  ];
-  const conteudo = aberto === "filtros" ? filtros : aberto === "camadas" ? camadas : aberto === "legenda" ? legenda : null;
-  const titulo = aberto === "filtros" ? "Filtros" : aberto === "camadas" ? "Camadas" : aberto === "legenda" ? "Legenda" : "";
+  const atual = botoes.find((b) => b.id === aberto) ?? null;
+  const conteudo = atual?.conteudo ?? null;
+  const titulo = atual?.titulo ?? "";
 
   return (
     <>
@@ -80,7 +70,7 @@ export default function ColunaControles({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">{conteudo}</div>
           </div>
         )}
-        <div className="flex flex-col gap-1.5">
+        <div className="-m-1 flex max-h-full flex-col gap-1.5 overflow-y-auto p-1">
           {botoes.map((b) => (
             <button
               key={b.id}
@@ -89,7 +79,7 @@ export default function ColunaControles({
               title={b.rotulo}
               aria-label={b.rotulo}
               aria-pressed={aberto === b.id}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-lg border shadow-md ${
+              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border shadow-md ${
                 aberto === b.id ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >

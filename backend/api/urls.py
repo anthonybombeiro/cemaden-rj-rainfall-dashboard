@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .admin_views import (
     AdminOpsView,
     AnaDiagnosticoSuperuserView,
+    BoiasHistoricoSuperuserView,
     EnvCheckView,
     FixSirenesChuvaSobrepostaSuperuserView,
     ImportarAvisosMeteorologicosSuperuserView,
@@ -53,7 +54,7 @@ from .sistemas_atuantes_views import SistemasAtuantesView, SistemasRelatorioView
 from .sondagem_views import SondagemNumericaView
 from .saude_views import FontesSaudeView
 from .chuva_horario_views import ChuvaNoHorarioView
-from .publico_boias_views import PublicoBoiasView
+from .publico_boias_views import PublicoBoiaHistoricoView, PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
@@ -92,6 +93,7 @@ urlpatterns = [
     path("admin/env-check/", EnvCheckView.as_view(), name="admin-env-check"),
     path("admin/migrate/", MigrateSuperuserView.as_view(), name="admin-migrate"),
     path("admin/ana/", AnaDiagnosticoSuperuserView.as_view(), name="admin-ana"),
+    path("admin/boias/historico/", BoiasHistoricoSuperuserView.as_view(), name="admin-boias-historico"),
     path("admin/importar-recomendacoes/", ImportarRecomendacoesSuperuserView.as_view(), name="admin-importar-recomendacoes"),
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
     path("admin/importar-avisos-meteorologicos/", ImportarAvisosMeteorologicosSuperuserView.as_view(), name="admin-importar-avisos-meteorologicos"),
@@ -168,6 +170,7 @@ urlpatterns = [
     path("publico/rios/", PublicoRiosView.as_view(), name="publico-rios"),
     path("publico/chuva/", PublicoChuvaView.as_view(), name="publico-chuva"),
     path("publico/boias/", PublicoBoiasView.as_view(), name="publico-boias"),
+    path("publico/boias/<str:codigo>/", PublicoBoiaHistoricoView.as_view(), name="publico-boia-historico"),
     path("chuva-no-horario/", ChuvaNoHorarioView.as_view(), name="chuva-no-horario"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),

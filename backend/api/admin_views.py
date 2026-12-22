@@ -926,6 +926,39 @@ class AnaDiagnosticoSuperuserView(APIView):
             return Response({"ok": False, "detail": str(exc)}, status=502)
 
 
+class BoiasHistoricoSuperuserView(APIView):
+    """POST /api/admin/boias/historico/ — carga do histórico de uma boia do SiMCosta (superusuário logado, sessão + CSRF).
+    Corpo: `{"boia": "RJ-4", "inicio": "2025-12-01", "meses": 3}` (no máximo 4 meses por chamada, para caber no tempo do
+    servidor). Repetível: o que já está gravado e igual à fonte não é tocado."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        import datetime as dt
+
+        from django.utils import timezone
+
+        from ingestion import simcosta
+
+        codigo = str(request.data.get("boia", "RJ-4")).upper()
+        if codigo not in simcosta.BOIAS:
+            return Response({"detail": "boia desconhecida"}, status=400)
+        try:
+            inicio = dt.datetime.fromisoformat(str(request.data.get("inicio"))).replace(tzinfo=dt.timezone.utc)
+            meses = min(max(int(request.data.get("meses", 1)), 1), 4)
+        except (TypeError, ValueError):
+            return Response({"detail": "inicio (AAAA-MM-DD) e meses (1 a 4) obrigatórios"}, status=400)
+        fim = inicio
+        for _ in range(meses):
+            fim = (fim.replace(day=1) + dt.timedelta(days=32)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        fim = min(fim, timezone.now())
+        try:
+            r = simcosta.carregar_historico(codigo, inicio, fim)
+        except Exception as exc:  # noqa: BLE001
+            return Response({"ok": False, "detail": f"{exc.__class__.__name__}: {exc}"}, status=502)
+        return Response({"ok": True, "boia": codigo, "de": inicio, "ate": fim, **r})
+
+
 class SyncAvisosMauTempoSuperuserView(APIView):
     """POST /api/admin/sync-avisos-mau-tempo/ — sessão + CSRF, sem precisar
     do segredo. Existe só pra testar/disparar manualmente pela sessão do

@@ -19,6 +19,7 @@ import {
   Station,
 } from "@/lib/api";
 import { ModoMapa, MODOS_MAPA } from "@/lib/mapaModos";
+import { useFicha } from "@/components/mapa/FichaLayout";
 import {
   COR_ACAO,
   COR_DESCONHECIDO,
@@ -124,6 +125,7 @@ export function CamadaChuva({
   /** "HH:MM": os valores são a chuva de 1 h até essa hora (quadro do radar), não a de agora — sem marcar atraso. */
   noHorario?: string;
 }) {
+  const ficha = useFicha();
   const tam = useTamanho();
   const itens = useMemo(
     () =>
@@ -144,10 +146,11 @@ export function CamadaChuva({
         <Marker
           key={`${s.source}-${s.id}`}
           position={[s.latitude, s.longitude]}
+          eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `est:${s.id}`, lat: s.latitude, lon: s.longitude }) } : undefined}
           icon={iconeBolha(cor.bg, cor.texto, rotuloMm(mm), tam)}
           zIndexOffset={Math.round((mm ?? 0) * 10)}
         >
-          <Popup>
+          {!ficha && (<Popup>
             <div className="space-y-0.5 text-sm">
               <p className="font-semibold">{s.name}</p>
               <p className="text-gray-600">{s.municipality || "Município não informado"}</p>
@@ -167,7 +170,7 @@ export function CamadaChuva({
               </p>
               <BotaoHistorico id={s.id} onOpenStation={onOpenStation} />
             </div>
-          </Popup>
+          </Popup>)}
         </Marker>
       ))}
     </>
@@ -176,6 +179,7 @@ export function CamadaChuva({
 
 // --------------------------------------------------------------------------- vento (rajada)
 export function CamadaVento({ estacoes, onOpenStation }: { estacoes: Station[]; onOpenStation?: (id: number) => void }) {
+  const ficha = useFicha();
   const tam = useTamanho();
   const itens = useMemo(
     () =>
@@ -200,10 +204,11 @@ export function CamadaVento({ estacoes, onOpenStation }: { estacoes: Station[]; 
         <Marker
           key={`${s.source}-${s.id}`}
           position={[s.latitude, s.longitude]}
+          eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `est:${s.id}`, lat: s.latitude, lon: s.longitude }) } : undefined}
           icon={iconeBolha(faixa?.bg ?? FAIXA_ATRASADA.bg, faixa?.text ?? FAIXA_ATRASADA.text, String(Math.round(kmh)), tam)}
           zIndexOffset={Math.round(kmh * 10)}
         >
-          <Popup>
+          {!ficha && (<Popup>
             <div className="space-y-0.5 text-sm">
               <p className="font-semibold">{s.name}</p>
               <p className="text-gray-600">{s.municipality || "Município não informado"}</p>
@@ -219,7 +224,7 @@ export function CamadaVento({ estacoes, onOpenStation }: { estacoes: Station[]; 
               </p>
               <BotaoHistorico id={s.id} onOpenStation={onOpenStation} />
             </div>
-          </Popup>
+          </Popup>)}
         </Marker>
       ))}
     </>
@@ -248,6 +253,7 @@ function valorClima(s: Station, modo: ModoClima): number | null {
 
 /** Estações com temperatura/umidade: valor dentro da bolinha, na escala de `climaFaixas.ts`. Só entra quem tem o dado. */
 export function CamadaClima({ modo, estacoes, onOpenStation }: { modo: ModoClima; estacoes: Station[]; onOpenStation?: (id: number) => void }) {
+  const ficha = useFicha();
   const tam = useTamanho();
   const cfg = CFG_CLIMA[modo];
   const itens = useMemo(
@@ -276,10 +282,11 @@ export function CamadaClima({ modo, estacoes, onOpenStation }: { modo: ModoClima
           <Marker
             key={`${modo}-${s.source}-${s.id}`}
             position={[s.latitude, s.longitude]}
+            eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `est:${s.id}`, lat: s.latitude, lon: s.longitude }) } : undefined}
             icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : f.bg, atrasado ? FAIXA_ATRASADA.text : f.text, v.toFixed(cfg.casas), tam)}
             zIndexOffset={Math.round(v * 10)}
           >
-            <Popup>
+            {!ficha && (<Popup>
               <div className="space-y-0.5 text-sm">
                 <p className="font-semibold">{s.name}</p>
                 <p className="text-gray-600">{s.municipality || "Município não informado"}</p>
@@ -300,7 +307,7 @@ export function CamadaClima({ modo, estacoes, onOpenStation }: { modo: ModoClima
                 </p>
                 <BotaoHistorico id={s.id} onOpenStation={onOpenStation} />
               </div>
-            </Popup>
+            </Popup>)}
           </Marker>
         );
       })}
@@ -314,6 +321,7 @@ const HORAS_ATRASO_NIVEL = 6;
 
 /** Estações hidrológicas: nível (m) dentro da bolinha, na cor da cota (mesmas de Dados → Hidrológicos). */
 export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }: { estacoes: HidrologicaStation[]; onOpenStation?: (id: number) => void; grandeza?: "nivel" | "vazao" }) {
+  const ficha = useFicha();
   const tam = useTamanho();
   const itens = useMemo(
     () =>
@@ -340,10 +348,11 @@ export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }
           <Marker
             key={`hid-${s.source}-${s.id}`}
             position={[s.latitude, s.longitude]}
+            eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `est:${s.id}`, lat: s.latitude, lon: s.longitude }) } : undefined}
             icon={iconeBolha(atrasado ? FAIXA_ATRASADA.bg : bolha.bg, atrasado ? FAIXA_ATRASADA.text : bolha.text, grandeza === "vazao" ? rotuloVazao(s.vazao_atual_m3s as number, s.vazao_tendencia) : (s.nivel_atual_m as number).toFixed(2), tam)}
             zIndexOffset={grandeza === "vazao" || classe === "normal" || classe === "sem_cota" ? 0 : 1000}
           >
-            <Popup>
+            {!ficha && (<Popup>
               <div className="space-y-0.5 text-sm">
                 <p className="rounded px-2 py-1 text-center font-bold" style={{ backgroundColor: est.bg, color: est.text }}>
                   {est.label}
@@ -377,7 +386,7 @@ export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }
                 <p className="text-[11px] text-gray-400">Fonte: {SOURCE_LABELS[s.source] ?? s.source}</p>
                 <BotaoHistorico id={s.id} onOpenStation={onOpenStation} />
               </div>
-            </Popup>
+            </Popup>)}
           </Marker>
         );
       })}
@@ -387,6 +396,7 @@ export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }
 
 // --------------------------------------------------------------------------- sirenes
 export function CamadaSirenes({ sirenes, onOpenStation }: { sirenes: SireneStation[]; onOpenStation?: (id: number) => void }) {
+  const ficha = useFicha();
   const ordenadas = useMemo(() => [...sirenes].sort((a, b) => Number(a.tocando) - Number(b.tocando)), [sirenes]);
   return (
     <>
@@ -398,6 +408,7 @@ export function CamadaSirenes({ sirenes, onOpenStation }: { sirenes: SireneStati
           <CircleMarker
             key={s.id}
             center={[s.latitude, s.longitude]}
+            eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `est:${s.id}`, lat: s.latitude, lon: s.longitude }) } : undefined}
             radius={s.tocando ? 13 : 7}
             pathOptions={{
               color: s.tocando ? "#7f1d1d" : "#ffffff",
@@ -407,7 +418,7 @@ export function CamadaSirenes({ sirenes, onOpenStation }: { sirenes: SireneStati
               className: s.tocando ? "sirene-tocando" : undefined,
             }}
           >
-            <Popup>
+            {!ficha && (<Popup>
               <div className="space-y-0.5 text-sm">
                 {s.tocando ? (
                   <p className="rounded px-2 py-1 text-center font-bold text-white" style={{ backgroundColor: cor }}>
@@ -432,11 +443,89 @@ export function CamadaSirenes({ sirenes, onOpenStation }: { sirenes: SireneStati
                 )}
                 <BotaoHistorico id={s.id} onOpenStation={onOpenStation} />
               </div>
-            </Popup>
+            </Popup>)}
           </CircleMarker>
         );
       })}
     </>
+  );
+}
+
+// --------------------------------------------------------------------------- botão "Estações" na coluna à direita (21/12/2026)
+/** Conteúdo do painel "Estações" da coluna de controles: modo das bolinhas e opções do Flood Hub. */
+export function ConteudoModosMapa({
+  modo,
+  onModoChange,
+  onEscolher,
+  floodhubTodos = false,
+  onFloodhubTodos,
+  eventosTexto = "",
+}: {
+  modo: ModoMapa;
+  onModoChange: (m: ModoMapa) => void;
+  onEscolher?: () => void;
+  floodhubTodos?: boolean;
+  onFloodhubTodos?: (v: boolean) => void;
+  eventosTexto?: string;
+}) {
+  return (
+    <div className="space-y-0.5">
+      {modo === "floodhub" && (
+        <div className="mb-2 space-y-1 rounded bg-gray-50 p-2">
+          <label className="flex cursor-pointer items-start gap-1.5 text-[11px] text-gray-700">
+            <input type="checkbox" className="mt-0.5" checked={floodhubTodos} onChange={(e) => onFloodhubTodos?.(e.target.checked)} />
+            <span>
+              Incluir postos <b>não verificados</b> pelo Google (usar com cautela)
+            </span>
+          </label>
+          {eventosTexto && <p className="text-[11px] text-gray-600">{eventosTexto}</p>}
+        </div>
+      )}
+      <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Visualização das bolinhas</p>
+      {MODOS_MAPA.map((m) => (
+        <button
+          key={m.key}
+          type="button"
+          onClick={() => {
+            onModoChange(m.key);
+            onEscolher?.();
+          }}
+          aria-pressed={m.key === modo}
+          className={`block w-full rounded px-2 py-1.5 text-left hover:bg-gray-50 ${m.key === modo ? "bg-sky-50 ring-1 ring-sky-300" : ""}`}
+        >
+          <span className="text-sm font-medium text-gray-800">{m.key === modo ? "● " : "○ "}{m.label}</span>
+          <span className="block text-[11px] leading-snug text-gray-500">{m.descricao}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Etiqueta pequena no canto do mapa com o modo atual e quantas estações aparecem (toque abre o painel "Estações"). */
+export function EtiquetaModoMapa({ modo, contagem, carregando, onAbrir }: { modo: ModoMapa; contagem: number | null; carregando: boolean; onAbrir: () => void }) {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (ref.current) {
+      L.DomEvent.disableClickPropagation(ref.current);
+      L.DomEvent.disableScrollPropagation(ref.current);
+    }
+  }, []);
+  const atual = MODOS_MAPA.find((m) => m.key === modo) ?? MODOS_MAPA[0];
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onAbrir}
+      className="absolute z-[1000] flex max-w-[calc(100%-7.5rem)] items-center gap-1.5 truncate rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow hover:bg-white"
+      style={{ left: 54, top: 10 }}
+      title="Trocar o que as bolinhas mostram"
+    >
+      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />
+      <span className="truncate">
+        {atual.label.replace("Todas as estações (por rede)", "Estações por rede")}
+        {carregando ? " · carregando…" : contagem != null ? ` · ${contagem}` : ""}
+      </span>
+    </button>
   );
 }
 
@@ -563,6 +652,7 @@ export function CamadaEventosFH({ eventos }: { eventos: EventoFH[] }) {
 
 // --------------------------------------------------------------------------- Flood Hub
 export function CamadaFloodHub({ postos, onAbrirFicha }: { postos: PostoFH[]; onAbrirFicha?: (p: PostoFH) => void }) {
+  const ficha = useFicha();
   const ordenados = useMemo(
     () => [...postos].sort((a, b) => ORDEM_SEVERIDADE[severidadeEfetiva(a) ?? "UNKNOWN"] - ORDEM_SEVERIDADE[severidadeEfetiva(b) ?? "UNKNOWN"]),
     [postos],
@@ -577,6 +667,7 @@ export function CamadaFloodHub({ postos, onAbrirFicha }: { postos: PostoFH[]; on
           <CircleMarker
             key={p.gauge_id}
             center={[p.latitude, p.longitude]}
+            eventHandlers={ficha ? { click: () => ficha.abrir({ chave: `fh:${p.gauge_id}`, lat: p.latitude, lon: p.longitude }) } : undefined}
             radius={alto ? 11 : p.verificado ? 8 : 6}
             pathOptions={{
               color: p.verificado ? "#ffffff" : "#4b5563",
@@ -586,7 +677,7 @@ export function CamadaFloodHub({ postos, onAbrirFicha }: { postos: PostoFH[]; on
               dashArray: p.verificado ? undefined : "3 2",
             }}
           >
-            <Popup>
+            {!ficha && (<Popup>
               <div className="space-y-0.5 text-sm">
                 <p className="rounded px-2 py-1 text-center font-bold" style={{ backgroundColor: e.bg, color: e.text }}>
                   Flood Hub: {e.rotulo}
@@ -603,7 +694,7 @@ export function CamadaFloodHub({ postos, onAbrirFicha }: { postos: PostoFH[]; on
                   Ver ficha do posto
                 </button>
               </div>
-            </Popup>
+            </Popup>)}
           </CircleMarker>
         );
       })}
