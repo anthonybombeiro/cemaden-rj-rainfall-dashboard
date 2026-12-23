@@ -959,6 +959,33 @@ class BoiasHistoricoSuperuserView(APIView):
         return Response({"ok": True, "boia": codigo, "de": inicio, "ate": fim, **r})
 
 
+class IneaPreencherSuperuserView(APIView):
+    """POST /api/admin/inea/preencher/ — preenche lacunas do INEA pelas páginas das estações (superusuário, sessão + CSRF).
+    Corpo: `{"inicio": "2026-12-22T10:00", "fim": "2026-12-22T22:15", "aplicar": false, "offset": 0, "limite": 10}` (horas
+    de Brasília; janela de no máximo 10 dias, o que a página guarda). Nunca troca nem duplica leitura já gravada."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        import datetime as dt
+
+        from core.reconciliacao_chuva import TZ
+        from ingestion import inea_preenchimento
+
+        try:
+            inicio = dt.datetime.fromisoformat(str(request.data.get("inicio"))).replace(tzinfo=TZ).astimezone(dt.timezone.utc)
+            fim = dt.datetime.fromisoformat(str(request.data.get("fim"))).replace(tzinfo=TZ).astimezone(dt.timezone.utc)
+            offset = max(int(request.data.get("offset", 0)), 0)
+            limite = min(max(int(request.data.get("limite", 10)), 1), 25)
+        except (TypeError, ValueError):
+            return Response({"detail": "inicio e fim (AAAA-MM-DDTHH:MM, Brasília) obrigatórios"}, status=400)
+        if not (dt.timedelta(0) < fim - inicio <= dt.timedelta(days=10)):
+            return Response({"detail": "janela inválida (até 10 dias)"}, status=400)
+        aplicar = bool(request.data.get("aplicar", False))
+        r = inea_preenchimento.preencher(inicio, fim, aplicar=aplicar, offset=offset, limite=limite)
+        return Response({"ok": True, **r})
+
+
 class SyncAvisosMauTempoSuperuserView(APIView):
     """POST /api/admin/sync-avisos-mau-tempo/ — sessão + CSRF, sem precisar
     do segredo. Existe só pra testar/disparar manualmente pela sessão do
