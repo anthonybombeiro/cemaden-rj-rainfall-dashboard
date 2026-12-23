@@ -76,6 +76,22 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 URL_XML_HTTPS = "https://alertadecheias.inea.rj.gov.br/alertadecheias/dados.xml"
 URL_XML_HTTP_IP = "http://200.20.53.8/alertadecheias/dados.xml"
 URL_MAPA = "https://alertadecheias.inea.rj.gov.br/mapa.php"
+# 22/12/2026: o INEA tirou o dados.xml do ar (404 desde ~10h15) e reorganizou o site. As leituras
+# continuam públicas nas tabelas por Região Hidrográfica (mesmas colunas do XML: último, 1h, 4h,
+# 24h, 96h, 30d e nível). Usadas como reserva automática quando o XML falha.
+URL_REGIOES_BASE = "https://alertadecheias.inea.rj.gov.br/dados/"
+MAX_DIAS_LINHA_REGIAO = 3
+REGIOES_INEA = (
+    "baia_da_ilha_grande",
+    "baia_de_guanabara",
+    "baixo_paraiba_do_sul_e_itabapoana",
+    "guandu",
+    "lagos_sao_joao",
+    "macae_e_das_ostras",
+    "medio_paraiba_do_sul",
+    "piabanha",
+    "rio_dois_rios",
+)
 TZ_RJ = ZoneInfo("America/Sao_Paulo")
 
 BROWSER_HEADERS = {
@@ -128,13 +144,13 @@ def _fetch_xml() -> str:
     # sensível), então o risco de desabilitar a verificação aqui é
     # limitado — mesmo assim, escopado só pra esse fetch, não é global.
     try:
-        resp = requests.get(URL_XML_HTTPS, headers=BROWSER_HEADERS, timeout=(10, 90), verify=False)
+        resp = requests.get(URL_XML_HTTPS, headers=BROWSER_HEADERS, timeout=(10, 40), verify=False)
         resp.raise_for_status()
         texto = resp.content.decode("utf-8")
     except Exception as exc_https:  # noqa: BLE001
         logger.warning("INEA: HTTPS falhou (%s), tentando fallback por IP.", exc_https)
         try:
-            resp = requests.get(URL_XML_HTTP_IP, headers=BROWSER_HEADERS, timeout=(10, 90))
+            resp = requests.get(URL_XML_HTTP_IP, headers=BROWSER_HEADERS, timeout=(8, 30))
             resp.raise_for_status()
             texto = resp.content.decode("utf-8")
         except Exception as exc_ip:  # noqa: BLE001
@@ -143,7 +159,97 @@ def _fetch_xml() -> str:
     return texto
 
 
+def _celulas(tr: str) -> list[str]:
+    import html as _html
+
+    return [_html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+
+
+def _fetch_leituras_regioes() -> dict[str, dict]:
+    """Mesmo formato de `_fetch_leituras()`, lido das tabelas de dados/<regiao>.php.
+
+    Colunas (17): 0 município, 1 curso d'água, 2 estação, 3 status do rio, 4 última leitura,
+    5 status de monitoramento, 6 chuva último (15 min), 7 1h, 8 4h, 9 24h, 10 96h, 11 30d,
+    12 nível último, 13 nível 15 min, 14 30 min, 15 45 min, 16 link. Estação só pluviométrica
+    traz "-" nas 4 colunas de nível.
+    """
+    linhas: dict[str, dict] = {}
+    falhas = []
+    # O site novo lista estações paradas há meses (ex.: Ponte Tanguá em 2024, várias de Petrópolis em 08/01/2026)
+    # com a data da última leitura. Linha mais velha que isso não vira leitura nem cria estação nova.
+    limite_antigo = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MAX_DIAS_LINHA_REGIAO)
+    for regiao in REGIOES_INEA:
+        try:
+            resp = requests.get(f"{URL_REGIOES_BASE}{regiao}.php", headers=BROWSER_HEADERS, timeout=(10, 60), verify=False)
+            resp.raise_for_status()
+            pagina = resp.content.decode("utf-8", "replace")
+        except Exception as exc:  # noqa: BLE001
+            falhas.append(f"{regiao}: {exc!r}")
+            continue
+        for tr in re.findall(r"<tr.*?</tr>", pagina, re.S):
+            c = _celulas(tr)
+            if len(c) < 16 or not c[2]:
+                continue
+            data_hora = _parse_data_hora(c[4])
+            if data_hora is None:
+                continue
+            niveis = c[12:16]
+            so_pluvio = all(v in ("", "-") for v in niveis)
+            m_cod = re.search(r'href="/dados/regiao/([0-9A-Za-z]+)\.html"', tr)
+            nome_norm = _normaliza(c[2])
+            if data_hora < limite_antigo:
+                linhas[nome_norm] = {
+                    "codigo": m_cod.group(1) if m_cod else "",
+                    "tipo": "Plu" if so_pluvio else "Plu/Flu",
+                    "nome": c[2],
+                    "data_hora": None,
+                    "ultima_leitura_site": data_hora.isoformat(),
+                    "desatualizada": True,
+                    "chuva_mm": None,
+                    "nivel_m": None,
+                    "acc": {},
+                    "fonte_inea": f"dados/{regiao}.php",
+                }
+                continue
+            linhas[nome_norm] = {
+                "codigo": m_cod.group(1) if m_cod else "",
+                "tipo": "Plu" if so_pluvio else "Plu/Flu",
+                "nome": c[2],
+                "data_hora": data_hora,
+                "chuva_mm": _to_float(c[6]),
+                "nivel_m": _to_float(c[12]),
+                "acc": {
+                    "1": _to_float(c[7]),
+                    "4": _to_float(c[8]),
+                    "24": _to_float(c[9]),
+                    "96": _to_float(c[10]),
+                    "720": _to_float(c[11]),
+                },
+                "fonte_inea": f"dados/{regiao}.php",
+            }
+    if falhas:
+        logger.warning("INEA: %d página(s) de região falharam: %s", len(falhas), "; ".join(falhas))
+    if not linhas:
+        raise RuntimeError("INEA: nenhuma estação lida nas páginas de região (" + "; ".join(falhas) + ")")
+    return linhas
+
+
 def _fetch_leituras() -> dict[str, dict]:
+    """Retorna {nome_normalizado: {...}}: XML de leituras; se falhar, as tabelas por região."""
+    if "leituras" in _cache:
+        return _cache["leituras"]
+    try:
+        linhas = _fetch_leituras_xml()
+        if not linhas:
+            raise RuntimeError("XML sem estações")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("INEA: XML indisponível (%s); lendo as tabelas por região.", exc)
+        linhas = _fetch_leituras_regioes()
+    _cache["leituras"] = linhas
+    return linhas
+
+
+def _fetch_leituras_xml() -> dict[str, dict]:
     """Retorna {nome_normalizado: {...}} a partir do XML de leituras."""
     xml = _fetch_xml()
     linhas: dict[str, dict] = {}
@@ -203,7 +309,7 @@ def _fetch_mapa() -> dict[str, dict]:
         m_nome = re.search(r"Estação ([^<]+)</th>", bloco)
         if not (m_latlon and m_nome):
             continue
-        nome_norm = _normaliza(m_nome.group(1))
+        nome_norm = _normaliza(m_nome.group(1).replace("\\/", "/"))  # o JS do mapa escapa a barra: "Niterói \/ BPRV"
         estacoes[nome_norm] = {"lat": float(m_latlon.group(1)), "lon": float(m_latlon.group(2))}
     _cache["mapa"] = estacoes
     return estacoes
@@ -219,10 +325,27 @@ class INEAConnector(BaseConnector):
     )
 
     def fetch_stations(self) -> list[dict]:
+        # fetch_stations() abre cada rodada: zera o cache para nunca reaproveitar leitura de uma rodada anterior
+        # quando o conector roda dentro de um processo longo (rota de admin, carona de outro cron).
+        _cache.clear()
         leituras = _fetch_leituras()
         mapa = _fetch_mapa()
+        # Metadados já gravados: preservam o código do XML antigo (usado no inventário) e o tipo Plu/Flu
+        # quando a tabela por região mostra "-" no nível só por falha momentânea do linímetro.
+        anteriores = {
+            st.external_id: st.raw_metadata or {}
+            for st in Station.objects.filter(source__slug=self.slug).only("external_id", "raw_metadata")
+        }
         stations = []
         for nome_norm, linha in leituras.items():
+            antes = anteriores.get(nome_norm, {})
+            if linha.get("desatualizada") and nome_norm not in anteriores:
+                continue  # parada no site do INEA e nunca esteve no painel: não cria estação morta
+            if linha.get("fonte_inea"):
+                if antes.get("tipo_inea") == "Plu/Flu":
+                    linha["tipo"] = "Plu/Flu"
+                linha["codigo_pagina"] = linha["codigo"]
+                linha["codigo"] = antes.get("codigo_inea") or linha["codigo"]
             geo = mapa.get(nome_norm)
             if geo is None:
                 logger.warning(
@@ -245,6 +368,8 @@ class INEAConnector(BaseConnector):
                     "raw_metadata": {
                         "codigo_inea": linha["codigo"],
                         "tipo_inea": linha["tipo"],
+                        "codigo_pagina_inea": linha.get("codigo_pagina") or antes.get("codigo_pagina_inea") or "",
+                        "fonte_leituras": linha.get("fonte_inea") or "alertadecheias/dados.xml",
                         "municipio_reconstruido": True,
                         "acumulados_oficiais": {
                             "referencia": linha["data_hora"].astimezone(dt.timezone.utc).isoformat()
