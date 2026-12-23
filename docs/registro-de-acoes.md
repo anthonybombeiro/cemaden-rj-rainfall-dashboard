@@ -1094,3 +1094,34 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - Decisão do usuário: **não apagar** as 6 estações 1705–1710; acompanhá-las a cada 3 meses.
 - Criado `docs/estacoes-em-acompanhamento.md` (as 6 paradas + as 16 sem dado no site novo, como revisar e histórico) e linkado em `docs/memoria-institucional.md`.
 - Criada tarefa agendada no app (dia 23 de mar/jun/set/dez, 9h) que confere o site do INEA e o painel e anota no histórico, sem apagar nem publicar.
+
+## 23/12/2026 — Preenchimento da lacuna do INEA de 22/12
+
+- Conferido às 8h04: o `dados.xml` do INEA continua fora do ar (404; o IP reserva não responde). As tabelas por região seguem funcionando.
+- Pedido do usuário: preencher as leituras de 15 min que faltaram em 22/12 (~10h15 a 22h00).
+- A página de cada estação (`/dados/regiao/<código>.html`) traz 30 dias com as mesmas colunas da tabela ao vivo (chuva último, 1h, 4h, 24h, 96h, 30d e nível), então cada linha vira a leitura que o conector teria gravado na hora.
+- Código novo: `backend/ingestion/inea_preenchimento.py` e a rota de superusuário `POST /api/admin/inea/preencher/` (sessão + CSRF; `inicio`/`fim` em horário de Brasília, `aplicar`, `offset`, `limite`).
+  - Só grava onde não há leitura do mesmo tipo a até 7 min; "Dado Nulo" não vira leitura; nunca troca leitura existente.
+  - A chuva nova passa pelo ajuste ao vivo (variação do oficial de 24 h) e pela qualidade; o dia 22/12 é fechado de novo no total oficial do INEA.
+  - Linhas de hora cheia gravam também o `AcumuladoOficial`. Rastro: `raw_payload["_preenchimento"] = "pagina_estacao_23-12-2026"`.
+- Teste novo: `ingestion/test_inea_preenchimento.py` (4 testes, passando). Conferido com a página real de Paracambi (49 linhas na lacuna).
+- **Publicado e rodado em 23/12** (envio autorizado pelo usuário): simulação das 104 estações e depois a gravação, de 22/12 10h00 a 22h15.
+  - Gravadas **3.327 leituras de chuva**, **2.684 de nível** e **3.393 acumulados oficiais** de hora cheia. Nenhum erro.
+  - Chuva na lacuna em 10 estações (70,6 mm somados): Portal Silva Jardim 15,6; Visconde de Mauá 14,0; Rialto 10,2; Guandu Seropédica 9,6; Fazenda Escola UBM 9,6; Cachoeiras de Macacu 7,0; Piller 1,6; Independência 1,6; Guandu Dutra 1,2; Paracambi 0,2.
+  - O fechamento provisório de 22/12 tinha jogado a chuva da lacuna nas leituras de antes e depois (ex.: Portal Silva Jardim somava 31,4 mm antes de refechar). Refechado, cada dia volta a somar o oficial de 24 h do INEA (Portal Silva Jardim 15,6 mm; Rialto 11,6; Visconde de Mauá 16,4).
+  - Independência (id 1703, criada em 22/12 22h16) ficou sem retrato da meia-noite para refechar; a soma do dia ficou nos valores da página (1,6 mm). O fechamento definitivo desta madrugada tenta de novo.
+  - 25 estações não tinham dado na lacuna (as 16 sem dado no site novo, as 6 em acompanhamento e mais Haras MZC, Yacht Club Lagoa de Cima, Pico Caledônia e Mumbuca). Conselheiro Paulino e Alto da Serra não têm código da página.
+  - Repetição da simulação depois da gravação: 0 leituras a criar (não duplica).
+
+## 23/12/2026 — API nova do INEA (api.alertadecheias.com.br) investigada
+
+- Link recebido pelo usuário: `https://api.alertadecheias.com.br/stations/meta`. É uma API FastAPI ("INEA Telemetria API" 3.1.0) com documentação aberta em `/docs` e `/openapi.json`, atrás da CDN GoCache, em domínio `.com.br` (não `.gov.br`).
+- Rotas de leitura: `/stations/latest`, `/stations/meta`, `/stations/geojson`, `/stations/inventario`, `/stations/{id}/observations`, `/stations/{id}/full`, `/monitoramento/output.json`, `/monitoramento/all_est.json`, `/monitoramento/plu.json`. Há também um `PATCH /stations/{id}/status` (escrita): **não foi chamado**.
+- `/stations/meta` sem `limit` dá 504 depois de 60 s; com `limit` responde.
+- **Os valores não batem com o site oficial** (comparação de 23/12, 17h, com as tabelas por região e a página de Portal Silva Jardim):
+  - "chuva" é um contador bruto, que em Portal Silva Jardim alterna 0 e 331,4 entre leituras seguidas; a diferença entre leituras somou 678,6 mm em 2 dias contra 15,8 mm no site.
+  - O nível vem sem conversão em várias estações (Guandu Seropédica 0,06 m × 5,69 m no site; Paracambi 0,01 × 0,80; Portal Silva Jardim 0,02 × 1,93).
+  - `/full` de Paracambi dá 382,4 mm em 4 h, 24 h e 96 h (site: 0,4 mm em 24 h). `/monitoramento` traz Capela Mayrink com 105 mm em 1 h e Javary a 637% da cota.
+- O inventário (142 estações, com tipo, rio, cota de transbordo, código ANA, situação, fatores e coordenadas) parece útil para conferência, mas não foi usado.
+- `/health` expõe o endereço do banco de dados da API.
+- **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
