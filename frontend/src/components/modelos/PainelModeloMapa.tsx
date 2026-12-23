@@ -4,8 +4,7 @@ import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 
-import CamadaVentoParticulas, { CampoVento } from "@/components/mapa/CamadaVentoParticulas";
-import { amostrar, ehAmericaSul, LIMITES_AREA, MODELOS_GRADE, ModeloGrade, rotuloRun } from "@/lib/modelosGrade";
+import { ehAmericaSul, LIMITES_AREA, MODELOS_GRADE, ModeloGrade, rotuloRun } from "@/lib/modelosGrade";
 import CamadaGradeCanvas from "./CamadaGradeCanvas";
 import { useEstadoModelo } from "./hooks";
 import { BarraTempoModelo, LegendaModelo, RankingMunicipios, rotuloPonto, SeletoresModelo } from "./UiModelo";
@@ -35,7 +34,7 @@ export function ConteudoModeloMapa({ m }: { m: ModeloMapa }) {
     );
   return (
     <div>
-      <SeletoresModelo modelo={estado.modelo} onModelo={estado.setModelo} produtos={estado.produtos} produtoId={estado.produtoId} onProduto={estado.setProdutoId} opacidade={estado.opacidade} onOpacidade={estado.setOpacidade} contornos={estado.opcoesContorno} contornoId={estado.contornoId} onContorno={estado.setContornoId} particulas={estado.particulas} onParticulas={estado.setParticulas} />
+      <SeletoresModelo modelo={estado.modelo} onModelo={estado.setModelo} produtos={estado.produtos} produtoId={estado.produtoId} onProduto={estado.setProdutoId} opacidade={estado.opacidade} onOpacidade={estado.setOpacidade} contornos={estado.opcoesContorno} contornoId={estado.contornoId} onContorno={estado.setContornoId} />
       {estado.erro && <p className="mt-2 text-red-600">Dados do modelo indisponíveis no momento.</p>}
       {estado.carregando && !estado.erro && <p className="mt-2 text-gray-500">Carregando grade…</p>}
       <p className="mt-2 text-[11px] text-gray-500">No PC, a cruz junto do cursor mostra o valor; clique para o meteograma na ficha. No celular, toque para fixar a cruz (dá para arrastar) e use “Meteograma ›”.</p>
@@ -53,7 +52,6 @@ export default function CamadaModeloMapa({ m, onPonto }: { m: ModeloMapa; onPont
   const map = useMap();
   const [hover, setHover] = useState<number | null>(null);
   const barraRef = useRef<HTMLDivElement | null>(null);
-  const ventoRef = useRef<CampoVento | null>(null);
   // ao trocar a área, enquadra a América do Sul (ou volta ao RJ)
   const as = ehAmericaSul(estado.modelo);
   const asAnterior = useRef(as);
@@ -82,20 +80,15 @@ export default function CamadaModeloMapa({ m, onPonto }: { m: ModeloMapa; onPont
         contorno={estado.contorno}
         onHover={(p) => setHover(p ? p.valor : null)}
         onClick={onPonto}
-        rotular={(valor, lat, lon) => {
-          const c = estado.particulas ? ventoRef.current : null;
-          const vento = c ? { u: amostrar(c.u, c.g, lat, lon), v: amostrar(c.v, c.g, lat, lon) } : null;
-          return rotuloPonto(valor, produto?.un ?? "", hora === null ? null : runMs + hora * 3600000, vento);
-        }}
+        rotular={(valor) => rotuloPonto(valor, produto?.un ?? "", hora === null ? null : runMs + hora * 3600000)}
       />
-      {estado.particulas && <CamadaVentoParticulas modelo={estado.modelo} hora={hora} rodape={0} legenda={false} onCampo={(c) => (ventoRef.current = c)} />}
       {produto && hora !== null && (
         <div ref={barraRef} className="absolute left-1/2 z-[1000] w-[min(34rem,calc(100%-5rem))] -translate-x-1/2 rounded-md border border-gray-200 bg-white/95 p-2 shadow-lg" style={{ bottom: "calc(var(--rodape-mapa, 0px) + 0.75rem)" }}>
           <div className="grid grid-cols-1 gap-1.5">
             <LegendaModelo escala={produto.escala} rotulo={produto.rotulo} nota={resultado?.nota} valor={hover} />
             <RankingMunicipios valores={resultado?.valores ?? null} geo={geo} un={produto.un} rotulo={produto.rotulo} onFoco={(b) => map.flyToBounds(b, { maxZoom: 10, duration: 0.6 })} />
             <BarraTempoModelo horas={produto.horas} runMs={runMs} hora={hora} onHora={estado.irParaHora} tocando={estado.tocando} onTocar={estado.setTocando} />
-            {meta && <p className="text-[9px] leading-tight text-gray-400">{estado.modelo.toUpperCase()} rodada {rotuloRun(meta.run)} · {atrib}{estado.particulas ? " · partículas: vento a 10 m" : ""} · clique ou toque no mapa para o meteograma</p>}
+            {meta && <p className="text-[9px] leading-tight text-gray-400">{estado.modelo.toUpperCase()} rodada {rotuloRun(meta.run)} · {atrib} · clique ou toque no mapa para o meteograma</p>}
           </div>
         </div>
       )}

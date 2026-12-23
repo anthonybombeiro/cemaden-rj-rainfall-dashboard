@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+
+/** Dentro de painéis com rolagem (ex.: painel Filtros do Mapa), a lista abre NO FLUXO, empurrando os campos
+ * de baixo, em vez de flutuar por cima deles e ser cortada pela borda do painel (correção de 22/12/2026). */
+export const MultiSelectEmbutido = createContext(false);
+
+/** Só uma lista aberta por vez: ao abrir uma, as outras fecham. */
+const EVENTO_ABERTO = "multiselect-aberto";
 
 /** Dropdown de múltipla escolha (checkboxes) — pedido do usuário (2026-09-23):
  * os filtros de Município/Tipo de estação/Fonte/REDEC eram `<select>` de
@@ -26,10 +33,22 @@ export default function MultiSelectFilter({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const embutido = useContext(MultiSelectEmbutido);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const outro = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) setOpen(false);
+    };
+    window.addEventListener(EVENTO_ABERTO, outro);
+    if (embutido) ref.current?.scrollIntoView({ block: "nearest" });
+    return () => window.removeEventListener(EVENTO_ABERTO, outro);
+  }, [open, id, embutido]);
   const [pos, setPos] = useState<{ top: number; left: number; maxH: number } | null>(null);
 
   useEffect(() => {
-    if (!open || !flutuante) return;
+    if (!open || !flutuante || embutido) return;
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
     const largura = Math.min(224, window.innerWidth - 16);
@@ -55,15 +74,13 @@ export default function MultiSelectFilter({
 
   useEffect(() => {
     if (!open) return;
-    const onClickOutside = (e: MouseEvent | TouchEvent) => {
+    const onClickOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", onClickOutside);
-    document.addEventListener("touchstart", onClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", onClickOutside);
-      document.removeEventListener("touchstart", onClickOutside);
-    };
+    // fase de captura: o painel do mapa (Leaflet) interrompe a propagação dos cliques e o "fechar ao clicar fora" não disparava.
+    // "click" (e não mousedown): fechar no mousedown encolhia o painel antes de soltar o dedo e o toque na próxima caixa se perdia.
+    document.addEventListener("click", onClickOutside, true);
+    return () => document.removeEventListener("click", onClickOutside, true);
   }, [open]);
 
   const toggleValue = (value: string) => {
@@ -86,7 +103,10 @@ export default function MultiSelectFilter({
           quando o SO estava em modo escuro (ver globals.css). */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) window.dispatchEvent(new CustomEvent(EVENTO_ABERTO, { detail: id }));
+          setOpen(!open);
+        }}
         className={`flex items-center justify-between gap-2 border border-gray-300 bg-white text-left text-gray-900 focus:border-sedec-400 focus:outline-none focus:ring-1 focus:ring-sedec-400 ${inline ? "min-w-[7rem] rounded px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-sm" : "mt-1 w-full min-w-[8.5rem] rounded-lg p-1.5 text-sm"}`}
       >
         <span className="truncate">{summary}</span>
@@ -94,8 +114,8 @@ export default function MultiSelectFilter({
       </button>
       {open && (
         <div
-          className={flutuante ? "fixed z-[100] w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg" : `absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}
-          style={flutuante ? { top: pos?.top ?? -9999, left: pos?.left ?? 0, maxHeight: pos?.maxH ?? 256 } : undefined}
+          className={embutido ? "mt-1 max-h-64 w-full overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-inner" : flutuante ? "fixed z-[100] w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg" : `absolute z-50 mt-1 max-h-64 ${inline ? "left-0 top-full" : ""} w-56 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg`}
+          style={flutuante && !embutido ? { top: pos?.top ?? -9999, left: pos?.left ?? 0, maxHeight: pos?.maxH ?? 256 } : undefined}
         >
           <div className="mb-1 flex gap-1">
             <button

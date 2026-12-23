@@ -21,7 +21,7 @@ import NowcastingHidrologia from "@/components/NowcastingHidrologia";
 import MaresPanel from "@/components/MaresPanel";
 import type { Praia } from "@/lib/praias";
 import MeteorologiaPanel from "@/components/MeteorologiaPanel";
-import MultiSelectFilter from "@/components/MultiSelectFilter";
+import MultiSelectFilter, { MultiSelectEmbutido } from "@/components/MultiSelectFilter";
 import CemadenNacionalTable from "@/components/CemadenNacionalTable";
 import RedeTable from "@/components/RedeTable";
 import FloodHubPanel from "@/components/FloodHubPanel";
@@ -1340,11 +1340,13 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                 onOpenStation={setPainelEstacaoId}
                 filtrosAtivos={redecFilter.length > 0 || municipalityFilter.length > 0 || typeFilter.length > 0 || sourceFilter.length > 0}
                 painelFiltros={
-                  <div className="flex flex-col gap-3">
-                    {filterControls}
-                    <div className="w-full text-xs text-gray-500">{filterStatusText}</div>
-                    {error && <div className="w-full rounded bg-red-50 p-2 text-xs text-red-600">{error}</div>}
-                  </div>
+                  <MultiSelectEmbutido.Provider value={true}>
+                    <div className="flex flex-col gap-3">
+                      {filterControls}
+                      <div className="w-full text-xs text-gray-500">{filterStatusText}</div>
+                      {error && <div className="w-full rounded bg-red-50 p-2 text-xs text-red-600">{error}</div>}
+                    </div>
+                  </MultiSelectEmbutido.Provider>
                 }
               />
                 </div>
