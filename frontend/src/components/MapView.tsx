@@ -21,7 +21,8 @@ import FichaLayout, { AjusteMapaFicha, fichaDoEndereco, ItemFicha, ProvedorFicha
 import FichaEstacao, { cabecalhoEstacao, DadosEstacaoMapa } from "@/components/mapa/FichaEstacao";
 import BarraTempo from "@/components/mapa/BarraTempo";
 import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
-import { ModeloGrade } from "@/lib/modelosGrade";
+import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
+import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
 import { fetchChuvaNoHorario } from "@/lib/api";
 
 import {
@@ -780,8 +781,24 @@ function PainelCamadas({
 
       <div className="mb-3 border-b border-gray-100 pb-3">
         <p className="mb-2 font-semibold text-gray-700">Vento</p>
-        {/* 22/12/2026: o vento animado foi para o painel do Modelo numérico, com o mesmo modelo, rodada e hora do campo */}
-        <p className="text-[11px] leading-snug text-gray-500">Vento animado da previsão: botão <b>Modelo numérico</b> → “Partículas de vento por cima”.</p>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={config.vento} onChange={(e) => onConfigChange({ ...config, vento: e.target.checked })} className="h-3 w-3" />
+          <span className="font-medium text-gray-600">Vento animado (previsão do modelo)</span>
+        </label>
+        {config.vento && (
+          <select
+            value={config.modeloVento}
+            onChange={(e) => onConfigChange({ ...config, modeloVento: e.target.value as ModeloGrade })}
+            className="mt-1.5 w-full rounded border border-gray-300 bg-gray-50 px-2 py-1 text-xs text-gray-700"
+            aria-label="Modelo do vento animado"
+          >
+            {(["icon", "gfs", "ifs", "aifs"] as ModeloGrade[]).map((m) => (
+              <option key={m} value={m}>
+                {rotuloModelo(m)}
+              </option>
+            ))}
+          </select>
+        )}
         {onModoChange && (
           <label className="mt-1.5 flex cursor-pointer items-center gap-2" title="Mostra nas estações o vento e a rajada medidos agora (modo Vento)">
             <input type="checkbox" checked={modo === "vento"} onChange={(e) => onModoChange(e.target.checked ? "vento" : "redes")} className="h-3 w-3" />
@@ -1110,7 +1127,7 @@ export default function MapView({
       rotulo: "Camadas: radar, satélite e vento",
       titulo: "Radar, satélite e vento",
       icone: <Layers size={18} />,
-      ativo: config.tipo !== "nenhuma",
+      ativo: config.tipo !== "nenhuma" || config.vento,
       conteudo: (
           <PainelCamadas
             config={config}
@@ -1136,6 +1153,7 @@ export default function MapView({
       <ProvedorFicha value={{ abrir: (it) => { setSel(it); setPainel(null); }, selecionada: sel?.chave ?? null }}>
       <CamadaFundo />
       <CamadaMeteorologica imagem={imagemAtual} opacidade={config.opacidade} />
+      {config.vento && <CamadaVentoParticulas modelo={config.modeloVento} rodape={RODAPE} />}
       {/* Mapa de calor da chuva (25/11/2026): vem ANTES das linhas de município/REDEC para elas ficarem por cima do preenchimento */}
       {modo === "calor" && <CamadaCalorChuva municipioGeo={municipioGeo} />}
       {/* Divisões administrativas (pedido do usuário, 2026-09-27): municípios
