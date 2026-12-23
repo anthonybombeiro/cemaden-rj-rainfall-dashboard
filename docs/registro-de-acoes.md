@@ -1067,3 +1067,30 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `MapView.tsx`: volta "Vento animado (previsão do modelo)" com a escolha do modelo (ICON/GFS/IFS/AIFS) no painel Camadas, como antes de 22/12. `PainelModeloMapa.tsx`: sai o "Partículas de vento por cima" do painel do Modelo numérico do Mapa (continua só na Previsão numérica da Meteorologia). A cruz com o valor e a transição suave entre horas continuam.
 - Testado no celular simulado (375×812): Município abre, um toque em Fonte fecha Município e abre Fonte, marcar INEA filtra 88 de 402 e a lista continua aberta; Camadas mostra o vento animado com legenda (GFS). Prints `docs/modelo-melhorias-22-12/30-celular-filtros-lista-no-fluxo.jpg` e `31-celular-camadas-vento-animado.jpg`. Checagem de tipos limpa; lint sem erro novo.
 - Publicado no servidor em 22/12/2026 após o OK do usuário (build sem arte/Suporte da Meteorologia; conferido que o JS publicado tem a correção).
+
+## 22/12/2026 — INEA: estações paradas desde 10h15 (dados.xml saiu do ar)
+
+- **Sintoma:** as 95 estações do INEA no painel ficaram com a última leitura em 22/12 às 10h15 (BRT); as demais redes seguiam normais.
+- **Causa:** o INEA reorganizou o site do Alerta de Cheias. O arquivo `alertadecheias/dados.xml`, de onde o conector lia as leituras, passou a responder **404**, e o endereço reserva por IP (`200.20.53.8`) não responde. Os dados continuam publicados nas 9 tabelas por Região Hidrográfica (`/dados/<regiao>.php`), com as mesmas colunas do XML (último 15 min, 1h, 4h, 24h, 96h, 30d e nível).
+- **Correção (`ingestion/connectors/inea.py`):**
+  - Tenta o XML primeiro (tempo de espera menor); se falhar, lê as 9 tabelas por região, automaticamente.
+  - Mantém o código antigo do XML em `codigo_inea` (usado no inventário) e guarda o novo em `codigo_pagina_inea`; `fonte_leituras` diz de onde veio a leitura.
+  - Estação que já era Plu/Flu continua Plu/Flu quando a tabela mostra "-" no nível por falha momentânea.
+  - O cache do conector é zerado no início de cada rodada (não reaproveita leitura antiga em processo longo).
+  - Nomes do mapa com barra escapada ("Niterói \/ BPRV") passaram a casar com a tabela.
+  - Teste novo: `ingestion/test_inea_regioes.py` (3 testes).
+- **Publicado às 22h05 (1ª versão)**; a rodada das 22h16 trouxe 79 das 95 estações de volta (leitura de 22h00).
+- **16 estações sem dado no site novo:** Araras, Barão do Rio Branco, Itamarati, LNCC, Alto da Serra (Petrópolis), Cantagalo, Eletrobrás e Realengo (Rio), Raiz da Serra, Santo Antônio de Pádua, Japuíba, Ipiíba, Niterói/BPRV, Haras Vitória, Duques e Glicério. O mapa do INEA as marca como "Estação desatualizada" (última leitura 08/01/2026 para a maioria) e a página de cada uma mostra "Dado Nulo" nos últimos 30 dias. Mas o XML antigo trazia chuva coerente até 22/12 10h15 (Araras: 26,6 mm em 16/12, 13 mm em 17/12, nos mesmos dias de chuva de Paracambi). Conclusão: falha do site novo do INEA para essas estações, não dado errado nosso. Nenhuma leitura falsa foi gravada (a tabela traz "-").
+- **Problema da 1ª versão:** criou 6 estações paradas há meses no site do INEA (ids 1705–1710: Escola União, Estrada da Conceição, GBM Nova Iguaçu, Guapiaçu Cascataí, Ponte Tanguá, São Gonçalo), algumas com uma única leitura antiga (Ponte Tanguá em 04/03/2024). **2ª versão:** linha com última leitura há mais de 3 dias não vira leitura, não grava acumulado oficial e não cria estação nova. 2ª versão publicada às 23h35; a rodada das 23h46 gravou leitura de 23h30 e não criou nenhuma estação nova (total segue 104, maior id 1710). Remoção das 6 estações aguarda OK do usuário (ação `delete_stations` exige o segredo de administração do servidor).
+- **Efeito na rede (site do INEA):** a fonte passa a listar **101 estações**: 8 novas no site do INEA (Escola União, Estrada da Conceição, GBM Nova Iguaçu, Guapiaçu Cascataí, Haras MZC, Ponte Tanguá, São Gonçalo, Yacht Club Lagoa de Cima) e 2 que saíram do site (Alto da Serra e Mumbuca, que ficam no painel sem leitura nova).
+- **Lacuna:** as leituras de 15 min entre 10h15 e a volta não foram gravadas; o fechamento diário pelo acumulado oficial de 24 h corrige o total do dia.
+
+## 22/12/2026 — Memória institucional
+
+- Criado `docs/memoria-institucional.md` a pedido do usuário: documento vivo com as instituições (CEMADEN nacional × CEMADEN-RJ) e a área de atuação. Sem senhas nem contatos pessoais.
+
+## 23/12/2026 — Estações do INEA em acompanhamento
+
+- Decisão do usuário: **não apagar** as 6 estações 1705–1710; acompanhá-las a cada 3 meses.
+- Criado `docs/estacoes-em-acompanhamento.md` (as 6 paradas + as 16 sem dado no site novo, como revisar e histórico) e linkado em `docs/memoria-institucional.md`.
+- Criada tarefa agendada no app (dia 23 de mar/jun/set/dez, 9h) que confere o site do INEA e o painel e anota no histórico, sem apagar nem publicar.
