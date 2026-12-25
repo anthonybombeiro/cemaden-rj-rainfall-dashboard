@@ -3,6 +3,7 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 
+import { COR } from "@/components/producao/ArteComum";
 import Folhas from "@/components/producao/Folhas";
 import { DiaTendencia, diaMes, diaSemana, intervaloDias } from "@/lib/briefing";
 import { iconeSrc } from "@/lib/meteorologia";
@@ -23,9 +24,6 @@ function Grau({ valor, sobe }: { valor: number; sobe: boolean }) {
 }
 
 export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo: string; dias: DiaTendencia[] }) {
-  const maior = Math.max(...dias.map((d) => d.texto.length));
-  const fonte = (maior <= 130 ? 31 : maior <= 220 ? 27 : maior <= 330 ? 23 : 19) - (dias.length > 4 ? 2 : 0);
-  const fonteResumo = resumo.length <= 220 ? 32 : resumo.length <= 420 ? 27 : resumo.length <= 750 ? 22 : 17;
   return (
     <div style={{ width: LARGURA, height: ALTURA, overflow: "hidden", fontFamily: "Arial, Helvetica, sans-serif", color: "#fff", background: "#eaf3fb", display: "flex", flexDirection: "column" }}>
       <div style={{ height: 210, flexShrink: 0, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 44px" }}>
@@ -34,14 +32,14 @@ export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo
       </div>
       <div style={{ flexShrink: 0, margin: "28px 36px 0", background: AZUL, borderRadius: 32, padding: "24px 34px", textAlign: "center" }}>
         <div style={{ fontSize: 34, fontWeight: 800 }}>{intervaloDias(dias)} N°{numero.trim() || "___"}</div>
-        {resumo.trim() && <div style={{ marginTop: 12, fontSize: fonteResumo, lineHeight: 1.28, whiteSpace: "pre-wrap" }}>{resumo.trim()}</div>}
+        {resumo.trim() && <div data-ajuste="31,18" style={{ marginTop: 12, maxHeight: 330, overflow: "hidden", lineHeight: 1.28 }}><div style={{ whiteSpace: "pre-wrap" }}>{resumo.trim()}</div></div>}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 22, padding: "26px 36px" }}>
         {dias.map((d) => (
           <div key={d.data} style={{ flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 32, background: "linear-gradient(100deg,#0a3a8a,#1f7fd0)", display: "flex", alignItems: "center", gap: 24, padding: "0 30px" }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 38, fontWeight: 800, marginBottom: 8 }}>{diaSemana(d.data)} – {diaMes(d.data)}</div>
-              <div style={{ fontSize: fonte, lineHeight: 1.25, whiteSpace: "pre-wrap" }}>{d.texto.trim()}</div>
+            <div style={{ flex: 1, minWidth: 0, height: "100%", boxSizing: "border-box", padding: "14px 0", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+              <div style={{ flexShrink: 0, fontSize: 38, fontWeight: 800, lineHeight: 1.2, marginBottom: 8 }}>{diaSemana(d.data)} – {diaMes(d.data)}</div>
+              <div data-ajuste="31,18" style={{ flex: "0 1 auto", minHeight: 0, overflow: "hidden", lineHeight: 1.25 }}><div style={{ whiteSpace: "pre-wrap" }}>{d.texto.trim()}</div></div>
             </div>
             {d.icone && (
               <div style={{ flexShrink: 0, width: 170, height: 170, borderRadius: 85, background: "#0a2a68", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -58,8 +56,7 @@ export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo
         ))}
       </div>
       <div style={{ height: 170, flexShrink: 0, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 50px" }}>
-        <img src="/arte/logo-govrj.png" alt="" style={{ height: 94 }} />
-        <img src="/logo-defesa-civil.png" alt="" style={{ width: 140, height: 140 }} />
+        <div style={{ background: COR.marinho, borderRadius: 24, padding: "10px 24px" }}><img src="/arte/orgaos.png" alt="" style={{ display: "block", width: 370, height: 118 }} /></div>
         <div style={{ fontSize: 34, fontWeight: 800, textAlign: "right", lineHeight: 1.2 }}>SEDEC-RJ<br />CEMADEN-RJ</div>
       </div>
     </div>

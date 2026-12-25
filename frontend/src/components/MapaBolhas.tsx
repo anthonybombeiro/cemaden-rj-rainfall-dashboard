@@ -318,7 +318,7 @@ export function CamadaClima({ modo, estacoes, onOpenStation }: { modo: ModoClima
 
 // --------------------------------------------------------------------------- hidrologia (nível dos rios)
 const TENDENCIA_SETA: Record<string, string> = { subindo: "↗ subindo", estavel: "→ estável", descendo: "↘ descendo" };
-const HORAS_ATRASO_NIVEL = 6;
+export const HORAS_ATRASO_NIVEL = 6;
 
 /** Estações hidrológicas: nível (m) dentro da bolinha, na cor da cota (mesmas de Dados → Hidrológicos). */
 export function CamadaHidrologia({ estacoes, onOpenStation, grandeza = "nivel" }: { estacoes: HidrologicaStation[]; onOpenStation?: (id: number) => void; grandeza?: "nivel" | "vazao" }) {

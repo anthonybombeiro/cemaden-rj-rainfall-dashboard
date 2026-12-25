@@ -1126,7 +1126,28 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `/health` expõe o endereço do banco de dados da API.
 - **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
 
+## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (publicado em 24/12, 23h32)
+
+- **Por quê:** o robô do GitHub falhou nas 6 execuções desde 22/12 (não conecta a `www.inea.rj.gov.br`). O usuário indicou as duas páginas públicas do SEIRHI e pediu as águas interiores na mesma aba, com modelo antes de subir.
+- **O quê:** `backend/ingestion/seirhi.py` lê as duas páginas a cada 3 h, de carona no cron de Niterói; a aba Mapa → Mar passou a se chamar **Hidrologia** e reúne praias, rios e lagoas e bacias, com botões e legenda no padrão do mapa de estações (ajuste pedido depois do primeiro modelo); nova aba Hidrologia → Rios, lagoas e reservatórios; o detalhe da praia ganhou o histórico de 12 meses. O robô do PDF ficou só manual.
+- **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
+- **Aprovação:** o usuário confirmou o segundo modelo e autorizou a publicação em 24/12 às 23h20.
+- **Publicação (24/12):** servidor primeiro, por SFTP (`ingestion/seirhi.py`, `config/settings.py`, `api/admin_views.py`; os dois últimos estavam iguais aos do GitHub e receberam só as linhas deste PR). O servidor alcança `seirhi.inea.rj.gov.br`: leitura das 23h30 sem erros, com 229 praias classificadas, 70 sem classificação e 315 pontos interiores. Depois o site (141 arquivos), sem a arte e o Suporte da Meteorologia, no ar às 23h32; páginas públicas respondendo 200.
+- **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
+- **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
+- **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.
+
+## 24/12/2026 — Artes novas de acumulados e aviso, e registro de dado tirado da publicação (publicado em 24/12)
+
+- **O quê:** modelo B das duas artes (escolhido pelo usuário); a imagem do aviso é um resumo editável ao lado dela e a legenda leva sempre o texto original; nos acumulados, "Tirar da publicação" deixa um dado suspeito fora só daquela publicação e puxa o próximo, sempre com 10. O banco guarda quem tirou e quem devolveu (`RetiradaAcumulado`). Detalhes em `meteorologia-producao.md`.
+- **Aprovação:** o usuário aprovou as telas e autorizou a publicação em 24/12 às 23h44, pedindo o registro de quem tira o dado.
+- **Verificado antes:** suíte do servidor inteira (292 testes) e as telas no navegador, com dados fictícios.
+- **Publicação:** arquivos da API em produção conferidos (iguais aos da `main`, última migração 0045); migração `0046_artes_meteorologia` aplicada pela sessão de administrador (a primeira chamada passou de 45 s e a saída se perdeu; a repetição respondeu "No migrations to apply"); depois `admin`, `meteorologia_views` e `urls`; por fim o site (161 arquivos), com stub **só** no Suporte.
+- **Conferido em produção:** acumulados, registro de retiradas, avisos (49, todos com `resumo`), limiares e `/api/publico/chuva/` respondendo 200; as duas telas abertas no painel logado. Não foi testado em produção tirar/devolver um dado nem salvar um resumo, para não gravar registro falso.
+- **Atenção às próximas migrações:** a 0046 em produção é `0046_artes_meteorologia`. As dos PRs 13, 14 e 17 e a `0046_avisos_risco_teste` da pasta local (perfis e usuários) precisam vir depois dela.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr16` e site em `C:\Users\antho\tmp-build\deploy-pr12\frontend\out`. A coluna `resumo` fica no banco e o código antigo pode falhar ao criar avisos: tratar a coluna antes de voltar a API.
+
 ## 24/12/2026 — Briefing e tendência produzidos no painel
 
 - Telas novas em Produção → Meteorologia, preenchidas com os dados do painel; número digitado pelo técnico; marca única com o checklist e o livro. Detalhes em `docs/briefing-e-tendencia.md`.
-- **Não publicado.** Migração 0049; artes escondidas até a aprovação.
+- **Não publicado.** Migração 0050; artes escondidas até a aprovação.
