@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, ChevronRight, Clipboard, Eye, EyeOff, Mail, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import PendenciasTecnicas from "@/components/producao/PendenciasTecnicas";
 import RegistrarEnvio from "@/components/producao/RegistrarEnvio";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
@@ -98,18 +99,18 @@ export default function Livro() {
     carregar();
   }, [carregar]);
 
-  // Só as linhas automáticas são atualizadas de tempos em tempos: o que o técnico está digitando não muda.
+  // Só as linhas automáticas e as pendências são atualizadas de tempos em tempos: o que o técnico está digitando não muda.
   const dataAberta = resp?.data;
   const atualizarLinhas = useCallback(async () => {
     if (!dataAberta) return;
     const r = await fetchLivro(dataAberta).catch(() => null); // falha momentânea: tenta de novo no próximo ciclo
-    if (r) setResp((x) => (x && x.data === r.data ? { ...x, linhas: r.linhas, pendencias: r.pendencias } : x));
+    if (r) setResp((x) => (x && x.data === r.data ? { ...x, linhas: r.linhas, pendencias: r.pendencias, pendencias_tecnicas: r.pendencias_tecnicas } : x));
   }, [dataAberta]);
   useEffect(() => intervaloVisivel(atualizarLinhas, 60_000), [atualizarLinhas]);
 
   const antigo = f.formato === 1 && !!f.texto; // livro salvo antes das duas seções
   const linhas = useMemo(() => (resp ? linhasLivro(f, resp.linhas) : []), [resp, f]);
-  const texto = useMemo(() => (!resp ? "" : antigo ? f.texto : textoLivro(resp.data, f, resp.linhas, resp.assinatura)), [resp, f, antigo]);
+  const texto = useMemo(() => (!resp ? "" : antigo ? f.texto : textoLivro(f, resp)), [resp, f, antigo]);
   const pendencias = useMemo(() => (resp && !antigo ? pendenciasLivro(f, resp) : []), [resp, f, antigo]);
   const assunto = resp ? assuntoLivro(resp.data) : "";
   const set = <K extends keyof RegistroLivro>(k: K, v: RegistroLivro[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -204,6 +205,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             </div>
           ) : (
             <>
+              <PendenciasTecnicas key={resp.data} data={resp.data} itens={resp.pendencias_tecnicas} categorias={resp.categorias_pendencia} onMudou={atualizarLinhas} />
               {registrando ? (
                 <RegistrarEnvio
                   autonomos={resp.autonomos} horaInicial={turno ? "" : new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} onFechar={() => setRegistrando(false)}

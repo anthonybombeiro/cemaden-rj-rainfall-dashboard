@@ -193,14 +193,23 @@ export type RegistroLivro = {
   formato: number; operador_noite: string; ajustes: Record<string, AjusteLinha>; observacao: string; texto_enviado: string;
   enviado_em?: string | null; enviado_por?: string; enviado_para?: string[];
 };
+/** Problema de infraestrutura que passa de um turno para o outro até ser resolvido. `resolvida` só vem se foi até o fim do turno mostrado. */
+export type PendenciaTecnica = {
+  id: number; categoria_rotulo: string; descricao: string; desde: string; criada_por: string; resolvida: { em: string; por: string; solucao: string } | null;
+};
 export type LivroResposta = {
   data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[]; autonomos: string[];
+  pendencias_tecnicas: PendenciaTecnica[]; categorias_pendencia: { id: string; rotulo: string }[];
   pendencias: { chave: string; tipo: "falta" | "numero"; texto: string }[];
 };
 export const fetchLivro = (data?: string) => getJson<LivroResposta>(`/plantao/livro/${data ? `?data=${data}` : ""}`);
 export const enviarLivro = (d: { data: string; assunto: string; texto: string; teste?: boolean; reenviar?: boolean }) =>
   enviar<{ enviado_para: string[]; teste: boolean; enviado_em: string | null }>("/plantao/livro/enviar/", "POST", d);
 export const salvarLivro = (d: Partial<RegistroLivro> & { data: string }) => enviar<{ registro: RegistroLivro; criado: boolean }>("/plantao/livro/", "POST", d);
+
+export const fetchPendencias = () => getJson<{ pendencias: PendenciaTecnica[] }>("/plantao/pendencias/");
+export const criarPendencia = (d: { data: string; categoria: string; descricao: string; desde: string }) => enviar<PendenciaTecnica>("/plantao/pendencias/", "POST", d);
+export const acaoPendencia = (id: number, acao: "resolver" | "reabrir", solucao = "") => enviar<PendenciaTecnica>(`/plantao/pendencias/${id}/${acao}/`, "POST", { solucao });
 
 export const TIPOS_OCORRENCIA = [
   { id: "pagina", rotulo: "Página fora do ar / com problema" },
@@ -239,19 +248,29 @@ export function linhasLivro(f: RegistroLivro, automaticas: LinhaAutomatica[]): L
   return [...autos, ...livres].sort((x, y) => ordemHora(x.hora) - ordemHora(y.hora)); // sort estável: empate mantém a ordem acima
 }
 
-/** Texto do e-mail do L.O. no formato dos e-mails reais da equipe: duas seções, linhas em ordem de hora, frases de troca, Obs. e assinatura. */
-export function textoLivro(data: string, f: RegistroLivro, automaticas: LinhaAutomatica[], assinatura: string): string {
+export const semPonto = (t: string) => t.trim().replace(/\.$/, "");
+/** "- Internet: instável (desde 22/10/2026)." ou, no turno em que foi resolvida, "…; resolvida em 23/10/2026 às 14h10: roteador trocado)." */
+function linhaPendencia(p: PendenciaTecnica): string {
+  const r = p.resolvida;
+  const fim = r ? `; resolvida em ${dataBr(r.em)} às ${hhmm(r.em).replace(":", "h")}${r.solucao ? `: ${semPonto(r.solucao)}` : ""}` : "";
+  return `- ${p.categoria_rotulo}: ${semPonto(p.descricao)} (desde ${dataBr(`${p.desde}T12:00:00`)}${fim}).`;
+}
+/** Texto do e-mail do L.O. no formato dos e-mails reais da equipe: duas seções, linhas em ordem de hora, frases de troca, pendências técnicas, Obs. e
+ * assinatura. */
+export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "linhas" | "assinatura" | "pendencias_tecnicas">): string {
+  const { data, linhas: automaticas, assinatura } = r;
   const linhas = linhasLivro(f, automaticas).filter((l) => !l.oculta && l.texto.trim());
   const dia = f.operador.trim() || "—";
   const noite = f.operador_noite.trim() || dia; // em geral o mesmo técnico cobre as 24 h
   const secao = (bloco: Bloco, plantao: string, operador: string, proximo: string, plantaoProximo: string) => [
     `Data: ${dataBr(`${data}T12:00:00`)}`, `Plantão: ${plantao}`, `Operador: ${operador}`, "Ocorrências:",
-    ...linhas.filter((l) => l.bloco === bloco).map((l) => `- ${l.texto.trim().replace(/\.$/, "")}${l.mostraHora && l.hora ? ` às ${l.hora.replace(":", "h")}` : ""}.`),
+    ...linhas.filter((l) => l.bloco === bloco).map((l) => `- ${semPonto(l.texto)}${l.mostraHora && l.hora ? ` às ${l.hora.replace(":", "h")}` : ""}.`),
     `- Técnico(a) ${operador} encerrando o plantão das ${plantao.replace("-", " - ")}.`,
     `- Técnico(a) ${proximo} iniciando o plantão das ${plantaoProximo.replace("-", " - ")}.`,
   ];
   return [
     ...secao("dia", "07h-19h", dia, noite, "19h-07h"), "", ...secao("noite", "19h-07h", noite, f.tecnico_inicia.trim() || "—", "07h-19h"),
+    ...(r.pendencias_tecnicas.length ? ["", "Pendências técnicas:", ...r.pendencias_tecnicas.map(linhaPendencia)] : []),
     ...(f.observacao.trim() ? [`Obs.: ${f.observacao.trim()}`] : []), ...(assinatura ? ["", assinatura] : []),
   ].join("\n");
 }
