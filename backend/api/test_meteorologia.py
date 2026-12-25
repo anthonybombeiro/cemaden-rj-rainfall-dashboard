@@ -548,6 +548,21 @@ class LivroLinhasTest(Base):
         r = self.client.get("/api/plantao/livro/", {"data": "2026-11-05"})
         self.assertEqual(r.data["linhas"][0]["texto"], "Tendência meteorológica n°88/2026 postada no Instagram às 16h01 e enviada")
 
+    def test_pendencias_antes_do_envio(self):
+        def pend():
+            return [(p["chave"], p["tipo"], p["texto"]) for p in self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["pendencias"]]
+
+        self.assertEqual([p[0] for p in pend()], ["item:previsao_enviar", "item:maxmin_obs", "item:resumo_plantao"])
+        for codigo in ("previsao_enviar", "maxmin_obs", "resumo_plantao", "briefing_noite"):
+            self.marca(codigo, local(2026, 11, 3, 18))
+        self.assertEqual(pend(), [("item:briefing_noite", "numero", "Briefing noturno no Instagram: sem número.")])
+        ItemPlantao.objects.filter(codigo="briefing_noite").update(numero=573)
+        ItemPlantao.objects.create(data=dt.date(2026, 11, 2), codigo="tendencia", numero=573)  # outra sequência
+        ItemPlantao.objects.create(data=dt.date(2025, 11, 2), codigo="briefing_noite", numero=573)  # outro ano
+        self.assertEqual(pend(), [])
+        ItemPlantao.objects.create(data=dt.date(2026, 11, 1), codigo="briefing_dia", numero=573)
+        self.assertEqual(pend()[0][2], "Briefing noturno no Instagram: o n°573 já foi usado no plantão de 01/11 (Briefing diário no Instagram).")
+
     def test_briefing_da_manha_de_ano_novo_usa_o_ano_do_envio(self):
         ItemPlantao.objects.create(data=dt.date(2026, 12, 31), codigo="briefing_dia", numero=1, feito_em=local(2027, 1, 1, 6, 30))
         r = self.client.get("/api/plantao/livro/", {"data": "2026-12-31"})
