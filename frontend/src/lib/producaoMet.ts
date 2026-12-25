@@ -141,7 +141,9 @@ export function textoAviso(a: AvisoMet, nomeSistema: (id: string) => string): st
 // ---------------------------------------------------------------- checklist do plantão
 export type ItemChecklist = {
   codigo: string; hora: string | null; titulo: string; detalhe: string | null; condicional: boolean; prazo: string | null; atrasado: boolean;
-  feito: { por: string; em: string; observacao: string } | null;
+  /** Briefing e tendência: o técnico digita o número da equipe depois de marcar. */
+  numerado: boolean;
+  feito: { por: string; em: string; observacao: string; numero: number | null } | null;
 };
 export type Checklist = {
   data: string; inicio: string; fim: string; agora: string; itens: ItemChecklist[]; proximo: string | null;
@@ -150,6 +152,8 @@ export type Checklist = {
 export const fetchChecklist = (data?: string) => getJson<Checklist>(`/plantao/checklist/${data ? `?data=${data}` : ""}`);
 export const marcarItem = (data: string, codigo: string, feito: boolean, observacao = "") =>
   enviar<{ codigo: string; feito: ItemChecklist["feito"] }>("/plantao/checklist/", "POST", { data, codigo, feito, observacao });
+
+export const numerarItem = (data: string, codigo: string, numero: string) => enviar<{ codigo: string; feito: ItemChecklist["feito"] }>("/plantao/checklist/", "POST", { data, codigo, numero });
 
 // ---------------------------------------------------------------- livro de ocorrências
 export type Bloco = "dia" | "noite"; // 07h-19h | 19h-07h

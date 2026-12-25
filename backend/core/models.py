@@ -1206,6 +1206,7 @@ class ItemPlantao(models.Model):
     codigo = models.CharField(max_length=40)
     feito_por = models.CharField(max_length=150, blank=True)
     feito_em = models.DateTimeField(default=timezone.now)
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº do briefing ou da tendência, digitado pelo técnico (a numeração é da equipe).")
     observacao = models.CharField(max_length=300, blank=True)
 
     class Meta:

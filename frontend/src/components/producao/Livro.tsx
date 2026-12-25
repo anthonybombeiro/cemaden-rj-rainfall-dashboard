@@ -68,7 +68,7 @@ function Linha({ l, tipo, onAjuste, onLivre, onRemover }: { l: LinhaLivro; tipo?
           <button type="button" onClick={onRemover} className="shrink-0 rounded border p-1.5 text-gray-500 hover:bg-gray-50" aria-label="Remover"><Trash2 size={13} /></button>
         )}
       </div>
-      {auto?.nota && !(l.hora && !auto.hora) && <p className="mt-0.5 pl-1 text-[11px] text-amber-700">{auto.nota}</p>}
+      {auto?.nota && !corrigida && <p className="mt-0.5 pl-1 text-[11px] text-amber-700">{auto.nota}</p>}
     </li>
   );
 }

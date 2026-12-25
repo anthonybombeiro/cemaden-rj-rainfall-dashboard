@@ -21,16 +21,16 @@ INICIO_NOITE = dt.time(19, 0)
 FOLGA_IDAP = dt.timedelta(minutes=1)  # canais registrados juntos viram uma linha
 FOLGA_SMS = dt.timedelta(minutes=10)  # SMS marcado região por região vira uma linha
 
-# item do checklist -> (frase, a hora entra no texto)
+# item do checklist -> (frase, a hora entra no texto); {n} = " n°615/2026" nos itens numerados (vazio enquanto o técnico não digita)
 FRASES_CHECKLIST = {
     "panorama": ("E-mail com o panorama do risco meteorológico, hidrológico e geológico e do SRAAS enviado", True),
     "previsao_enviar": ("Previsão para o dia seguinte enviada", True),
-    "tendencia": ("Tendência meteorológica enviada", True),
-    "briefing_noite": ("Briefing das condições meteorológicas enviado", True),
+    "tendencia": ("Tendência meteorológica{n} enviada", True),
+    "briefing_noite": ("Briefing das condições meteorológicas{n} enviado", True),
     "maxmin_obs": ("Coletados os dados de temperatura (Tmax/Tmin)", False),
     "acumulados_enviar": ("Tabela dos 10 maiores acumulados em 24 h enviada", True),
     "resumo_plantao": ("Resumo das condições observadas enviado", True),
-    "briefing_dia": ("Briefing das condições meteorológicas enviado", True),
+    "briefing_dia": ("Briefing das condições meteorológicas{n} enviado", True),
 }
 
 
@@ -135,10 +135,13 @@ def _linhas_checklist(data: dt.date, inicio: dt.datetime, fim: dt.datetime) -> l
     for m in ItemPlantao.objects.filter(data=data, codigo__in=FRASES_CHECKLIST):
         frase, mostra = FRASES_CHECKLIST[m.codigo]
         chave = f"item:{m.codigo}"
+        prazo = prazos.get(m.codigo) or inicio
+        frase = frase.replace("{n}", f" n°{m.numero}/{timezone.localtime(prazo).year}" if m.numero else "")
+        sem_numero = "Sem número: digite no item do Plantão." if m.codigo in plantao.NUMERADOS and not m.numero else ""
         if inicio <= m.feito_em < fim:
-            out.append(_linha(chave, frase, m.feito_em, mostra))
+            out.append(_linha(chave, frase, m.feito_em, mostra, sem_numero))
         else:  # marcado fora do turno: a hora do clique não é a do envio; o técnico informa
-            linha = _linha(chave, frase, prazos.get(m.codigo) or inicio, mostra, "Marcado fora do turno: confira a hora." if mostra else "")
+            linha = _linha(chave, frase, prazo, mostra, " ".join(x for x in ("Marcado fora do turno: confira a hora." if mostra else "", sem_numero) if x))
             out.append({**linha, "hora": ""})
     return out
 
