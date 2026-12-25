@@ -1197,7 +1197,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Linhas trocadas (contagem da simulação):** NivelMonitoramentoRegistro 264, Station 21, RecomendacaoAlarme 14, FloodHubGauge 7, RiskAlert 6, NivelMonitoramento 3, GatilhoPluviometrico 1, MunicipioComSirene 1. Em Station e RiskAlert a gravação contou 19 das 27; o mais provável é que a sincronização automática, que usa a mesma correção, tenha trocado as outras 8 no intervalo (não confirmado em log). A simulação repetida não achou mais nada.
 - **Conferido em produção:** chuva pública, acumulados, avisos, riscos e estações em 200 e sem grafia antiga; Laje do Muriaé com o número 1 no mapa da arte do dia; mapas de contatos, de risco e de nível de monitoramento sem município em branco.
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr20` e site em `C:\Users\antho\tmp-build\deploy-2112\out`. Os nomes no banco não têm cópia: voltar exigiria a troca inversa.
-- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); erro antigo, não alterado.
+- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); corrigido na entrada seguinte.
 
 ## 25/12/2026 — Convite por e-mail para usuário novo e botão de instalar no celular (publicado às 07h54)
 
@@ -1211,3 +1211,23 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Contas do painel antigo:** 17 ativas lidas em 25/12 e entregues ao usuário no chat para conferir (há contas genéricas e uma pessoa repetida). Os nomes não ficam aqui: o repositório é público.
 - **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-convite-servidor` (e apagar `core/convite_usuario.py`) e site em `C:\Users\antho\tmp-build\backup-convite-site`.
 - **PRs 13, 14 e 17:** já continham a `main` de então (baac018; depois entrou a 1db29cf); suítes completas passaram em cada um (332, 337 e 359 testes). **Atenção:** a migração `0060_robo_avisos` (PR 14) e a `0053_livro_duas_secoes` (PR 13) dependem ambas da 0052. Quem entrar em segundo lugar na `main` precisa mudar a dependência para a última do outro, senão o `migrate` recusa por haver duas pontas. Há também conflito de texto em `docs/README.md` e `docs/meteorologia-producao.md`.
+
+## 25/12/2026 — Últimos nomes de município fora do padrão do IBGE
+
+- **Pedido:** o usuário pediu, em 25/12 às 07h10, todos os nomes conforme o IBGE.
+- **Levantamento em produção:** 1.130 estações e 228 alertas conferidos. A lista dos 92 municípios do RJ está igual à da API do IBGE. Sobravam 5 estações: 1591 "Campo Dos Goytacazes" → Campos dos Goytacazes; 1519 (aeroporto SBJR) "Jacarepaguá" → Rio de Janeiro; 1698 "Juiz De Fora" → Juiz de Fora; 1688 "Patrocínio Do Muriaé" → Patrocínio do Muriaé; 114 "Passa-Vinte" → Passa Vinte. Outras 19, de MG, SP e ES, já estavam certas.
+- **Causa:** a ANA e a REDEMET mandam o nome em maiúsculas e o painel devolvia "De" e "Do"; "Campo" vem errado da ANA e a coordenada cai cerca de 40 m fora do polígono de Campos; Jacarepaguá é a "cidade" que a REDEMET informa.
+- **Correção na entrada, para a coleta não gravar errado de novo:** apelidos em `core/municipios.py` e `municipios-canonical.ts`; `canonico_ou_original` reconhece também os municípios de outros estados de `core/outros_estados.py`; o conector da ANA deixa as preposições em minúsculas (vale também para o nome da estação); nomes das estações do Wunderground "Barra Do Piraí", "Rio De Janeiro", "São José Do Barreiro", "São Pedro Da Serra" e "Passa-Vinte" acertados.
+- **Dados já gravados:** os 5 nomes entraram em `RENOMEADOS` (`core/municipios_fix.py`), pela mesma rota de administrador. Sem migração.
+- **Verificado antes:** 328 testes do servidor, já com o convite de usuários junto (PR 22), `makemigrations --check` e tsc.
+- **Aprovação e publicação (PR 21, commit 20ece7d):** aprovado pelo usuário às 07h55. 08h02, 6 arquivos do servidor (antes, conferidos iguais à `main` 844c207) e troca dos 5 nomes no banco, só na tabela Station; 08h03, site (162 arquivos, stub só no Suporte).
+- **Conferido em produção:** as 5 estações com o nome certo; fora dos 92 do RJ só restam os 12 municípios de MG, SP e ES, com o nome do IBGE; 716 estações na chuva pública antes e depois, com os mesmos grupos; convite de usuários funcionando.
+- **Pendência:** conferir os nomes depois da próxima rodada da ANA e da REDEMET. Nomes de estação da ANA com "Do" ou "De" maiúsculo só mudam quando o cadastro da ANA for lido de novo.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr21` (nomes antigos em `dados-antes.txt`) e site em `C:\Users\antho\tmp-build\backup-pr21-site`.
+
+## 25/12/2026 — Perfil do CEMADEN-RJ no rodapé das artes
+
+- **Pedido:** o usuário notou que as artes citavam só o perfil da Defesa Civil Estadual, embora o produto seja do CEMADEN-RJ.
+- **O quê:** `PERFIS` em `ArteComum.tsx` (`@cemadenrj` e `@defesacivil_rj`), usado nos acumulados e no aviso, que não citava nenhum perfil. O briefing usa a mesma lista no PR 17.
+- **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
+- **Aprovação e publicação:** o usuário confirmou o @cemadenrj às 07h55; no ar às 08h03, com o PR 21. Conferido em produção nas duas artes.
