@@ -683,6 +683,16 @@ class LivroLinhasTest(Base):
         self.client.force_authenticate(criar_usuario("avancado", "consulta", password="x"))
         self.assertEqual(self.client.post(url, corpo, format="json").status_code, 403)
 
+    def test_nome_de_quem_preenche_e_lista_de_tecnicos(self):
+        criar_usuario("tecnico", "ana", password="x", first_name="Ana Souza")
+        criar_usuario("tecnico", "saiu", password="x", first_name="Saiu", is_active=False)
+        criar_usuario("tecnico", "semnome", password="x")
+        geologo = criar_usuario("geologo", "geo", password="x", first_name="Geo")
+        r = self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data
+        self.assertEqual((r["usuario_atual"], r["tecnicos"]), ("Técnico", ["Ana Souza", "Técnico"]))
+        self.client.force_authenticate(geologo)
+        self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["usuario_atual"], "")
+
     def test_assinatura_e_texto_enviado(self):
         c = ConfiguracaoPlantao.obter()
         c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "CEMADEN-RJ\nTel.\n"

@@ -11,7 +11,7 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * **Aviso antes do envio (24/12/2026; publicação pendente):** lista o que falta (operador, previsão, Tmax/Tmin, resumo, número vazio ou repetido, linha sem hora) sem bloquear. Etapa 2 concluída no código.
 * **Envio avulso (25/12/2026; publicação pendente):** botão no livro registra canal, assunto, destino e hora de um envio sem informativo, com a frase "municípios não autônomos".
 * **Pendências técnicas (25/12/2026, migração 0056; publicação pendente):** internet, VPN e equipamentos passam de um turno para o outro até serem marcados como resolvidos, com histórico.
-* Etapa 3 (falta decidir): escala dos técnicos.
+* **Operador (25/12/2026; publicação pendente):** no lugar da escala, o livro abre com o nome do usuário logado, editável; o próximo técnico é escolhido na lista de usuários do tipo Técnico em Meteorologia. Depende de cada técnico ter o próprio login, com nome cadastrado. Etapa 3 concluída no código.
 * Já decididos: tendência na segunda e na quinta (28/10); municípios autônomos na Idap e no Cell Broadcast: Angra dos Reis, Petrópolis e Rio de Janeiro (27/10).
 * Em aberto: se o L.O. do painel substitui o e-mail do técnico.
 

@@ -14,6 +14,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
+| 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | feito em 25/12/2026, **não publicado** (ver `docs/briefing-e-tendencia.md`) |
 
 Desde 24/12/2026 só o **Suporte** e as artes novas do briefing e da tendência ficam atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
@@ -32,6 +33,7 @@ Desde 24/12/2026 só o **Suporte** e as artes novas do briefing e da tendência 
   * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
   * Envio sem informativo nem aviso: "Registrar envio" cria uma linha livre com `envio` {canal, assunto, regioes, municipios} (sem tabela própria). A Capital não entra na escolha por região: o único município dela é autônomo.
   * Pendências técnicas (`core.PendenciaTecnica`, `/api/plantao/pendencias/`): entram no e-mail de todo turno, a partir do registro, até serem resolvidas; o turno em que foi resolvida informa a solução. Gravam na hora, sem "Salvar registro do turno". Nada é apagado; correção de texto só no Admin.
+  * Operador: em branco, a tela sugere o usuário logado (`usuario_atual`, só para quem edita a Meteorologia); no turno em andamento, à noite, sugere no campo da noite se for outra pessoa. Os campos de nome oferecem os usuários ativos do tipo Técnico em Meteorologia.
   * Vocabulário: "Idap (SMS)", "Idap (SMS+TV)" e "Cell Broadcast" (DCA).
   * Livros anteriores (`formato` 1) aparecem com o texto como foi salvo; o botão "Refazer em duas seções" converte.
 * **Artes (modelo B, aprovado em 24/12/2026):** 1080×1350, fonte Poppins, PNG em 2×. Partes comuns em `components/producao/ArteComum.tsx`. O tamanho da letra se ajusta sozinho (`ajustarArte`); se nem no mínimo couber, o botão de baixar trava: **nunca se corta texto**. Os símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo (`public/arte/orgaos.png`) foram montados em 25/12/2026 com os arquivos enviados pelo usuário (cerca de 110 px cada, ampliados 3× com fundo transparente). Se aparecerem originais maiores, basta trocar esse arquivo, na mesma proporção (370×118).
