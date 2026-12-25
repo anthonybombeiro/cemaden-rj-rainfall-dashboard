@@ -1150,4 +1150,5 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 ## 24/12/2026 — Briefing e tendência produzidos no painel
 
 - Telas novas em Produção → Meteorologia, preenchidas com os dados do painel; número digitado pelo técnico; marca única com o checklist e o livro. Detalhes em `docs/briefing-e-tendencia.md`.
+- 25/12: o usuário definiu a estrutura do briefing. Entraram o panorama meteorológico (06 h, 18 h e outros horários), os mapas de risco, os rios com transbordo, os textos do hidrólogo e do geólogo e a validação por área.
 - **Não publicado.** Migração 0050; artes escondidas até a aprovação.

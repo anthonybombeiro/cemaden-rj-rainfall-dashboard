@@ -7,6 +7,7 @@ import Acumulados from "@/components/producao/Acumulados";
 import Aviso from "@/components/producao/Aviso";
 import Briefing from "@/components/producao/Briefing";
 import Livro from "@/components/producao/Livro";
+import Panorama from "@/components/producao/Panorama";
 import Plantao, { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
 import Tendencia from "@/components/producao/Tendencia";
 
@@ -18,6 +19,7 @@ const SuporteMeteorologia = EXPERIMENTAL ? lazy(() => import("@/components/produ
 const SUBS: { key: SubMet; rotulo: string }[] = [
   { key: "plantao", rotulo: "Plantão" },
   { key: "informativo", rotulo: "Informativo" },
+  { key: "panorama", rotulo: "Panorama" },
   { key: "briefing", rotulo: "Briefing" },
   { key: "tendencia", rotulo: "Tendência" },
   { key: "acumulados", rotulo: "Acumulados" },
@@ -45,7 +47,8 @@ export default function MetProducao() {
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {sub === "plantao" && <Plantao onAbrir={abrir} />}
         {sub === "informativo" && <InformativoPanel />}
-        {sub === "briefing" && <Briefing origem={origem} />}
+        {sub === "panorama" && <Panorama origem={origem} />}
+        {sub === "briefing" && <Briefing origem={origem} onAbrir={abrir} />}
         {sub === "tendencia" && <Tendencia origem={origem} />}
         {sub === "acumulados" && <Acumulados />}
         {sub === "aviso" && <Aviso />}

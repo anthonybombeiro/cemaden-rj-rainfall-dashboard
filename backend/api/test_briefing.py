@@ -2,8 +2,8 @@ import datetime as dt
 from unittest import mock
 
 from api.test_meteorologia import Base, local
-from core import briefing, livro
-from core.models import AvisoMauTempo, AvisoMeteorologico, Briefing, ItemPlantao, Previsao, PrevisaoDia, Reading, RiskAlert, Tendencia
+from core import briefing, livro, panorama
+from core.models import AvisoMauTempo, AvisoMeteorologico, Briefing, ItemPlantao, PanoramaMeteorologico, Previsao, PrevisaoDia, Reading, RiskAlert, Tendencia
 
 TURNO = dt.date(2026, 12, 24)  # quinta-feira
 
@@ -24,16 +24,16 @@ class BriefingTest(Base):
 
     def test_salva_e_marca_no_checklist_e_no_livro(self):
         self.assertEqual(self.enviar().status_code, 404)
-        r = self.salvar(conteudo={"futuro_texto": "Céu claro ☀️🌧", "lixo": "x"})
+        r = self.salvar(area="met", conteudo={"aviso": "Calor ☀️🌧", "lixo": "x"})
         self.assertEqual(r.status_code, 200, r.data)
-        self.assertEqual(r.data["registro"]["conteudo"]["futuro_texto"], "Céu claro ☀️🌧")
-        self.assertNotIn("lixo", r.data["registro"]["conteudo"])
+        self.assertEqual(r.data["registro"]["partes"]["met"]["conteudo"]["aviso"], "Calor ☀️🌧")
+        self.assertNotIn("lixo", r.data["registro"]["partes"]["met"]["conteudo"])
         self.assertEqual(self.enviar().status_code, 400)  # sem número
         self.salvar(numero="717")
         with mock.patch("django.utils.timezone.now", return_value=local(2026, 12, 24, 18, 46)):
             r = self.enviar()
         self.assertEqual(r.status_code, 200, r.data)
-        self.assertEqual(r.data["registro"]["conteudo"]["futuro_texto"], "Céu claro ☀️🌧")  # salvar só o número não apaga o texto
+        self.assertEqual(r.data["registro"]["partes"]["met"]["conteudo"]["aviso"], "Calor ☀️🌧")  # salvar só o número não apaga o texto
         item = ItemPlantao.objects.get(data=TURNO, codigo="briefing_noite")
         self.assertEqual((item.numero, item.feito_por), (717, "Técnico"))
         linha = livro.linhas_do_turno(TURNO)[0]
@@ -62,7 +62,7 @@ class BriefingTest(Base):
         ItemPlantao.objects.create(data=TURNO, codigo="briefing_noite", feito_por="Outro", feito_em=feito, numero=717)
         r = self.client.get(self.URL, self.CHAVE)
         self.assertEqual((r.data["registro"], r.data["no_checklist"]["numero"], r.data["no_checklist"]["por"]), (None, 717, "Outro"))
-        r = self.salvar(conteudo={"atual_texto": "Sem chuva."})
+        r = self.salvar(area="geo", conteudo={"geo_previsao": "Sem mudança."})
         self.assertEqual((r.data["registro"]["numero"], r.data["registro"]["enviado_por"], r.data["no_checklist"]), (717, "Outro", None))
         self.assertEqual(ItemPlantao.objects.get().feito_em, feito)
 
@@ -108,57 +108,157 @@ class BriefingTest(Base):
         self.client.force_authenticate(None)
         self.assertIn(self.client.get(self.URL, self.CHAVE).status_code, (401, 403))
 
+    def test_cada_area_valida_a_sua_parte(self):
+        self.salvar(area="hidro", conteudo={"hidro_previsao": "Rio Muriaé pode subir.", "geo_previsao": "não é minha"}, mapas={"hidrologico": {"Quatis": "alto", "X": "lixo"}, "incendio": {"Quatis": "alto"}})
+        r = self.salvar(area="geo", conteudo={"geo_previsao": "Solo úmido na Serrana."})
+        p = r.data["registro"]["partes"]
+        self.assertEqual(p["hidro"]["conteudo"]["hidro_previsao"], "Rio Muriaé pode subir.")
+        self.assertNotIn("geo_previsao", p["hidro"]["conteudo"])
+        self.assertEqual(p["hidro"]["mapas"], {"hidrologico": {"Quatis": "alto"}})
+        self.assertEqual((p["geo"]["por"], p["geo"]["conteudo"]["geo_previsao"]), ("Técnico", "Solo úmido na Serrana."))
+        self.assertNotIn("met", p)
+        self.assertEqual(self.salvar(area="outra").status_code, 400)
+
+    def test_enviado_fica_guardado_como_saiu_e_desfazer_volta_ao_vivo(self):
+        inicio, fim = briefing.janela(TURNO, "noite")
+        texto = {"atual_texto": "Sem chuva.", "futuro_texto": "Céu claro."}
+        PanoramaMeteorologico.objects.create(inicio=inicio, fim=fim, conteudo=texto, validado_por="Meteorologista")
+        self.salvar(numero=717, area="geo", conteudo={"geo_previsao": "Estável."})
+        r = self.enviar(partes={"met": {"conteudo": {"aviso": "Como estava na tela"}}})
+        p = r.data["registro"]["partes"]
+        self.assertEqual((p["met"]["conteudo"]["aviso"], p["met"]["por"], p["geo"]["por"]), ("Como estava na tela", "", "Técnico"))
+        self.assertIn("hidro", p)
+        PanoramaMeteorologico.objects.update(conteudo={**texto, "futuro_texto": "Mudou."})
+        r = self.client.get(self.URL, self.CHAVE)
+        self.assertEqual((r.data["panorama"]["conteudo"]["futuro_texto"], r.data["panorama"]["validado"]["por"]), ("Céu claro.", "Meteorologista"))
+        r = self.enviar(False)
+        self.assertEqual((r.data["panorama"]["conteudo"]["futuro_texto"], list(r.data["registro"]["partes"])), ("Mudou.", ["geo"]))
+
+    def test_marcar_pelo_checklist_tambem_guarda(self):
+        self.salvar(numero=717)
+        item = {"data": "2026-12-24", "codigo": "briefing_noite"}
+        self.client.post("/api/plantao/checklist/", {**item, "feito": True}, format="json")
+        b = Briefing.objects.get()
+        self.assertEqual(sorted(b.partes), ["geo", "hidro", "met"])
+        self.assertIsNotNone(b.panorama)
+        self.client.post("/api/plantao/checklist/", {**item, "feito": False}, format="json")
+        b.refresh_from_db()
+        self.assertEqual((b.partes, b.panorama), ({}, None))
+
+    def ressaca(self, texto, emitido, ate, n="1/2026"):
+        AvisoMauTempo.objects.create(numero_externo=n, area="DELTA", tipo="RESSACA", categoria="ressaca", descricao=texto, emitido_em=emitido, valido_ate=ate)
+
+    def test_ressaca_entra_em_todos_os_briefings_da_vigencia(self):
+        # começa às 21 h de 24/12 (00Z de 25/12) e vai até a meia-noite de 26 para 27/12
+        self.ressaca("RESSACA ENTRE PARATY/RJ E ARRAIAL DO CABO/RJ A PARTIR DE 250000Z. ONDAS DE SE 2.5 METROS. VÁLIDO ATÉ 270300Z.", local(2026, 12, 24, 5), local(2026, 12, 27, 0))
+        tem = lambda d, p: bool(briefing.sugerir_briefing(dt.date(2026, 12, d), p)["met"]["conteudo"]["ressaca"])  # noqa: E731
+        self.assertEqual(
+            [tem(23, "dia"), tem(24, "noite"), tem(24, "dia"), tem(25, "noite"), tem(25, "dia"), tem(26, "noite"), tem(26, "dia")],
+            [False, True, True, True, True, True, False],  # manhã de 24 (antes de começar) … noite de 26 (último) … manhã de 27
+        )
+        texto = briefing.sugerir_briefing(TURNO, "noite")["met"]["conteudo"]["ressaca"]
+        self.assertIn("válido de 24/12/2026 às 21h00 até 27/12/2026 às 00h00", texto)
+        self.assertIn("A PARTIR DE 24/12 às 21h00", texto)
+
+    def test_ressaca_que_comeca_a_tarde_ja_sai_de_manha(self):
+        self.ressaca("RESSACA A PARTIR DE 241900Z.", local(2026, 12, 23, 9), local(2026, 12, 25, 21))  # 16 h de 24/12
+        self.assertTrue(briefing.sugerir_briefing(dt.date(2026, 12, 23), "dia")["met"]["conteudo"]["ressaca"])
+        self.assertFalse(briefing.sugerir_briefing(dt.date(2026, 12, 23), "noite")["met"]["conteudo"]["ressaca"])
+
+    def test_avisos_que_valem_no_periodo(self):
+        for n, a, b in ((13, local(2026, 12, 23), local(2026, 12, 27, 23, 59)), (12, local(2026, 12, 15), local(2026, 12, 18))):
+            AvisoMeteorologico.objects.create(numero=n, ano=2026, estado="emitido", vigencia_inicio=a, vigencia_fim=b, texto="Calor **extremo**.")
+        self.assertEqual(
+            briefing.sugerir_briefing(TURNO, "noite")["met"]["conteudo"]["aviso"],
+            "Aviso meteorológico n° 13/2026\nCalor extremo.\nInício: 23/12/2026 às 00h00. Fim: 27/12/2026 às 23h59.",
+        )
+
+    def test_riscos_de_moderado_para_cima_com_mapa_e_texto(self):
+        R = lambda tipo, redec, risco, municipio="": RiskAlert.objects.create(tipo=tipo, redec=redec, risco=risco, municipio=municipio)  # noqa: E731
+        R("incendio", "SERRANA I", "alto"), R("incendio", "CAPITAL", "moderado"), R("incendio", "NORTE", "baixo")
+        R("meteorologico", "CAPITAL", "baixo"), R("meteorologico", "NORTE", "muito_alto")
+        R("hidrologico", "SUL I", "alto"), R("hidrologico", "SUL I", "alto", "Quatis"), R("hidrologico", "SUL I", "alto", "Barra Mansa"), R("hidrologico", "NOROESTE", "moderado")
+        R("geologico", "SERRANA I", "alto"), R("geologico", "SERRANA I", "alto", "Petrópolis"), R("geologico", "SERRANA I", "moderado", "Teresópolis"), R("geologico", "CAPITAL", "baixo", "Rio de Janeiro")
+        r = briefing.riscos_do_painel()
+        self.assertEqual(r["incendio"]["texto"], "Risco ALTO: região Serrana I.\nRisco MODERADO: região Capital.")
+        self.assertEqual((r["incendio"]["mapa"]["Rio de Janeiro"], r["incendio"]["mapa"]["Petrópolis"]), ("moderado", "alto"))
+        self.assertEqual(r["severidade"]["texto"], "Severidade MUITO ALTA: região Norte.")
+        self.assertEqual(r["hidrologico"]["texto"], "Risco ALTO: Barra Mansa e Quatis.\nRisco MODERADO: região Noroeste.")
+        self.assertEqual((r["hidrologico"]["mapa"]["Quatis"], r["hidrologico"]["mapa"]["Itaperuna"]), ("alto", "moderado"))
+        self.assertNotIn("Resende", r["hidrologico"]["mapa"])  # Sul I, mas a fonte não lista o município
+        self.assertEqual(r["deslizamento"]["texto"], "Risco ALTO: Petrópolis.\nRisco MODERADO: Teresópolis.")
+
+    def test_muitos_municipios_viram_regioes_no_texto(self):
+        from core.niveis_monitoramento import municipios_redec
+
+        for m, i in municipios_redec().items():
+            if i["regiao"] in ("NOROESTE", "NORTE"):
+                RiskAlert.objects.create(tipo="geologico", redec=i["regiao"], municipio=m, risco="moderado")
+        self.assertRegex(briefing.riscos_do_painel()["deslizamento"]["texto"], r"^Risco MODERADO: \d+ municípios nas regiões Noroeste e Norte\.$|^Risco MODERADO: \d+ municípios nas regiões Norte e Noroeste\.$")
+
+    def test_rio_em_transbordo(self):
+        e = {"name": "Itaperuna", "rio": "Rio Muriaé", "classe": "transbordo", "atual_m": 4.52, "transbordo_m": 4.2, "tendencia": "subindo"}
+        informes = {"informes": [{"municipio": "Itaperuna", "uf": "RJ", "estacoes": [e, {**e, "classe": "alerta"}]}]}
+        with mock.patch("core.nowcasting_hidrologia.gerar", return_value=informes):
+            c = briefing.sugerir_briefing(TURNO, "noite", local(2026, 12, 24, 18))["hidro"]["conteudo"]
+        self.assertEqual(c["transbordo"], "Rio Muriaé em Itaperuna: 4,52 m, cota de transbordo 4,20 m, subindo.")
+
+
+class PanoramaTest(Base):
+    URL = "/api/panoramas/"
+    NOITE = {"inicio": "2026-12-24T18:00:00-03:00", "fim": "2026-12-25T06:00:00-03:00"}
+    TEXTOS = {"atual_texto": "Sem chuva.", "futuro_texto": "Céu claro."}
+
     def test_sugestao_usa_os_dados_do_painel(self):
-        T, U = Reading.ReadingType.TEMPERATURA_C, Reading.ReadingType.UMIDADE_PCT
+        T, U, C = Reading.ReadingType.TEMPERATURA_C, Reading.ReadingType.UMIDADE_PCT, Reading.ReadingType.CHUVA_MM
         rio, pirai = self.estacao("inmet", "Rio", "Rio de Janeiro"), self.estacao("alerta_rio", "Piraí", "Piraí")
         amador = self.estacao("wunderground", "WU", "Mangaratiba")
-        agora = local(2026, 12, 24, 18, 10)
-        self.chuva(rio, agora - dt.timedelta(hours=4), 40.5, T)
-        self.chuva(rio, agora - dt.timedelta(hours=20), 45, T)  # fora das últimas 12 h
-        self.chuva(rio, agora - dt.timedelta(hours=3), 55, T)  # sensor com defeito
-        self.chuva(pirai, agora - dt.timedelta(hours=4), 38, T)
-        self.chuva(amador, agora - dt.timedelta(hours=4), 47, T)
-        self.chuva(rio, agora - dt.timedelta(hours=4), 28, U)
-        self.chuva(pirai, agora - dt.timedelta(hours=11), 98, U)
-        for i, r in enumerate(Previsao.REGIOES):
+        for est, h, v, t in (
+            (rio, 14, 40.5, T), (rio, 15, 55, T), (pirai, 14, 38, T), (amador, 14, 47, T), (rio, 14, 28, U), (pirai, 7, 98, U),  # 55 °C: sensor com defeito
+            (rio, 16, 12, C), (rio, 17, 3.4, C), (pirai, 16, 4, C), (pirai, 9, 30, C), (amador, 16, 90, C),
+        ):
+            self.chuva(est, local(2026, 12, 24, h, 30), v, t)
+        self.chuva(rio, local(2026, 12, 23, 22), 45, T)  # fora das últimas 12 h
+        for r in Previsao.REGIOES:
             previsao(dt.date(2026, 12, 25), r, tmax=42 if r == "CAPITAL" else 35, tmin=18 if r.startswith("SERRANA") else 22)
         PrevisaoDia.objects.create(data=dt.date(2026, 12, 25), texto_geral="Céu claro a com poucas nuvens.")
-        AvisoMeteorologico.objects.create(numero=13, ano=2026, estado="emitido", vigencia_inicio=local(2026, 12, 23), vigencia_fim=local(2026, 12, 27, 23, 59), texto="Calor **extremo**.")
-        AvisoMeteorologico.objects.create(numero=12, ano=2026, estado="emitido", vigencia_inicio=local(2026, 12, 15), vigencia_fim=local(2026, 12, 18), texto="Vencido")
-        AvisoMauTempo.objects.create(numero_externo="1/2026", area="DELTA", tipo="RESSACA", categoria="ressaca", descricao="Ressaca entre Paraty e Arraial do Cabo.", emitido_em=local(2026, 12, 24, 9), valido_ate=local(2026, 12, 25, 21))
-        RiskAlert.objects.create(tipo="incendio", redec="SERRANA I", risco="alto")
-        RiskAlert.objects.create(tipo="incendio", redec="CAPITAL", risco="moderado")
-        RiskAlert.objects.create(tipo="hidrologico", redec="SUL I", municipio="Quatis", risco="alto")
-        RiskAlert.objects.create(tipo="hidrologico", redec="SUL I", municipio="Barra Mansa", risco="alto")
-        RiskAlert.objects.create(tipo="hidrologico", redec="SUL I", risco="alto")
         with mock.patch("core.informativo_apoio.chuva_atual_cacheada", return_value={}):
-            noite = briefing.sugerir_briefing(TURNO, "noite", agora)
-            dia = briefing.sugerir_briefing(TURNO, "dia", local(2026, 12, 25, 6))["conteudo"]
+            noite = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10))
+            manha = panorama.sugerir(local(2026, 12, 25, 6), local(2026, 12, 25, 18), local(2026, 12, 25, 6))["conteudo"]
         c = noite["conteudo"]
         self.assertEqual(c["atual_temperatura"], "40,5°C Capital")
         self.assertEqual((c["atual_umidade_max"], c["atual_umidade_min"]), ("98%", "28%"))
-        self.assertEqual(c["atual_texto"], "Não há registros significativos de chuva no estado.")
+        self.assertEqual(c["atual_texto"], "Nas últimas 3 horas, os maiores acumulados foram de 15,4 mm em Rio de Janeiro e 4 mm em Piraí. No momento, não há registros significativos de chuva no estado.")
         self.assertEqual(c["futuro_temperatura"], "18°C Serrana I e Serrana II")
-        self.assertEqual(c["futuro_ventos"], "SE-NE fracos a moderados")
-        self.assertEqual(c["futuro_chuvas"], "Sem chuva significativa")
-        self.assertEqual(c["futuro_texto"], "Céu claro a com poucas nuvens.")
-        self.assertEqual(c["aviso"], "Aviso meteorológico n° 13/2026\nCalor extremo.\nInício: 23/12/2026 às 00h00. Fim: 27/12/2026 às 23h59.")
-        self.assertIn("Ressaca entre Paraty", c["ressaca"])
-        self.assertEqual(c["incendio"], "Risco ALTO: Serrana I\nRisco MODERADO: Capital")
-        self.assertEqual(c["hidrologico"], "Risco ALTO: Barra Mansa e Quatis")
-        self.assertEqual(c["deslizamento"], "")
+        self.assertEqual((c["futuro_ventos"], c["futuro_chuvas"], c["futuro_texto"]), ("SE-NE fracos a moderados", "Sem chuva significativa", "Céu claro a com poucas nuvens."))
         self.assertEqual(noite["faltas"], ["ventos do cenário atual"])
-        self.assertEqual(dia["futuro_temperatura"], "42°C Capital")
+        self.assertEqual(manha["futuro_temperatura"], "42°C Capital")
+        self.assertTrue(manha["atual_texto"].startswith("Durante a madrugada, não houve registro significativo de chuva."))
 
-    def test_sugestao_sem_dados_diz_o_que_falta(self):
-        r = self.client.get(self.URL, {"data": "2026-01-10", "periodo": "dia"})
-        self.assertEqual(r.status_code, 200)
+    def test_valida_e_o_briefing_do_horario_copia(self):
+        r = self.client.post(self.URL, {**self.NOITE, "conteudo": {"atual_texto": "Só um"}}, format="json")
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post(self.URL, {**self.NOITE, "conteudo": self.TEXTOS}, format="json")
+        self.assertEqual((r.status_code, r.data["registro"]["por"]), (200, "Técnico"))
+        self.client.post(self.URL, {**self.NOITE, "conteudo": {**self.TEXTOS, "futuro_texto": "Corrigido."}}, format="json")
+        self.assertEqual(PanoramaMeteorologico.objects.count(), 1)
+        r = self.client.get("/api/briefings/", {"data": "2026-12-24", "periodo": "noite"})
+        self.assertEqual((r.data["panorama"]["conteudo"]["futuro_texto"], r.data["panorama"]["validado"]["por"]), ("Corrigido.", "Técnico"))
+        self.assertIsNone(self.client.get("/api/briefings/", {"data": "2026-12-24", "periodo": "dia"}).data["panorama"]["validado"])
+
+    def test_outro_horario(self):
+        r = self.client.post(self.URL, {"inicio": "2026-12-24T13:00:00-03:00", "fim": "2026-12-24T18:00:00-03:00", "conteudo": self.TEXTOS}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        for ruim in ({"inicio": "x", "fim": "y"}, {"inicio": self.NOITE["fim"], "fim": self.NOITE["inicio"]}, {"inicio": self.NOITE["inicio"], "fim": "2026-12-26T18:00:00-03:00"}):
+            self.assertEqual(self.client.get(self.URL, ruim).status_code, 400)
+
+    def test_sem_dados_diz_o_que_falta(self):
+        r = self.client.get(self.URL, {"inicio": "2026-01-11T06:00:00-03:00", "fim": "2026-01-11T18:00:00-03:00"})
         self.assertIsNone(r.data["registro"])
         self.assertIn("previsão de 11/01 (ainda não cadastrada)", r.data["sugestao"]["faltas"])
-        self.assertEqual(r.data["sugestao"]["conteudo"]["atual_texto"], "")  # chuva de agora não serve para outro dia
 
     def test_frase_da_chuva(self):
-        f = briefing.frase_chuva_agora({"CAPITAL": {"rotulo": "Moderada"}, "SUL II": {"rotulo": "Fraca"}, "COSTA VERDE": {"rotulo": "Moderada"}})
+        f = panorama.frase_chuva_agora({"CAPITAL": {"rotulo": "Moderada"}, "SUL II": {"rotulo": "Fraca"}, "COSTA VERDE": {"rotulo": "Moderada"}})
         self.assertEqual(f, "No momento, há registros de chuva moderada nas regiões Costa Verde e Capital e chuva fraca na região Sul II.")
 
 

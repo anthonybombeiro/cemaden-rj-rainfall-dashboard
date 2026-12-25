@@ -21,13 +21,12 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * Precisa do usuário: lista de e-mails dos municípios e o texto-padrão.
 
 ### 3. Briefing e tendência produzidos no painel
-Pedido do usuário em 24/12/2026. Telas, textos e artes feitos, ainda não publicados: `docs/briefing-e-tendencia.md`.
+Pedido do usuário em 24/12/2026. Feitos, ainda não publicados: panorama meteorológico e briefing na estrutura definida pelo usuário em 25/12/2026. Próximo passo: rever a tendência com ele. Detalhes: `docs/briefing-e-tendencia.md`.
 * Falta o usuário confirmar o texto de 2026 e aprovar as artes.
 * Depois: o painel preencher o número no lugar do técnico, continuando a numeração da equipe.
 
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
-* Símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo em boa resolução, para trocar `public/arte/orgaos.png`.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Item "Revisar e enviar a previsão" do checklist: 15h30 ou 16h?
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.

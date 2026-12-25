@@ -1,14 +1,26 @@
-/** Briefing (18 h e 06 h) e tendência (segunda e quinta) do plantão: contrato da API e textos prontos para copiar.
- * O número é o da equipe, digitado pelo técnico. Regras no backend (core/briefing.py). Documentação: docs/briefing-e-tendencia.md. */
-import { getJson } from "@/lib/api";
+/** Panorama meteorológico (previsão de curto prazo), briefing (06 h e 18 h) e tendência (segunda e quinta): contrato da API e textos prontos para
+ * copiar. O número é o da equipe, digitado pelo técnico. Regras no backend (core/panorama.py e core/briefing.py). Documentação: docs/briefing-e-tendencia.md. */
+import { getJson, RiskLevel } from "@/lib/api";
 import { enviar } from "@/lib/producaoMet";
 
 export type Periodo = "noite" | "dia";
-export type CampoBriefing =
+export type CampoPanorama =
   | "atual_temperatura" | "atual_ventos" | "atual_umidade_max" | "atual_umidade_min" | "atual_texto"
-  | "futuro_temperatura" | "futuro_ventos" | "futuro_chuvas" | "futuro_texto"
-  | "aviso" | "ressaca" | "severidade" | "incendio" | "hidrologico" | "deslizamento";
-export type ConteudoBriefing = Record<CampoBriefing, string>;
+  | "futuro_temperatura" | "futuro_ventos" | "futuro_chuvas" | "futuro_texto";
+export type ConteudoPanorama = Record<CampoPanorama, string>;
+export type PanoramaResposta = {
+  inicio: string; fim: string; registro: { conteudo: ConteudoPanorama; por: string; em: string } | null;
+  recentes: { inicio: string; fim: string; por: string }[]; sugestao?: { conteudo: ConteudoPanorama; faltas: string[] };
+};
+
+export type Area = "met" | "hidro" | "geo";
+export type CampoBriefing = "ressaca" | "aviso" | "incendio" | "severidade" | "hidrologico" | "hidro_previsao" | "transbordo" | "deslizamento" | "geo_previsao";
+/** município → nível de risco */
+export type MapaRisco = Record<string, RiskLevel>;
+/** A parte do briefing de uma área: os textos e os mapas de risco. */
+export type Parte = { conteudo: Partial<Record<CampoBriefing, string>>; mapas: Partial<Record<CampoBriefing, MapaRisco>> };
+/** `por` vazio: saiu sem ninguém validar. */
+export type ParteSalva = Parte & { por: string; em: string | null };
 export type DiaTendencia = { data: string; texto: string; tmax: number | null; tmin: number | null; icone: string };
 
 type Envio = { numero: number | null; enviado_em: string | null; enviado_por: string; atualizado_por: string; atualizado_em: string };
@@ -19,13 +31,19 @@ export type Produto<Conteudo, Sugestao> = {
   numeracao: { ultimo: number | null; repetido_em: string | null }; sugestao?: Sugestao;
 };
 export type CorpoTendencia = { resumo: string; dias: DiaTendencia[] };
-export type BriefingResposta = Produto<{ conteudo: ConteudoBriefing }, { conteudo: ConteudoBriefing; faltas: string[] }> & { periodo: Periodo };
+export type BriefingResposta = Produto<{ partes: Partial<Record<Area, ParteSalva>> }, Record<Area, Parte>> & {
+  periodo: Periodo; inicio: string; fim: string; panorama: { conteudo: ConteudoPanorama; validado: { por: string; em: string } | null };
+};
 export type TendenciaResposta = Produto<CorpoTendencia, CorpoTendencia & { sem_previsao: string[] }>;
 
 const consulta = (p: Record<string, string | undefined>) => new URLSearchParams(Object.entries(p).filter((x): x is [string, string] => !!x[1])).toString();
 export const fetchBriefing = (periodo: Periodo, data?: string) => getJson<BriefingResposta>(`/briefings/?${consulta({ periodo, data })}`);
-export const salvarBriefing = (d: { data: string; periodo: Periodo; numero: string; conteudo: ConteudoBriefing }) => enviar<BriefingResposta>("/briefings/", "POST", d);
-export const marcarBriefing = (data: string, periodo: Periodo, enviado: boolean) => enviar<BriefingResposta>("/briefings/envio/", "POST", { data, periodo, enviado });
+export const salvarNumeroBriefing = (data: string, periodo: Periodo, numero: string) => enviar<BriefingResposta>("/briefings/", "POST", { data, periodo, numero });
+export const validarParte = (data: string, periodo: Periodo, area: Area, parte: Parte) => enviar<BriefingResposta>("/briefings/", "POST", { data, periodo, area, ...parte });
+export const marcarBriefing = (data: string, periodo: Periodo, enviado: boolean, tela?: { panorama: ConteudoPanorama; partes: Partial<Record<Area, Parte>> }) =>
+  enviar<BriefingResposta>("/briefings/envio/", "POST", { data, periodo, enviado, ...tela });
+export const fetchPanorama = (inicio: string, fim: string) => getJson<PanoramaResposta>(`/panoramas/?${consulta({ inicio, fim })}`);
+export const validarPanorama = (d: { inicio: string; fim: string; conteudo: ConteudoPanorama }) => enviar<PanoramaResposta>("/panoramas/", "POST", d);
 export const fetchTendencia = (data?: string) => getJson<TendenciaResposta>(`/tendencias/?${consulta({ data })}`);
 export const salvarTendencia = (d: { data: string; numero: string } & CorpoTendencia) => enviar<TendenciaResposta>("/tendencias/", "POST", d);
 export const marcarTendencia = (data: string, enviado: boolean) => enviar<TendenciaResposta>("/tendencias/envio/", "POST", { data, enviado });
@@ -57,14 +75,22 @@ export function intervaloDias(dias: DiaTendencia[]): string {
 }
 
 // ---------------------------------------------------------------- textos
-/** Seções que só entram quando têm texto, na ordem da arte. */
-export const SECOES: { campo: CampoBriefing; titulo: string }[] = [
-  { campo: "aviso", titulo: "Aviso meteorológico" },
-  { campo: "ressaca", titulo: "Aviso de ressaca (Marinha)" },
-  { campo: "severidade", titulo: "Severidade meteorológica" },
-  { campo: "incendio", titulo: "Risco de incêndio florestal" },
-  { campo: "hidrologico", titulo: "Risco hidrológico" },
-  { campo: "deslizamento", titulo: "Risco de deslizamento" },
+/** Folhas do carrossel depois do panorama, na ordem definida pelo usuário em 25/12/2026. Só entram quando têm texto. `mapa`: a folha leva o mapa do risco. */
+export const SECOES: { campo: CampoBriefing; area: Area; titulo: string; mapa?: boolean; max: number }[] = [
+  { campo: "ressaca", area: "met", titulo: "Aviso de ressaca", max: 1000 },
+  { campo: "aviso", area: "met", titulo: "Aviso meteorológico", max: 1500 },
+  { campo: "incendio", area: "met", titulo: "Risco de incêndio florestal", mapa: true, max: 700 },
+  { campo: "severidade", area: "met", titulo: "Severidade meteorológica", mapa: true, max: 700 },
+  { campo: "hidrologico", area: "hidro", titulo: "Risco hidrológico", mapa: true, max: 700 },
+  { campo: "hidro_previsao", area: "hidro", titulo: "Hidrologia: próximas horas", max: 800 },
+  { campo: "transbordo", area: "hidro", titulo: "Rios com transbordo", max: 1200 },
+  { campo: "deslizamento", area: "geo", titulo: "Risco geológico", mapa: true, max: 700 },
+  { campo: "geo_previsao", area: "geo", titulo: "Geologia: próximas horas", max: 800 },
+];
+export const AREAS: { area: Area; titulo: string; quem: string }[] = [
+  { area: "met", titulo: "Meteorologia", quem: "meteorologista" },
+  { area: "hidro", titulo: "Hidrologia", quem: "hidrólogo" },
+  { area: "geo", titulo: "Geologia", quem: "geólogo" },
 ];
 const RODAPE = [
   "Em caso de mudança de cenário, a Defesa Civil Estadual atualizará as informações e emitirá os alertas necessários pelas equipes de monitoramento do CEMADEN-RJ.",
@@ -74,20 +100,35 @@ const numeroAno = (numero: string, ano: number) => `${numero.trim() || "___"}/${
 const linha = (rotulo: string, valor: string) => (valor.trim() ? [`${rotulo}: ${valor.trim().replace(/\.$/, "")}.`] : []);
 const paragrafos = (blocos: string[]) => blocos.map((b) => b.trim()).filter(Boolean).join("\n\n");
 
-/** À noite o cenário atual traz a máxima do dia e o futuro, a mínima da madrugada; de manhã é o contrário. */
-export const extremosDoPeriodo = (p: Periodo) => (p === "noite" ? { atual: "máxima", futuro: "mínima" } : { atual: "mínima", futuro: "máxima" });
-export const umidade = (c: ConteudoBriefing) => [c.atual_umidade_max && `máxima de ${c.atual_umidade_max}`, c.atual_umidade_min && `mínima de ${c.atual_umidade_min}`].filter(Boolean).join(" e ");
+/** Antes do meio-dia o cenário atual traz a mínima registrada; depois, a máxima. O futuro traz a mínima quando a validade vira a noite. */
+export const extremosDoPeriodo = (inicio: string, fim: string) => {
+  const [a, b] = [new Date(inicio), new Date(new Date(fim).getTime() - 60_000)];
+  return { atual: a.getHours() < 12 ? "mínima" : "máxima", futuro: a.toDateString() === b.toDateString() ? "máxima" : "mínima" };
+};
+const horaCurta = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, "0") : ""}`;
+};
+/** "18h às 06h" */
+export const faixaHoras = (inicio: string, fim: string) => `${horaCurta(inicio)} às ${horaCurta(fim)}`;
+export const umidade = (c: ConteudoPanorama) => [c.atual_umidade_max && `máxima de ${c.atual_umidade_max}`, c.atual_umidade_min && `mínima de ${c.atual_umidade_min}`].filter(Boolean).join(" e ");
 
-export function textoBriefing(data: string, periodo: Periodo, ano: number, numero: string, c: ConteudoBriefing): string {
-  const ext = extremosDoPeriodo(periodo);
+function cenarios(inicio: string, fim: string, c: ConteudoPanorama): string[] {
+  const ext = extremosDoPeriodo(inicio, fim);
   const medidos = [...linha(`Temperatura ${ext.atual} registrada`, c.atual_temperatura), ...linha("Ventos", c.atual_ventos), ...linha("Umidade relativa do ar", umidade(c))];
   const previstos = [...linha(`Temperatura ${ext.futuro} prevista`, c.futuro_temperatura), ...linha("Ventos", c.futuro_ventos), ...linha("Chuvas", c.futuro_chuvas.replace(/^Chuva /, ""))];
+  return ["*CENÁRIO ATUAL*", paragrafos([c.atual_texto, medidos.join("\n")]), "", "*CENÁRIO FUTURO*", paragrafos([c.futuro_texto, previstos.join("\n")]), ""];
+}
+
+export function textoPanorama(inicio: string, fim: string, c: ConteudoPanorama): string {
+  return ["*SEDEC-RJ*", "_CEMADEN-RJ_", "", "PANORAMA METEOROLÓGICO", `Data: ${new Date(inicio).toLocaleDateString("pt-BR")}`, `Validade: ${faixaHoras(inicio, fim)}`, "", ...cenarios(inicio, fim, c), ...RODAPE].join("\n");
+}
+
+export function textoBriefing(r: Pick<BriefingResposta, "ano" | "inicio" | "fim">, numero: string, c: ConteudoPanorama, textos: Parte["conteudo"]): string {
   return [
-    "*SEDEC-RJ*", "_CEMADEN-RJ_", "", `BRIEFING DAS CONDIÇÕES METEOROLÓGICAS n° ${numeroAno(numero, ano)}`, `Data: ${dataLonga(diaDoBriefing(data, periodo))}`,
-    `Rodada: ${periodo === "noite" ? "19h às 07h" : "07h às 19h"}`, "", "DEFESA CIVIL ESTADUAL INFORMA:", "",
-    "*CENÁRIO ATUAL*", paragrafos([c.atual_texto, medidos.join("\n")]), "",
-    ...SECOES.filter((s) => c[s.campo].trim()).flatMap((s) => [`*${s.titulo.toUpperCase()}*`, c[s.campo].trim(), ""]),
-    "*CENÁRIO FUTURO*", "PANORAMA METEOROLÓGICO", paragrafos([c.futuro_texto, previstos.join("\n")]), "", ...RODAPE,
+    "*SEDEC-RJ*", "_CEMADEN-RJ_", "", `BRIEFING DAS CONDIÇÕES METEOROLÓGICAS n° ${numeroAno(numero, r.ano)}`, `Data: ${new Date(r.inicio).toLocaleDateString("pt-BR")}`,
+    `Rodada: ${faixaHoras(r.inicio, r.fim)}`, "", "DEFESA CIVIL ESTADUAL INFORMA:", "", ...cenarios(r.inicio, r.fim, c),
+    ...SECOES.filter((s) => textos[s.campo]?.trim()).flatMap((s) => [`*${s.titulo.toUpperCase()}*`, textos[s.campo]!.trim(), ""]), ...RODAPE,
   ].join("\n");
 }
 
@@ -104,3 +145,9 @@ export function textoTendencia(ano: number, numero: string, resumo: string, dias
 
 /** Período que o técnico está produzindo agora: das 00 h às 07 h o da manhã; no resto do dia, o da noite. */
 export const periodoDeAgora = (): Periodo => (new Date().getHours() < 7 ? "dia" : "noite");
+
+/** Horários fixos do panorama: 06 h às 18 h ou 18 h às 06 h de um dia. */
+export function horarioFixo(dia: string, manha: boolean): { inicio: string; fim: string } {
+  const inicio = new Date(`${dia}T${manha ? "06" : "18"}:00:00`);
+  return { inicio: inicio.toISOString(), fim: new Date(inicio.getTime() + 12 * 3_600_000).toISOString() };
+}
