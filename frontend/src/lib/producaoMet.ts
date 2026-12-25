@@ -199,6 +199,8 @@ export type PendenciaTecnica = {
 };
 export type LivroResposta = {
   data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[]; autonomos: string[];
+  /** Nome de quem está logado (vazio para quem só consulta) e dos técnicos cadastrados. */
+  usuario_atual: string; tecnicos: string[];
   pendencias_tecnicas: PendenciaTecnica[]; categorias_pendencia: { id: string; rotulo: string }[];
   pendencias: { chave: string; tipo: "falta" | "numero"; texto: string }[];
 };
@@ -254,6 +256,14 @@ function linhaPendencia(p: PendenciaTecnica): string {
   const r = p.resolvida;
   const fim = r ? `; resolvida em ${dataBr(r.em)} às ${hhmm(r.em).replace(":", "h")}${r.solucao ? `: ${semPonto(r.solucao)}` : ""}` : "";
   return `- ${p.categoria_rotulo}: ${semPonto(p.descricao)} (desde ${dataBr(`${p.desde}T12:00:00`)}${fim}).`;
+}
+/** Operador em branco = quem está preenchendo (cada um entra com o próprio login). À noite, no turno em andamento, só preenche o da noite se for outra
+ * pessoa: em branco já vale o mesmo do dia. É sugestão: o técnico pode trocar. */
+export function comOperadorPadrao(f: RegistroLivro, nome: string, emAndamento: boolean, agora = new Date()): RegistroLivro {
+  if (!nome || (f.formato === 1 && f.texto)) return f;
+  if (!f.operador.trim()) return { ...f, operador: nome };
+  const noite = agora.getHours() >= 19 || agora.getHours() < 7;
+  return emAndamento && noite && !f.operador_noite.trim() && f.operador.trim() !== nome ? { ...f, operador_noite: nome } : f;
 }
 /** Texto do e-mail do L.O. no formato dos e-mails reais da equipe: duas seções, linhas em ordem de hora, frases de troca, pendências técnicas, Obs. e
  * assinatura. */
