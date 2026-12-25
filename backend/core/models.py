@@ -1219,6 +1219,62 @@ class ItemPlantao(models.Model):
         return f"{self.data} · {self.codigo}"
 
 
+class Briefing(models.Model):
+    """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
+    seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o
+    briefing sai. O painel não envia nada: marcar como enviado marca o item do checklist, e a linha entra no livro de ocorrências."""
+
+    class Periodo(models.TextChoices):
+        NOITE = "noite", "Noite"
+        DIA = "dia", "Manhã"
+
+    data = models.DateField(help_text="Data em que o turno começou (07 h).")
+    periodo = models.CharField(max_length=5, choices=Periodo.choices)
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº da equipe, digitado pelo técnico.")
+    ano = models.PositiveIntegerField()
+    conteudo = models.JSONField(default=dict, blank=True, help_text="Campos do briefing (`core/briefing.py`, CAMPOS).")
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data", "periodo"]
+        constraints = [models.UniqueConstraint(fields=["data", "periodo"], name="unique_briefing_turno_periodo")]
+        verbose_name = "briefing"
+        verbose_name_plural = "briefings"
+
+    def __str__(self):
+        return f"Briefing nº {self.numero or '—'}/{self.ano} · {self.data} {self.get_periodo_display()}"
+
+
+class Tendencia(models.Model):
+    """Previsão e tendência meteorológica para os próximos dias (segunda e quinta, em geral 4 dias), uma por turno. Número da equipe, digitado pelo
+    técnico. Como no briefing, o painel não envia: marcar como enviada marca o item do checklist."""
+
+    data = models.DateField(unique=True, help_text="Data em que o turno começou (07 h).")
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº da equipe, digitado pelo técnico.")
+    ano = models.PositiveIntegerField()
+    resumo = TextFieldSeguro(blank=True)
+    dias = models.JSONField(default=list, blank=True, help_text="[{data, texto, tmax, tmin, icone}] em ordem de data.")
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "tendência meteorológica"
+        verbose_name_plural = "tendências meteorológicas"
+
+    def __str__(self):
+        return f"Tendência nº {self.numero or '—'}/{self.ano} · {self.data}"
+
+
 class ConfiguracaoPlantao(models.Model):
     """Configuração do plantão da meteorologia (uma linha só, pk=1; Admin): destinatários do e-mail do L.O. (um por linha). Ficam aqui
     e não no código para não expor e-mails pessoais."""

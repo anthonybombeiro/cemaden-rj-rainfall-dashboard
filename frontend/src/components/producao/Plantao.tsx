@@ -7,11 +7,13 @@ import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, numerarItem } from "@/lib/producaoMet";
 
-export type SubMet = "plantao" | "informativo" | "acumulados" | "aviso" | "livro" | "suporte";
+export type SubMet = "plantao" | "informativo" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
+/** Turno e item do checklist de onde a tela foi aberta. */
+export type OrigemChecklist = { data: string; codigo: string };
 
 /** Checklist do plantão (07 h → 07 h) do Protocolo de Meteorologia: horários, item atual em destaque, "feito" com quem e quando (compartilhado entre
  * os técnicos) e as pendências que o turno anterior deixou. Os alertas de limiar ficam no topo. */
-export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }) {
+export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: OrigemChecklist) => void }) {
   const [dados, setDados] = useState<Checklist | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
       setErro(e instanceof Error ? e.message : "Falha ao gravar o número.");
     }
   };
-  const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", passagem: "livro" };
+  const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", briefing_noite: "briefing", briefing_dia: "briefing", tendencia: "tendencia", passagem: "livro" };
   const feitos = dados?.itens.filter((i) => i.feito).length ?? 0;
   const diaAnterior = (iso: string) => new Date(new Date(`${iso}T12:00:00`).getTime() - 86_400_000).toLocaleDateString("sv-SE");
 
@@ -123,7 +125,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
                 </label>
               )}
               {atalho[i.codigo] && onAbrir && (
-                <button type="button" onClick={() => onAbrir(atalho[i.codigo])} className="shrink-0 rounded border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-white">
+                <button type="button" onClick={() => onAbrir(atalho[i.codigo], dados ? { data: dados.data, codigo: i.codigo } : undefined)} className="shrink-0 rounded border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-white">
                   Abrir
                 </button>
               )}
