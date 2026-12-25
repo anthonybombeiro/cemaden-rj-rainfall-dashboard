@@ -12,8 +12,6 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700
 export const LARGURA = 1080;
 export const ALTURA = 1350;
 export const COR = { marinho: "#152f60", texto: "#1b4377", laranja: "#fa5300", laranjaTexto: "#d64500", claro: "#e8f0f9", linha: "#d9e3ef" };
-/** Perfis das redes sociais, na ordem em que aparecem nas artes. */
-export const PERFIS = ["@cemadenrj", "@defesacivil_rj"];
 
 /** "a, b e c" */
 export const juntar = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
@@ -46,6 +44,9 @@ export function Cabecalho({ altura, children }: { altura: number; children: Reac
 }
 
 /** Rodapé com os símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo do Estado. */
+/** Perfis citados em todas as artes: o CEMADEN-RJ, que faz o produto, e a Defesa Civil Estadual. */
+export const PERFIS = ["@cemadenrj", "@defesacivil_rj"];
+
 export function Rodape({ altura, fonte, children }: { altura: number; fonte?: boolean; children: ReactNode }) {
   return (
     <div style={{ flex: "none", height: altura, background: COR.marinho, color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 52px" }}>
