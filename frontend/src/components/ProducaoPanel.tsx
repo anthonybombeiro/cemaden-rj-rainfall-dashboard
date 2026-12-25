@@ -10,6 +10,7 @@ import MapaNiveis from "@/components/monitoramento/MapaNiveis";
 import { API_BASE_URL } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { AutomacaoNm, ESCALA_NM, fetchAutomacaoNm, fetchNiveis, fetchRegistrosNivel, fetchSugestoes, fmtDataHora, NiveisResposta, NIVEIS_NM, RegistroNivel, Sugestao } from "@/lib/nivelMonitoramento";
+import { AreaEdicao, usePode } from "@/lib/permissoes";
 
 type Sub = "lancar" | "pendencias" | "historico" | "suporte";
 
@@ -26,6 +27,7 @@ const NOME_RISCO: Record<string, string> = { muito_baixo: "muito baixo", baixo: 
  * (onde o risco pede inserção humana), o histórico de lançamentos e o Suporte (Guia do Plantão). A visualização do NM vigente
  * (mapa, contagens, regionais) fica em Alertas → Nível de Monitoramento. */
 export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?: string[] }) {
+  const edita = usePode("nivel");
   const [dados, setDados] = useState<NiveisResposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
@@ -160,7 +162,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
               </div>
             </div>
             <div className="min-w-0 rounded-lg border border-gray-200 bg-white p-3">
-              <LancarNivel dados={dados} selecionados={selecionados} pre={pre} onLimpar={() => setSelecionados([])} onRegistrado={() => { carregar(); setPre(null); }} />
+              <AreaEdicao area="nivel"><LancarNivel dados={dados} selecionados={selecionados} pre={pre} onLimpar={() => setSelecionados([])} onRegistrado={() => { carregar(); setPre(null); }} /></AreaEdicao>
             </div>
           </div>
         )}
@@ -175,7 +177,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
                   </span>
                   <button
                     type="button"
-                    disabled={aplicando || !auto.ativo}
+                    disabled={!edita || aplicando || !auto.ativo}
                     onClick={async () => {
                       setAplicando(true);
                       try {
@@ -218,7 +220,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
                 </p>
                 {municipios.length > 1 && <p className="mt-1 text-gray-500">{municipios.join(", ")}</p>}
                 <p className="mt-1 text-gray-500">{s.orientacao}</p>
-                <button
+                {edita && <button
                   type="button"
                   className="mt-1.5 rounded bg-blue-600 px-2.5 py-1 font-medium text-white hover:bg-blue-700"
                   onClick={() => {
@@ -228,7 +230,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
                   }}
                 >
                   Abrir no formulário
-                </button>
+                </button>}
               </div>
             ))}
           </div>

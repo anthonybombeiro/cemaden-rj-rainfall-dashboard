@@ -1098,6 +1098,30 @@ class ConfiguracaoInformativo(models.Model):
 
 
 
+class RetiradaAcumulado(models.Model):
+    """Dado suspeito tirado SÓ da publicação dos 10 maiores acumulados em 24 h (24/12/2026, pedido do usuário), com quem tirou e quem devolveu. Não é
+    uma suspensão: o resto do painel continua usando o dado. A linha nunca é apagada: é o registro para consulta. Vale para a janela que termina em
+    `janela_fim`; nome, município e valor ficam copiados, para o registro continuar legível se a estação mudar ou sair do cadastro."""
+
+    janela_fim = models.DateTimeField(db_index=True, help_text="Fim da janela de 24 h da publicação (normalmente 06 h).")
+    station = models.ForeignKey(Station, null=True, on_delete=models.SET_NULL, related_name="retiradas_acumulado")
+    estacao_nome = models.CharField(max_length=255)
+    municipio = models.CharField(max_length=120, blank=True)
+    valor_mm = models.FloatField(help_text="Acumulado em 24 h no momento em que foi tirado.")
+    tirado_por = models.CharField(max_length=310)
+    tirado_em = models.DateTimeField(auto_now_add=True)
+    devolvido_por = models.CharField(max_length=310, blank=True)
+    devolvido_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-tirado_em"]
+        verbose_name = "dado tirado da publicação de acumulados"
+        verbose_name_plural = "dados tirados da publicação de acumulados"
+
+    def __str__(self):
+        return f"{self.municipio} · {self.estacao_nome} · {self.valor_mm} mm · {self.tirado_por}"
+
+
 class AvisoMeteorologico(models.Model):
     """Aviso meteorológico do CEMADEN-RJ (nº/AAAA), emitido pelas meteorologistas e arte para as redes: vigência, região (vazio = todo o estado),
     sistemas atuantes, texto (trechos entre ** viram negrito) e o SMS/TV do Idap (146 e 62 caracteres). O painel NÃO envia nada: registra o aviso e
@@ -1115,8 +1139,9 @@ class AvisoMeteorologico(models.Model):
     vigencia_fim = models.DateTimeField(db_index=True)
     regioes = models.JSONField(default=list, blank=True, help_text="REDECs do aviso; vazio = todo o estado.")
     sistemas = models.JSONField(default=list, blank=True, help_text="Códigos do catálogo de sistemas atuantes.")
-    icones = models.JSONField(default=list, blank=True, help_text='"chuva" e/ou "vento".')
-    texto = TextFieldSeguro(blank=True, help_text="Texto do aviso; trechos entre ** ficam em negrito na arte.")
+    icones = models.JSONField(default=list, blank=True, help_text='"chuva", "vento" e/ou "calor".')
+    texto = TextFieldSeguro(blank=True, help_text="Texto original do aviso (vai na legenda da publicação); trechos entre ** ficam em negrito.")
+    resumo = models.JSONField(default=dict, blank=True, help_text="Resumo da arte: titulo, linha, esperar [{icone, titulo, texto}] e fazer [{icone, texto}].")
     sms_texto = models.CharField(max_length=146, blank=True, help_text="Mensagem do SMS do Idap (até 146 caracteres).")
     tv_texto = models.CharField(max_length=62, blank=True, help_text="Mensagem da TV por assinatura do Idap (até 62 caracteres).")
     idap_enviado = models.BooleanField(default=False)
@@ -1388,3 +1413,155 @@ class BoiaLeitura(models.Model):
 
     def __str__(self):
         return f"{self.boia} {self.instante:%d/%m/%Y %H:%M}"
+
+
+# ---------------------------------------------------------------- Avisos e alertas de risco: área própria de inserção (23/12/2026, EM TESTE)
+class AvisoRisco(models.Model):
+    """Aviso hidrológico ou geológico de uma REDEC ("mensagem" no painel antigo da GridLab): abre com risco Baixo ou maior, recebe
+    atualizações e encerra quando a REDEC inteira volta a Muito baixo. Documentação: docs/avisos-alertas-modelagem.md.
+
+    EM TESTE: nada aqui alimenta `RiskAlert`, o Nível de Monitoramento, os mapas nem as páginas públicas."""
+
+    class Tipo(models.TextChoices):
+        HIDROLOGICO = "hidrologico", "Hidrológico"
+        GEOLOGICO = "geologico", "Geológico"
+
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    numero = models.PositiveIntegerField(help_text="Sequência contínua por tipo (não reinicia no ano), como no painel antigo.")
+    redec = models.CharField(max_length=40)
+    # "tipo|redec" enquanto aberto e NULL depois de encerrado: garante no banco um só aviso aberto por tipo e REDEC (o MySQL não tem índice parcial).
+    aberto_chave = models.CharField(max_length=70, null=True, blank=True, unique=True, editable=False)
+    criado_em = models.DateTimeField()
+    encerrado_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-numero"]
+        constraints = [models.UniqueConstraint(fields=["tipo", "numero"], name="unique_aviso_risco_tipo_numero")]
+        indexes = [models.Index(fields=["tipo", "redec", "-numero"], name="aviso_risco_tipo_redec_idx")]
+        verbose_name = "aviso de risco (teste)"
+        verbose_name_plural = "avisos de risco (teste)"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} nº {self.numero} · {self.redec}"
+
+
+class AvisoRiscoAtualizacao(models.Model):
+    """Cada emissão do aviso (00 = abertura). Só se acrescenta: nunca se edita nem se apaga."""
+
+    aviso = models.ForeignKey(AvisoRisco, on_delete=models.PROTECT, related_name="atualizacoes")
+    sequencia = models.PositiveIntegerField()
+    risco = models.CharField(max_length=20, choices=RiskAlert.Risco.choices)
+    municipios = models.JSONField(default=list, blank=True, help_text="Municípios atingidos; lista vazia = a REDEC inteira.")
+    registrado_por = models.CharField(max_length=150, blank=True)
+    registrado_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["aviso_id", "sequencia"]
+        constraints = [models.UniqueConstraint(fields=["aviso", "sequencia"], name="unique_aviso_risco_sequencia")]
+        verbose_name = "atualização de aviso de risco (teste)"
+        verbose_name_plural = "atualizações de avisos de risco (teste)"
+
+    def __str__(self):
+        return f"{self.aviso} · atualização {self.sequencia:02d} · {self.get_risco_display()}"
+
+
+class BoletimRisco(models.Model):
+    """Boletim único do estado com o risco das 11 REDECs: severidade meteorológica ou incêndio florestal. O novo substitui o anterior.
+    EM TESTE, como `AvisoRisco`."""
+
+    class Tipo(models.TextChoices):
+        METEOROLOGICO = "meteorologico", "Severidade meteorológica"
+        INCENDIO = "incendio", "Risco de incêndio florestal"
+
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    numero = models.PositiveIntegerField(help_text="Sequência contínua por tipo.")
+    ativo_chave = models.CharField(max_length=20, null=True, blank=True, unique=True, editable=False, help_text="Igual ao tipo no boletim vigente; NULL nos demais.")
+    riscos = models.JSONField(default=dict, help_text="{REDEC: risco} das 11 REDECs.")
+    registrado_por = models.CharField(max_length=150, blank=True)
+    registrado_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-numero"]
+        constraints = [models.UniqueConstraint(fields=["tipo", "numero"], name="unique_boletim_risco_tipo_numero")]
+        verbose_name = "boletim de risco por REDEC (teste)"
+        verbose_name_plural = "boletins de risco por REDEC (teste)"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} nº {self.numero}"
+
+
+class CanalTelegram(models.Model):
+    """Canal do Telegram que recebe os avisos de uma REDEC. O token do bot NÃO fica aqui: vai só no .env do servidor (AVISOS_TELEGRAM_BOT_TOKEN)."""
+
+    redec = models.CharField(max_length=40, unique=True)
+    chat_id = models.CharField(max_length=60, blank=True, help_text="@nome do canal público ou o ID numérico do canal privado.")
+    link = models.CharField(max_length=120, blank=True, help_text="Endereço para entrar no canal (t.me/…).")
+    ativo = models.BooleanField(default=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "canal do Telegram"
+        verbose_name_plural = "canais do Telegram"
+
+    def __str__(self):
+        return f"{self.redec} · {self.chat_id or 'sem canal'}"
+
+
+class EnvioTelegram(models.Model):
+    """Registro de cada mensagem destinada a um canal. Em teste a situação é sempre `simulado`: nada sai do painel."""
+
+    class Situacao(models.TextChoices):
+        SIMULADO = "simulado", "Simulado"
+        ENVIADO = "enviado", "Enviado"
+        FALHOU = "falhou", "Falhou"
+        SEM_CANAL = "sem_canal", "Sem canal"
+
+    redec = models.CharField(max_length=40)
+    tipo = models.CharField(max_length=20)
+    texto = TextFieldSeguro()
+    situacao = models.CharField(max_length=10, choices=Situacao.choices)
+    detalhe = models.CharField(max_length=200, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "envio ao Telegram"
+        verbose_name_plural = "envios ao Telegram"
+
+
+class PerfilUsuario(models.Model):
+    """Tipo de acesso de quem não é administrador (administrador continua sendo `is_superuser`). Sem perfil = Operador CEMADEN-RJ. O que cada tipo grava: api/permissoes.py."""
+
+    class Tipo(models.TextChoices):
+        OPERADOR = "operador", "Operador CEMADEN-RJ"
+        AVANCADO = "avancado", "Usuário avançado"
+        LIGACAO = "ligacao", "Oficial de ligação"
+        TECNICO = "tecnico", "Técnico em Meteorologia"
+        GEOLOGO = "geologo", "Especialista - Geólogo"
+        HIDROLOGO = "hidrologo", "Especialista - Hidrólogo"
+        METEOROLOGISTA = "meteorologista", "Especialista - Meteorologista"
+
+    usuario = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="perfil")
+    tipo = models.CharField(max_length=15, choices=Tipo.choices, blank=True)
+    trocar_senha = models.BooleanField(default=False, help_text="Senha provisória: pedir a troca ao entrar.")
+
+    class Meta:
+        verbose_name = "perfil de usuário"
+        verbose_name_plural = "perfis de usuários"
+
+
+class UsuarioLog(models.Model):
+    """Quem criou, editou ou teve a senha redefinida, por quem e quando. Nunca guarda senha."""
+
+    acao = models.CharField(max_length=20)
+    usuario = models.CharField(max_length=150)
+    detalhe = models.CharField(max_length=300, blank=True)
+    autor = models.CharField(max_length=150)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "registro de usuários"
+        verbose_name_plural = "registros de usuários"

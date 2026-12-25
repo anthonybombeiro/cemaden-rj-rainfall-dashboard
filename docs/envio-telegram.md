@@ -26,6 +26,13 @@ Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
 - Limite de 4.096 caracteres por mensagem.
 - Cancelar o informativo no painel não apaga a mensagem do grupo.
 
+- Envia quem edita Meteorologia (`tipos-de-acesso.md`).
+
+## Avisos de risco
+
+A aba Telegram de Avisos e alertas (teste) é outra coisa: um canal por REDEC (`core/avisos_telegram.py`). Usa o mesmo token, mas preencher o token **não**
+liga esses envios: eles só simulam enquanto a área estiver em modo teste.
+
 ## WhatsApp
 
 Em 25/12/2026 não há conexão oficial da Meta para um sistema publicar em **canais** do WhatsApp; a de grupos aceita até 8 participantes e exige conta

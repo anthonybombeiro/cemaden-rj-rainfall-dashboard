@@ -21,6 +21,7 @@ Reproduz os informativos reais nº 168–193/2026 (19 testes em `api/test_inform
 | `GET/PATCH /api/informativos/<id>/` | detalhe / edita. O texto só é regerado se não foi ajustado à mão (ou `regenerar_texto`). Enviado/cancelado: só `observacao` e `publico` |
 | `POST /api/informativos/previa/` | texto ao vivo sem salvar |
 | `POST /api/informativos/<id>/revisar|enviar|cancelar|sms/` | fluxo; cancelar exige motivo; `sms` marca por REDEC |
+| `POST /api/informativos/<id>/telegram/` | publica o texto no grupo do Telegram e registra o envio (503 sem configuração, 409 repetido/vencido/cancelado, 502 se o Telegram falhar, sem mudar o estado) |
 | `GET /api/informativos/acompanhamento/` | vigente, tempo restante, relógio do radar (atrasado?), SMS pendentes, REDECs sem informação, lacunas, próximo número |
 | `GET /api/informativos/estatisticas/?ano=` e `/exportar/?ano=` | números por mês/REDEC; CSV no formato da planilha |
 | `GET /api/publico/informativo/` | **sem login**: último informativo enviado, marcado público e dentro das 6 h (sem nomes de usuários) |
@@ -101,3 +102,9 @@ Regra do usuário: **nada se tira do Compor informativo** (texto livre guiado, S
 - **Imagem de radar/satélite** (`lib/camadaImagem.ts`, `GerarImagemCamada.tsx`): todos os radares do Mapa (REDEMET Pico do Couto, Santa Teresa e **Mosaico Sudeste**; INEA mosaico, Guaratiba, Macaé, Mendanha, Sumaré; **Niterói**) com escolha do **produto** (MAXCAPPI/CAPPI, refletividade, precipitação, velocidade, MAXDISPLAY). No informativo (ícone do radar no card e arte 3:4) e no **Mapa**: botão **📷 Gerar imagem** no menu da camada, ao lado de Nenhuma/Satélite/Radar, que também gera **satélite** (GOES-19 cor verdadeira, IR realçado, canal 13, visível 02; REDEMET realçada, IR, visível) recortado só no estado do RJ. Legenda: "Radar X - atualização de HHhMM (hora local)" / "Satélite X - …". O proxy de imagem aceita também satélite REDEMET e GOES-19 (JPEG, até 12 MB). Todos os satélites (CPTEC e REDEMET) usam latitude linear; os radares seguem o esticamento do Mapa (corrigido em 31/10: a REDEMET estava como Mercator).
 - **Rodapé:** removidas "Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais." e "Sigam o perfil @defesacivil_rj para informações atualizadas." (padrão do modelo e do rodapé configurado, e dos textos já gravados). Migração 0032 também devolveu aos nº 193, 194 e 195 o texto exatamente como foi enviado (colado pelo usuário).
 - **Informativo antigo sem texto** (importado da planilha, que só tem a matriz): a API devolve o texto gerado pela matriz (sem gravar); antes o compositor abria em branco. A prévia do compositor também não sobrescreve mais o texto de um informativo salvo enquanto a matriz não mudar.
+
+## Botão "Enviar ao Telegram" (25/12/2026) — PR 15, NÃO publicado
+- Fica no compositor e só aparece com o token do robô e o número do grupo no `.env`. Configuração e regras em `envio-telegram.md`.
+- Grava o envio no `historico` do informativo (ação `telegram`); sem migração. A mesma versão não sai duas vezes; **Reabrir para edição** libera o envio da correção.
+- Quem pode: tipos de acesso que editam Meteorologia (rota `informativos-acao` em `api/permissoes.py`).
+- Testes: `api/test_informativo_telegram.py` (6), com o Telegram simulado. Falta o envio real.

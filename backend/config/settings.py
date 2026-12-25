@@ -129,7 +129,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "api.pagination.SafeLimitOffsetPagination",
     "PAGE_SIZE": 200,
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": ["api.permissoes.PermissaoPorArea"],
 }
 
 CORS_ALLOWED_ORIGINS = [
@@ -251,14 +251,18 @@ REDEMET_API_KEY = os.environ.get("REDEMET_API_KEY", "")
 # Google Flood Hub (Flood Forecasting API, floodforecasting.googleapis.com) — chave do projeto no Google
 # Cloud; usada só no servidor (ingestion/floodhub.py), nunca enviada ao navegador.
 FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
+# Robô do Telegram, um só para todos: informativo (core/telegram.py) e avisos de risco (core/avisos_telegram.py, que só enviam fora do modo teste).
+AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
+# Grupo que recebe o informativo meteorológico. Sem ele ou sem o token, o botão de envio não aparece.
+TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
 
 # Radar meteorológico de Petrópolis (radar-morin, CEMADEN-RJ): o equipamento envia por FTP um PNG transparente (máximo de refletividade) a cada 5 min
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
 RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png")
 
-# Robô do Telegram (core/telegram.py) e grupo que recebe o informativo meteorológico. Sem os dois, o botão de envio não aparece.
-AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
+# Pasta pública do site onde ingestion/seirhi.py grava a balneabilidade e as águas interiores do INEA para o painel.
+# Onde ela não existe (desenvolvimento), a coleta fica desligada.
+SEIRHI_DIR = os.environ.get("SEIRHI_DIR", "/home2/prese257/cemadenrj.preserve.rio.br")
 
 LOGGING = {
     "version": 1,

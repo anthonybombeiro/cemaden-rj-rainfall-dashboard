@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 
+import { usePode } from "@/lib/permissoes";
 import { getJson, postComCsrf } from "@/lib/api";
 
 export type VariavelSuspensao =
@@ -158,7 +159,7 @@ type Ctx = {
     municipio?: string;
     variavel?: VariavelSuspensao;
   }) => void;
-  /** false fora do painel (ex.: página avulsa /estacao): sem formulário de suspensão. */
+  /** Pode suspender e reativar; false fora do painel (ex.: página avulsa /estacao) e para quem só consulta. */
   disponivel: boolean;
 };
 
@@ -181,6 +182,7 @@ export function SuspensoesProvider({
   children: ReactNode;
   abrirSuspender: Ctx["abrirSuspender"];
 }) {
+  const edita = usePode("estacoes");
   const [ativas, setAtivas] = useState<Suspensao[]>([]);
   const [versao, setVersao] = useState(0);
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
@@ -228,9 +230,9 @@ export function SuspensoesProvider({
       recarregar,
       suspensaoDe,
       abrirSuspender,
-      disponivel: true,
+      disponivel: edita,
     }),
-    [ativas, recarregar, suspensaoDe, abrirSuspender],
+    [ativas, recarregar, suspensaoDe, abrirSuspender, edita],
   );
   return (
     <SuspensoesContext.Provider value={valor}>

@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core.models import InformativoMeteorologico
 
 U = "/api/informativos/"
@@ -15,8 +16,8 @@ def itens(*regioes, prevista="moderada", atual=""):
 
 class InformativosApiTest(APITestCase):
     def setUp(self):
-        self.u1 = get_user_model().objects.create_user("ana", password="x")
-        self.u2 = get_user_model().objects.create_user("beto", password="x")
+        self.u1 = criar_usuario("tecnico", "ana", password="x")
+        self.u2 = criar_usuario("tecnico", "beto", password="x")
         self.client.force_authenticate(self.u1)
 
     def cria(self, **kw):

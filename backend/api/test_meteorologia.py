@@ -5,8 +5,9 @@ from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core import plantao
-from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station
+from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station, SuspensaoEstacao
 
 
 def local(ano, mes, dia, h=0, m=0):
@@ -16,7 +17,7 @@ def local(ano, mes, dia, h=0, m=0):
 class Base(APITestCase):
     def setUp(self):
         cache.clear()
-        self.user = get_user_model().objects.create_user("tecnico", password="x", first_name="Técnico")
+        self.user = criar_usuario("tecnico", "tecnico", password="x", first_name="Técnico")
         self.client.force_authenticate(self.user)
         RiskAlert.objects.create(tipo="meteorologico", redec="SUL II", municipio="Piraí", risco="baixo")
         RiskAlert.objects.create(tipo="meteorologico", redec="COSTA VERDE", municipio="Mangaratiba", risco="baixo")
@@ -53,7 +54,7 @@ class AcumuladosTest(Base):
         itens = r.data["itens"]
         self.assertEqual([(i["municipio"], i["valor"]) for i in itens], [("Piraí", 67.8), ("Mangaratiba", 31.4)])
         self.assertEqual(itens[0]["regiao_nome"], "Sul II")
-        self.assertEqual(itens[0]["fonte_rotulo"], "CEMADEN/MCTI")
+        self.assertEqual(itens[0]["fonte_rotulo"], "CEMADEN/MCTIC")
         self.assertEqual(itens[1]["fonte_rotulo"], "DC Mangaratiba")
         self.assertEqual(itens[0]["posicao"], 1)
 
@@ -64,6 +65,66 @@ class AcumuladosTest(Base):
         r = self.client.get("/api/meteorologia/acumulados/", {"ref": "2026-11-03T06:00"})
         self.assertEqual(r.data["estacoes_acima_limiar"], 3)
         self.assertTrue(r.data["tabela_recomendada"])
+
+    def _acumulados(self):
+        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt})
+        self.assertEqual(r.status_code, 200, r.data)
+        return r.data
+
+    def _tirar(self, est):
+        return self.client.post("/api/meteorologia/acumulados/retiradas/", {"ref": self.ref_txt, "station_id": est.id}, format="json")
+
+    def test_tirar_da_publicacao_puxa_o_proximo_registra_quem_e_nao_suspende(self):
+        agora = timezone.now().replace(second=0, microsecond=0)
+        self.ref_txt = timezone.localtime(agora).strftime("%Y-%m-%dT%H:%M")
+        dentro = agora - dt.timedelta(hours=5)
+        for i in range(11):
+            RiskAlert.objects.create(tipo="meteorologico", redec="NORTE", municipio=f"Município {i:02d}", risco="baixo")
+            self.chuva(self.estacao("inmet", f"E{i:02d}", f"Município {i:02d}"), dentro, 50 - i)
+        suspeita = self.estacao("inea", "Suspeita", "Piraí")
+        vizinha = self.estacao("inmet", "Vizinha", "Piraí")
+        self.chuva(suspeita, dentro, 190.0)
+        self.chuva(vizinha, dentro, 45.5)
+        d = self._acumulados()
+        self.assertEqual((d["itens"][0]["station_id"], d["itens"][0]["valor"], len(d["itens"]), d["fora"]), (suspeita.id, 190.0, 10, []))
+        login = get_user_model().objects.get().get_username()
+        # sai a suspeita: entra a outra estação do mesmo município
+        r = self._tirar(suspeita)
+        self.assertEqual((r.status_code, r.data["valor"], r.data["municipio"]), (201, 190.0, "Piraí"), r.data)
+        self.assertIn(login, r.data["tirado_por"])
+        self.assertEqual(self._tirar(suspeita).status_code, 200)  # repetir não duplica o registro
+        d2 = self._acumulados()
+        self.assertEqual(len(d2["itens"]), 10)
+        self.assertEqual([i["valor"] for i in d2["itens"] if i["municipio"] == "Piraí"], [45.5])
+        self.assertEqual([(s["id"], s["estacao"], s["valor"]) for s in d2["fora"]], [(r.data["id"], "Suspeita", 190.0)])
+        # sai também a vizinha: Piraí deixa a lista e entra o próximo município
+        self._tirar(vizinha)
+        d3 = self._acumulados()
+        self.assertEqual([i["municipio"] for i in d3["itens"]], [f"Município {i:02d}" for i in range(10)])
+        self.assertEqual([i["posicao"] for i in d3["itens"]], list(range(1, 11)))
+        # não é suspensão: o resto do painel e as outras janelas continuam com o dado
+        self.assertFalse(SuspensaoEstacao.objects.exists())
+        self.assertIn("Suspeita", str(self.client.get("/api/meteorologia/limiares/").data))
+        outra = timezone.localtime(agora - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+        self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": outra}).data["itens"][0]["estacao"], "Suspeita")
+        # colocar de volta: o dado retorna e o registro fica, com quem tirou e quem devolveu
+        outro = criar_usuario("meteorologista", "maria", password="x", first_name="Maria", last_name="Silva")
+        self.client.force_authenticate(outro)
+        self.assertEqual(self.client.post(f"/api/meteorologia/acumulados/retiradas/{r.data['id']}/devolver/").status_code, 200)
+        self.assertEqual(self._acumulados()["itens"][0]["estacao"], "Suspeita")
+        reg = {x["estacao"]: x for x in self.client.get("/api/meteorologia/acumulados/retiradas/").data["retiradas"]}
+        self.assertIn(login, reg["Suspeita"]["tirado_por"])
+        self.assertEqual((reg["Suspeita"]["devolvido_por"], reg["Vizinha"]["devolvido_por"]), ("Maria Silva (maria)", ""))
+        # estação apagada do cadastro: o registro continua
+        suspeita.delete()
+        self.assertEqual(len(self.client.get("/api/meteorologia/acumulados/retiradas/").data["retiradas"]), 2)
+
+    def test_tirar_da_publicacao_recusa_pedido_invalido(self):
+        url = "/api/meteorologia/acumulados/retiradas/"
+        for corpo in ({}, {"station_id": 1}, {"ref": "ontem", "station_id": 1}, {"ref": "2026-12-24T06:00", "station_id": "x"}):
+            self.assertEqual(self.client.post(url, corpo, format="json").status_code, 400, corpo)
+        self.assertEqual(self.client.post(url, {"ref": "2026-12-24T06:00", "station_id": 999999}, format="json").status_code, 404)
+        self.assertEqual(self.client.post(url + "999/devolver/").status_code, 404)
 
     def test_ref_invalida(self):
         self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": "ontem"}).status_code, 400)
@@ -132,6 +193,25 @@ class AvisoTest(Base):
         self.assertEqual(r.status_code, 201, r.data)
         return r.data
 
+    def test_resumo_da_arte(self):
+        a = self.novo(icones=["calor"])
+        self.assertEqual((a["resumo"], a["icones"]), ({}, ["calor"]))
+        url = f"/api/avisos-meteorologicos/{a['id']}/"
+        resumo = {
+            "titulo": "Calor extremo", "linha": "Pode chegar a 40 °C.", "fazer": [{"icone": "agua", "texto": "Beba água"}],
+            "esperar": [{"icone": "calor", "titulo": "Temperatura", "texto": "**" + "x" * 170 + "**"}],
+        }
+        r = self.client.patch(url, {"resumo": resumo}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["resumo"], resumo)
+        # acima do limite é recusado, nunca cortado
+        for ruim in ({"titulo": "x" * 41}, {"esperar": [{"texto": "x" * 171}]}, {"esperar": [{}] * 5}, {"fazer": [{}] * 4}, {"fazer": ["x"]}, "x"):
+            self.assertEqual(self.client.patch(url, {"resumo": ruim}, format="json").status_code, 400, ruim)
+        # depois de emitido, o resumo da arte ainda muda; o texto oficial não
+        self.client.post(url + "emitir/")
+        r = self.client.patch(url, {"texto": "outro", "resumo": {**resumo, "titulo": "Calor"}}, format="json")
+        self.assertEqual((r.data["resumo"]["titulo"], r.data["texto"]), ("Calor", "Chuva **forte** no estado."))
+
     def test_numeracao_por_ano_e_fluxo(self):
         a = self.novo()
         b = self.novo()
@@ -197,7 +277,7 @@ class PlantaoTest(Base):
         r = self.client.post("/api/plantao/checklist/", {"data": "2026-11-03", "codigo": "sraas", "feito": True, "observacao": "ok"}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.data["feito"]["por"], "Técnico")
-        outro = get_user_model().objects.create_user("outro", password="x", first_name="Outro")
+        outro = criar_usuario("tecnico", "outro", password="x", first_name="Outro")
         self.client.force_authenticate(outro)
         g = self.client.get("/api/plantao/checklist/", {"data": "2026-11-03"})
         item = next(i for i in g.data["itens"] if i["codigo"] == "sraas")
