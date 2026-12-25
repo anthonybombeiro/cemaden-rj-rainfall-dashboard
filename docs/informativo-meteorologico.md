@@ -4,7 +4,7 @@ Proposta original e decisões: `informativo-meteorologico-proposta.md`. Aqui est
 
 ## O que o painel faz e o que NÃO faz
 * Compõe o texto no modelo do grupo de operadores, guarda a matriz por REDEC, numera (nº/AAAA, reinicia em 1 a cada ano), acompanha a vigência de 6 h e o relógio do radar, registra revisão/envio/SMS e guarda o histórico.
-* **Não envia nada** (SMS/IDAP, WhatsApp, Telegram): o plantonista copia o texto e envia; o painel só registra o que foi enviado.
+* Envia ao **grupo do Telegram** quando o plantonista aperta o botão (ver `envio-telegram.md`). Nos outros canais (SMS/IDAP, WhatsApp) **não envia nada**: o plantonista copia o texto e envia; o painel só registra.
 
 ## Modelo de dados (`core/models.py`, migração `0028_informativo_meteorologico`)
 * `InformativoMeteorologico` (ano+número únicos; estado rascunho → revisado → enviado, ou cancelado — **nunca se apaga**; texto final + `texto_gerado` para saber se houve ajuste manual; aproximação de núcleos; `publico`; `historico` JSON de auditoria; `importado`).

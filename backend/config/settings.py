@@ -256,6 +256,10 @@ FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
 RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png")
 
+# Robô do Telegram (core/telegram.py) e grupo que recebe o informativo meteorológico. Sem os dois, o botão de envio não aparece.
+AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

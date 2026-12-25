@@ -92,13 +92,15 @@ export type Detalhe = Resumo & {
   revisado_por: string;
   revisado_em: string | null;
   historico: { em: string; por: string; acao: string; detalhe: string }[];
+  telegram_configurado: boolean;
+  telegram_enviado: { em: string; por: string } | null;
   nm_sugerido: { regiao: string; nm: number; so_a_pedido: boolean }[];
   sms: { aplicavel: boolean; regioes: string[]; sms: string; tv: string; sms_cabe: boolean; tv_cabe: boolean; aviso?: string };
   livro_ocorrencias: string;
   radar_intervalo_min: number;
   envios: Envio[];
 };
-export type Previa = { texto: string; sms: Detalhe["sms"]; maior_gravidade: number; caracteres: number; nm_sugerido: Detalhe["nm_sugerido"] };
+export type Previa = { telegram_configurado: boolean; texto: string; sms: Detalhe["sms"]; maior_gravidade: number; caracteres: number; nm_sugerido: Detalhe["nm_sugerido"] };
 export type Acompanhamento = {
   ano: number;
   proximo_numero: { ano: number; numero: number };
@@ -176,7 +178,7 @@ export const fetchEstatisticas = (ano: number) => getJson<Estatisticas>(`/inform
 export const criarInformativo = (corpo: { itens?: ItemRegiao[]; duplicar_de?: number; emitido_em?: string } = {}) => enviar<Detalhe>("POST", "/informativos/", corpo);
 export const salvarInformativo = (id: number, corpo: Record<string, unknown>) => enviar<Detalhe>("PATCH", `/informativos/${id}/`, corpo);
 export const previaInformativo = (corpo: { itens: ItemRegiao[]; aproximacao?: Detalhe["aproximacao"]; emitido_em?: string; numero?: number; ano?: number }) => enviar<Previa>("POST", "/informativos/previa/", corpo);
-export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancelar" | "sms" | "reabrir", corpo: Record<string, unknown> = {}) => enviar<Detalhe>("POST", `/informativos/${id}/${acao}/`, corpo);
+export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancelar" | "sms" | "reabrir" | "telegram", corpo: Record<string, unknown> = {}) => enviar<Detalhe>("POST", `/informativos/${id}/${acao}/`, corpo);
 export const urlExportar = (ano: number) => `${API_BASE_URL}/informativos/exportar/?ano=${ano}`;
 export const fetchApoio = () => getJson<Apoio>("/informativos/apoio/");
 export const fetchVerificacao = (dias: number) => getJson<Verificacao>(`/informativos/verificacao/?dias=${dias}`);
