@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 INICIAIS = [
     # os 13 que o CEMADEN-RJ gerencia (têm gatilhos)
-    "Areal", "Barra Mansa", "Barra do Piraí", "Bom Jardim", "Cachoeira de Macacu", "Duque de Caxias", "Magé",
+    "Areal", "Barra Mansa", "Barra do Piraí", "Bom Jardim", "Cachoeiras de Macacu", "Duque de Caxias", "Magé",
     "Nova Friburgo", "Petrópolis", "Queimados", "São Gonçalo", "São João de Meriti", "Teresópolis",
     # + os demais com sirenes
     "Rio de Janeiro", "Niterói", "Angra dos Reis", "Mangaratiba",
