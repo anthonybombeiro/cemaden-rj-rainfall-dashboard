@@ -1166,9 +1166,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** três telas novas em Produção → Meteorologia, já preenchidas com os dados do painel. O **panorama** (06 h, 18 h ou outro horário) tem cenário atual e futuro. O **briefing** reúne panorama, ressaca, avisos, mapas de incêndio, severidade, hidrologia e geologia, rios com transbordo e os textos de próximas horas do hidrólogo e do geólogo. A **tendência** é uma primeira versão, a rever com o usuário.
 - **Número:** da equipe, digitado pelo técnico. A marca de enviado é a mesma do checklist e do livro de ocorrências. O painel não envia nada.
 - **Validação:** cada especialista grava só a sua parte (`api/permissoes.py`); número e envio são da Meteorologia.
-- **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e sol, noite com faixa azul e lua. A da tendência continua no desenho antigo.
+- **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e noite com faixa azul. A da tendência continua no desenho antigo.
+- **Ajustes pedidos pelo usuário (25/12, 07h14):** com dois briefings recentes como modelo, a capa deixou de ter sol ou lua fixos e a lista do conteúdo. Agora leva uma chamada e a imagem do tempo do cenário futuro. O panorama ganhou a escolha da imagem de cada cenário, a chamada e as chuvas do cenário atual. O perfil do CEMADEN-RJ entrou ao lado do da Defesa Civil, nas artes e nos textos.
 - **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0057_briefing_tendencia` (só tabelas novas, depois da 0056 do PR 13), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
-- **Verificado:** suíte do servidor inteira (359 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
+- **Verificado:** suíte do servidor inteira (363 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
 - **Pendências:** aprovação das artes e do texto pelo usuário; revisão da tendência; mesclar depois do PR 13. Até a aprovação, `BriefingArte.tsx` e `TendenciaArte.tsx` viram stub no build de produção.
 
 ## 25/12/2026 — Tipos de acesso, Usuários e "Avisos e alertas (teste)" publicados (02h41)

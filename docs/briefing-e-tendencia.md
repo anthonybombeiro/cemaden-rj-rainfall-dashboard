@@ -15,9 +15,15 @@ Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve soz
 | Temperatura e umidade atuais | extremos das últimas 12 h em INMET, REDEMET e Alerta Rio; ficam de fora estações suspensas, leituras suspeitas e temperaturas fora de -5 a 48 °C. Antes do meio-dia, a mínima; depois, a máxima |
 | Chuva recente | três maiores acumulados do período, um por município, com as mesmas estações da arte dos acumulados |
 | Chuva de agora | maior chuva de 1 h por REDEC, só até 4 h do início |
+| Chuvas do cenário atual | maior classe de chuva de agora e as regiões, ou "Sem chuva significativa" |
+| Imagem do cenário futuro | a mais frequente na previsão das REDECs (empate: a mais severa) |
+| Imagem do cenário atual | a prevista para o dia, com ou sem chuva conforme a medição; o painel não mede nuvens, então precisa ser conferida |
+| Chamada da capa | frase curta tirada da imagem do cenário futuro; com máxima de 37 °C ou mais, fala do calor |
 | Cenário futuro | previsão das REDECs e texto geral do dia em que a validade termina; mínima se virar a noite, senão a máxima |
 
 Os ventos do cenário atual são digitados.
+
+**Imagens do tempo (pedido do usuário em 25/12/2026):** cada cenário tem a imagem que melhor o representa, escolhida entre as 11 da previsão do painel. A do cenário futuro vai na capa do briefing. São desenhos vetoriais (`IconeTempo.tsx`), porque as originais têm 91 px; à noite, o sol vira lua.
 
 ## Briefing
 
@@ -56,7 +62,10 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 * **Texto do briefing:** cabeçalho e fechamento de um briefing de julho de 2025, na ordem definida em 25/12/2026.
 * **Texto da tendência:** `docs/protocolos-meteorologia-levantamento.md` §4.4. As frases finais são as do briefing (a confirmar).
-* **Artes do briefing:** 1080×1350, carrossel, no modelo aprovado para o aviso e os acumulados (`ArteComum.tsx`), a pedido do usuário em 25/12/2026. O das 06 h tem faixa laranja e sol ("Manhã"); o das 18 h, faixa azul e lua ("Noite"). Nos mapas, cada nível vira etiqueta colorida; linha escrita fora do formato "Risco ALTO: …" sai como foi digitada.
+* **Artes do briefing:** 1080×1350, carrossel, no modelo aprovado para o aviso e os acumulados (`ArteComum.tsx`), a pedido do usuário em 25/12/2026. Faixa do título laranja às 06 h e azul às 18 h. Nos mapas, cada nível vira etiqueta colorida; linha escrita fora do formato "Risco ALTO: …" sai como foi digitada.
+* **Capa:** precisa convidar a pessoa a ver o resto, não listar o conteúdo. Leva a chamada, a imagem e a temperatura do cenário futuro e até 4 destaques, do mais grave para o menos: risco muito alto e transbordo, avisos, riscos altos.
+* **Cenário atual:** de manhã mostra chuvas; à noite, umidade. É como estão os dois briefings que o usuário enviou como modelo em 25/12/2026 (nº 709, de 20/12, 18 h, e nº 718, de 25/12, 06 h).
+* **Perfis nas artes e nos textos:** @cemadenrj e @defesacivil_rj (`PERFIS`, em `ArteComum.tsx`). O endereço do CEMADEN-RJ foi achado na busca e falta o usuário confirmar.
 * **Arte da tendência:** 1080×1920, ainda no desenho antigo; será refeita na revisão da tendência.
 * A letra se ajusta e o texto nunca é cortado. As artes só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
 
@@ -69,5 +78,6 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 ## Em aberto
 
 * Aprovação das artes e do texto.
+* Confirmação do perfil @cemadenrj.
 * Revisão da tendência.
 * Numeração automática.

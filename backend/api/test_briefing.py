@@ -274,6 +274,23 @@ class PanoramaTest(Base):
         self.assertIsNone(r.data["registro"])
         self.assertIn("previsão de 11/01 (ainda não cadastrada)", r.data["sugestao"]["faltas"])
 
+    def test_imagem_e_chamada_da_capa(self):
+        raios, claro = "ceuParcialmenteNubladoChuvaRaios", "ceuClaro"
+        self.assertEqual(panorama.icone_dominante([claro, raios, "", "lixo"]), raios)  # empate: a mais severa
+        self.assertEqual(panorama.icone_dominante([claro, claro, raios]), claro)
+        self.assertEqual(panorama.icone_dominante([]), "")
+        self.assertEqual(set(panorama.CHAMADAS), set(Previsao.Icone.values))
+        self.assertEqual(panorama.sugerir_chamada(raios, False, 40), "Muito calor, chuva e raios")
+        self.assertEqual(panorama.sugerir_chamada(raios, True), "Noite com chuva e raios")
+        self.assertTrue(all(len(x) <= 60 for par in panorama.CHAMADAS.values() for x in par))
+        for r in Previsao.REGIOES:
+            previsao(dt.date(2026, 12, 24), r, icone=raios)
+        for chuva, icone, texto in (({}, "ceuParcialmenteNublado", "Sem chuva significativa"), ({"CAPITAL": {"rotulo": "Forte"}}, "ceuParcialmenteNubladoChuva", "Chuva forte na região Capital")):
+            with mock.patch("core.informativo_apoio.chuva_atual_cacheada", return_value=chuva):
+                c = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10))["conteudo"]
+            self.assertEqual((c["atual_icone"], c["atual_chuvas"]), (icone, texto))
+        self.assertEqual(panorama.limpar_conteudo({"futuro_icone": "outra", "atual_icone": claro})["futuro_icone"], "")
+
     def test_frase_da_chuva(self):
         f = panorama.frase_chuva_agora({"CAPITAL": {"rotulo": "Moderada"}, "SUL II": {"rotulo": "Fraca"}, "COSTA VERDE": {"rotulo": "Moderada"}})
         self.assertEqual(f, "No momento, há registros de chuva moderada nas regiões Costa Verde e Capital e chuva fraca na região Sul II.")

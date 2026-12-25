@@ -3,8 +3,10 @@
 import { Check, Clipboard, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import IconeTempo from "@/components/producao/IconeTempo";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
+import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 import { dataBr, hhmm, paraInputLocal } from "@/lib/producaoMet";
 
@@ -92,6 +94,23 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
   const longo = (campo: CampoPanorama, max: number) => (
     <label className="block text-xs">Texto<textarea value={form?.[campo] ?? ""} rows={5} maxLength={max} onChange={(e) => mudar(campo, e.target.value)} className={`${CAMPO} leading-snug`} /></label>
   );
+  const hora = new Date(r?.inicio ?? periodo.inicio).getHours();
+  const noite = hora >= 17 || hora < 5;
+  const imagem = (campo: "atual_icone" | "futuro_icone") => (
+    <div>
+      <div className="text-xs">Imagem que melhor representa este cenário {!form?.[campo] && <b className="text-amber-700">(escolha uma)</b>}</div>
+      <div className="mt-1 grid grid-cols-6 gap-1 sm:grid-cols-11">
+        {ICONES_TEMPO.map((i) => (
+          <button
+            key={i.key} type="button" title={i.label} aria-label={i.label} aria-pressed={form?.[campo] === i.key} onClick={() => mudar(campo, i.key)}
+            className={`flex items-center justify-center rounded border p-1 ${noite ? "bg-[#4568b8]" : "bg-[#a9dcfb]"} ${form?.[campo] === i.key ? "border-blue-700 ring-2 ring-blue-700" : "border-transparent opacity-75 hover:opacity-100"}`}
+          >
+            <IconeTempo nome={i.key} noite={noite} tamanho={30} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   const fixos = [horarioFixo(dia, true), horarioFixo(dia, false)];
   const aba = (ativo: boolean) => `rounded border px-3 py-1 font-semibold ${ativo ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`;
   const ehFixo = fixos.some((f) => mesmoInstante(f.inicio, periodo.inicio));
@@ -156,6 +175,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário atual <span className="font-normal text-gray-500">(agora e o que acabou de acontecer)</span></legend>
+              {imagem("atual_icone")}
               {longo("atual_texto", 600)}
               <div className="grid gap-2 sm:grid-cols-2">
                 {curto("atual_temperatura", `Temperatura ${ext.atual} registrada`, 60)}
@@ -163,9 +183,12 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
                 {curto("atual_umidade_max", "Umidade máxima", 10)}
                 {curto("atual_umidade_min", "Umidade mínima", 10)}
               </div>
+              {curto("atual_chuvas", "Chuvas")}
             </fieldset>
             <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário futuro <span className="font-normal text-gray-500">({faixaHoras(r.inicio, r.fim)})</span></legend>
+              {imagem("futuro_icone")}
+              {curto("chamada", "Chamada da capa do briefing (frase curta, até 60 letras)", 60)}
               {longo("futuro_texto", 800)}
               <div className="grid gap-2 sm:grid-cols-2">
                 {curto("futuro_temperatura", `Temperatura ${ext.futuro} prevista`, 60)}

@@ -1,33 +1,37 @@
 "use client";
 
 import {
-  ArrowDown, ArrowUp, CloudAlert, CloudRain, Clock, Droplets, Flame, LucideIcon, Moon, Mountain, Sun, Sunrise, Thermometer, TriangleAlert, Waves, WavesArrowUp, Wind,
+  ArrowDown, ArrowRight, ArrowUp, CloudAlert, CloudRain, Clock, Droplets, Flame, LucideIcon, Mountain, Thermometer, TriangleAlert, Waves, WavesArrowUp, Wind,
 } from "lucide-react";
 import { ReactNode, useMemo } from "react";
 
-import { ALTURA, Cabecalho, COR, Folha as Pagina, LARGURA, Rodape } from "@/components/producao/ArteComum";
+import { ALTURA, Cabecalho, COR, Folha as Pagina, LARGURA, PERFIS, Rodape } from "@/components/producao/ArteComum";
 import Folhas, { Folha } from "@/components/producao/Folhas";
+import IconeTempo from "@/components/producao/IconeTempo";
 import MapaRiscoBriefing, { useDesenhoRj } from "@/components/producao/MapaRiscoBriefing";
 import { RISK_LEVEL_COLORS, RiskLevel } from "@/lib/api";
 import { BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, extremosDoPeriodo, faixaHoras, Parte, Periodo, SECOES } from "@/lib/briefing";
 
 /** Artes do briefing, 1080×1350, no modelo aprovado para o aviso e os acumulados (ArteComum): fundo branco, azul-marinho e laranja. O das 06 h tem a
- * faixa do título laranja, com sol; o das 18 h, azul, com lua. Ordem: capa, cenários, uma folha por seção com texto e encerramento. */
-type Tema = { nome: string; fundo: string; destaque: string; Astro: LucideIcon };
+ * faixa do título laranja; o das 18 h, azul. A capa mostra a imagem do tempo e a chamada do cenário futuro, escolhidas no panorama. Ordem: capa, cenários,
+ * uma folha por seção com texto e encerramento. */
+type Tema = { nome: string; fundo: string; destaque: string; ceu: string; tinta: string };
 const TEMAS: Record<Periodo, Tema> = {
-  dia: { nome: "Manhã", fundo: "linear-gradient(100deg,#fa5300,#ff7a1c)", destaque: COR.laranja, Astro: Sun },
-  noite: { nome: "Noite", fundo: "linear-gradient(100deg,#2563b8,#4a90dd)", destaque: "#2563b8", Astro: Moon },
+  dia: { nome: "Manhã", fundo: "linear-gradient(100deg,#fa5300,#ff7a1c)", destaque: COR.laranja, ceu: "linear-gradient(180deg,#6cc0f7 0%,#a9dcfb 55%,#e3f4fe 100%)", tinta: COR.marinho },
+  noite: { nome: "Noite", fundo: "linear-gradient(100deg,#2563b8,#4a90dd)", destaque: "#2563b8", ceu: "linear-gradient(180deg,#294a9c 0%,#4a6fc4 55%,#93a9e4 100%)", tinta: "#fff" },
 };
 const ICONES: Record<CampoBriefing, LucideIcon> = {
   ressaca: Waves, aviso: TriangleAlert, incendio: Flame, severidade: CloudAlert, hidrologico: Droplets, hidro_previsao: Clock, transbordo: WavesArrowUp,
   deslizamento: Mountain, geo_previsao: Clock,
 };
+const NA_CAPA = 4;
+const ESTRELAS = [[70, 130, 5], [330, 40, 4], [610, 128, 6], [905, 170, 5], [1010, 330, 4], [560, 500, 5], [980, 520, 6], [640, 760, 4], [480, 640, 4], [1030, 700, 5]];
 const Pontos = () => <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 300, opacity: 0.22, backgroundImage: "radial-gradient(circle,#fff 2.8px,transparent 3.4px)", backgroundSize: "33px 32px" }} />;
 
-/** Rótulo do horário, igual em todas as folhas: sol ou lua, período e validade. */
+/** Rótulo do horário, igual em todas as folhas: período e validade. */
 const Horario = ({ tema, faixa, tamanho }: { tema: Tema; faixa: string; tamanho: number }) => (
   <div style={{ display: "inline-flex", alignItems: "center", gap: 12, fontWeight: 600, fontSize: tamanho, lineHeight: 1.2, whiteSpace: "nowrap" }}>
-    <tema.Astro size={tamanho * 1.25} color="#fff" fill="#fff" strokeWidth={2} /> {tema.nome} · {faixa}
+    <Clock size={tamanho * 1.1} color="#fff" strokeWidth={2.4} /> {tema.nome} · {faixa}
   </div>
 );
 
@@ -93,6 +97,7 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
   const { data, periodo, inicio, fim, ano } = resposta;
   const c = resposta.panorama.conteudo;
   const tema = TEMAS[periodo];
+  const noite = periodo === "noite";
   const faixa = faixaHoras(inicio, fim);
   const dia = dataLonga(diaDoBriefing(data, periodo));
   const ext = extremosDoPeriodo(inicio, fim);
@@ -108,62 +113,91 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
           <div style={{ fontSize: 22 }}>{dia}</div>
         </Cabecalho>
         {topo}
-        <div style={{ flex: 1, minHeight: 0, padding: "26px 52px", display: "flex", flexDirection: "column", gap: 24 }}>{corpo}</div>
+        {corpo && <div style={{ flex: 1, minHeight: 0, padding: "26px 52px", display: "flex", flexDirection: "column", gap: 24 }}>{corpo}</div>}
         <Rodape altura={140}>
           {emergencia ? <div style={{ fontSize: 22, fontWeight: 600 }}>SEDEC-RJ/CEMADEN-RJ</div> : (
             <>
               <div style={{ fontSize: 19, lineHeight: "28px" }}>Siga nossas redes</div>
-              <div style={{ fontSize: 25, fontWeight: 700, lineHeight: "32px" }}>@defesacivil_rj</div>
+              {PERFIS.map((p) => <div key={p} style={{ fontSize: 24, fontWeight: 700, lineHeight: "30px" }}>{p}</div>)}
             </>
           )}
         </Rodape>
       </Pagina>
     ),
   });
-  const titulo = (texto: string, Icone: LucideIcon, sobra = 0) => (
+  const titulo = (texto: string, Icone: LucideIcon, sobra = 0, tempo = "") => (
     <div style={{ flex: "none", position: "relative", background: tema.fundo, color: "#fff", padding: `26px 52px ${26 + sobra}px`, display: "flex", alignItems: "center", gap: 28 }}>
       <Pontos />
       <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <div data-linha="62,34" style={{ whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1.15, letterSpacing: -0.5 }}>{texto}</div>
         <div style={{ marginTop: 8 }}><Horario tema={tema} faixa={faixa} tamanho={28} /></div>
       </div>
-      <Icone size={116} color="#fff" strokeWidth={1.5} style={{ position: "relative", flex: "none" }} />
+      {tempo ? (
+        <div style={{ position: "relative", flex: "none", width: 168, height: 168, margin: "-14px 0", borderRadius: "50%", background: tema.ceu, border: "5px solid #fff", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <IconeTempo nome={tempo} noite={noite} tamanho={112} />
+        </div>
+      ) : <Icone size={116} color="#fff" strokeWidth={1.5} style={{ position: "relative", flex: "none" }} />}
     </div>
   );
-  const cenario = (nome: string, t: string, Icone: LucideIcon, dados: Dado[], texto: string) =>
-    pagina(nome, titulo(t, Icone, 52), <><Dados dados={dados} tema={tema} />{texto.trim() && <Texto>{texto.trim()}</Texto>}</>);
+  const cenario = (nome: string, t: string, Icone: LucideIcon, tempo: string, dados: Dado[], texto: string) =>
+    pagina(nome, titulo(t, Icone, 52, tempo), <><Dados dados={dados} tema={tema} />{texto.trim() && <Texto>{texto.trim()}</Texto>}</>);
 
-  const indice = [{ t: "Cenário atual", I: Thermometer }, { t: "Cenário futuro", I: CloudRain }, ...secoes.map((x) => ({ t: x.titulo, I: ICONES[x.campo] }))];
+  const temperatura = c.futuro_temperatura.trim().match(/^(-?\d+(?:,\d+)?) ?°C\s*(.*)$/);
+  // na capa, só o mais importante: muito alto e transbordo, depois os avisos, depois os riscos altos
+  const destaques = secoes.flatMap((x): { t: string; I: LucideIcon; peso: number }[] => {
+    if (x.campo === "transbordo") return [{ t: x.titulo, I: ICONES[x.campo], peso: 0 }];
+    if (x.campo === "ressaca" || x.campo === "aviso") return [{ t: x.titulo, I: ICONES[x.campo], peso: 1 }];
+    const nivel = x.mapa && textos[x.campo]!.match(/^(?:Risco|Severidade) (MUITO ALT[OA]|ALT[OA]):/m)?.[1];
+    return nivel ? [{ t: `${x.titulo}: ${nivel.toLowerCase()}`, I: ICONES[x.campo], peso: nivel.startsWith("MUITO") ? 0 : 2 }] : [];
+  }).sort((a, b) => a.peso - b.peso);
   return [
     pagina("capa", (
-      <div style={{ flex: "none", position: "relative", overflow: "hidden", background: tema.fundo, color: "#fff", padding: "44px 52px 48px" }}>
-        <Pontos />
-        <tema.Astro size={330} color="#fff" fill={periodo === "noite" ? "#fff" : "none"} strokeWidth={1.3} style={{ position: "absolute", right: 34, top: 44, opacity: 0.95 }} />
-        <div style={{ position: "relative" }}>
-          <div style={{ fontWeight: 600, fontSize: 30 }}>Defesa Civil Estadual informa</div>
-          <div style={{ fontWeight: 800, fontSize: 88, lineHeight: "92px", letterSpacing: -1.5, margin: "10px 0 22px" }}>Briefing<br />da {tema.nome.toLowerCase()}</div>
-          <div style={{ display: "inline-block", background: "#fff", color: tema.destaque, borderRadius: 18, padding: "6px 26px", fontWeight: 800, fontSize: 46, lineHeight: 1.3 }}>{faixa}</div>
+      <div style={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", background: tema.ceu, color: tema.tinta, padding: "40px 52px 34px", display: "flex", flexDirection: "column" }}>
+        {noite && ESTRELAS.map(([x, y, r]) => <div key={`${x}-${y}`} style={{ position: "absolute", left: x, top: y, width: r, height: r, borderRadius: "50%", background: "#fff", opacity: 0.75 }} />)}
+        <div style={{ flex: "none", position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontWeight: 700, fontSize: 34 }}>Previsão do tempo</div>
+          <div style={{ background: COR.laranja, color: "#fff", borderRadius: 40, padding: "10px 28px" }}><Horario tema={tema} faixa={faixa} tamanho={30} /></div>
+        </div>
+        <div data-ajuste="98,54" style={{ flex: "none", position: "relative", height: 270, marginTop: 14, display: "flex", flexDirection: "column", justifyContent: "center", fontWeight: 800, lineHeight: 1.08, letterSpacing: -1.5 }}>
+          <div style={{ flex: "none", textWrap: "balance" }}>{c.chamada.trim() || `Como fica o tempo ${noite ? "nesta noite" : "neste dia"}?`}</div>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", alignItems: "center", justifyContent: temperatura ? "space-between" : "center", gap: 20 }}>
+          {temperatura && (
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600, fontSize: 30 }}>{ext.futuro === "máxima" ? "Máxima prevista" : "Mínima prevista"}</div>
+              <div data-linha="168,90" style={{ whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1.05, letterSpacing: -4 }}>{temperatura[1]}°C</div>
+              <div data-ajuste="32,20" style={{ height: 88, fontWeight: 600, lineHeight: 1.25 }}><div>{temperatura[2]}</div></div>
+            </div>
+          )}
+          {c.futuro_icone && <IconeTempo nome={c.futuro_icone} noite={noite} tamanho={360} />}
+        </div>
+        <div style={{ flex: "none", position: "relative", marginTop: 16, background: "#fff", color: COR.texto, borderRadius: 28, padding: "22px 32px", boxShadow: "0 8px 28px rgba(10,30,80,.2)" }}>
+          {destaques.length > 0 && (
+            <>
+              <div style={{ fontWeight: 700, fontSize: 28 }}>Fique atento</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 12px", margin: "12px 0 16px" }}>
+                {destaques.slice(0, NA_CAPA).map(({ t, I }) => (
+                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, background: "#fff0e8", color: "#9c3300", borderRadius: 14, padding: "7px 16px", fontWeight: 600, fontSize: 22, whiteSpace: "nowrap" }}>
+                    <I size={26} color={COR.laranja} strokeWidth={2.3} /> {t}
+                  </div>
+                ))}
+                {destaques.length > NA_CAPA && <div style={{ alignSelf: "center", fontWeight: 600, fontSize: 22 }}>e mais {destaques.length - NA_CAPA}</div>}
+              </div>
+            </>
+          )}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 700, fontSize: 30, color: COR.laranjaTexto }}>
+            Veja a previsão completa <ArrowRight size={44} color={COR.laranja} strokeWidth={2.8} />
+          </div>
         </div>
       </div>
-    ), (
-      <>
-        <div style={{ flex: "none", fontWeight: 700, fontSize: 30 }}>Neste briefing</div>
-        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gridAutoRows: "minmax(0, 92px)", gap: "10px 28px" }}>
-          {indice.map(({ t, I }) => (
-            <div key={t} style={{ minHeight: 0, display: "flex", alignItems: "center", gap: 18 }}>
-              <div style={{ width: 62, height: 62, borderRadius: 18, background: COR.claro, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><I size={36} color={tema.destaque} strokeWidth={2.1} /></div>
-              <div style={{ fontWeight: 600, fontSize: 26, lineHeight: 1.2 }}>{t}</div>
-            </div>
-          ))}
-        </div>
-      </>
-    )),
-    cenario("cenario-atual", "Cenário atual", periodo === "dia" ? Sunrise : Moon, [
+    ), null),
+    cenario("cenario-atual", "Cenário atual", Thermometer, c.atual_icone, [
       { titulo: "Temperatura", Icone: Thermometer, valores: [{ texto: c.atual_temperatura, seta: seta(ext.atual) }] },
       { titulo: "Ventos", Icone: Wind, valores: [{ texto: c.atual_ventos }] },
-      { titulo: "Umidade", Icone: Droplets, valores: [{ texto: c.atual_umidade_max, seta: "sobe" }, { texto: c.atual_umidade_min, seta: "desce" }] },
+      // como a equipe faz: de manhã, a chuva; à noite, a umidade
+      periodo === "dia" ? { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.atual_chuvas }] } : { titulo: "Umidade", Icone: Droplets, valores: [{ texto: c.atual_umidade_max, seta: "sobe" }, { texto: c.atual_umidade_min, seta: "desce" }] },
     ], c.atual_texto),
-    cenario("cenario-futuro", "Cenário futuro", CloudRain, [
+    cenario("cenario-futuro", "Cenário futuro", CloudRain, c.futuro_icone, [
       { titulo: "Temperatura", Icone: Thermometer, valores: [{ texto: c.futuro_temperatura, seta: seta(ext.futuro) }] },
       { titulo: "Ventos", Icone: Wind, valores: [{ texto: c.futuro_ventos }] },
       { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.futuro_chuvas }] },
@@ -187,7 +221,7 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
         </div>
         <div style={{ flex: "none", background: tema.fundo, color: "#fff", borderRadius: 28, padding: "24px 38px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 30, fontWeight: 500 }}>Siga nossas redes</span>
-          <span style={{ fontSize: 44, fontWeight: 800 }}>@defesacivil_rj</span>
+          <div style={{ fontSize: 42, fontWeight: 800, lineHeight: 1.25, textAlign: "right" }}>{PERFIS.map((p) => <div key={p}>{p}</div>)}</div>
         </div>
       </>
     ), true),
