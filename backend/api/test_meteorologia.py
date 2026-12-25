@@ -647,6 +647,17 @@ class LivroLinhasTest(Base):
         r = self.client.get("/api/plantao/livro/", {"data": "2026-12-31"})
         self.assertEqual(r.data["linhas"][0]["texto"], "Briefing das condições meteorológicas n°1/2027 enviado")
 
+    def test_envio_avulso_guarda_os_dados_validos(self):
+        envio = {"canal": "Idap (SMS)", "assunto": " chuvas intensas ", "regioes": ["SUL II", "MARTE"], "municipios": ["Magé", "Atlântida"], "lixo": 1}
+        corpo = {"data": "2026-11-03", "formato": 2, "ocorrencias": [
+            {"tipo": "envio", "texto": "Idap (SMS) sobre x, enviado", "hora": "11:44", "envio": envio},
+            {"tipo": "envio", "texto": "y", "envio": {"canal": "Pombo"}}, {"tipo": "outra", "texto": "z", "envio": "w"},
+        ]}
+        o = self.client.post("/api/plantao/livro/", corpo, format="json").data["registro"]["ocorrencias"]
+        self.assertEqual(o[0]["envio"], {"canal": "Idap (SMS)", "assunto": "chuvas intensas", "regioes": ["SUL II"], "municipios": ["Magé"]})
+        self.assertEqual(["envio" in x for x in o], [True, False, False])
+        self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["autonomos"], ["Angra dos Reis", "Petrópolis", "Rio de Janeiro"])
+
     def test_assinatura_e_texto_enviado(self):
         c = ConfiguracaoPlantao.obter()
         c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "CEMADEN-RJ\nTel.\n"
