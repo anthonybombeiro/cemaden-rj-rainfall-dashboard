@@ -6,6 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import {
   Acumulados as Dados, devolverAPublicacao, fetchAcumulados, fetchRetiradas, fmtMm, paraInputLocal, RetiradaAcumulado, textoAcumulados, tirarDaPublicacao, tituloAcumulados,
 } from "@/lib/producaoMet";
+import { usePode } from "@/lib/permissoes";
 
 /** Arte e tabela dos 10 maiores acumulados em 24 h, um por município, com a janela terminando às 06 h (padrão: a última 06 h). Dado suspeito: "Tirar da
  * publicação" deixa a estação fora só da imagem e do texto desta janela, e entra a próxima (do mesmo município ou o próximo município). Não é uma
@@ -41,6 +42,7 @@ function Registro() {
 }
 
 export default function Acumulados() {
+  const edita = usePode("meteorologia");
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ref, setRef] = useState<string>("");
@@ -154,9 +156,9 @@ export default function Acumulados() {
                     <td className="px-2 py-1 text-right font-semibold tabular-nums">{fmtMm(i.valor)}</td>
                     <td className="px-2 py-1">{i.fonte_rotulo}</td>
                     <td className="px-2 py-1 text-right">
-                      <button type="button" disabled={carregando} onClick={() => tirar(i.station_id)} title={`Dado suspeito: deixar ${i.estacao} fora desta publicação e puxar o próximo`} className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-gray-300 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+                      {edita && <button type="button" disabled={carregando} onClick={() => tirar(i.station_id)} title={`Dado suspeito: deixar ${i.estacao} fora desta publicação e puxar o próximo`} className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-gray-300 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
                         <ImageOff size={12} /> Tirar da publicação
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
@@ -177,9 +179,9 @@ export default function Acumulados() {
                   {dados.fora.map((s) => (
                     <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span><b>{s.municipio}</b> · {s.estacao} · <span className="tabular-nums line-through">{fmtMm(s.valor)} mm</span> <span className="text-gray-500">tirado por {s.tirado_por} em {diaHora(s.tirado_em)}</span></span>
-                      <button type="button" disabled={carregando} onClick={() => devolver(s.id)} className="ml-auto inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold hover:bg-gray-50 disabled:opacity-60">
+                      {edita && <button type="button" disabled={carregando} onClick={() => devolver(s.id)} className="ml-auto inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold hover:bg-gray-50 disabled:opacity-60">
                         <Undo2 size={12} /> Colocar de volta
-                      </button>
+                      </button>}
                     </li>
                   ))}
                 </ul>

@@ -23,6 +23,7 @@ import {
   rotuloGatilhos,
   ResumoRecomendacoes,
 } from "@/lib/recomendacoes";
+import { usePode } from "@/lib/permissoes";
 
 const campo = "rounded border border-gray-300 bg-white px-2 py-1.5 text-sm";
 
@@ -41,7 +42,7 @@ function Acionaram({ r }: { r: Recomendacao }) {
 
 const sirenesTexto = (r: Recomendacao) => [r.sirenes_qtd != null && r.acionaram ? `${r.sirenes_qtd} sirene${r.sirenes_qtd === 1 ? "" : "s"}` : "", r.sirenes_acionadas].filter(Boolean).join(" · ");
 
-function Cartao({ r, onEditar, onValidar, onMensagem, onApagar, admin }: { r: Recomendacao; onEditar: () => void; onValidar: () => void; onMensagem: () => void; onApagar: () => void; admin: boolean }) {
+function Cartao({ r, onEditar, onValidar, onMensagem, onApagar, admin, edita }: { r: Recomendacao; onEditar: () => void; onValidar: () => void; onMensagem: () => void; onApagar: () => void; admin: boolean; edita: boolean }) {
   const cor = COR_PROBABILIDADE[r.probabilidade] ?? COR_PROBABILIDADE.Moderada;
   // o texto só aparece quando foi digitado à mão (os valores de chuva já aparecem nos quadradinhos)
   const indice = r.indice_alcancado && r.indice_alcancado !== indiceAutomatico(r) ? r.indice_alcancado : "";
@@ -58,9 +59,9 @@ function Cartao({ r, onEditar, onValidar, onMensagem, onApagar, admin }: { r: Re
           <button type="button" onClick={onMensagem} aria-label="Enviar mensagem" title="Gerar a mensagem de envio da recomendação" className="rounded p-1.5 text-emerald-600 hover:bg-emerald-50">
             <Send size={15} />
           </button>
-          <button type="button" onClick={onEditar} aria-label="Editar" title="Editar" className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
+          {edita && <button type="button" onClick={onEditar} aria-label="Editar" title="Editar" className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
             <Pencil size={15} />
-          </button>
+          </button>}
           {admin && (
             <button type="button" onClick={onApagar} aria-label="Apagar" title="Apagar (administrador)" className="rounded p-1.5 text-red-500 hover:bg-red-50">
               <Trash2 size={15} />
@@ -112,7 +113,7 @@ function Cartao({ r, onEditar, onValidar, onMensagem, onApagar, admin }: { r: Re
         )}
         {r.observacao && <p className="rounded bg-gray-50 p-2 text-xs text-gray-700">{r.observacao}</p>}
       </dl>
-      {r.acionaram === null && (
+      {edita && r.acionaram === null && (
         <button type="button" onClick={onValidar} className="mt-2 rounded bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-600">
           Validar (município acionou?)
         </button>
@@ -122,7 +123,7 @@ function Cartao({ r, onEditar, onValidar, onMensagem, onApagar, admin }: { r: Re
   );
 }
 
-function Tabela({ itens, onEditar, onValidar, onMensagem, onApagar, admin }: { itens: Recomendacao[]; onEditar: (r: Recomendacao) => void; onValidar: (r: Recomendacao) => void; onMensagem: (r: Recomendacao) => void; onApagar: (r: Recomendacao) => void; admin: boolean }) {
+function Tabela({ itens, onEditar, onValidar, onMensagem, onApagar, admin, edita }: { itens: Recomendacao[]; onEditar: (r: Recomendacao) => void; onValidar: (r: Recomendacao) => void; onMensagem: (r: Recomendacao) => void; onApagar: (r: Recomendacao) => void; admin: boolean; edita: boolean }) {
   return (
     <div className="overflow-auto rounded-lg border border-gray-200 bg-white shadow-sm">
       <table className="w-full min-w-[78rem] text-left text-xs">
@@ -165,14 +166,14 @@ function Tabela({ itens, onEditar, onValidar, onMensagem, onApagar, admin }: { i
                   <button type="button" onClick={() => onMensagem(r)} aria-label="Enviar mensagem" title="Gerar a mensagem de envio" className="rounded p-1 text-emerald-600 hover:bg-emerald-50">
                     <Send size={14} />
                   </button>
-                  {r.acionaram === null && (
+                  {edita && r.acionaram === null && (
                     <button type="button" onClick={() => onValidar(r)} className="mr-1 rounded bg-amber-500 px-1.5 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-600">
                       Validar
                     </button>
                   )}
-                  <button type="button" onClick={() => onEditar(r)} aria-label="Editar" className="rounded p-1 text-gray-500 hover:bg-gray-100">
+                  {edita && <button type="button" onClick={() => onEditar(r)} aria-label="Editar" className="rounded p-1 text-gray-500 hover:bg-gray-100">
                     <Pencil size={14} />
-                  </button>
+                  </button>}
                   {admin && (
                     <button type="button" onClick={() => onApagar(r)} aria-label="Apagar" className="rounded p-1 text-red-500 hover:bg-red-50">
                       <Trash2 size={14} />
@@ -190,6 +191,7 @@ function Tabela({ itens, onEditar, onValidar, onMensagem, onApagar, admin }: { i
 
 /** Sub-aba "Recomendações": consulta das recomendações de alarme em cartões ou tabela, com filtros, resumo, edição e exportação CSV. */
 export default function RecomendacoesPanel({ admin, responsavelPadrao, recarregar }: { admin: boolean; responsavelPadrao: string; recarregar: number }) {
+  const edita = usePode("geologia");
   const [filtro, setFiltro] = useState<FiltroRecomendacao>({});
   const [busca, setBusca] = useState("");
   const [modo, setModo] = useState<"cards" | "tabela">("cards");
@@ -347,11 +349,11 @@ export default function RecomendacoesPanel({ admin, responsavelPadrao, recarrega
         modo === "cards" ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {itens.map((r) => (
-              <Cartao key={r.id} r={r} admin={admin} onEditar={() => setEditando({ rec: r, modo: "editar" })} onValidar={() => setEditando({ rec: r, modo: "validacao" })} onMensagem={() => setMensagem(r)} onApagar={() => apagar(r)} />
+              <Cartao key={r.id} r={r} admin={admin} edita={edita} onEditar={() => setEditando({ rec: r, modo: "editar" })} onValidar={() => setEditando({ rec: r, modo: "validacao" })} onMensagem={() => setMensagem(r)} onApagar={() => apagar(r)} />
             ))}
           </div>
         ) : (
-          <Tabela itens={itens} admin={admin} onEditar={(r) => setEditando({ rec: r, modo: "editar" })} onValidar={(r) => setEditando({ rec: r, modo: "validacao" })} onMensagem={setMensagem} onApagar={apagar} />
+          <Tabela itens={itens} admin={admin} edita={edita} onEditar={(r) => setEditando({ rec: r, modo: "editar" })} onValidar={(r) => setEditando({ rec: r, modo: "validacao" })} onMensagem={setMensagem} onApagar={apagar} />
         )
       ) : null}
 

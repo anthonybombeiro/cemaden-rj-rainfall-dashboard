@@ -37,6 +37,7 @@ import ValidarIdap from "./ValidarIdap";
 import FilaRevisao from "./FilaRevisao";
 import TextoLivreGuiado from "./TextoLivreGuiado";
 import Verificacao from "./Verificacao";
+import { AreaEdicao, SePode, usePode } from "@/lib/permissoes";
 
 const MapaVigente = dynamic(() => import("./MapaVigente"), { ssr: false, loading: () => <div className="flex h-72 items-center justify-center text-sm text-gray-400">Carregando mapa…</div> });
 
@@ -86,7 +87,7 @@ export default function InformativoPanel() {
           </button>
         ))}
       </div>
-      {sub === "compor" && <Compor key={abertoId ?? "novo"} id={abertoId} onSalvo={setAbertoId} onFechar={() => setAbertoId(null)} onPublicar={setPublicar} />}
+      {sub === "compor" && <AreaEdicao area="meteorologia"><Compor key={abertoId ?? "novo"} id={abertoId} onSalvo={setAbertoId} onFechar={() => setAbertoId(null)} onPublicar={setPublicar} /></AreaEdicao>}
       {sub === "compor" && publicar && publicar.id === abertoId && <PublicarInformativo i={publicar} onClose={() => setPublicar(null)} />}
       {sub === "historico" && <Historico onAbrir={abrir} />}
       {sub === "verificacao" && <Verificacao />}
@@ -107,13 +108,14 @@ export function Acompanhar({ onNovo, onAbrir, cardsAntes, cardsDepois, avisosMap
   avisosMapa?: AvisoNoMapa[];
   recsMapa?: RecomendacaoNoMapa[];
 }) {
+  const edita = usePode("meteorologia");
   const [a, setA] = useState<Acompanhamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState<Detalhe | null>(null);
   const [radar, setRadar] = useState<Detalhe | null>(null);
   const [validar, setValidar] = useState<Detalhe | null>(null);
   const carregar = useCallback(() => fetchAcompanhamento().then(setA).catch((e) => setErro(e.message)), []);
-  const acoes = { onAbrir, onMensagem: setMensagem, onRadar: setRadar, onValidar: setValidar, onCancelar: (d: Detalhe) => cancelar(d) };
+  const acoes = { onAbrir, onMensagem: setMensagem, onRadar: setRadar, onValidar: edita ? setValidar : undefined, onCancelar: edita ? (d: Detalhe) => cancelar(d) : undefined };
   const cancelar = (d: Detalhe) => {
     const motivo = window.prompt(`Motivo do cancelamento do informativo nº ${d.numero}/${d.ano} (ele não é apagado):`);
     if (motivo) acaoInformativo(d.id, "cancelar", { motivo }).then(carregar).catch((e) => setErro(e.message));
@@ -472,8 +474,8 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
                   <td className="pr-2">{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="whitespace-nowrap text-right">
                     <button type="button" onClick={() => onAbrir(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Abrir</button>
-                    <button type="button" onClick={() => duplicar(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Duplicar</button>
-                    {i.estado !== "cancelado" && <button type="button" onClick={() => cancelar(i)} title="Cancelar o informativo (não apaga; fica no histórico)" className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50">Cancelar</button>}
+                    <SePode area="meteorologia"><button type="button" onClick={() => duplicar(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Duplicar</button></SePode>
+                    <SePode area="meteorologia">{i.estado !== "cancelado" && <button type="button" onClick={() => cancelar(i)} title="Cancelar o informativo (não apaga; fica no histórico)" className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50">Cancelar</button>}</SePode>
                   </td>
                 </tr>
               ))}

@@ -1,6 +1,6 @@
-from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core.models import PrevisaoDia, SistemaAtuanteDia
 
 URL = "/api/sistemas-atuantes/"
@@ -8,7 +8,7 @@ URL = "/api/sistemas-atuantes/"
 
 class SistemasAtuantesTests(APITestCase):
     def setUp(self):
-        self.client.force_authenticate(get_user_model().objects.create_user("t", password="x", first_name="Téc"))
+        self.client.force_authenticate(criar_usuario("tecnico", "t", password="x", first_name="Téc"))
 
     def test_grava_le_e_repete_do_dia_anterior(self):
         r = self.client.put(URL, {"data": "2026-10-22", "sistemas": ["frente_fria", "zcas"], "outro": "Vórtice"}, format="json")

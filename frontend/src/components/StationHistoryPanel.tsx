@@ -681,13 +681,13 @@ export default function StationHistoryPanel({ stationId, topo }: { stationId: nu
                       <b>Suspensa</b> ({s.variavel_rotulo.toLowerCase()}) {prazoSuspensao(s)} — {s.motivo}
                       {s.criado_por ? ` · por ${s.criado_por}` : ""}
                     </span>
-                    <button
+                    {susp.disponivel && <button
                       type="button"
                       onClick={() => reativarSuspensao(s.id).then(susp.recarregar).catch(() => {})}
                       className="ml-auto inline-flex items-center gap-1 rounded border border-green-600 px-1.5 py-0.5 font-medium text-green-700 hover:bg-green-50"
                     >
                       <RotateCcw size={12} /> Reativar
-                    </button>
+                    </button>}
                   </div>
                 ))}
               </div>

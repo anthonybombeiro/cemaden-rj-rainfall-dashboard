@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import RegistrarEnvio from "@/components/producao/RegistrarEnvio";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
+import { SePode } from "@/lib/permissoes";
 
 /** Livro de ocorrências (L.O.) e passagem de plantão. Um registro por turno (07 h → 07 h), em duas seções (07h-19h e 19h-07h), no formato dos e-mails
  * reais da equipe. Informativos, avisos, envios da Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo; o técnico corrige a
@@ -209,7 +210,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
                   onRegistrar={(envio, hora) => { set("ocorrencias", [...f.ocorrencias, { tipo: "envio", texto: fraseEnvio(envio), hora, bloco: "", envio }]); setRegistrando(false); }}
                 />
               ) : (
-                <button type="button" onClick={() => setRegistrando(true)} className="inline-flex items-center gap-1 rounded border border-blue-300 px-2 py-1 text-xs font-semibold text-blue-800 hover:bg-blue-50"><Plus size={12} /> Registrar envio de SMS, TV ou Cell Broadcast</button>
+                <SePode area="meteorologia"><button type="button" onClick={() => setRegistrando(true)} className="inline-flex items-center gap-1 rounded border border-blue-300 px-2 py-1 text-xs font-semibold text-blue-800 hover:bg-blue-50"><Plus size={12} /> Registrar envio de SMS, TV ou Cell Broadcast</button></SePode>
               )}
               {BLOCOS.map((b) => (
                 <section key={b.id} className="space-y-2 rounded border border-gray-200 p-3">
@@ -257,7 +258,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs">
-            <button type="button" onClick={salvar} className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white hover:bg-blue-700">Salvar registro do turno</button>
+            <SePode area="meteorologia"><button type="button" onClick={salvar} className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white hover:bg-blue-700">Salvar registro do turno</button></SePode>
             {salvo && <span className="text-emerald-700">Salvo às {salvo}</span>}
             {f.atualizado_por && !salvo && <span className="text-gray-500">Última edição: {f.atualizado_por}</span>}
           </div>
@@ -268,8 +269,8 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
-            <button type="button" disabled={enviando} onClick={() => enviar(false)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><Mail size={13} /> {enviando ? "Enviando…" : "Enviar por e-mail"}</button>
-            <button type="button" disabled={enviando} onClick={() => enviar(true)} className="rounded border px-2 py-1.5 hover:bg-gray-50 disabled:opacity-50" title="Manda este texto só para o e-mail de teste (Admin → Configuração do plantão), para conferir como chega">Enviar teste</button>
+            <SePode area="meteorologia"><button type="button" disabled={enviando} onClick={() => enviar(false)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><Mail size={13} /> {enviando ? "Enviando…" : "Enviar por e-mail"}</button></SePode>
+            <SePode area="meteorologia"><button type="button" disabled={enviando} onClick={() => enviar(true)} className="rounded border px-2 py-1.5 hover:bg-gray-50 disabled:opacity-50" title="Manda este texto só para o e-mail de teste (Admin → Configuração do plantão), para conferir como chega">Enviar teste</button></SePode>
             {f.enviado_em && <span className="text-gray-600">Enviado em {hhmmData(f.enviado_em)} por {f.enviado_por}{f.enviado_para?.length ? ` para ${f.enviado_para.length} destinatário(s)` : ""}.</span>}
             {f.enviado_em && f.texto_enviado && f.texto_enviado.trim() !== texto.trim() && <span className="font-semibold text-amber-700">O texto mudou depois do envio.</span>}
             {aviso && <span className={aviso.tom === "ok" ? "text-emerald-700" : "text-red-700"}>{aviso.msg}</span>}
