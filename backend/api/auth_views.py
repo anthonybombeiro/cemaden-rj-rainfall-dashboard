@@ -5,12 +5,12 @@ que a API em produção (cemadenrj.preserve.rio.br), então cookie de sessão
 comum funciona sem a complexidade de token em localStorage (e sem o risco
 de XSS roubar um token de lá). Ver settings.py: `DEFAULT_AUTHENTICATION_
 CLASSES` = SessionAuthentication, `DEFAULT_PERMISSION_CLASSES` =
-IsAuthenticated (painel inteiro exige login, pedido do usuário 2026-09-23).
+PermissaoPorArea (exige login para tudo e controla quem grava o quê).
 
-Papel do usuário (admin/operador) não é um campo novo — reaproveita
-`is_superuser` do próprio Django: admin = `is_superuser=True` (também
-consegue entrar no /admin/, que exige `is_staff`); operador = usuário
-comum (`is_superuser=False`), só consegue entrar no painel via essas
+O tipo de acesso e o que cada um grava ficam em api/permissoes.py. O
+administrador reaproveita `is_superuser` do próprio Django: admin = `is_superuser=True` (também
+consegue entrar no /admin/, que exige `is_staff`); os demais tipos são
+usuários comuns (tipo em PerfilUsuario), só entram no painel via essas
 views, não no /admin/. Contas são criadas pela ação `create_user` do
 `/api/admin/run/` (ver admin_views.py) — sem HostGator, sem shell.
 
@@ -31,13 +31,26 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api import permissoes
+from core.models import PerfilUsuario
 
-def _user_payload(user) -> dict:
+
+def _user_payload(request, user=None) -> dict:
+    """`role`, `tipo` e `pode` são os que valem agora (o administrador pode estar agindo como outro tipo); `admin_real` é a conta de verdade."""
+    user = user or request.user
+    tipo = permissoes.tipo_efetivo(request)
+    perfil = getattr(user, "perfil", None)
     return {
         "username": user.username,
-        "role": "admin" if user.is_superuser else "operador",
+        "role": "admin" if tipo == permissoes.ADMIN else "operador",
         "first_name": user.first_name,
         "email": user.email,
+        "tipo": tipo,
+        "perfil": permissoes.ROTULOS[tipo],
+        "pode": permissoes.TIPOS[tipo],
+        "ve_edicao": tipo in permissoes.VE_EDICAO,
+        "admin_real": user.is_superuser,
+        "trocar_senha": bool(perfil and perfil.trocar_senha),
     }
 
 
@@ -75,7 +88,7 @@ class LoginView(APIView):
         if user is None or not user.is_active:
             return Response({"detail": "Usuário ou senha inválidos."}, status=401)
         login(request, user)
-        return Response(_user_payload(user))
+        return Response(_user_payload(request, user))
 
 
 class LogoutView(APIView):
@@ -90,7 +103,26 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(_user_payload(request.user))
+        return Response(_user_payload(request))
+
+
+class AgirComoView(APIView):
+    """POST /api/auth/agir-como/ {"tipo": "geologo"} — o administrador passa a usar o painel com as permissões de outro tipo, só na sessão dele;
+    {"tipo": ""} volta a administrador. O que ele gravar continua no nome dele."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        tipo = (request.data or {}).get("tipo") or ""
+        if tipo and tipo not in permissoes.TIPOS:
+            return Response({"detail": "Tipo de acesso desconhecido."}, status=400)
+        if tipo in ("", permissoes.ADMIN):
+            request.session.pop("agir_como", None)
+        else:
+            request.session["agir_como"] = tipo
+        return Response(_user_payload(request))
 
 
 class ProfileUpdateView(APIView):
@@ -108,7 +140,7 @@ class ProfileUpdateView(APIView):
         if first_name is not None:
             request.user.first_name = str(first_name).strip()
             request.user.save(update_fields=["first_name"])
-        return Response(_user_payload(request.user))
+        return Response(_user_payload(request))
 
 
 class ChangePasswordView(APIView):
@@ -132,5 +164,6 @@ class ChangePasswordView(APIView):
             return Response({"detail": "A nova senha precisa ter pelo menos 8 caracteres."}, status=400)
         request.user.set_password(new_password)
         request.user.save(update_fields=["password"])
+        PerfilUsuario.objects.filter(usuario=request.user).update(trocar_senha=False)
         update_session_auth_hash(request, request.user)
         return Response({"detail": "ok"})

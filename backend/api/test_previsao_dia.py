@@ -1,9 +1,9 @@
 import datetime as dt
 
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core.models import Previsao, PrevisaoDia
 
 
@@ -25,7 +25,7 @@ def previsao(regiao, data, **kw):
 
 class PrevisaoDiaAPITest(APITestCase):
     def setUp(self):
-        self.op = get_user_model().objects.create_user("plantao", password="x", first_name="Plantonista")
+        self.op = criar_usuario("tecnico", "plantao", password="x", first_name="Plantonista")
         self.client.force_authenticate(self.op)
 
     def test_texto_geral_exige_login(self):

@@ -44,6 +44,7 @@ export default function SuspensoesPanel({
     recarregar: recarregarContexto,
     abrirSuspender,
     ativas: ativasCtx,
+    disponivel: edita,
   } = useSuspensoes();
   const [todas, setTodas] = useState<Suspensao[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -119,7 +120,7 @@ export default function SuspensoesPanel({
   const btn =
     "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium";
 
-  const botoes = (s: Suspensao) => (
+  const botoes = (s: Suspensao) => !edita ? null : (
     <div className="flex flex-wrap justify-end gap-1">
       <button
         type="button"
@@ -172,7 +173,7 @@ export default function SuspensoesPanel({
             Vence sozinha no prazo.
           </p>
 
-          <div className="relative mt-3">
+          {edita && <div className="relative mt-3">
             <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2 py-1.5">
               <Search size={14} className="text-gray-400" />
               <input
@@ -212,7 +213,7 @@ export default function SuspensoesPanel({
                 ))}
               </ul>
             )}
-          </div>
+          </div>}
 
           {erro && (
             <div className="mt-2 rounded bg-red-50 p-2 text-xs text-red-700">

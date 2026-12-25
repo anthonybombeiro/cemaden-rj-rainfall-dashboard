@@ -6,12 +6,14 @@ import { useCallback, useEffect, useState } from "react";
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem } from "@/lib/producaoMet";
+import { usePode } from "@/lib/permissoes";
 
 export type SubMet = "plantao" | "informativo" | "acumulados" | "aviso" | "livro" | "suporte";
 
 /** Checklist do plantão (07 h → 07 h) do Protocolo de Meteorologia: horários, item atual em destaque, "feito" com quem e quando (compartilhado entre
  * os técnicos) e as pendências que o turno anterior deixou. Os alertas de limiar ficam no topo. */
 export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }) {
+  const edita = usePode("meteorologia");
   const [dados, setDados] = useState<Checklist | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
           const cor = i.feito ? "border-emerald-200 bg-emerald-50" : atual ? "border-blue-500 bg-blue-50 ring-1 ring-blue-300" : i.atrasado ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white";
           return (
             <li key={i.codigo} className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${cor}`}>
-              <button type="button" disabled={salvando === i.codigo} onClick={() => alternar(i.codigo, !i.feito)} className="mt-0.5 shrink-0" aria-label={i.feito ? `Desmarcar: ${i.titulo}` : `Marcar como feito: ${i.titulo}`}>
+              <button type="button" disabled={!edita || salvando === i.codigo} onClick={() => alternar(i.codigo, !i.feito)} className="mt-0.5 shrink-0" aria-label={i.feito ? `Desmarcar: ${i.titulo}` : `Marcar como feito: ${i.titulo}`}>
                 {i.feito ? <Check size={18} className="rounded-full bg-emerald-600 p-0.5 text-white" /> : <Circle size={18} className={atual ? "text-blue-600" : "text-gray-400"} />}
               </button>
               <span className="w-12 shrink-0 text-xs font-bold tabular-nums text-gray-600">{i.hora ?? "no dia"}</span>
