@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from core.outros_estados import UF_DO_MUNICIPIO
+
 MUNICIPIOS_CANONICOS = [
     "Angra dos Reis",
     "Aperibé",
@@ -141,10 +143,13 @@ _ALIASES = {
     "sao joao do meriti": "São João de Meriti",
     "campos": "Campos dos Goytacazes",
     "campos dos goitacases": "Campos dos Goytacazes",
+    "campo dos goytacazes": "Campos dos Goytacazes",
+    "jacarepagua": "Rio de Janeiro",  # bairro; é a "cidade" do aeroporto SBJR na REDEMET
     "paraiba do sul": "Paraíba do Sul",
     "pico do couto": "Petrópolis",
 }
 _POR_CHAVE.update(_ALIASES)
+_OUTROS_ESTADOS = {_chave(m): m for m in UF_DO_MUNICIPIO}
 
 
 def normalizar_para_canonico(nome):
@@ -167,10 +172,11 @@ def normalizar_para_canonico(nome):
 
 
 def canonico_ou_original(nome):
-    """Canônico se mapear; senão o texto original (sem espaços sobrando)."""
+    """Canônico se mapear; senão o nome do IBGE, se for um dos municípios de outros estados do painel ("Juiz De Fora" -> "Juiz de Fora");
+    senão o texto original (sem espaços sobrando)."""
     if not isinstance(nome, str):
         return nome
-    return normalizar_para_canonico(nome) or nome.strip()
+    return normalizar_para_canonico(nome) or _OUTROS_ESTADOS.get(_chave(nome)) or nome.strip()
 
 
 def is_municipio_valido(nome):

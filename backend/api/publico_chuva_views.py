@@ -25,7 +25,7 @@ REDEC_EXTRA = {
     "Matias Barbosa": "OUTROS ESTADOS · MG", "Belmiro Braga": "OUTROS ESTADOS · MG", "Simão Pereira": "OUTROS ESTADOS · MG",
     # Estações de outros estados (06/12/2026): grupos além das REDECs (mesma tabela de MUNICIPIOS_OUTROS_ESTADOS no front)
     "Cunha": "OUTROS ESTADOS · SP", "São José do Barreiro": "OUTROS ESTADOS · SP",
-    "Bocaina de Minas": "OUTROS ESTADOS · MG", "Pequeri": "OUTROS ESTADOS · MG", "Passa-Vinte": "OUTROS ESTADOS · MG",
+    "Bocaina de Minas": "OUTROS ESTADOS · MG", "Pequeri": "OUTROS ESTADOS · MG", "Passa Vinte": "OUTROS ESTADOS · MG",
     "Mimoso do Sul": "OUTROS ESTADOS · ES", "Juiz de Fora": "OUTROS ESTADOS · MG",
 }
 
