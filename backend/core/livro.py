@@ -16,7 +16,7 @@ from django.utils import timezone
 from core import informativos as inf
 from core import plantao
 from core.niveis_monitoramento import municipios_redec
-from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica
+from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
 
 BLOCOS = ("dia", "noite")
 INICIO_NOITE = dt.time(19, 0)
@@ -55,6 +55,12 @@ CANAIS_ENVIO = ("Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast")  # iguais aos d
 def municipios_autonomos() -> list[str]:
     """Municípios que enviam pela própria conta na Idap e no Cell Broadcast (decisão de 27/10/2026, em municipio_redec.json)."""
     return sorted(m for m, d in municipios_redec().items() if d.get("autonomo_dca"))
+
+
+def nomes_dos_tecnicos() -> list[str]:
+    """Nomes dos usuários ativos do tipo Técnico em Meteorologia, para escolher na lista em vez de digitar."""
+    perfis = PerfilUsuario.objects.filter(tipo=PerfilUsuario.Tipo.TECNICO, usuario__is_active=True).select_related("usuario")
+    return sorted({n for p in perfis if (n := p.usuario.get_full_name().strip())})
 
 
 def limpar_envio(dados) -> dict | None:

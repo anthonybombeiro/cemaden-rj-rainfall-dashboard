@@ -1160,13 +1160,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Atenção às próximas migrações:** a 0046 em produção é `0046_artes_meteorologia`. As dos PRs 13, 14 e 17 e a `0046_avisos_risco_teste` da pasta local (perfis e usuários) precisam vir depois dela.
 - **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr16` e site em `C:\Users\antho\tmp-build\deploy-pr12\frontend\out`. A coluna `resumo` fica no banco e o código antigo pode falhar ao criar avisos: tratar a coluna antes de voltar a API.
 
-## 24/12/2026 — Briefing e tendência produzidos no painel
+## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
-- Telas novas em Produção → Meteorologia, preenchidas com os dados do painel; número digitado pelo técnico; marca única com o checklist e o livro. Detalhes em `docs/briefing-e-tendencia.md`.
-- 25/12: o usuário definiu a estrutura do briefing. Entraram o panorama meteorológico (06 h, 18 h e outros horários), os mapas de risco, os rios com transbordo, os textos do hidrólogo e do geólogo e a validação por área.
-- 25/12: artes do briefing refeitas no modelo do aviso e dos acumulados, com manhã (laranja, sol) e noite (azul, lua) diferentes, a pedido do usuário.
-- 25/12: com os tipos de acesso no ar, cada especialista valida só a sua parte do briefing.
-- **Não publicado.** Migração 0057; artes escondidas até a aprovação.
+- **Por quê:** pedido do usuário em 24/12. Em 25/12 ele definiu a estrutura do briefing e pediu artes mais leves, iguais às do aviso e dos acumulados, com a das 06 h diferente da das 18 h.
+- **O quê:** três telas novas em Produção → Meteorologia, já preenchidas com os dados do painel. O **panorama** (06 h, 18 h ou outro horário) tem cenário atual e futuro. O **briefing** reúne panorama, ressaca, avisos, mapas de incêndio, severidade, hidrologia e geologia, rios com transbordo e os textos de próximas horas do hidrólogo e do geólogo. A **tendência** é uma primeira versão, a rever com o usuário.
+- **Número:** da equipe, digitado pelo técnico. A marca de enviado é a mesma do checklist e do livro de ocorrências. O painel não envia nada.
+- **Validação:** cada especialista grava só a sua parte (`api/permissoes.py`); número e envio são da Meteorologia.
+- **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e sol, noite com faixa azul e lua. A da tendência continua no desenho antigo.
+- **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0057_briefing_tendencia` (só tabelas novas, depois da 0056 do PR 13), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
+- **Verificado:** suíte do servidor inteira (359 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
+- **Pendências:** aprovação das artes e do texto pelo usuário; revisão da tendência; mesclar depois do PR 13. Até a aprovação, `BriefingArte.tsx` e `TendenciaArte.tsx` viram stub no build de produção.
 
 ## 25/12/2026 — Tipos de acesso, Usuários e "Avisos e alertas (teste)" publicados (02h41)
 
