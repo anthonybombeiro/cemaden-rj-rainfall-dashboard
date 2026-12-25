@@ -25,7 +25,7 @@ HORA = {"noite": dt.time(18, 0), "dia": dt.time(6, 0)}  # começo das 12 h cober
 # Quem valida o quê. campo -> tamanho máximo (os 92 municípios juntos têm cerca de 1.200 letras)
 AREAS = {
     "met": {"ressaca": 1000, "aviso": 1500, "incendio": 700, "severidade": 700},
-    "hidro": {"hidrologico": 2000, "hidro_previsao": 800, "transbordo": 3000},
+    "hidro": {"hidrologico": 2000, "hidro_previsao": 800, "transbordo": 4000},
     "geo": {"deslizamento": 2000, "geo_previsao": 800},
 }
 # campo do texto -> tipo do risco (mapa) em RiskAlert
