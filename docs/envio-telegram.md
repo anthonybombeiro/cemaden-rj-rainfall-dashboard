@@ -1,0 +1,39 @@
+# Envio do informativo ao Telegram
+
+O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) publica o texto no grupo configurado e registra quem enviou e quando.
+Ele só aparece quando o servidor tem o robô e o grupo configurados.
+
+## Configuração (uma vez)
+
+1. No Telegram, abrir o @BotFather, enviar `/newbot` e escolher o nome. Ele devolve o **token**.
+2. Criar um **grupo de teste**, colocar o robô nele e escrever no grupo `/start@nome_do_robo`.
+3. No próprio navegador, abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` e copiar o número de `"chat":{"id":…}`. O de grupo é negativo.
+4. No `.env` do servidor, preencher:
+   ```
+   AVISOS_TELEGRAM_BOT_TOKEN=<token>
+   TELEGRAM_INFORMATIVO_CHAT_ID=<número do grupo>
+   ```
+5. Testar. Depois, colocar o robô no grupo oficial, repetir o passo 3 e trocar só o número.
+
+O token controla o robô: não mandar por mensagem nem colocar no repositório. Se vazar, gerar outro no @BotFather com `/revoke`.
+Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
+
+## Regras
+
+- Se o Telegram recusar ou não responder, o informativo **não** é marcado como enviado e a tela mostra o motivo.
+- O mesmo informativo não sai duas vezes. Para enviar uma correção: **Reabrir para edição** e enviar de novo (sai uma nova mensagem; a anterior continua no grupo).
+- Informativo vencido ou cancelado não é enviado.
+- Limite de 4.096 caracteres por mensagem.
+- Cancelar o informativo no painel não apaga a mensagem do grupo.
+
+- Envia quem edita Meteorologia (`tipos-de-acesso.md`).
+
+## Avisos de risco
+
+A aba Telegram de Avisos e alertas (teste) é outra coisa: um canal por REDEC (`core/avisos_telegram.py`). Usa o mesmo token, mas preencher o token **não**
+liga esses envios: eles só simulam enquanto a área estiver em modo teste.
+
+## WhatsApp
+
+Em 25/12/2026 não há conexão oficial da Meta para um sistema publicar em **canais** do WhatsApp; a de grupos aceita até 8 participantes e exige conta
+comercial oficial. Serviços não oficiais têm risco de bloqueio do número.
