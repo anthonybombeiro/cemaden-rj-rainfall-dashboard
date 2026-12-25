@@ -9,8 +9,7 @@ import { AuthUser, changePassword, updateProfile } from "@/lib/api";
  * 2026-09-23, inspecionado ao vivo). Não é uma rota Next.js de verdade
  * (o site é 100% estático/client-side, sem servidor pra rotear) — é só
  * uma troca de tela dentro do Dashboard, igual ao padrão já usado pras
- * abas (Mapa/Precipitação/...). "Setor" da referência virou "Papel" aqui
- * (admin/operador) — não temos conceito de setor/lotação neste sistema. */
+ * abas (Mapa/Precipitação/...). "Setor" da referência virou "Tipo de acesso". */
 export default function Profile({
   user,
   onBack,
@@ -59,6 +58,7 @@ export default function Profile({
       setNewPassword("");
       setConfirmPassword("");
       setPasswordMsg({ type: "ok", text: "Senha alterada com sucesso." });
+      if (user.trocar_senha) onUserUpdated({ ...user, trocar_senha: false });
     } catch (err) {
       setPasswordMsg({ type: "erro", text: err instanceof Error ? err.message : "Falha ao alterar a senha." });
     } finally {
@@ -79,6 +79,7 @@ export default function Profile({
           <ArrowLeft size={16} /> Voltar
         </button>
         <h1 className="mb-4 text-lg font-bold text-gray-900">Meu Perfil</h1>
+        {user.trocar_senha && <p role="alert" className="mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">Você entrou com uma senha provisória. Troque-a abaixo, em Alterar Senha.</p>}
 
         <div className="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
@@ -118,9 +119,9 @@ export default function Profile({
           />
           <p className="mt-1 text-xs text-gray-400">O email só pode ser alterado por um administrador.</p>
 
-          <label className="mt-3 block text-xs font-medium text-gray-600">Papel</label>
+          <label className="mt-3 block text-xs font-medium text-gray-600">Tipo de acesso</label>
           <input
-            value={user.role === "admin" ? "Administrador" : "Operador"}
+            value={user.perfil}
             disabled
             className="mt-1 w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 p-2 text-sm text-gray-500"
           />

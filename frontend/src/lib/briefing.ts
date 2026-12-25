@@ -39,7 +39,7 @@ export type TendenciaResposta = Produto<CorpoTendencia, CorpoTendencia & { sem_p
 const consulta = (p: Record<string, string | undefined>) => new URLSearchParams(Object.entries(p).filter((x): x is [string, string] => !!x[1])).toString();
 export const fetchBriefing = (periodo: Periodo, data?: string) => getJson<BriefingResposta>(`/briefings/?${consulta({ periodo, data })}`);
 export const salvarNumeroBriefing = (data: string, periodo: Periodo, numero: string) => enviar<BriefingResposta>("/briefings/", "POST", { data, periodo, numero });
-export const validarParte = (data: string, periodo: Periodo, area: Area, parte: Parte) => enviar<BriefingResposta>("/briefings/", "POST", { data, periodo, area, ...parte });
+export const validarParte = (data: string, periodo: Periodo, area: Area, parte: Parte) => enviar<BriefingResposta>(`/briefings/${area}/`, "POST", { data, periodo, ...parte });
 export const marcarBriefing = (data: string, periodo: Periodo, enviado: boolean, tela?: { panorama: ConteudoPanorama; partes: Partial<Record<Area, Parte>> }) =>
   enviar<BriefingResposta>("/briefings/envio/", "POST", { data, periodo, enviado, ...tela });
 export const fetchPanorama = (inicio: string, fim: string) => getJson<PanoramaResposta>(`/panoramas/?${consulta({ inicio, fim })}`);

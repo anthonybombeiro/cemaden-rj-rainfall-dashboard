@@ -5,16 +5,18 @@ import { useEffect, useState } from "react";
 
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
+import { usePode } from "@/lib/permissoes";
 import { dataBr, hhmm, paraInputLocal } from "@/lib/producaoMet";
 
 /** Panorama meteorológico: a previsão de curto prazo (nowcasting) do meteorologista, com cenário atual e cenário futuro. Horários fixos às 06 h e às
  * 18 h, que o briefing copia, e outro horário quando precisar. Abre preenchido com os dados do painel; validar grava com nome e hora. */
-const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm";
+const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100 disabled:text-gray-600";
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 type Periodo = { inicio: string; fim: string };
 const mesmoInstante = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
 
 export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
+  const edita = usePode("meteorologia");
   const [dia, setDia] = useState(() => (origem ? diaDoBriefing(origem.data, origem.codigo === "briefing_dia" ? "dia" : "noite") : hoje()));
   const [periodo, setPeriodo] = useState<Periodo>(() => horarioFixo(dia, origem ? origem.codigo === "briefing_dia" : new Date().getHours() < 12));
   const [outro, setOutro] = useState<Periodo | null>(null); // formulário de outro horário
@@ -147,12 +149,12 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
             <button type="button" onClick={copiar} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">
               {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
             </button>
-            <button type="button" onClick={validar} disabled={ocupado || (!!r.registro && !sujo)} className="inline-flex items-center gap-1 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+            {edita && <button type="button" onClick={validar} disabled={ocupado || (!!r.registro && !sujo)} className="inline-flex items-center gap-1 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
               <Check size={13} /> {r.registro ? "Validar correção" : "Validar"}
-            </button>
+            </button>}
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3">
+            <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário atual <span className="font-normal text-gray-500">(agora e o que acabou de acontecer)</span></legend>
               {longo("atual_texto", 600)}
               <div className="grid gap-2 sm:grid-cols-2">
@@ -162,7 +164,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
                 {curto("atual_umidade_min", "Umidade mínima", 10)}
               </div>
             </fieldset>
-            <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3">
+            <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário futuro <span className="font-normal text-gray-500">({faixaHoras(r.inicio, r.fim)})</span></legend>
               {longo("futuro_texto", 800)}
               <div className="grid gap-2 sm:grid-cols-2">

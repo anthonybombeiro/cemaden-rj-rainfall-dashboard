@@ -1321,6 +1321,37 @@ class Tendencia(models.Model):
         return f"Tendência nº {self.numero or '—'}/{self.ano} · {self.data}"
 
 
+class PendenciaTecnica(models.Model):
+    """Problema de infraestrutura do plantão (internet, VPN, equipamento) que passa de um turno para o outro no Livro de ocorrências até ser resolvido.
+    Nada é apagado: a pendência resolvida fica como histórico, com quem abriu e quem resolveu."""
+
+    class Categoria(models.TextChoices):
+        INTERNET = "internet", "Internet"
+        VPN = "vpn", "VPN"
+        COMPUTADOR = "computador", "Computador"
+        AR = "ar", "Ar-condicionado"
+        OUTRA = "outra", "Outra"
+
+    turno = models.DateField(db_index=True, help_text="Turno em que foi registrada: aparece no livro a partir dele.")
+    desde = models.DateField(help_text="Dia em que o problema começou (pode ser antes do registro).")
+    categoria = models.CharField(max_length=20, choices=Categoria.choices)
+    descricao = models.CharField(max_length=300)
+    criada_por = models.CharField(max_length=150, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    resolvida_em = models.DateTimeField(null=True, blank=True, db_index=True)
+    resolvida_por = models.CharField(max_length=150, blank=True)
+    solucao = models.CharField(max_length=300, blank=True)
+    historico = models.JSONField(default=list, blank=True, help_text="Quem abriu, resolveu e reabriu, e quando.")
+
+    class Meta:
+        ordering = ["-desde", "-id"]
+        verbose_name = "pendência técnica do plantão"
+        verbose_name_plural = "pendências técnicas do plantão"
+
+    def __str__(self):
+        return f"{self.get_categoria_display()}: {self.descricao[:60]}"
+
+
 class ConfiguracaoPlantao(models.Model):
     """Configuração do plantão da meteorologia (uma linha só, pk=1; Admin): destinatários do e-mail do L.O. (um por linha). Ficam aqui
     e não no código para não expor e-mails pessoais."""
@@ -1497,3 +1528,155 @@ class BoiaLeitura(models.Model):
 
     def __str__(self):
         return f"{self.boia} {self.instante:%d/%m/%Y %H:%M}"
+
+
+# ---------------------------------------------------------------- Avisos e alertas de risco: área própria de inserção (23/12/2026, EM TESTE)
+class AvisoRisco(models.Model):
+    """Aviso hidrológico ou geológico de uma REDEC ("mensagem" no painel antigo da GridLab): abre com risco Baixo ou maior, recebe
+    atualizações e encerra quando a REDEC inteira volta a Muito baixo. Documentação: docs/avisos-alertas-modelagem.md.
+
+    EM TESTE: nada aqui alimenta `RiskAlert`, o Nível de Monitoramento, os mapas nem as páginas públicas."""
+
+    class Tipo(models.TextChoices):
+        HIDROLOGICO = "hidrologico", "Hidrológico"
+        GEOLOGICO = "geologico", "Geológico"
+
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    numero = models.PositiveIntegerField(help_text="Sequência contínua por tipo (não reinicia no ano), como no painel antigo.")
+    redec = models.CharField(max_length=40)
+    # "tipo|redec" enquanto aberto e NULL depois de encerrado: garante no banco um só aviso aberto por tipo e REDEC (o MySQL não tem índice parcial).
+    aberto_chave = models.CharField(max_length=70, null=True, blank=True, unique=True, editable=False)
+    criado_em = models.DateTimeField()
+    encerrado_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-numero"]
+        constraints = [models.UniqueConstraint(fields=["tipo", "numero"], name="unique_aviso_risco_tipo_numero")]
+        indexes = [models.Index(fields=["tipo", "redec", "-numero"], name="aviso_risco_tipo_redec_idx")]
+        verbose_name = "aviso de risco (teste)"
+        verbose_name_plural = "avisos de risco (teste)"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} nº {self.numero} · {self.redec}"
+
+
+class AvisoRiscoAtualizacao(models.Model):
+    """Cada emissão do aviso (00 = abertura). Só se acrescenta: nunca se edita nem se apaga."""
+
+    aviso = models.ForeignKey(AvisoRisco, on_delete=models.PROTECT, related_name="atualizacoes")
+    sequencia = models.PositiveIntegerField()
+    risco = models.CharField(max_length=20, choices=RiskAlert.Risco.choices)
+    municipios = models.JSONField(default=list, blank=True, help_text="Municípios atingidos; lista vazia = a REDEC inteira.")
+    registrado_por = models.CharField(max_length=150, blank=True)
+    registrado_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["aviso_id", "sequencia"]
+        constraints = [models.UniqueConstraint(fields=["aviso", "sequencia"], name="unique_aviso_risco_sequencia")]
+        verbose_name = "atualização de aviso de risco (teste)"
+        verbose_name_plural = "atualizações de avisos de risco (teste)"
+
+    def __str__(self):
+        return f"{self.aviso} · atualização {self.sequencia:02d} · {self.get_risco_display()}"
+
+
+class BoletimRisco(models.Model):
+    """Boletim único do estado com o risco das 11 REDECs: severidade meteorológica ou incêndio florestal. O novo substitui o anterior.
+    EM TESTE, como `AvisoRisco`."""
+
+    class Tipo(models.TextChoices):
+        METEOROLOGICO = "meteorologico", "Severidade meteorológica"
+        INCENDIO = "incendio", "Risco de incêndio florestal"
+
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    numero = models.PositiveIntegerField(help_text="Sequência contínua por tipo.")
+    ativo_chave = models.CharField(max_length=20, null=True, blank=True, unique=True, editable=False, help_text="Igual ao tipo no boletim vigente; NULL nos demais.")
+    riscos = models.JSONField(default=dict, help_text="{REDEC: risco} das 11 REDECs.")
+    registrado_por = models.CharField(max_length=150, blank=True)
+    registrado_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-numero"]
+        constraints = [models.UniqueConstraint(fields=["tipo", "numero"], name="unique_boletim_risco_tipo_numero")]
+        verbose_name = "boletim de risco por REDEC (teste)"
+        verbose_name_plural = "boletins de risco por REDEC (teste)"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} nº {self.numero}"
+
+
+class CanalTelegram(models.Model):
+    """Canal do Telegram que recebe os avisos de uma REDEC. O token do bot NÃO fica aqui: vai só no .env do servidor (AVISOS_TELEGRAM_BOT_TOKEN)."""
+
+    redec = models.CharField(max_length=40, unique=True)
+    chat_id = models.CharField(max_length=60, blank=True, help_text="@nome do canal público ou o ID numérico do canal privado.")
+    link = models.CharField(max_length=120, blank=True, help_text="Endereço para entrar no canal (t.me/…).")
+    ativo = models.BooleanField(default=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "canal do Telegram"
+        verbose_name_plural = "canais do Telegram"
+
+    def __str__(self):
+        return f"{self.redec} · {self.chat_id or 'sem canal'}"
+
+
+class EnvioTelegram(models.Model):
+    """Registro de cada mensagem destinada a um canal. Em teste a situação é sempre `simulado`: nada sai do painel."""
+
+    class Situacao(models.TextChoices):
+        SIMULADO = "simulado", "Simulado"
+        ENVIADO = "enviado", "Enviado"
+        FALHOU = "falhou", "Falhou"
+        SEM_CANAL = "sem_canal", "Sem canal"
+
+    redec = models.CharField(max_length=40)
+    tipo = models.CharField(max_length=20)
+    texto = TextFieldSeguro()
+    situacao = models.CharField(max_length=10, choices=Situacao.choices)
+    detalhe = models.CharField(max_length=200, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "envio ao Telegram"
+        verbose_name_plural = "envios ao Telegram"
+
+
+class PerfilUsuario(models.Model):
+    """Tipo de acesso de quem não é administrador (administrador continua sendo `is_superuser`). Sem perfil = Operador CEMADEN-RJ. O que cada tipo grava: api/permissoes.py."""
+
+    class Tipo(models.TextChoices):
+        OPERADOR = "operador", "Operador CEMADEN-RJ"
+        AVANCADO = "avancado", "Usuário avançado"
+        LIGACAO = "ligacao", "Oficial de ligação"
+        TECNICO = "tecnico", "Técnico em Meteorologia"
+        GEOLOGO = "geologo", "Especialista - Geólogo"
+        HIDROLOGO = "hidrologo", "Especialista - Hidrólogo"
+        METEOROLOGISTA = "meteorologista", "Especialista - Meteorologista"
+
+    usuario = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="perfil")
+    tipo = models.CharField(max_length=15, choices=Tipo.choices, blank=True)
+    trocar_senha = models.BooleanField(default=False, help_text="Senha provisória: pedir a troca ao entrar.")
+
+    class Meta:
+        verbose_name = "perfil de usuário"
+        verbose_name_plural = "perfis de usuários"
+
+
+class UsuarioLog(models.Model):
+    """Quem criou, editou ou teve a senha redefinida, por quem e quando. Nunca guarda senha."""
+
+    acao = models.CharField(max_length=20)
+    usuario = models.CharField(max_length=150)
+    detalhe = models.CharField(max_length=300, blank=True)
+    autor = models.CharField(max_length=150)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "registro de usuários"
+        verbose_name_plural = "registros de usuários"

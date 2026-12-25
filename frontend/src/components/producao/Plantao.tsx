@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem } from "@/lib/producaoMet";
+import { usePode } from "@/lib/permissoes";
 
 export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
 /** Turno e item do checklist de onde a tela foi aberta. */
@@ -14,6 +15,7 @@ export type OrigemChecklist = { data: string; codigo: string };
 /** Checklist do plantão (07 h → 07 h) do Protocolo de Meteorologia: horários, item atual em destaque, "feito" com quem e quando (compartilhado entre
  * os técnicos) e as pendências que o turno anterior deixou. Os alertas de limiar ficam no topo. */
 export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: OrigemChecklist) => void }) {
+  const edita = usePode("meteorologia");
   const [dados, setDados] = useState<Checklist | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -99,8 +101,8 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
           const atual = dados.proximo === i.codigo;
           const cor = i.feito ? "border-emerald-200 bg-emerald-50" : atual ? "border-blue-500 bg-blue-50 ring-1 ring-blue-300" : i.atrasado ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white";
           return (
-            <li key={i.codigo} className={`flex flex-wrap items-start gap-3 rounded-lg sm:flex-nowrap border px-3 py-2 ${cor}`}>
-              <button type="button" disabled={salvando === i.codigo} onClick={() => alternar(i.codigo, !i.feito)} className="mt-0.5 shrink-0" aria-label={i.feito ? `Desmarcar: ${i.titulo}` : `Marcar como feito: ${i.titulo}`}>
+            <li key={i.codigo} className={`flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2 sm:flex-nowrap ${cor}`}>
+              <button type="button" disabled={!edita || salvando === i.codigo} onClick={() => alternar(i.codigo, !i.feito)} className="mt-0.5 shrink-0" aria-label={i.feito ? `Desmarcar: ${i.titulo}` : `Marcar como feito: ${i.titulo}`}>
                 {i.feito ? <Check size={18} className="rounded-full bg-emerald-600 p-0.5 text-white" /> : <Circle size={18} className={atual ? "text-blue-600" : "text-gray-400"} />}
               </button>
               <span className="w-12 shrink-0 text-xs font-bold tabular-nums text-gray-600">{i.hora ?? "no dia"}</span>
@@ -119,14 +121,14 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
                 <span className="flex w-full shrink-0 items-center justify-end gap-2 text-xs text-gray-700 sm:w-auto">
                 <label className="flex items-center gap-1">nº
                   <input
-                    key={i.feito.numero ?? ""} defaultValue={i.feito.numero ?? ""} inputMode="numeric" maxLength={5} aria-label={`Número: ${i.titulo}`}
+                    key={i.feito.numero ?? ""} defaultValue={i.feito.numero ?? ""} disabled={!edita} inputMode="numeric" maxLength={5} aria-label={`Número: ${i.titulo}`}
                     onBlur={(e) => completar(i.codigo, "numero", e.target, String(i.feito?.numero ?? ""))} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                     className={`w-16 rounded border bg-white px-1.5 py-0.5 text-sm ${i.feito.numero ? "border-gray-300" : "border-amber-500"}`}
                   />
                 </label>
                 <label className="flex items-center gap-1" title="Hora da postagem no Instagram (opcional)">Instagram
                   <input
-                    key={i.feito.instagram_hora} type="time" defaultValue={i.feito.instagram_hora} aria-label={`Hora no Instagram: ${i.titulo}`}
+                    key={i.feito.instagram_hora} type="time" disabled={!edita} defaultValue={i.feito.instagram_hora} aria-label={`Hora no Instagram: ${i.titulo}`}
                     onBlur={(e) => completar(i.codigo, "instagram_hora", e.target, i.feito?.instagram_hora ?? "")} className="w-28 rounded border border-gray-300 bg-white px-1 py-0.5 text-sm"
                   />
                 </label>

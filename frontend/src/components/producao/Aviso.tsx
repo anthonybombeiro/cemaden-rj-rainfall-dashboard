@@ -8,6 +8,7 @@ import {
   acaoAvisoMet, AvisoMet, criarAvisoMet, EntradaAviso, fetchAvisosMet, hhmm, nomeRegiao, numeroAviso, paraInputLocal, RESUMO_VAZIO, ResumoAviso, salvarAvisoMet, textoAviso, vigenciaAviso,
 } from "@/lib/producaoMet";
 import { sugerirResumo } from "@/lib/resumoAviso";
+import { usePode } from "@/lib/permissoes";
 
 /** Aviso meteorológico (nº/AAAA): rascunho com vigência, região, sistemas atuantes, texto (negrito com **), SMS/TV do Idap (146 e 62 caracteres) e o
  * registro do envio. O painel não envia nada: baixa a arte (um resumo) e copia a legenda, que leva sempre o texto original do aviso. */
@@ -18,6 +19,7 @@ const COR_ESTADO: Record<string, string> = { rascunho: "bg-gray-200 text-gray-70
 const Contador = ({ n, max }: { n: number; max: number }) => <span className={`text-[11px] ${n > max ? "font-bold text-red-600" : "text-gray-500"}`}>{n}/{max}</span>;
 
 export default function Aviso() {
+  const edita = usePode("meteorologia");
   const [lista, setLista] = useState<AvisoMet[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [catalogo, setCatalogo] = useState<SistemaCatalogo[]>([]);
@@ -52,8 +54,8 @@ export default function Aviso() {
   }, [sel, lista]);
 
   const nomeSistema = useCallback((id: string) => catalogo.find((c) => c.id === id)?.rotulo ?? id, [catalogo]);
-  const editavel = aviso?.estado === "rascunho";
-  const soIdap = aviso?.estado === "emitido";
+  const editavel = edita && aviso?.estado === "rascunho";
+  const soIdap = edita && aviso?.estado === "emitido";
   const set = <K extends keyof EntradaAviso>(k: K, v: EntradaAviso[K]) => setForm((f) => ({ ...f, [k]: v }));
   const alternar = <T extends string>(k: "regioes" | "sistemas" | "icones", v: T) => {
     const atual = (form[k] ?? []) as string[];
@@ -99,16 +101,16 @@ export default function Aviso() {
   const vista = useMemo(() => (aviso ? ({ ...aviso, ...form } as AvisoMet) : null), [aviso, form]);
   const resumo = useMemo<ResumoAviso>(() => ({ ...RESUMO_VAZIO, ...vista?.resumo }), [vista]);
   const editor = aviso && vista && (
-    <ResumoEditor resumo={resumo} onChange={(r) => set("resumo", r)} onSugerir={() => set("resumo", sugerirResumo(vista))} onSalvar={salvar} disabled={ocupado || aviso.estado === "cancelado"} />
+    <ResumoEditor resumo={resumo} onChange={(r) => set("resumo", r)} onSugerir={() => set("resumo", sugerirResumo(vista))} onSalvar={salvar} disabled={!edita || ocupado || aviso.estado === "cancelado"} />
   );
   const campo = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 
   return (
     <div className="mx-auto grid max-w-[1400px] gap-4 lg:grid-cols-[220px_1fr]">
       <aside className="space-y-2">
-        <button type="button" onClick={novo} disabled={ocupado} className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+        {edita && <button type="button" onClick={novo} disabled={ocupado} className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
           <Plus size={14} /> Novo aviso
-        </button>
+        </button>}
         <ul className="space-y-1">
           {lista.map((a) => (
             <li key={a.id}>
@@ -184,33 +186,33 @@ export default function Aviso() {
               <legend className="px-1 text-xs font-semibold">SMS e TV pelo Idap (o painel não envia: copie e registre)</legend>
               <label className="block text-xs">
                 <span className="flex justify-between">Mensagem SMS <Contador n={(form.sms_texto ?? "").length} max={146} /></span>
-                <textarea rows={2} disabled={aviso.estado === "cancelado"} value={form.sms_texto ?? ""} onChange={(e) => set("sms_texto", e.target.value)} className={campo} />
+                <textarea rows={2} disabled={!edita || aviso.estado === "cancelado"} value={form.sms_texto ?? ""} onChange={(e) => set("sms_texto", e.target.value)} className={campo} />
               </label>
               <label className="block text-xs">
                 <span className="flex justify-between">Mensagem TV (só severidade MUITO ALTA) <Contador n={(form.tv_texto ?? "").length} max={62} /></span>
-                <input disabled={aviso.estado === "cancelado"} value={form.tv_texto ?? ""} onChange={(e) => set("tv_texto", e.target.value)} className={campo} />
+                <input disabled={!edita || aviso.estado === "cancelado"} value={form.tv_texto ?? ""} onChange={(e) => set("tv_texto", e.target.value)} className={campo} />
               </label>
               <label className="inline-flex items-center gap-1.5 text-xs">
-                <input type="checkbox" disabled={aviso.estado === "cancelado"} checked={!!form.idap_enviado} onChange={(e) => set("idap_enviado", e.target.checked)} /> Enviado pelo Idap
+                <input type="checkbox" disabled={!edita || aviso.estado === "cancelado"} checked={!!form.idap_enviado} onChange={(e) => set("idap_enviado", e.target.checked)} /> Enviado pelo Idap
                 {aviso.idap_enviado_em && <span className="text-gray-500">às {hhmm(aviso.idap_enviado_em)}</span>}
               </label>
               {form.idap_enviado && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="text-xs">Municípios (separados por vírgula)
-                    <input disabled={aviso.estado === "cancelado"} value={(form.idap_municipios ?? []).join(", ")} onChange={(e) => set("idap_municipios", e.target.value.split(",").map((m) => m.trim()).filter(Boolean))} className={campo} />
+                    <input disabled={!edita || aviso.estado === "cancelado"} value={(form.idap_municipios ?? []).join(", ")} onChange={(e) => set("idap_municipios", e.target.value.split(",").map((m) => m.trim()).filter(Boolean))} className={campo} />
                   </label>
                   <label className="text-xs">Protocolo do disparo
-                    <input disabled={aviso.estado === "cancelado"} value={form.idap_protocolo ?? ""} onChange={(e) => set("idap_protocolo", e.target.value)} className={campo} />
+                    <input disabled={!edita || aviso.estado === "cancelado"} value={form.idap_protocolo ?? ""} onChange={(e) => set("idap_protocolo", e.target.value)} className={campo} />
                   </label>
                 </div>
               )}
             </fieldset>
 
             <div className="flex flex-wrap gap-2 text-xs">
-              {aviso.estado !== "cancelado" && <button type="button" onClick={salvar} disabled={ocupado} className="rounded border border-gray-300 px-3 py-1.5 font-semibold hover:bg-gray-50 disabled:opacity-60">Salvar</button>}
+              {edita && aviso.estado !== "cancelado" && <button type="button" onClick={salvar} disabled={ocupado} className="rounded border border-gray-300 px-3 py-1.5 font-semibold hover:bg-gray-50 disabled:opacity-60">Salvar</button>}
               {editavel && <button type="button" onClick={emitir} disabled={ocupado} className="rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Marcar como emitido</button>}
               {soIdap && <button type="button" onClick={() => executar(() => acaoAvisoMet(aviso.id, "reabrir"))} disabled={ocupado} className="rounded border border-gray-300 px-3 py-1.5 font-semibold hover:bg-gray-50">Reabrir como rascunho</button>}
-              {aviso.estado !== "cancelado" && <button type="button" onClick={cancelar} disabled={ocupado} className="rounded border border-red-300 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50">Cancelar aviso</button>}
+              {edita && aviso.estado !== "cancelado" && <button type="button" onClick={cancelar} disabled={ocupado} className="rounded border border-red-300 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50">Cancelar aviso</button>}
               {aviso.estado === "cancelado" && <span className="text-red-700">Cancelado: {aviso.motivo_cancelamento}</span>}
               {erro && <span className="self-center font-semibold text-red-700">{erro}</span>}
               {aviso.emitido_em && <span className="self-center text-gray-500">emitido por {aviso.emitido_por} às {hhmm(aviso.emitido_em)}</span>}

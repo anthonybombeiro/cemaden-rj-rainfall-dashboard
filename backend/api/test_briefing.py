@@ -1,6 +1,7 @@
 import datetime as dt
 from unittest import mock
 
+from api.apoio_testes import criar_usuario
 from api.test_meteorologia import Base, local
 from core import briefing, livro, panorama
 from core.models import AvisoMauTempo, AvisoMeteorologico, Briefing, ItemPlantao, PanoramaMeteorologico, Previsao, PrevisaoDia, Reading, RiskAlert, Tendencia
@@ -17,7 +18,8 @@ class BriefingTest(Base):
     CHAVE = {"data": "2026-12-24", "periodo": "noite"}
 
     def salvar(self, **extra):
-        return self.client.post(self.URL, {**self.CHAVE, **extra}, format="json")
+        area = extra.pop("area", "")
+        return self.client.post(f"{self.URL}{area}/" if area else self.URL, {**self.CHAVE, **extra}, format="json")
 
     def enviar(self, enviado=True, **extra):
         return self.client.post(f"{self.URL}envio/", {**self.CHAVE, "enviado": enviado, **extra}, format="json")
@@ -117,13 +119,28 @@ class BriefingTest(Base):
         self.assertEqual(p["hidro"]["mapas"], {"hidrologico": {"Quatis": "alto"}})
         self.assertEqual((p["geo"]["por"], p["geo"]["conteudo"]["geo_previsao"]), ("Técnico", "Solo úmido na Serrana."))
         self.assertNotIn("met", p)
-        self.assertEqual(self.salvar(area="outra").status_code, 400)
+        self.assertEqual(self.salvar(area="outra").status_code, 404)
+
+    def test_especialista_so_grava_a_sua_parte(self):
+        self.client.force_authenticate(criar_usuario("hidrologo", "hidro", first_name="Hidrólogo"))
+        r = self.salvar(area="hidro", conteudo={"hidro_previsao": "Estável."})
+        self.assertEqual((r.status_code, r.data["registro"]["partes"]["hidro"]["por"]), (200, "Hidrólogo"))
+        for area in ("met", "geo", ""):
+            self.assertEqual(self.salvar(area=area, numero=1).status_code, 403, area)
+        self.assertEqual(self.enviar().status_code, 403)
+        # o meteorologista envia, mas não escreve pela geologia
+        self.client.force_authenticate(criar_usuario("meteorologista", "met", first_name="Meteorologista"))
+        self.salvar(numero=717)
+        r = self.enviar(partes={"met": {"conteudo": {"aviso": "Da tela"}}, "geo": {"conteudo": {"geo_previsao": "Não é minha"}}})
+        partes = r.data["registro"]["partes"]
+        self.assertEqual((partes["met"]["conteudo"]["aviso"], partes["geo"]["conteudo"]["geo_previsao"]), ("Da tela", ""))
 
     def test_enviado_fica_guardado_como_saiu_e_desfazer_volta_ao_vivo(self):
         inicio, fim = briefing.janela(TURNO, "noite")
         texto = {"atual_texto": "Sem chuva.", "futuro_texto": "Céu claro."}
         PanoramaMeteorologico.objects.create(inicio=inicio, fim=fim, conteudo=texto, validado_por="Meteorologista")
-        self.salvar(numero=717, area="geo", conteudo={"geo_previsao": "Estável."})
+        self.salvar(numero=717)
+        self.salvar(area="geo", conteudo={"geo_previsao": "Estável."}, numero=9)  # a parte não mexe no número
         r = self.enviar(partes={"met": {"conteudo": {"aviso": "Como estava na tela"}}})
         p = r.data["registro"]["partes"]
         self.assertEqual((p["met"]["conteudo"]["aviso"], p["met"]["por"], p["geo"]["por"]), ("Como estava na tela", "", "Técnico"))

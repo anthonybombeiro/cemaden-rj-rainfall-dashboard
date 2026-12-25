@@ -10,12 +10,13 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+from django.db.models import Q
 from django.utils import timezone
 
 from core import informativos as inf
 from core import plantao
 from core.niveis_monitoramento import municipios_redec
-from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao
+from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica
 
 BLOCOS = ("dia", "noite")
 INICIO_NOITE = dt.time(19, 0)
@@ -220,3 +221,19 @@ def linhas_do_turno(data: dt.date) -> list[dict]:
         return BLOCOS.index(x["bloco"]), not x["hora"], (h * 60 + m - plantao.INICIO_TURNO.hour * 60) % 1440, x["chave"]
 
     return sorted(linhas, key=ordem)
+
+
+def pendencia_dict(p: PendenciaTecnica, fim: dt.datetime | None = None) -> dict:
+    """`fim` = fim do turno mostrado: resolvida depois dele, ainda estava em aberto naquele turno."""
+    resolvida = p.resolvida_em if p.resolvida_em and (fim is None or p.resolvida_em < fim) else None
+    return {
+        "id": p.id, "categoria_rotulo": p.get_categoria_display(), "descricao": p.descricao, "desde": p.desde.isoformat(), "criada_por": p.criada_por,
+        "resolvida": {"em": timezone.localtime(resolvida).isoformat(), "por": p.resolvida_por, "solucao": p.solucao} if resolvida else None,
+    }
+
+
+def pendencias_tecnicas(data: dt.date) -> list[dict]:
+    """Pendências que valem no turno: registradas até ele e ainda abertas, ou resolvidas durante ele (o livro informa a solução uma vez)."""
+    inicio, fim = plantao.janela_do_turno(data)
+    qs = PendenciaTecnica.objects.filter(Q(resolvida_em__isnull=True) | Q(resolvida_em__gte=inicio), turno__lte=data).order_by("desde", "id")
+    return [pendencia_dict(p, fim) for p in qs]

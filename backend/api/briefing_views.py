@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.meteorologia_views import _local, _usuario
+from api.permissoes import pode
 from core import briefing, panorama, plantao
 from core.models import Briefing, ItemPlantao, PanoramaMeteorologico, Tendencia
 
@@ -138,8 +139,8 @@ class PanoramaView(APIView):
 
 
 class BriefingView(_ProdutoView):
-    """`GET /api/briefings/?data=&periodo=noite|dia` (data do turno; padrão: o turno em andamento). `POST` {data, periodo} com `numero` grava o número;
-    com `area` (met, hidro ou geo), `conteudo` e `mapas`, valida a parte daquela área, sem tocar nas outras."""
+    """`GET /api/briefings/?data=&periodo=noite|dia` (data do turno; padrão: o turno em andamento). `POST` {data, periodo, numero} grava o número.
+    As partes são validadas em `BriefingParteView`."""
 
     modelo = Briefing
 
@@ -161,13 +162,23 @@ class BriefingView(_ProdutoView):
         return {"partes": p.partes}
 
     def aplicar(self, p, dados, usuario):
-        if "area" in dados:
-            if dados["area"] not in briefing.AREAS:
-                raise ValueError('area deve ser "met", "hidro" ou "geo"')
-            p.partes = {**p.partes, dados["area"]: {**briefing.limpar_parte(dados["area"], dados), "por": usuario, "em": timezone.now().isoformat()}}
+        pass  # o número já foi gravado em `salvar`
 
     def sugestao(self, chave):
         return briefing.sugerir_briefing(**chave)
+
+
+class BriefingParteView(BriefingView):
+    """`POST /api/briefings/<met|hidro|geo>/` {data, periodo, conteudo, mapas}: valida a parte de uma área, sem tocar nas outras nem no número. Uma rota
+    por área, para `api/permissoes.py` deixar cada especialista gravar só a sua."""
+
+    area = ""
+
+    def salvar(self, chave, dados, usuario):
+        return super().salvar(chave, {k: v for k, v in dados.items() if k != "numero"}, usuario)
+
+    def aplicar(self, p, dados, usuario):
+        p.partes = {**p.partes, self.area: {**briefing.limpar_parte(self.area, dados), "por": usuario, "em": timezone.now().isoformat()}}
 
 
 class TendenciaView(_ProdutoView):
@@ -217,10 +228,14 @@ class _EnvioMixin:
 
 
 class BriefingEnvioView(_EnvioMixin, BriefingView):
-    """Também aceita `panorama` (conteúdo) e `partes` {área: {conteudo, mapas}} como estavam na tela, para guardar o que ninguém validou."""
+    """Também aceita `panorama` (conteúdo) e `partes` {área: {conteudo, mapas}} como estavam na tela, para guardar o que ninguém validou. Das
+    áreas que a pessoa não edita, vale o que o painel sugere, não o que veio da tela."""
+
+    PERMISSAO = {"met": "meteorologia", "hidro": "hidrologia", "geo": "geologia"}
 
     def guardar(self, p, dados):
-        briefing.guardar_como_saiu(p, dados.get("panorama"), dados.get("partes"))
+        partes = dados.get("partes") if isinstance(dados.get("partes"), dict) else {}
+        briefing.guardar_como_saiu(p, dados.get("panorama"), {a: x for a, x in partes.items() if a in self.PERMISSAO and pode(self.request, self.PERMISSAO[a])})
 
 
 class TendenciaEnvioView(_EnvioMixin, TendenciaView):

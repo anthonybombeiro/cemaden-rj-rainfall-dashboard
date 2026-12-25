@@ -1,7 +1,9 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .briefing_views import BriefingEnvioView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
+from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
+from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
+from .usuarios_views import UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
     AdminOpsView,
@@ -20,7 +22,7 @@ from .admin_views import (
     SetRiscoSireneSuperuserView,
     SyncAvisosMauTempoSuperuserView,
 )
-from .auth_views import ChangePasswordView, CsrfView, LoginView, LogoutView, MeView, ProfileUpdateView
+from .auth_views import AgirComoView, ChangePasswordView, CsrfView, LoginView, LogoutView, MeView, ProfileUpdateView
 from .inea_radar_views import INEARadarImageryView
 from .radar_petropolis_views import RadarPetropolisImagemView, RadarPetropolisView
 from .ingest_views import IngestStatusView, RemoteReadingsIngestView
@@ -48,6 +50,8 @@ from .meteorologia_views import (
     ChuvaCalendarioView,
     LimiaresView,
     PublicoAvisosView,
+    PendenciaTecnicaAcaoView,
+    PendenciasTecnicasView,
     PlantaoChecklistView,
     PlantaoLivroEnviarView,
     PlantaoLivroView,
@@ -122,6 +126,7 @@ urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="auth-login"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/me/", MeView.as_view(), name="auth-me"),
+    path("auth/agir-como/", AgirComoView.as_view(), name="auth-agir-como"),
     path("auth/profile/", ProfileUpdateView.as_view(), name="auth-profile"),
     path("auth/change-password/", ChangePasswordView.as_view(), name="auth-change-password"),
     path("refresh/", RefreshNowView.as_view(), name="refresh-now"),
@@ -138,17 +143,31 @@ urlpatterns = [
     path("meteorologia/acumulados/retiradas/<int:pk>/devolver/", RetiradaDevolverView.as_view(), name="meteorologia-acumulados-devolver"),
     path("meteorologia/limiares/", LimiaresView.as_view(), name="meteorologia-limiares"),
     path("avisos-meteorologicos/", AvisosMeteorologicosView.as_view(), name="avisos-meteorologicos"),
+    path("avisos-risco/", AvisosRiscoSituacaoView.as_view(), name="avisos-risco"),
+    path("avisos-risco/avisos/", AvisosRiscoView.as_view(), name="avisos-risco-avisos"),
+    path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
+    path("usuarios/", UsuariosView.as_view(), name="usuarios"),
+    path("usuarios/<int:pk>/", UsuarioView.as_view(), name="usuario"),
+    path("usuarios/<int:pk>/redefinir-senha/", UsuarioSenhaView.as_view(), name="usuario-senha"),
+    path("avisos-risco/telegram/", TelegramCanaisView.as_view(), name="avisos-risco-telegram"),
+    path("avisos-risco/telegram/<int:pk>/", TelegramCanalView.as_view(), name="avisos-risco-telegram-canal"),
+    path("avisos-risco/boletins/", BoletinsRiscoView.as_view(), name="avisos-risco-boletins"),
     path("notas-hidrologicas/", NotasHidrologicasView.as_view(), name="notas-hidrologicas"),
     path("notas-hidrologicas/rascunho/", NotaHidrologicaRascunhoView.as_view(), name="notas-hidrologicas-rascunho"),
     path("avisos-meteorologicos/<int:pk>/", AvisoMeteorologicoDetalheView.as_view(), name="avisos-meteorologicos-detalhe"),
     path("avisos-meteorologicos/<int:pk>/<str:acao>/", AvisoMeteorologicoAcaoView.as_view(), name="avisos-meteorologicos-acao"),
     path("panoramas/", PanoramaView.as_view(), name="panoramas"),
     path("briefings/", BriefingView.as_view(), name="briefings"),
+    path("briefings/met/", BriefingParteView.as_view(area="met"), name="briefings-met"),
+    path("briefings/hidro/", BriefingParteView.as_view(area="hidro"), name="briefings-hidro"),
+    path("briefings/geo/", BriefingParteView.as_view(area="geo"), name="briefings-geo"),
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
     path("plantao/livro/", PlantaoLivroView.as_view(), name="plantao-livro"),
+    path("plantao/pendencias/", PendenciasTecnicasView.as_view(), name="plantao-pendencias"),
+    path("plantao/pendencias/<int:pk>/<str:acao>/", PendenciaTecnicaAcaoView.as_view(), name="plantao-pendencias-acao"),
     path("plantao/livro/enviar/", PlantaoLivroEnviarView.as_view(), name="plantao-livro-enviar"),
     path("sondagem/numerica/", SondagemNumericaView.as_view(), name="sondagem-numerica"),
     path("floodhub/", FloodHubView.as_view(), name="floodhub"),

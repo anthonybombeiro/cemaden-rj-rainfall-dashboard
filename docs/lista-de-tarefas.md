@@ -6,11 +6,12 @@ Itens combinados com o usuário para investigar e detalhar depois.
 
 ### 1. Livro de ocorrências alinhado aos e-mails reais
 Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
-* **Etapa 1 feita no código (24/12/2026, migração 0047; publicação pendente):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
-* **Número e hora do Instagram do briefing e da tendência (24/12/2026, migrações 0048 e 0049; publicação pendente):** a numeração já existe na equipe; por enquanto o técnico digita o número no item do checklist, com a hora da postagem (opcional), e os dois entram na linha do livro.
+* **Etapa 1 feita no código (24/12/2026, migração 0053; publicação pendente):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
+* **Número e hora do Instagram do briefing e da tendência (24/12/2026, migrações 0054 e 0055; publicação pendente):** a numeração já existe na equipe; por enquanto o técnico digita o número no item do checklist, com a hora da postagem (opcional), e os dois entram na linha do livro.
 * **Aviso antes do envio (24/12/2026; publicação pendente):** lista o que falta (operador, previsão, Tmax/Tmin, resumo, número vazio ou repetido, linha sem hora) sem bloquear. Etapa 2 concluída no código.
 * **Envio avulso (25/12/2026; publicação pendente):** botão no livro registra canal, assunto, destino e hora de um envio sem informativo, com a frase "municípios não autônomos".
-* Etapa 3 (decidir item por item): pendências técnicas (internet, VPN) com histórico até serem resolvidas; escala dos técnicos.
+* **Pendências técnicas (25/12/2026, migração 0056; publicação pendente):** internet, VPN e equipamentos passam de um turno para o outro até serem marcados como resolvidos, com histórico.
+* Etapa 3 (falta decidir): escala dos técnicos.
 * Já decididos: tendência na segunda e na quinta (28/10); municípios autônomos na Idap e no Cell Broadcast: Angra dos Reis, Petrópolis e Rio de Janeiro (27/10).
 * Em aberto: se o L.O. do painel substitui o e-mail do técnico.
 
