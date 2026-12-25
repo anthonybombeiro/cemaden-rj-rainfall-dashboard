@@ -21,16 +21,17 @@ INICIO_NOITE = dt.time(19, 0)
 FOLGA_IDAP = dt.timedelta(minutes=1)  # canais registrados juntos viram uma linha
 FOLGA_SMS = dt.timedelta(minutes=10)  # SMS marcado região por região vira uma linha
 
-# item do checklist -> (frase, a hora entra no texto); {n} = " n°615/2026" nos itens numerados (vazio enquanto o técnico não digita)
+# item do checklist -> (frase, a hora entra no texto); nos itens numerados, {n} = " n°615/2026" e {ig} = " postado no
+# Instagram às 17h42 e" (vazios enquanto o técnico não digita)
 FRASES_CHECKLIST = {
     "panorama": ("E-mail com o panorama do risco meteorológico, hidrológico e geológico e do SRAAS enviado", True),
     "previsao_enviar": ("Previsão para o dia seguinte enviada", True),
-    "tendencia": ("Tendência meteorológica{n} enviada", True),
-    "briefing_noite": ("Briefing das condições meteorológicas{n} enviado", True),
+    "tendencia": ("Tendência meteorológica{n}{ig} enviada", True),
+    "briefing_noite": ("Briefing das condições meteorológicas{n}{ig} enviado", True),
     "maxmin_obs": ("Coletados os dados de temperatura (Tmax/Tmin)", False),
     "acumulados_enviar": ("Tabela dos 10 maiores acumulados em 24 h enviada", True),
     "resumo_plantao": ("Resumo das condições observadas enviado", True),
-    "briefing_dia": ("Briefing das condições meteorológicas{n} enviado", True),
+    "briefing_dia": ("Briefing das condições meteorológicas{n}{ig} enviado", True),
 }
 
 
@@ -137,6 +138,8 @@ def _linhas_checklist(data: dt.date, inicio: dt.datetime, fim: dt.datetime) -> l
         chave = f"item:{m.codigo}"
         prazo = prazos.get(m.codigo) or inicio
         frase = frase.replace("{n}", f" n°{m.numero}/{timezone.localtime(prazo).year}" if m.numero else "")
+        postado = "postada" if frase.endswith("enviada") else "postado"
+        frase = frase.replace("{ig}", f" {postado} no Instagram às {m.instagram_hora.replace(':', 'h')} e" if m.instagram_hora else "")
         sem_numero = "Sem número: digite no item do Plantão." if m.codigo in plantao.NUMERADOS and not m.numero else ""
         if inicio <= m.feito_em < fim:
             out.append(_linha(chave, frase, m.feito_em, mostra, sem_numero))

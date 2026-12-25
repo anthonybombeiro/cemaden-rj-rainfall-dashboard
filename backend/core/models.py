@@ -1207,6 +1207,7 @@ class ItemPlantao(models.Model):
     feito_por = models.CharField(max_length=150, blank=True)
     feito_em = models.DateTimeField(default=timezone.now)
     numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº do briefing ou da tendência, digitado pelo técnico (a numeração é da equipe).")
+    instagram_hora = models.CharField(max_length=5, blank=True, help_text="Hora (HH:MM) da postagem do briefing ou da tendência no Instagram, opcional.")
     observacao = models.CharField(max_length=300, blank=True)
 
     class Meta:
