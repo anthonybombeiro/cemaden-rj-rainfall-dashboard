@@ -37,12 +37,20 @@ export const paraInputLocal = (iso: string | null | undefined) => {
 };
 
 // ---------------------------------------------------------------- acumulados 24 h
-export type ItemAcumulado = { posicao: number; regiao: string; regiao_nome: string; municipio: string; estacao: string; valor: number; fonte: string; fonte_rotulo: string };
+export type ItemAcumulado = { posicao: number; station_id: number; regiao: string; regiao_nome: string; municipio: string; estacao: string; valor: number; fonte: string; fonte_rotulo: string };
+/** Dado tirado só da publicação (não é suspensão: o painel continua usando), com quem tirou e quem devolveu. Fica gravado no servidor. */
+export type RetiradaAcumulado = {
+  id: number; station_id: number | null; estacao: string; municipio: string; valor: number; janela_fim: string;
+  tirado_por: string; tirado_em: string; devolvido_por: string; devolvido_em: string | null;
+};
 export type Acumulados = {
-  ref: string; inicio: string; fim: string; janela_h: number; itens: ItemAcumulado[]; municipios_com_chuva: number;
+  ref: string; inicio: string; fim: string; janela_h: number; itens: ItemAcumulado[]; fora: RetiradaAcumulado[]; municipios_com_chuva: number;
   estacoes_acima_limiar: number; limiar_mm: number; tabela_recomendada: boolean; legenda: string;
 };
 export const fetchAcumulados = (ref?: string, n = 10) => getJson<Acumulados>(`/meteorologia/acumulados/?n=${n}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`);
+export const tirarDaPublicacao = (ref: string, station_id: number) => enviar<RetiradaAcumulado>("/meteorologia/acumulados/retiradas/", "POST", { ref, station_id });
+export const devolverAPublicacao = (id: number) => enviar<RetiradaAcumulado>(`/meteorologia/acumulados/retiradas/${id}/devolver/`, "POST");
+export const fetchRetiradas = (dias = 90) => getJson<{ retiradas: RetiradaAcumulado[] }>(`/meteorologia/acumulados/retiradas/?dias=${dias}`).then((r) => r.retiradas);
 
 export const fmtMm = (v: number) => v.toFixed(1).replace(".", ",");
 /** "03/11/2026 | 06H00" — título da arte. */
@@ -99,13 +107,28 @@ export function alertasDeLimiar(l: Limiares): AlertaLimiar[] {
 
 // ---------------------------------------------------------------- aviso meteorológico
 export type EstadoAviso = "rascunho" | "emitido" | "cancelado";
+export type IconeAviso = "chuva" | "vento" | "calor";
+/** Resumo que vai na imagem do aviso. O texto original (`texto`) é o oficial e vai na legenda da publicação. */
+export type ResumoAviso = { titulo: string; linha: string; esperar: { icone: string; titulo: string; texto: string }[]; fazer: { icone: string; texto: string }[] };
+export const RESUMO_VAZIO: ResumoAviso = { titulo: "", linha: "", esperar: [], fazer: [] };
+/** Limites do resumo (os mesmos do backend, `_resumo_aviso`): é o que cabe na imagem com letra legível. */
+export const LIMITES_RESUMO = { titulo: 40, linha: 70, esperarN: 4, esperarTitulo: 45, esperarTexto: 170, fazerN: 3, fazerTexto: 60 };
+/** Tamanho do texto como sai na imagem (sem as marcas de negrito). */
+export const tamanhoResumo = (t: string) => t.replace(/\*\*/g, "").trim().length;
+export const resumoPassouDoLimite = (r: ResumoAviso) => {
+  const L = LIMITES_RESUMO;
+  return (
+    tamanhoResumo(r.titulo) > L.titulo || tamanhoResumo(r.linha) > L.linha || r.esperar.some((e) => tamanhoResumo(e.titulo) > L.esperarTitulo || tamanhoResumo(e.texto) > L.esperarTexto) ||
+    r.fazer.some((f) => tamanhoResumo(f.texto) > L.fazerTexto)
+  );
+};
 export type AvisoMet = {
   id: number; numero: number; ano: number; estado: EstadoAviso; vigencia_inicio: string; vigencia_fim: string; regioes: string[]; sistemas: string[];
-  icones: ("chuva" | "vento")[]; texto: string; sms_texto: string; tv_texto: string; idap_enviado: boolean; idap_municipios: string[]; idap_protocolo: string;
+  icones: IconeAviso[]; texto: string; resumo: Partial<ResumoAviso>; sms_texto: string; tv_texto: string; idap_enviado: boolean; idap_municipios: string[]; idap_protocolo: string;
   idap_enviado_em: string | null; motivo_cancelamento: string; criado_por: string; criado_em: string; emitido_por: string; emitido_em: string | null;
   historico: { em: string; por: string; acao: string }[];
 };
-export type EntradaAviso = Partial<Pick<AvisoMet, "vigencia_inicio" | "vigencia_fim" | "regioes" | "sistemas" | "icones" | "texto" | "sms_texto" | "tv_texto" | "idap_enviado" | "idap_municipios" | "idap_protocolo">>;
+export type EntradaAviso = Partial<Pick<AvisoMet, "vigencia_inicio" | "vigencia_fim" | "regioes" | "sistemas" | "icones" | "texto" | "resumo" | "sms_texto" | "tv_texto" | "idap_enviado" | "idap_municipios" | "idap_protocolo">>;
 export const fetchAvisosMet = (ano?: number) => getJson<{ avisos: AvisoMet[] }>(`/avisos-meteorologicos/${ano ? `?ano=${ano}` : ""}`).then((r) => r.avisos);
 export const criarAvisoMet = (d: EntradaAviso) => enviar<AvisoMet>("/avisos-meteorologicos/", "POST", d);
 export const salvarAvisoMet = (id: number, d: EntradaAviso) => enviar<AvisoMet>(`/avisos-meteorologicos/${id}/`, "PATCH", d);
@@ -113,10 +136,10 @@ export const acaoAvisoMet = (id: number, acao: "emitir" | "cancelar" | "reabrir"
 
 export const numeroAviso = (a: Pick<AvisoMet, "numero" | "ano">) => `${pad(a.numero)}/${a.ano}`;
 export const LEGENDA_CHUVA_AVISO = [
-  { faixa: "0 – 4,9 mm", nome: "Chuvisco e chuva fraca", cor: "#9bd3f5" },
-  { faixa: "5 – 24,9 mm", nome: "Chuva moderada", cor: "#4fa3e0" },
-  { faixa: "25 – 49,9 mm", nome: "Chuva forte", cor: "#f5a623" },
-  { faixa: "≥ 50 mm", nome: "Chuva muito forte", cor: "#d0021b" },
+  { faixa: "0 – 4,9 mm", curta: "0 a 4,9", nomeCurto: "chuvisco e fraca", nome: "Chuvisco e chuva fraca", cor: "#9bd3f5" },
+  { faixa: "5 – 24,9 mm", curta: "5 a 24,9", nomeCurto: "moderada", nome: "Chuva moderada", cor: "#4fa3e0" },
+  { faixa: "25 – 49,9 mm", curta: "25 a 49,9", nomeCurto: "forte", nome: "Chuva forte", cor: "#f5a623" },
+  { faixa: "≥ 50 mm", curta: "50 ou mais", nomeCurto: "muito forte", nome: "Chuva muito forte", cor: "#d0021b" },
 ];
 /** "VÁLIDO A PARTIR DAS 09H DE 14/09/2026 ATÉ AS 09H DO DIA 15/09/2026" */
 export function vigenciaAviso(a: Pick<AvisoMet, "vigencia_inicio" | "vigencia_fim">): string {

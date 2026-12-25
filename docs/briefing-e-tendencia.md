@@ -32,7 +32,7 @@ O painel não sugere os ventos do cenário atual nem o resumo da tendência: sã
 ## Código
 
 * API: `GET/POST /api/briefings/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Testes: `api/test_briefing.py`.
-* Banco: `core/0049_briefing_tendencia` (tabelas novas `Briefing` e `Tendencia`), depois de `0048_item_plantao_instagram`.
+* Banco: `core/0050_briefing_tendencia` (tabelas novas `Briefing` e `Tendencia`), depois de `0049_item_plantao_instagram`.
 * Front: `lib/briefing.ts` (textos), `components/producao/{Briefing,Tendencia}.tsx`, `BarraProduto.tsx`, `useProduto.ts`; artes em `BriefingArte.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto

@@ -17,7 +17,6 @@ const AZUL = "#0a2a68";
 const VERMELHO = "#e02020";
 
 const Faixa = ({ style }: { style: CSSProperties }) => <div style={{ position: "absolute", width: 620, transform: "rotate(-45deg)", ...style }} />;
-const tamanho = (n: number) => (n <= 90 ? 54 : n <= 160 ? 46 : n <= 320 ? 40 : n <= 520 ? 32 : n <= 850 ? 27 : 21);
 
 function Moldura({ data, periodo, numero, children }: { data: string; periodo: Periodo; numero: string; children: ReactNode }) {
   const dia = diaDoBriefing(data, periodo);
@@ -47,8 +46,10 @@ function Moldura({ data, periodo, numero, children }: { data: string; periodo: P
 
 const Titulo = ({ children }: { children: ReactNode }) => <div style={{ textAlign: "center", fontSize: 56, fontWeight: 800, lineHeight: 1.1, marginBottom: 26 }}>{children}</div>;
 const Texto = ({ children }: { children: string }) => (
-  <div style={{ flex: 1, minHeight: 0, background: "#fff", color: AZUL, borderRadius: 36, padding: "28px 38px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-    <div style={{ width: "100%", fontSize: tamanho(children.length), lineHeight: 1.25, whiteSpace: "pre-wrap", textAlign: children.length <= 320 ? "center" : "left" }}>{children}</div>
+  <div style={{ flex: 1, minHeight: 0, background: "#fff", color: AZUL, borderRadius: 36, padding: "28px 38px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+    <div data-ajuste="50,19" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.25 }}>
+      <div style={{ flexShrink: 0, whiteSpace: "pre-wrap", textAlign: children.length <= 320 ? "center" : "left" }}>{children}</div>
+    </div>
   </div>
 );
 

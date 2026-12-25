@@ -6,8 +6,8 @@ Itens combinados com o usuário para investigar e detalhar depois.
 
 ### 1. Livro de ocorrências alinhado aos e-mails reais
 Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
-* **Etapa 1 feita no código (24/12/2026, migração 0046; publicação pendente):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
-* **Número e hora do Instagram do briefing e da tendência (24/12/2026, migrações 0047 e 0048; publicação pendente):** a numeração já existe na equipe; por enquanto o técnico digita o número no item do checklist, com a hora da postagem (opcional), e os dois entram na linha do livro.
+* **Etapa 1 feita no código (24/12/2026, migração 0047; publicação pendente):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
+* **Número e hora do Instagram do briefing e da tendência (24/12/2026, migrações 0048 e 0049; publicação pendente):** a numeração já existe na equipe; por enquanto o técnico digita o número no item do checklist, com a hora da postagem (opcional), e os dois entram na linha do livro.
 * **Aviso antes do envio (24/12/2026; publicação pendente):** lista o que falta (operador, previsão, Tmax/Tmin, resumo, número vazio ou repetido, linha sem hora) sem bloquear. Etapa 2 concluída no código.
 * Etapa 3 (decidir item por item): envio avulso de Idap (SMS), Idap (SMS+TV) e Cell Broadcast; frase "municípios não autônomos"; pendências técnicas (internet, VPN) com histórico até serem resolvidas; escala dos técnicos.
 * Já decididos: tendência na segunda e na quinta (28/10); municípios autônomos na Idap e no Cell Broadcast: Angra dos Reis, Petrópolis e Rio de Janeiro (27/10).
@@ -25,7 +25,8 @@ Pedido do usuário em 24/12/2026. Telas, textos e artes feitos, ainda não publi
 * Depois: o painel preencher o número no lugar do técnico, continuando a numeração da equipe.
 
 ## Pendências de outras entregas
-* Arte dos acumulados, arte do aviso e Suporte de Meteorologia: só locais, aguardam o OK do modelo visual.
+* Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
+* Símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo em boa resolução, para trocar `public/arte/orgaos.png`.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Item "Revisar e enviar a previsão" do checklist: 15h30 ou 16h?
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.

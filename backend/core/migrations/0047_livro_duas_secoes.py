@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0045_nota_hidrologica"),
+        ("core", "0046_artes_meteorologia"),
     ]
 
     operations = [
