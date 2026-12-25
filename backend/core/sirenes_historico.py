@@ -21,8 +21,6 @@ from django.utils import timezone
 logger = logging.getLogger("ingestion")
 
 COL_15M, COL_24H, COL_48H = 5, 9, 10
-# Nome do município como o FORMULÁRIO do portal espera, quando difere do gravado na estação (18/12/2026).
-MUNICIPIO_NO_PORTAL = {"Cachoeira de Macacu": "Cachoeiras de Macacu"}
 
 
 def _num(s):
@@ -91,8 +89,8 @@ def baixar(station) -> list[tuple[dt.datetime, list[str]]]:
     dados = {
         "dataHoraInicial": "01/01/2026 00:00:00",
         "dataHoraFinal": (agora + dt.timedelta(minutes=1)).strftime("%d/%m/%Y %H:%M:%S"),
-        "nomeMunicipio": MUNICIPIO_NO_PORTAL.get(station.municipality, station.municipality),
-        "listaMunicipio": MUNICIPIO_NO_PORTAL.get(station.municipality, station.municipality),
+        "nomeMunicipio": station.municipality,
+        "listaMunicipio": station.municipality,
         "idEstacao": str(id_origem),
         "btConsultar": "Consultar",
     }
