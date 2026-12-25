@@ -5,6 +5,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core import plantao
 from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station, SuspensaoEstacao
 
@@ -16,7 +17,7 @@ def local(ano, mes, dia, h=0, m=0):
 class Base(APITestCase):
     def setUp(self):
         cache.clear()
-        self.user = get_user_model().objects.create_user("tecnico", password="x", first_name="Técnico")
+        self.user = criar_usuario("tecnico", "tecnico", password="x", first_name="Técnico")
         self.client.force_authenticate(self.user)
         RiskAlert.objects.create(tipo="meteorologico", redec="SUL II", municipio="Piraí", risco="baixo")
         RiskAlert.objects.create(tipo="meteorologico", redec="COSTA VERDE", municipio="Mangaratiba", risco="baixo")
@@ -107,7 +108,7 @@ class AcumuladosTest(Base):
         outra = timezone.localtime(agora - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
         self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": outra}).data["itens"][0]["estacao"], "Suspeita")
         # colocar de volta: o dado retorna e o registro fica, com quem tirou e quem devolveu
-        outro = get_user_model().objects.create_user("maria", password="x", first_name="Maria", last_name="Silva")
+        outro = criar_usuario("meteorologista", "maria", password="x", first_name="Maria", last_name="Silva")
         self.client.force_authenticate(outro)
         self.assertEqual(self.client.post(f"/api/meteorologia/acumulados/retiradas/{r.data['id']}/devolver/").status_code, 200)
         self.assertEqual(self._acumulados()["itens"][0]["estacao"], "Suspeita")
@@ -276,7 +277,7 @@ class PlantaoTest(Base):
         r = self.client.post("/api/plantao/checklist/", {"data": "2026-11-03", "codigo": "sraas", "feito": True, "observacao": "ok"}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.data["feito"]["por"], "Técnico")
-        outro = get_user_model().objects.create_user("outro", password="x", first_name="Outro")
+        outro = criar_usuario("tecnico", "outro", password="x", first_name="Outro")
         self.client.force_authenticate(outro)
         g = self.client.get("/api/plantao/checklist/", {"data": "2026-11-03"})
         item = next(i for i in g.data["itens"] if i["codigo"] == "sraas")

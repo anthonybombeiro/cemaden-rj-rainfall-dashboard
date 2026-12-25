@@ -11,6 +11,7 @@ import PrevisaoNumericaPanel from "@/components/PrevisaoNumericaPanel";
 import PrevisaoForm from "@/components/PrevisaoForm";
 import PrevisaoInmetPanel from "@/components/PrevisaoInmetPanel";
 import SondagemPanel from "@/components/SondagemPanel";
+import { AreaEdicao } from "@/lib/permissoes";
 import { AvisoMauTempo, fetchAvisosMauTempo, fetchDataUltimaPrevisao, fetchPrevisoes, fetchTextoGeralPrevisao, Previsao, REDECS } from "@/lib/api";
 import { formatarDataHoraLocalIso, humanizarDescricao } from "@/lib/avisosMauTempo";
 import { AvisoInmet, fetchAvisosInmetRJ } from "@/lib/inmet";
@@ -492,7 +493,7 @@ export default function MeteorologiaPanel({ abrirCadastro = null }: { abrirCadas
         ) : sub === "sondagem" ? (
           <SondagemPanel />
         ) : (
-          <PrevisaoForm dataInicial={abrirCadastro ?? undefined} />
+          <AreaEdicao area="meteorologia"><PrevisaoForm dataInicial={abrirCadastro ?? undefined} /></AreaEdicao>
         )}
       </div>
     </div>
