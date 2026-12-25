@@ -446,7 +446,8 @@ def _turno_param(request) -> dt.date:
 class PlantaoChecklistView(APIView):
     """`GET /api/plantao/checklist/?data=AAAA-MM-DD` (data em que o turno começou; padrão: o turno em andamento) e
     `POST` {data, codigo, feito, observacao} para marcar/desmarcar. A marca é de todos os técnicos.
-    `POST` {data, codigo, numero} só grava o número do briefing/tendência (vazio apaga) num item já marcado, sem mudar quem marcou nem a hora."""
+    `POST` {data, codigo, numero e/ou instagram_hora} só grava o número e a hora do Instagram do briefing/tendência (vazio apaga) num item já
+    marcado, sem mudar quem marcou nem a hora da marca."""
 
     def get(self, request):
         try:
@@ -464,7 +465,7 @@ class PlantaoChecklistView(APIView):
                     **{k: i[k] for k in ("codigo", "hora", "titulo", "detalhe", "condicional")}, "prazo": _local(i["prazo"]),
                     "atrasado": bool(i["prazo"] and i["prazo"] < agora and not m and not i["condicional"]),
                     "numerado": i["codigo"] in plantao.NUMERADOS,
-                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero} if m else None,
+                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora} if m else None,
                 }
             )
         anterior = data - dt.timedelta(days=1)
@@ -486,24 +487,30 @@ class PlantaoChecklistView(APIView):
         codigo = str(dados.get("codigo") or "")
         if codigo not in {i["codigo"] for i in plantao.itens_do_turno(data)}:
             return Response({"detail": "Item inexistente neste turno."}, status=400)
-        if "numero" in dados:
-            txt = str(dados["numero"] if dados["numero"] is not None else "").strip()
+        if "numero" in dados or "instagram_hora" in dados:
+            txt = "" if dados.get("numero") is None else str(dados["numero"]).strip()
+            hora = str(dados.get("instagram_hora") or "").strip()
             if codigo not in plantao.NUMERADOS:
-                return Response({"detail": "Este item não tem número."}, status=400)
+                return Response({"detail": "Este item não tem número nem hora do Instagram."}, status=400)
             if txt and not (txt.isascii() and txt.isdigit() and 0 < int(txt[:7]) <= 99999):
                 return Response({"detail": "Número inválido."}, status=400)
+            if hora and not livro.hora_valida(hora):
+                return Response({"detail": "A hora do Instagram deve ser HH:MM."}, status=400)
             m = ItemPlantao.objects.filter(data=data, codigo=codigo).first()
             if not m:
-                return Response({"detail": "Marque o item antes de informar o número."}, status=409)
-            m.numero = int(txt) if txt else None
-            m.save(update_fields=["numero"])
-            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
+                return Response({"detail": "Marque o item antes de informar o número ou a hora."}, status=409)
+            if "numero" in dados:
+                m.numero = int(txt) if txt else None
+            if "instagram_hora" in dados:
+                m.instagram_hora = hora
+            m.save(update_fields=["numero", "instagram_hora"])
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         if dados.get("feito", True):
             m, _ = ItemPlantao.objects.update_or_create(
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
-            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()
         return Response({"codigo": codigo, "feito": None})
 

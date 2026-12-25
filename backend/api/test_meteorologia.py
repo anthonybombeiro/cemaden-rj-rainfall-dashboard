@@ -536,6 +536,18 @@ class LivroLinhasTest(Base):
         self.marca("panorama", quando)
         self.assertEqual(self.client.post(url, {**corpo, "codigo": "panorama", "numero": "1"}, format="json").status_code, 400)
 
+    def test_hora_do_instagram_opcional(self):
+        self.marca("briefing_noite", local(2026, 11, 3, 18, 2))
+        url, corpo = "/api/plantao/checklist/", {"data": "2026-11-03", "codigo": "briefing_noite"}
+        self.client.post(url, {**corpo, "numero": "615"}, format="json")
+        self.assertEqual(self.client.post(url, {**corpo, "instagram_hora": "25:00"}, format="json").status_code, 400)
+        r = self.client.post(url, {**corpo, "instagram_hora": "17:42"}, format="json")
+        self.assertEqual((r.data["feito"]["numero"], r.data["feito"]["instagram_hora"]), (615, "17:42"))  # um campo não apaga o outro
+        self.assertEqual(self.linhas()[0]["texto"], "Briefing das condições meteorológicas n°615/2026 postado no Instagram às 17h42 e enviado")
+        ItemPlantao.objects.create(data=dt.date(2026, 11, 5), codigo="tendencia", numero=88, instagram_hora="16:01", feito_em=local(2026, 11, 5, 16, 8))
+        r = self.client.get("/api/plantao/livro/", {"data": "2026-11-05"})
+        self.assertEqual(r.data["linhas"][0]["texto"], "Tendência meteorológica n°88/2026 postada no Instagram às 16h01 e enviada")
+
     def test_briefing_da_manha_de_ano_novo_usa_o_ano_do_envio(self):
         ItemPlantao.objects.create(data=dt.date(2026, 12, 31), codigo="briefing_dia", numero=1, feito_em=local(2027, 1, 1, 6, 30))
         r = self.client.get("/api/plantao/livro/", {"data": "2026-12-31"})
