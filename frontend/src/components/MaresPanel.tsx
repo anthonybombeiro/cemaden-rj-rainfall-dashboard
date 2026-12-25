@@ -188,7 +188,7 @@ export default function MaresPanel({ stations = [], praiaInicial = null }: { sta
           </div>
 
           <details className="mb-2 rounded-lg border border-gray-200 bg-white shadow-sm" open={verMapa} onToggle={(e) => setVerMapa((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar: risco nas praias, boia e balneabilidade</summary>
+            <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar e dos rios: risco nas praias, balneabilidade e qualidade da água</summary>
             {verMapa && (
               <div className="h-[22rem] border-t border-gray-100 sm:h-[28rem]">
                 <MapaMar onSelecionarPraia={setPraia} praiaSelecionada={praia} />

@@ -3,17 +3,19 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Info, Map as IconeMapa } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { CircleMarker, GeoJSON, MapContainer, Marker, Popup } from "react-leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CircleMarker, GeoJSON, MapContainer, Marker, Popup, useMap } from "react-leaflet";
 
 import CamadaFundo, { SeletorFundo } from "@/components/mapa/CamadaFundo";
 import ColunaControles, { PainelColuna } from "@/components/mapa/ColunaControles";
+import DetalheAgua from "@/components/mapa/DetalheAgua";
 import FichaBoia, { cabecalhoBoia } from "@/components/mapa/FichaBoia";
 import FichaLayout, { AjusteMapaFicha, fichaDoEndereco } from "@/components/mapa/FichaLayout";
 import { num, SecaoFicha, Valores, vu } from "@/components/mapa/GraficosFicha";
 
+import { AguasInteriores, COR_SEM_INDICE, corFaixa, FAIXAS, fetchAguasInteriores, indicePrincipal, PontoAgua } from "@/lib/aguasInteriores";
 import { Boia, boiaAtrasada, fetchBoias } from "@/lib/boias";
-import { Balneabilidade, fetchBalneabilidade, pontosProximos } from "@/lib/balneabilidade";
+import { avisoLeitura, Balneabilidade, fetchBalneabilidade, historico12m, pontosProximos } from "@/lib/balneabilidade";
 import { cardeal, COR_RISCO, NivelRisco, ROTULO_RISCO } from "@/lib/condicoesPraia";
 import { GeoJsonFeatureCollection } from "@/lib/geo";
 import { distKm, fetchPraias, Praia } from "@/lib/praias";
@@ -24,11 +26,11 @@ const horaLocal = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 /** Balneabilidade em losango, para não confundir com o círculo de risco das praias. Tracejado claro = coleta antiga. */
 const iconesBal = new Map<string, L.DivIcon>();
-function iconeBal(propria: boolean, antigo: boolean): L.DivIcon {
+function iconeBal(propria: boolean | null, antigo: boolean): L.DivIcon {
   const k = `${propria}-${antigo}`;
   let i = iconesBal.get(k);
   if (!i) {
-    const cor = propria ? "#16a34a" : "#dc2626";
+    const cor = propria == null ? "#94a3b8" : propria ? "#16a34a" : "#dc2626";
     i = L.divIcon({
       className: "",
       iconSize: [13, 13],
@@ -40,6 +42,25 @@ function iconeBal(propria: boolean, antigo: boolean): L.DivIcon {
   }
   return i;
 }
+/** Águas interiores em quadrado, na cor da faixa do IQA. Sem índice calculado = quadrado menor e cinza. */
+const iconesAgua = new Map<string, L.DivIcon>();
+function iconeAgua(p: PontoAgua): L.DivIcon {
+  const i = indicePrincipal(p);
+  const cor = i ? corFaixa(i.faixa) : COR_SEM_INDICE;
+  let icone = iconesAgua.get(cor);
+  if (!icone) {
+    const lado = i ? 14 : 9;
+    icone = L.divIcon({
+      className: "",
+      iconSize: [lado, lado],
+      iconAnchor: [lado / 2, lado / 2],
+      popupAnchor: [0, -lado / 2],
+      html: `<div style="width:${lado}px;height:${lado}px;background:${cor};border:1.5px solid ${i ? "#111827" : "#fff"};border-radius:2px"></div>`,
+    });
+    iconesAgua.set(cor, icone);
+  }
+  return icone;
+}
 const ORDEM: NivelRisco[] = ["sem_dado", "baixo", "atencao", "alto"];
 
 /** Mapa do Mar (Mapa → Mar e Hidrologia → Praias e mar, 21/12/2026): praias coloridas pelo risco ao banhista nas próximas
@@ -47,7 +68,22 @@ const ORDEM: NivelRisco[] = ["sem_dado", "baixo", "atencao", "alto"];
 // Litoral do RJ, de Paraty a São Francisco de Itabapoana: o mapa abre enquadrando a costa inteira (celular ou PC).
 const LITORAL_RJ: [[number, number], [number, number]] = [[-23.37, -44.75], [-21.3, -40.95]];
 
-type SelMar = { tipo: "boia" | "praia" | "bal"; id: string; lat: number; lon: number };
+const RJ: [[number, number], [number, number]] = [[-23.37, -44.9], [-20.76, -40.95]];
+type Modo = "praias" | "rios";
+
+/** Ao trocar entre praias e rios, enquadra o litoral ou o Estado inteiro. */
+function EnquadraModo({ modo }: { modo: Modo }) {
+  const map = useMap();
+  const anterior = useRef(modo);
+  useEffect(() => {
+    if (anterior.current === modo) return;
+    anterior.current = modo;
+    map.fitBounds(modo === "rios" ? RJ : LITORAL_RJ, { padding: [8, 8] });
+  }, [map, modo]);
+  return null;
+}
+
+type SelMar = { tipo: "boia" | "praia" | "bal" | "agua"; id: string; lat: number; lon: number };
 const chavePraia = (p: Praia) => `${p.n}|${p.m}|${p.lat.toFixed(4)}`;
 
 export default function MapaMar({
@@ -71,6 +107,7 @@ export default function MapaMar({
   const [erroRisco, setErroRisco] = useState(false);
   const [boias, setBoias] = useState<Boia[]>([]);
   const [bal, setBal] = useState<Balneabilidade | null>(null);
+  const [aguas, setAguas] = useState<AguasInteriores | null>(null);
   const [municipios, setMunicipios] = useState<GeoJsonFeatureCollection | null>(null);
   const [mostrar, setMostrar] = useState({ praias: true, boias: true, bal: true });
   // no celular a legenda recolhe quando uma ficha abre (senão cobre o pedaço de mapa que sobra)
@@ -80,6 +117,7 @@ export default function MapaMar({
   // ficha (só com `comFicha`); undefined = vale a do endereço (?ficha=boia:RJ-4), se houver
   const [selManual, setSel] = useState<SelMar | null | undefined>(undefined);
   const [chaveEndereco] = useState<string | null>(() => (comFicha ? fichaDoEndereco() : null));
+  const [modo, setModo] = useState<Modo>(() => (chaveEndereco?.startsWith("agua:") ? "rios" : "praias"));
 
   useEffect(() => {
     let cancelado = false;
@@ -94,6 +132,7 @@ export default function MapaMar({
       .catch(() => {});
     fetchBoias().then((b) => !cancelado && setBoias(b)).catch(() => {});
     fetchBalneabilidade().then((b) => !cancelado && setBal(b)).catch(() => {});
+    fetchAguasInteriores().then((a) => !cancelado && setAguas(a)).catch(() => {});
     fetch("/rj_municipios.geojson").then((r) => r.json()).then((g) => !cancelado && setMunicipios(g)).catch(() => {});
     return () => {
       cancelado = true;
@@ -127,6 +166,10 @@ export default function MapaMar({
     if (tipo === "bal") {
       const b = bal?.pontos.find((x) => x.codigo === id);
       return b ? ({ tipo, id, lat: b.lat, lon: b.lon } as SelMar) : null;
+    }
+    if (tipo === "agua") {
+      const a = aguas?.pontos.find((x) => x.id === id);
+      return a ? ({ tipo, id, lat: a.lat, lon: a.lon } as SelMar) : null;
     }
     return null;
   })();
@@ -191,12 +234,12 @@ export default function MapaMar({
             <ul className="space-y-1 text-xs">
               {perto.slice(0, 5).map((b) => (
                 <li key={b.codigo}>
-                  {b.propria ? "🟢 Própria" : "🔴 Imprópria"} · {b.praia} <span className="text-gray-500">({num(b.km)} km · coleta {b.data || "sem data"}{b.antigo ? ", mais de 10 dias" : ""})</span>
+                  {b.propria ? "🟢 Própria" : "🔴 Imprópria"}{b.interditada && " (interditada)"} · {b.praia} <span className="text-gray-500">({num(b.km)} km · coleta {b.data || "sem data"}{b.antigo ? ", mais de 10 dias" : ""}{historico12m(b) && ` · ${historico12m(b)}`})</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-gray-500">Sem ponto do INEA a até 1,5 km.</p>
+            <p className="text-xs text-gray-500">Sem ponto classificado do INEA a até 1,5 km.</p>
           )}
         </SecaoFicha>
         {boiaPerto && (
@@ -223,9 +266,10 @@ export default function MapaMar({
     fExtra = b ? <span className={`rounded px-2 py-0.5 text-xs font-semibold text-white ${b.propria ? "bg-green-600" : "bg-red-600"}`}>{b.propria ? "Própria para banho" : "Imprópria para banho"}</span> : null;
     fConteudo = b ? (
       <div className="space-y-3 text-xs text-gray-700">
-        <Valores itens={[["Coleta", b.data || "não informada"], ["Situação", b.propria ? "Própria" : "Imprópria"]]} />
+        <Valores itens={[["Coleta", b.data || "não informada"], ["Situação", b.interditada ? "Interditada" : b.propria ? "Própria" : "Imprópria"]]} />
+        {historico12m(b) && <p>{historico12m(b)}.</p>}
         {b.antigo && <p className="rounded bg-amber-50 px-2 py-1 text-amber-800">Coleta com mais de 10 dias.</p>}
-        <p className="text-[11px] text-gray-500">Fonte: {bal?.boletim}. Posição aproximada, lida do mapa do boletim.</p>
+        <p className="text-[11px] text-gray-500">Fonte: {bal?.boletim}. Ponto {b.codigo}. {avisoLeitura(bal?.lidoEm ?? "")}</p>
         {p && (
           <button type="button" onClick={() => abrir({ tipo: "praia", id: chavePraia(p), lat: p.lat, lon: p.lon })} className="text-left text-blue-700 hover:underline">
             🏖 Ver a previsão da praia {p.n}
@@ -233,17 +277,29 @@ export default function MapaMar({
         )}
       </div>
     ) : null;
+  } else if (sel?.tipo === "agua") {
+    const a = aguas?.pontos.find((x) => x.id === sel.id);
+    fTitulo = a?.corpo ?? "Águas interiores";
+    fSub = a ? `${a.municipio} · ${a.tipo} · ponto ${a.codigo}` : "";
+    fConteudo = a && aguas ? <DetalheAgua p={a} boletim={aguas.boletim} /> : null;
   }
+  const contagemFaixas = (nomes: string[]) => (aguas?.pontos ?? []).filter((p) => nomes.includes(indicePrincipal(p)?.faixa ?? "")).length;
+  const avisoInea = avisoLeitura((modo === "rios" ? aguas?.lido_em : bal?.lidoEm) ?? "");
+  const trocarModo = (m: Modo) => {
+    setModo(m);
+    setSel(null);
+  };
 
   const mapa = (
     <div className={`relative w-full ${comFicha ? "h-full" : altura}`}>
       <MapContainer bounds={LITORAL_RJ} boundsOptions={{ padding: [8, 8] }} className="h-full w-full" scrollWheelZoom>
         <CamadaFundo />
+        <EnquadraModo modo={modo} />
         {municipios && (
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           <GeoJSON data={municipios as any} style={() => ({ color: "#64748b", weight: 1, opacity: 0.5, fillOpacity: 0, interactive: false })} />
         )}
-        {mostrar.praias &&
+        {modo === "praias" && mostrar.praias &&
           itens.map(({ p, r }) => {
             const nivel = r?.risco ?? "sem_dado";
             const sel = !!praiaSelecionada && praiaSelecionada.n === p.n && praiaSelecionada.m === p.m && praiaSelecionada.lat === p.lat;
@@ -288,7 +344,43 @@ export default function MapaMar({
               </CircleMarker>
             );
           })}
-        {mostrar.bal &&
+        {modo === "rios" &&
+          aguas?.pontos.map((a) => (
+            <Marker
+              key={a.id}
+              position={[a.lat, a.lon]}
+              icon={iconeAgua(a)}
+              zIndexOffset={indicePrincipal(a) ? 500 : 0}
+              eventHandlers={comFicha ? { click: () => abrir({ tipo: "agua", id: a.id, lat: a.lat, lon: a.lon }) } : undefined}
+            >
+              {!comFicha && (
+                <Popup maxHeight={300} minWidth={270}>
+                  <div className="text-sm font-semibold">{a.corpo}</div>
+                  <div className="mb-1 text-xs text-gray-600">
+                    {a.municipio} · {a.tipo} · ponto {a.codigo}
+                  </div>
+                  <DetalheAgua p={a} boletim={aguas.boletim} />
+                </Popup>
+              )}
+            </Marker>
+          ))}
+        {modo === "praias" && mostrar.bal &&
+          bal?.semClassificacao.map((b) => (
+            <Marker key={b.codigo} position={[b.lat, b.lon]} icon={iconeBal(null, false)} zIndexOffset={400}>
+              <Popup>
+                <div className="space-y-0.5 text-sm">
+                  <p className="font-semibold">⚪ Sem classificação do INEA</p>
+                  <p>
+                    {b.praia} · {b.municipio}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {b.amostrado ? `Houve coleta${b.data ? ` (última em ${b.data})` : ""}, mas faltam amostras para classificar.` : "Sem coleta no período."} Não quer dizer que a água esteja própria ou imprópria.
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+        {modo === "praias" && mostrar.bal &&
           bal?.pontos.map((b) => (
             <Marker
               key={b.codigo}
@@ -316,7 +408,7 @@ export default function MapaMar({
             >
               {!comFicha && (<Popup>
                 <div className="space-y-0.5 text-sm">
-                  <p className="font-semibold">{b.propria ? "🟢 Própria para banho" : "🔴 Imprópria para banho"}</p>
+                  <p className="font-semibold">{b.propria ? "🟢 Própria para banho" : "🔴 Imprópria para banho"}{b.interditada && " (interditada)"}</p>
                   <p>
                     {b.praia} · {b.municipio}
                   </p>
@@ -324,14 +416,15 @@ export default function MapaMar({
                     Coleta de {b.data || "data não informada"}
                     {b.antigo && " (mais de 10 dias)"}
                   </p>
+                  {historico12m(b) && <p className="text-xs text-gray-500">{historico12m(b)}</p>}
                   <p className="text-[10px] text-gray-400">
-                    Fonte: {bal.boletim}. Posição aproximada, lida do mapa do boletim.
+                    Fonte: {bal.boletim}. Ponto {b.codigo}.
                   </p>
                 </div>
               </Popup>)}
             </Marker>
           ))}
-        {mostrar.boias &&
+        {modo === "praias" && mostrar.boias &&
           boias.map((b) => {
             const d = b.ultima?.dados;
             const atrasada = boiaAtrasada(b.ultima);
@@ -384,7 +477,7 @@ export default function MapaMar({
               icone: <Info size={18} />,
               conteudo: (
                 <p className="text-gray-600">
-                  Praias coloridas pelo risco ao banhista nas próximas 24 h (previsão de modelo), boia do SiMCosta (medição real) e pontos de balneabilidade do boletim semanal do INEA. Toque num ponto para ver os detalhes.
+                  Praias coloridas pelo risco ao banhista nas próximas 24 h (previsão de modelo), boia do SiMCosta (medição real) e classificação oficial de balneabilidade do INEA (losangos). Em &quot;Rios e lagoas&quot;, os quadrados mostram o Índice de Qualidade da Água (IQA) do INEA. Toque num ponto para ver os detalhes.
                 </p>
               ),
             },
@@ -392,10 +485,48 @@ export default function MapaMar({
         />
       </MapContainer>
       <div className="absolute bottom-2 left-2 z-[1000] max-w-[calc(100%-1rem)] rounded-lg border border-gray-200 bg-white/95 p-2 text-[11px] shadow-md">
+        <div className="mb-1.5 flex gap-1" role="group" aria-label="O que mostrar no mapa">
+          {([
+            ["praias", "🏖 Praias"],
+            ["rios", "🏞 Rios e lagoas"],
+          ] as const).map(([m, l]) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={modo === m}
+              onClick={() => trocarModo(m)}
+              className={`flex-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${modo === m ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
         <button type="button" onClick={() => setLegendaAberta((v) => !v)} className="mb-1 flex w-full items-center justify-between gap-2 font-semibold text-gray-700" aria-expanded={legendaAberta}>
-          Risco ao banhista · próximas 24 h <span className="text-gray-400">{legendaAberta ? "▾" : "▸"}</span>
+          {modo === "rios" ? "Qualidade da água (IQA) · INEA" : "Risco ao banhista · próximas 24 h"} <span className="text-gray-400">{legendaAberta ? "▾" : "▸"}</span>
         </button>
-        {legendaAberta && (<>
+        {avisoInea && <p className="mb-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">{avisoInea}</p>}
+        {legendaAberta && modo === "rios" && (aguas ? (
+          <>
+            <div className="flex max-w-xs flex-wrap gap-x-2 gap-y-0.5">
+              {FAIXAS.filter((f) => contagemFaixas(f.nomes) > 0).map((f) => (
+                <span key={f.cor} className="inline-flex items-center gap-1">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: f.cor }} />
+                  {f.nomes.join("/")} ({contagemFaixas(f.nomes)})
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-block h-2 w-2 rounded-sm" style={{ background: COR_SEM_INDICE }} />
+                Sem índice, só medições ({aguas.pontos.filter((p) => !indicePrincipal(p)).length})
+              </span>
+            </div>
+            <p className="mt-0.5 max-w-xs text-[10px] text-gray-500">
+              Cor pelo IQA NSF; sem ele, pelo IQA CCME.{aguas.sem_coleta_recente > 0 && ` ${aguas.sem_coleta_recente} pontos sem coleta há mais de 1 ano ficam de fora.`}
+            </p>
+          </>
+        ) : (
+          <p className="text-gray-500">Dados de rios e lagoas indisponíveis no momento.</p>
+        ))}
+        {legendaAberta && modo === "praias" && (<>
         <div className="flex flex-wrap gap-x-2 gap-y-0.5">
           {(["baixo", "atencao", "alto"] as NivelRisco[]).map((n) => (
             <span key={n} className="inline-flex items-center gap-1">
@@ -411,7 +542,7 @@ export default function MapaMar({
           {([
             ["praias", "Praias"],
             ["boias", "Boia (medição)"],
-            ["bal", bal ? `◆ Balneabilidade INEA (${bal.pontos.filter((x) => x.propria).length} próprias, ${bal.pontos.filter((x) => !x.propria).length} impróprias)` : "Balneabilidade INEA (indisponível)"],
+            ["bal", bal ? `◆ Balneabilidade INEA (${bal.pontos.filter((x) => x.propria).length} próprias, ${bal.pontos.filter((x) => !x.propria).length} impróprias, ${bal.semClassificacao.length} sem classificação)` : "Balneabilidade INEA (indisponível)"],
           ] as const).map(([k, l]) => (
             <label key={k} className="inline-flex cursor-pointer items-center gap-1">
               <input type="checkbox" className="h-3 w-3" checked={mostrar[k]} onChange={(e) => setMostrar((m) => ({ ...m, [k]: e.target.checked }))} />

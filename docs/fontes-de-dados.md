@@ -1686,7 +1686,15 @@ O CHM (`marinha.mil.br/chm`) bloqueia as imagens com Cloudflare, mas o **IDEM-DH
 - CARTO ficou de fora: os mapas base passaram a exigir chave de API.
 - Código: `frontend/src/lib/fundoMapa.ts` e `components/mapa/CamadaFundo.tsx`.
 
-## INEA — balneabilidade das praias (21/12/2026)
+## INEA — SEIRHI: balneabilidade e águas interiores (24/12/2026)
+
+- Páginas públicas: https://seirhi.inea.rj.gov.br/publico (praias) e https://seirhi.inea.rj.gov.br/publico/aguas-interiores (rios, lagoas, baías, reservatórios).
+- Sem API pública (o portal diz "Em breve"); os pontos vêm no HTML da página. Substitui o PDF do boletim no painel.
+- Praias trazem situação, data da coleta e percentual de boletins "própria" em 12 meses. Águas interiores trazem IQA NSF, IQA CCME e medições.
+- Coletas muito irregulares nas águas interiores: 133 dos 448 pontos sem nenhuma coleta em 24/12.
+- Leitura, regras e publicação: `docs/balneabilidade-inea.md`.
+
+## INEA — boletim de balneabilidade em PDF (21/12/2026, reserva desde 24/12/2026)
 
 - Página: https://www.inea.rj.gov.br/ar-agua-e-solo/balneabilidade-das-praias/ ; boletim semanal em PDF (`wp-content/uploads/AAAA/MM/Site-Boletim-de-Balneabilidade-do-Estado-do-RJ-*.pdf`), cerca de 35 MB.
 - Sem tabela nem coordenadas: 23 mapas com alfinetes verde (própria) e vermelho (imprópria), data da "Última Amostragem" por região. Datas diferentes por região (ex.: no boletim de 18/12, Arraial do Cabo era de 25/11 e Búzios de 16/12).

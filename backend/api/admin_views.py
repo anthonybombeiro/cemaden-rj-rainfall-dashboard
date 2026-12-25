@@ -142,16 +142,16 @@ class AdminOpsView(APIView):
                     sir = sincronizar_sirenes_se_vencido()
                     if sir is not None:
                         saida.write(f"\n  sirenes (carona): {sir}")
-                if source == "niteroi":  # carona (cron de 5 min, 280 s): copia o boletim de balneabilidade do INEA para o robô do GitHub (a cada 6 h)
-                    from ingestion import balneabilidade
+                if source == "niteroi":  # carona (cron de 5 min, 280 s): balneabilidade e águas interiores do INEA (a cada 3 h)
+                    from ingestion import seirhi
 
                     try:
-                        baln = balneabilidade.sincronizar_se_vencido()
+                        aguas = seirhi.sincronizar_se_vencido()
                     except Exception as exc:  # noqa: BLE001 - a carona nunca derruba a ingestão de Niterói
-                        logger.exception("Falha na carona da balneabilidade")
-                        baln = f"falhou ({exc.__class__.__name__})"
-                    if baln is not None:
-                        saida.write(f"\n  balneabilidade (carona): {baln}")
+                        logger.exception("Falha na carona do SEIRHI")
+                        aguas = f"falhou ({exc.__class__.__name__})"
+                    if aguas is not None:
+                        saida.write(f"\n  SEIRHI (carona): {aguas}")
                 if source == "redemet":  # carona (cron de 15 min, 120 s): lê um lote da ANA em rodízio; não depende de cron próprio
                     from ingestion.connectors import ana_hidroweb
 

@@ -1126,9 +1126,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `/health` expõe o endereço do banco de dados da API.
 - **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
 
-## 24/12/2026 — Balneabilidade: robô do GitHub não alcança o INEA (código pronto, nada publicado)
+## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (não publicado)
 
-- **Sintoma:** as 6 execuções do robô desde 22/12 falharam e o branch `dados-balneabilidade` nunca foi criado; o painel segue com a cópia do boletim de 18/12.
-- **O que os registros mostram:** tempo esgotado ao abrir a conexão com `www.inea.rj.gov.br`, antes de qualquer resposta, em servidores do GitHub de várias regiões dos EUA. Em 21/12 o mesmo leitor funcionou no computador do usuário. Bloqueio a esses servidores é a explicação mais provável, não confirmada.
-- **Correção:** o servidor do painel guarda uma cópia do boletim (`backend/ingestion/balneabilidade.py`, carona no cron de Niterói) e o robô a usa quando não alcança o INEA. Detalhes em `docs/balneabilidade-inea.md`.
-- **Falta:** publicar o backend, conferir `https://cemadenrj.preserve.rio.br/balneabilidade/estado.json` e rodar o robô à mão.
+- **Por quê:** o robô do GitHub falhou nas 6 execuções desde 22/12 (não conecta a `www.inea.rj.gov.br`). O usuário indicou as duas páginas públicas do SEIRHI e pediu as águas interiores na mesma aba, com modelo antes de subir.
+- **O quê:** `backend/ingestion/seirhi.py` lê as duas páginas a cada 3 h, de carona no cron de Niterói; o mapa do Mar ganhou o botão "Praias / Rios e lagoas"; o detalhe da praia ganhou o histórico de 12 meses. O robô do PDF ficou só manual.
+- **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 65 dos pontos interiores).
+- **Pendências:** aprovação do modelo; confirmar que o servidor alcança `seirhi.inea.rj.gov.br` (`seirhi-estado.json`); publicar na ordem de `docs/balneabilidade-inea.md`.

@@ -3,8 +3,7 @@
 O boletim não traz tabela nem coordenadas: cada mapa mostra alfinetes verdes (própria) e vermelhos (imprópria).
 O `catalogo.json` (calibrado uma vez, ver docs/balneabilidade-inea.md) guarda, para cada mapa, o tamanho da imagem,
 a posição de cada alfinete, o ponto onde ler a cor e as coordenadas do ponto. Toda semana este script:
-  1. acha o link do boletim na página do INEA e baixa o PDF; se não alcançar o INEA (caso do GitHub Actions desde
-     22/12/2026), usa a cópia que o servidor do painel guarda (backend/ingestion/balneabilidade.py);
+  1. acha o link do boletim na página do INEA e baixa o PDF;
   2. reconhece cada mapa pela "impressão digital" (tamanho da imagem + posição dos alfinetes);
   3. lê a cor em cada ponto do catálogo. Cor que não for claramente verde ou vermelha = ponto não lido (nunca adivinha);
   4. pega a data da "Última Amostragem" escrita logo abaixo de cada mapa.
@@ -16,8 +15,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
-import http.client
 import json
 import os
 import re
@@ -29,9 +26,6 @@ import pymupdf
 from scipy import ndimage
 
 PAGINA = "https://www.inea.rj.gov.br/ar-agua-e-solo/balneabilidade-das-praias/"
-# Cópia feita pelo servidor do painel: estado.json e boletim.pdf.
-COPIA = os.environ.get("BALNEABILIDADE_COPIA", "https://cemadenrj.preserve.rio.br/balneabilidade")
-MAX_DIAS_COPIA = 3  # sem o servidor falar com o INEA há mais que isso, a cópia não vale como boletim atual
 UA = {"User-Agent": "Mozilla/5.0 (painel de monitoramento; leitura do boletim publico)"}
 VERMELHO = np.array([220, 45, 55])
 VERDE = np.array([84, 138, 82])
@@ -39,7 +33,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 
 
 def baixar(url: str) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
         return r.read()
 
 
@@ -49,34 +43,6 @@ def achar_link_boletim() -> str:
     if not links:
         raise RuntimeError("link do boletim não encontrado na página do INEA")
     return links[0]
-
-
-def baixar_copia() -> tuple[str, bytes]:
-    """(endereço original, PDF) da cópia do servidor do painel; erro se ela estiver velha ou incompleta."""
-    estado = json.loads(baixar(f"{COPIA}/estado.json"))
-    erro = estado.get("erro") or "nenhum"
-    if not estado.get("verificado_em"):
-        raise RuntimeError(f"o servidor do painel ainda não baixou o boletim (último erro: {erro})")
-    idade = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(estado["verificado_em"])
-    if idade > dt.timedelta(days=MAX_DIAS_COPIA):
-        raise RuntimeError(f"cópia velha: o servidor do painel não alcança o INEA há {idade.days} dias (último erro: {erro})")
-    pdf = baixar(f"{COPIA}/boletim.pdf")
-    if hashlib.sha256(pdf).hexdigest() != estado["sha256"]:
-        raise RuntimeError("a cópia do boletim veio incompleta ou foi trocada durante o download")
-    return estado["url"], pdf
-
-
-def obter_boletim() -> tuple[str, bytes]:
-    """Direto do INEA; se a rede falhar, pela cópia do servidor do painel."""
-    try:
-        url = achar_link_boletim()
-        return url, baixar(url)
-    except (OSError, http.client.HTTPException) as exc:  # sem conexão, tempo esgotado, erro HTTP ou download cortado
-        print(f"INEA não respondeu daqui ({exc}); usando a cópia do servidor do painel.")
-    try:
-        return baixar_copia()
-    except (OSError, http.client.HTTPException, ValueError, KeyError, RuntimeError) as exc:
-        raise SystemExit(f"Boletim não obtido: INEA inacessível daqui e cópia do painel indisponível ({exc}).") from exc
 
 
 def pinos(a: np.ndarray) -> list[dict]:
@@ -194,7 +160,8 @@ def main() -> int:
     if args.pdf:
         url, pdf = args.pdf, open(args.pdf, "rb").read()
     else:
-        url, pdf = obter_boletim()
+        url = achar_link_boletim()
+        pdf = baixar(url)
     doc = pymupdf.open(stream=pdf, filetype="pdf")
     modificado = (doc.metadata or {}).get("modDate", "")
     if args.publicado:
