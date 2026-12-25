@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from core import informativos as inf
 from core import plantao
+from core.niveis_monitoramento import municipios_redec
 from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao
 
 BLOCOS = ("dia", "noite")
@@ -45,6 +46,25 @@ OBRIGATORIOS = {
 def hora_valida(valor) -> str:
     txt = str(valor or "")
     return txt if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", txt) else ""
+
+
+CANAIS_ENVIO = ("Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast")  # iguais aos de lib/producaoMet.ts
+
+
+def municipios_autonomos() -> list[str]:
+    """Municípios que enviam pela própria conta na Idap e no Cell Broadcast (decisão de 27/10/2026, em municipio_redec.json)."""
+    return sorted(m for m, d in municipios_redec().items() if d.get("autonomo_dca"))
+
+
+def limpar_envio(dados) -> dict | None:
+    """Envio avulso (sem informativo nem aviso) de uma linha livre: {canal, assunto, regioes, municipios}. None se não for válido."""
+    if not isinstance(dados, dict) or dados.get("canal") not in CANAIS_ENVIO:
+        return None
+    lista = lambda chave, validos: [x for x in dados.get(chave) or [] if x in validos] if isinstance(dados.get(chave), list) else []  # noqa: E731
+    return {
+        "canal": dados["canal"], "assunto": str(dados.get("assunto") or "").strip()[:120],
+        "regioes": lista("regioes", inf.ORDEM_TEXTO), "municipios": lista("municipios", list(municipios_redec())),
+    }
 
 
 def limpar_ajustes(dados) -> dict:

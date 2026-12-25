@@ -183,7 +183,9 @@ export type Bloco = "dia" | "noite"; // 07h-19h | 19h-07h
 /** Linha que o painel preenche sozinho (backend: core/livro.py). `texto` vem sem a hora e sem o ponto final; `hora` "HH:MM", vazia = conferir. */
 export type LinhaAutomatica = { chave: string; texto: string; hora: string; mostra_hora: boolean; bloco: Bloco; nota: string };
 export type AjusteLinha = { hora?: string; texto?: string; oculta?: boolean };
-export type OcorrenciaLivre = { tipo: string; texto: string; hora?: string; bloco?: Bloco | "" };
+/** Envio feito sem informativo nem aviso. `regioes` = municípios não autônomos delas; ou `municipios` escolhidos um a um. */
+export type EnvioAvulso = { canal: string; assunto: string; regioes: string[]; municipios: string[] };
+export type OcorrenciaLivre = { tipo: string; texto: string; hora?: string; bloco?: Bloco | ""; envio?: EnvioAvulso };
 export type RegistroLivro = {
   plantao: string; operador: string; tecnico_encerra: string; hora_encerra: string; tecnico_inicia: string; hora_inicia: string;
   ocorrencias: OcorrenciaLivre[]; texto: string; atualizado_por: string; atualizado_em: string;
@@ -192,7 +194,7 @@ export type RegistroLivro = {
   enviado_em?: string | null; enviado_por?: string; enviado_para?: string[];
 };
 export type LivroResposta = {
-  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[];
+  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[]; autonomos: string[];
   pendencias: { chave: string; tipo: "falta" | "numero"; texto: string }[];
 };
 export const fetchLivro = (data?: string) => getJson<LivroResposta>(`/plantao/livro/${data ? `?data=${data}` : ""}`);
@@ -205,8 +207,20 @@ export const TIPOS_OCORRENCIA = [
   { id: "tabela", rotulo: "Planilha de acumulados elaborada" },
   { id: "demanda", rotulo: "Demanda solicitada" },
   { id: "pluviometro", rotulo: "Problema em pluviômetro ou radar (avisei a meteorologista)" },
+  { id: "envio", rotulo: "Envio de SMS, TV ou Cell Broadcast" },
   { id: "outra", rotulo: "Outra ocorrência" },
 ];
+
+export const CANAIS_ENVIO = ["Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast"]; // iguais aos de core/livro.py
+const listaPt = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
+/** Frase do envio avulso, sem a hora (a linha do livro acrescenta). As 10 regiões fora a Capital, cujo único município é autônomo, são o estado todo. */
+export function fraseEnvio(e: EnvioAvulso): string {
+  const destino = e.municipios.length
+    ? `${e.municipios.length === 1 ? "o município" : "os municípios"} ${listaPt(e.municipios)}`
+    : e.regioes.length >= 10 ? "todos os municípios não autônomos do estado"
+    : `os municípios não autônomos ${e.regioes.length === 1 ? "da região" : "das regiões"} ${listaPt(e.regioes.map(nomeRegiao))}`;
+  return `${e.canal} sobre ${e.assunto} para ${destino}, enviado`;
+}
 
 /** Bloco da linha: pela hora, quando há; senão o informado. */
 export const blocoDaHora = (hora: string | undefined, padrao: Bloco): Bloco => (hora ? (hora >= "07:00" && hora < "19:00" ? "dia" : "noite") : padrao);

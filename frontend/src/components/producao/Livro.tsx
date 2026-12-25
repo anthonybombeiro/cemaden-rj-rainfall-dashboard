@@ -3,8 +3,9 @@
 import { Check, ChevronLeft, ChevronRight, Clipboard, Eye, EyeOff, Mail, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import RegistrarEnvio from "@/components/producao/RegistrarEnvio";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
+import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
 
 /** Livro de ocorrências (L.O.) e passagem de plantão. Um registro por turno (07 h → 07 h), em duas seções (07h-19h e 19h-07h), no formato dos e-mails
  * reais da equipe. Informativos, avisos, envios da Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo; o técnico corrige a
@@ -144,8 +145,10 @@ export default function Livro() {
   const irPara = (iso: string | undefined) => {
     if (sujo && !window.confirm("Há alterações não salvas neste turno. Trocar de data mesmo assim?")) return;
     setSalvo(null);
+    setRegistrando(false);
     setTurno(iso && iso !== turnoAtual ? iso : undefined);
   };
+  const [registrando, setRegistrando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ tom: "ok" | "erro"; msg: string } | null>(null);
   const hhmmData = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -200,6 +203,14 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             </div>
           ) : (
             <>
+              {registrando ? (
+                <RegistrarEnvio
+                  autonomos={resp.autonomos} horaInicial={turno ? "" : new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} onFechar={() => setRegistrando(false)}
+                  onRegistrar={(envio, hora) => { set("ocorrencias", [...f.ocorrencias, { tipo: "envio", texto: fraseEnvio(envio), hora, bloco: "", envio }]); setRegistrando(false); }}
+                />
+              ) : (
+                <button type="button" onClick={() => setRegistrando(true)} className="inline-flex items-center gap-1 rounded border border-blue-300 px-2 py-1 text-xs font-semibold text-blue-800 hover:bg-blue-50"><Plus size={12} /> Registrar envio de SMS, TV ou Cell Broadcast</button>
+              )}
               {BLOCOS.map((b) => (
                 <section key={b.id} className="space-y-2 rounded border border-gray-200 p-3">
                   <div className="flex flex-wrap items-center gap-2">
