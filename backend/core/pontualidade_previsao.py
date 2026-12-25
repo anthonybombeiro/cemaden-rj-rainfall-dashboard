@@ -10,11 +10,10 @@ from __future__ import annotations
 import datetime as dt
 import logging
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import EmailMessage
 from django.utils import timezone
 
+from core.avisos_robo import enviar_uma_vez
 from core.models import (
     ConfiguracaoPontualidade, ItemPlantao, PresencaPainel, Previsao, PrevisaoAdiamento, PrevisaoDia, PrevisaoPontualidade,
 )
@@ -126,36 +125,6 @@ def _o_que_falta(sit: dict) -> str:
     return " e ".join(partes)
 
 
-# ------------------------------------------------------------------ envio
-
-def _enviar(config: ConfiguracaoPontualidade, assunto: str, texto: str) -> bool:
-    para = [l.strip() for l in config.destinatarios.splitlines() if l.strip()]
-    if not para:
-        return False
-    if settings.EMAIL_BACKEND.endswith("smtp.EmailBackend") and not settings.EMAIL_HOST_PASSWORD:
-        logger.warning("Aviso da previsão não enviado: e-mail não configurado no servidor.")
-        return False
-    try:
-        EmailMessage(subject=assunto, body=texto, from_email=settings.DEFAULT_FROM_EMAIL, to=para).send(fail_silently=False)
-        return True
-    except Exception:  # noqa: BLE001 - tenta de novo na próxima passada do cron
-        logger.exception("Falha ao enviar o aviso da previsão")
-        return False
-
-
-def _enviar_uma_vez(p: PrevisaoPontualidade, campo: str, agora: dt.datetime, config: ConfiguracaoPontualidade, assunto: str, texto: str) -> bool:
-    """Reserva o envio no banco antes de mandar: duas passadas do cron ao mesmo tempo não mandam em dobro. Se falhar, libera para a próxima."""
-    qs = PrevisaoPontualidade.objects.filter(pk=p.pk)
-    if not qs.filter(**{f"{campo}__isnull": True}).update(**{campo: agora}):
-        return False
-    enviado = _enviar(config, assunto, texto)
-    if enviado:
-        setattr(p, campo, agora)
-    else:
-        qs.update(**{campo: None})
-    return enviado
-
-
 # ------------------------------------------------------------------ rotina do cron
 
 def _concluir(p: PrevisaoPontualidade, sit: dict, agora: dt.datetime, config: ConfiguracaoPontualidade) -> str:
@@ -175,14 +144,14 @@ def _encerrar(p: PrevisaoPontualidade, agora: dt.datetime, config: ConfiguracaoP
     atraso = f"{minutos // 60} h {minutos % 60:02d} min" if minutos >= 60 else f"{minutos} min"
     dia = p.data_previsao.strftime("%d/%m")
     texto = f"A previsão de {dia} foi concluída no painel às {_hora(p.concluida_em)}, com {atraso} de atraso.\n\nMotivo registrado: {p.get_motivo_display()}."
-    return _enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída, com {atraso} de atraso", texto)
+    return enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída, com {atraso} de atraso", texto)
 
 
 def verificar(agora: dt.datetime | None = None) -> str | None:
     """Uma passada do robô. Devolve um resumo do que fez, ou None se não havia nada a fazer."""
     agora = agora or timezone.now()
     config = ConfiguracaoPontualidade.obter()
-    if not config.ativo:
+    if not (config.ativo and config.avisar_previsao):
         return None
     local = timezone.localtime(agora)
     hoje, amanha = local.date(), local.date() + dt.timedelta(days=1)
@@ -216,7 +185,7 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
                     dia = amanha.strftime("%d/%m")
                     titulo = f"Previsão de {dia} atrasada" + (" (segundo aviso)" if p.aviso_em else "")
                     texto = f"Até as {_hora(agora)}, a previsão de {dia} não foi concluída no painel. O prazo era 16h.\n\nFalta: {_o_que_falta(sit)}.\n\nMotivo: {p.detalhe}"
-                    if _enviar_uma_vez(p, campo, agora, config, titulo, texto):
+                    if enviar_uma_vez(p, campo, agora, config, titulo, texto):
                         feitos.append(f"{amanha}: {campo}")
 
     # Encerramento (refeito na próxima passada se o e-mail falhar), só para quem recebeu um aviso.

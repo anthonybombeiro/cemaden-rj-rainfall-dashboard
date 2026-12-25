@@ -319,7 +319,7 @@ class SuspensaoEstacaoAdmin(admin.ModelAdmin):
     raw_id_fields = ("station",)
 
 
-from core.models import ConfiguracaoPontualidade, PresencaPainel, PrevisaoAdiamento, PrevisaoPontualidade  # noqa: E402
+from core.models import ConfiguracaoPontualidade, FechamentoPlantao, PresencaPainel, PrevisaoAdiamento, PrevisaoPontualidade  # noqa: E402
 
 
 class SomenteLeituraAdmin(admin.ModelAdmin):
@@ -336,6 +336,19 @@ class SomenteLeituraAdmin(admin.ModelAdmin):
 class PrevisaoPontualidadeAdmin(SomenteLeituraAdmin):
     list_display = ("data_previsao", "situacao", "motivo", "prazo", "concluida_em", "aviso_em")
     list_filter = ("situacao", "motivo")
+
+
+@admin.register(FechamentoPlantao)
+class FechamentoPlantaoAdmin(SomenteLeituraAdmin):
+    list_display = ("data", "livro_enviado_em", "sem_marca", "com_atraso", "aviso_em")
+
+    @admin.display(description="Itens não marcados")
+    def sem_marca(self, obj):
+        return len(obj.nao_marcados)
+
+    @admin.display(description="Itens marcados com atraso")
+    def com_atraso(self, obj):
+        return len(obj.marcados_tarde)
 
 
 @admin.register(PrevisaoAdiamento)

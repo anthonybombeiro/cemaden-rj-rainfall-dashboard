@@ -1462,10 +1462,33 @@ class PrevisaoPontualidade(models.Model):
         return f"{self.data_previsao} · {self.get_situacao_display()}"
 
 
-class ConfiguracaoPontualidade(models.Model):
-    """Configuração do robô da previsão (uma linha só, pk=1; Admin)."""
+class FechamentoPlantao(models.Model):
+    """Histórico: como terminou cada turno da meteorologia (07 h → 07 h). Uma linha por turno, gravada pelo robô (`core/fechamento_plantao.py`)."""
 
-    ativo = models.BooleanField(default=True)
+    data = models.DateField(unique=True, help_text="Data em que o turno começou (07 h).")
+    livro_enviado_em = models.DateTimeField(null=True, blank=True, help_text="Envio do L.O. pelo painel, como o robô o viu pela primeira vez.")
+    nao_marcados = models.JSONField(default=list, blank=True, help_text="Itens do checklist sem marca na conferência das 07h30.")
+    marcados_tarde = models.JSONField(default=list, blank=True, help_text="Itens marcados mais de 30 min depois do horário.")
+    detalhe = models.TextField(blank=True)
+    aviso_em = models.DateTimeField(null=True, blank=True)
+    encerramento_em = models.DateTimeField(null=True, blank=True, help_text="Mensagem de que o L.O. atrasado foi enviado.")
+    conferido_em = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "fechamento do plantão"
+        verbose_name_plural = "fechamentos do plantão"
+
+    def __str__(self):
+        return f"Plantão de {self.data}"
+
+
+class ConfiguracaoPontualidade(models.Model):
+    """Configuração dos avisos do robô: previsão atrasada e fechamento do plantão (uma linha só, pk=1; Admin)."""
+
+    ativo = models.BooleanField(default=True, help_text="Desmarque para desligar todos os avisos.")
+    avisar_previsao = models.BooleanField(default=True, help_text="Previsão de amanhã não concluída até as 16h.")
+    avisar_plantao = models.BooleanField(default=True, help_text="Às 07h30: livro de ocorrências não enviado e checklist incompleto ou atrasado.")
     destinatarios = models.TextField(blank=True, help_text="E-mails que recebem o aviso, um por linha. Vazio = só grava o histórico, sem enviar.")
     equipe = models.ManyToManyField(
         "auth.User", blank=True, related_name="+",
@@ -1473,8 +1496,8 @@ class ConfiguracaoPontualidade(models.Model):
     )
 
     class Meta:
-        verbose_name = "configuração do aviso da previsão"
-        verbose_name_plural = "configuração do aviso da previsão"
+        verbose_name = "configuração dos avisos do robô"
+        verbose_name_plural = "configuração dos avisos do robô"
 
     @classmethod
     def obter(cls) -> "ConfiguracaoPontualidade":
@@ -1486,4 +1509,4 @@ class ConfiguracaoPontualidade(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return "Configuração do aviso da previsão"
+        return "Configuração dos avisos do robô"

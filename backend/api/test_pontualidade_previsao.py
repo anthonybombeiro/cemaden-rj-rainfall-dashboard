@@ -113,7 +113,7 @@ class RoboDaPrevisaoTest(APITestCase):
         self.assertEqual(self.linha().situacao, "nao_feita")
 
     def test_falha_no_email_tenta_de_novo(self):
-        with mock.patch("core.pontualidade_previsao.EmailMessage.send", side_effect=OSError):
+        with mock.patch("core.avisos_robo.EmailMessage.send", side_effect=OSError):
             robo.verificar(as_(16, 33))
         self.assertIsNone(self.linha().aviso_em)
         robo.verificar(as_(16, 38))
