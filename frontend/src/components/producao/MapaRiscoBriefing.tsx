@@ -42,14 +42,14 @@ export function useDesenhoRj(): Desenho | null {
 }
 
 /** Mapa do estado com cada município na cor do seu nível de risco (as cores oficiais do painel) e o contorno das REDECs. Cinza: a fonte não informa. */
-export default function MapaRiscoBriefing({ mapa, legenda = true }: { mapa: MapaRisco; legenda?: boolean }) {
+export default function MapaRiscoBriefing({ mapa, legenda = true, largura = "100%" }: { mapa: MapaRisco; legenda?: boolean; largura?: number | string }) {
   const desenho = useDesenhoRj();
   const cores = useMemo(() => new Map(Object.entries(mapa).map(([m, n]) => [normalizeMunicipioName(m), RISK_LEVEL_COLORS[n]])), [mapa]);
   if (!desenho) return <div style={{ aspectRatio: `${LARGURA}/${ALTURA}` }} />;
   const itens = [...RISK_LEGEND_ITEMS, ...(desenho.municipios.some((m) => !cores.has(m.chave)) ? [{ cor: SEM_NIVEL, rotulo: "Não informado" }] : [])];
   return (
     <div>
-      <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ display: "block", width: "100%" }} role="img" aria-label="Mapa do risco por município">
+      <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ display: "block", width: largura, margin: "0 auto" }} role="img" aria-label="Mapa do risco por município">
         {desenho.municipios.map((m) => <path key={m.chave} d={m.d} fill={cores.get(m.chave) ?? SEM_NIVEL} stroke="#fff" strokeWidth={0.8} />)}
         {desenho.redecs.map((d, i) => <path key={i} d={d} fill="none" stroke="#152f60" strokeWidth={2} strokeLinejoin="round" />)}
       </svg>

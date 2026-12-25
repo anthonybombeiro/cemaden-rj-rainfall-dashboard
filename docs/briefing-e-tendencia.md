@@ -47,7 +47,8 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 * **Marcar como enviado** exige o número, avisa o que não foi validado (sem impedir) e guarda tudo como saiu. "Desfazer" volta ao vivo o que ninguém validou.
 * **Mapa:** cinza = a fonte não informa o nível. Na hidrologia, REDEC em alto com municípios listados não pinta os outros municípios dela.
 * **Texto:** cita todos os municípios de cada nível, em ordem alfabética.
-* **Muitos municípios (pedido do usuário em 25/12/2026):** há dias com mais de 50 no mesmo nível. Até 20 nomes, a lista fica no card do mapa. Acima disso, o card do mapa mostra a quantidade por nível e a lista vai para o card seguinte, em 2 ou 3 colunas, com até 51 nomes por card. Rios com transbordo também continuam em outro card depois de 14 linhas.
+* **Muitos municípios (pedido do usuário em 25/12/2026):** há dias com mais de 50 no mesmo nível, na hidrologia e na geologia ao mesmo tempo. Até 20 nomes, vão corridos embaixo do mapa; até cerca de 50, em colunas no mesmo card, com o mapa menor; acima disso, em um só card seguinte, onde cabem os 92.
+* **Limite do Instagram (pedido do usuário em 25/12/2026):** o aplicativo aceita 20 imagens por carrossel; a publicação por ferramentas externas (API), 10. O pior dia dá 16 cards: 13 folhas mais um segundo card na hidrologia, na geologia e nos rios com transbordo (acima de 14 linhas). Card novo no briefing precisa caber nessa conta. Fontes: [MacRumors, 08/08/2024](https://www.macrumors.com/2024/08/08/instagram-20-photos-carousel-posts/) e [AdaptlyPost, que cita a Central de Ajuda e a documentação da Meta](https://adaptlypost.com/blog/instagram-carousel-limit).
 
 ## Número e checklist (briefing e tendência)
 
@@ -66,7 +67,7 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * **Artes do briefing:** 1080×1350, carrossel, no modelo aprovado para o aviso e os acumulados (`ArteComum.tsx`), a pedido do usuário em 25/12/2026. Faixa do título laranja às 06 h e azul às 18 h. Nos mapas, cada nível vira etiqueta colorida; linha escrita fora do formato "Risco ALTO: …" sai como foi digitada.
 * **Capa:** precisa convidar a pessoa a ver o resto, não listar o conteúdo. Leva a chamada, a imagem e a temperatura do cenário futuro e até 4 destaques, do mais grave para o menos: risco muito alto e transbordo, avisos, riscos altos.
 * **Cenário atual:** de manhã mostra chuvas; à noite, umidade. É como estão os dois briefings que o usuário enviou como modelo em 25/12/2026 (nº 709, de 20/12, 18 h, e nº 718, de 25/12, 06 h).
-* **Perfis nas artes e nos textos:** @cemadenrj e @defesacivil_rj (`PERFIS`, em `ArteComum.tsx`). O endereço do CEMADEN-RJ foi achado na busca e falta o usuário confirmar.
+* **Perfis nas artes e nos textos:** @cemadenrj e @defesacivil_rj (`PERFIS`, em `ArteComum.tsx`). Endereço do CEMADEN-RJ confirmado pelo usuário em 25/12/2026.
 * **Arte da tendência:** 1080×1920, ainda no desenho antigo; será refeita na revisão da tendência.
 * A letra se ajusta e o texto nunca é cortado. As artes só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
 
@@ -79,6 +80,5 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 ## Em aberto
 
 * Aprovação das artes e do texto.
-* Confirmação do perfil @cemadenrj.
 * Revisão da tendência.
 * Numeração automática.
