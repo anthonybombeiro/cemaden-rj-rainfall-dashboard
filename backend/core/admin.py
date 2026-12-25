@@ -317,3 +317,43 @@ class SuspensaoEstacaoAdmin(admin.ModelAdmin):
     list_filter = ("variavel", "dados_reais")
     search_fields = ("station__name", "station__municipality", "motivo")
     raw_id_fields = ("station",)
+
+
+from core.models import ConfiguracaoPontualidade, PresencaPainel, PrevisaoAdiamento, PrevisaoPontualidade  # noqa: E402
+
+
+class SomenteLeituraAdmin(admin.ModelAdmin):
+    """Registros gravados pelo painel: só consulta."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PrevisaoPontualidade)
+class PrevisaoPontualidadeAdmin(SomenteLeituraAdmin):
+    list_display = ("data_previsao", "situacao", "motivo", "prazo", "concluida_em", "aviso_em")
+    list_filter = ("situacao", "motivo")
+
+
+@admin.register(PrevisaoAdiamento)
+class PrevisaoAdiamentoAdmin(SomenteLeituraAdmin):
+    list_display = ("data_previsao", "nome", "criado_em", "ate")
+
+
+@admin.register(PresencaPainel)
+class PresencaPainelAdmin(SomenteLeituraAdmin):
+    list_display = ("data", "usuario", "primeiro_em", "ultimo_em")
+
+
+@admin.register(ConfiguracaoPontualidade)
+class ConfiguracaoPontualidadeAdmin(admin.ModelAdmin):
+    filter_horizontal = ("equipe",)
+
+    def has_add_permission(self, request):
+        return not ConfiguracaoPontualidade.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

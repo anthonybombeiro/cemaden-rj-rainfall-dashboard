@@ -31,6 +31,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.pontualidade_previsao import registrar_presenca
+
 
 def _user_payload(user) -> dict:
     return {
@@ -75,6 +77,7 @@ class LoginView(APIView):
         if user is None or not user.is_active:
             return Response({"detail": "Usuário ou senha inválidos."}, status=401)
         login(request, user)
+        registrar_presenca(user)
         return Response(_user_payload(user))
 
 
@@ -90,6 +93,7 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        registrar_presenca(request.user)
         return Response(_user_payload(request.user))
 
 

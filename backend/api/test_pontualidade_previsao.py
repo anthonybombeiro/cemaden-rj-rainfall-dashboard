@@ -1,0 +1,142 @@
+import datetime as dt
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from core import pontualidade_previsao as robo
+from core.models import ConfiguracaoPontualidade, PresencaPainel, Previsao, PrevisaoAdiamento, PrevisaoDia, PrevisaoPontualidade
+
+HOJE = dt.date(2026, 12, 28)
+AMANHA = HOJE + dt.timedelta(days=1)
+
+
+def as_(h, m=0, dia=HOJE):
+    return timezone.make_aware(dt.datetime.combine(dia, dt.time(h, m)))
+
+
+def lancar(em, regioes=None, texto=True):
+    for r in regioes if regioes is not None else Previsao.REGIOES:
+        p = Previsao.objects.create(data=AMANHA, regiao=r, temperatura_maxima=30, temperatura_minima=20, umidade_maxima=90, umidade_minima=50)
+        Previsao.objects.filter(pk=p.pk).update(criado_em=em)
+    if texto:
+        d = PrevisaoDia.objects.create(data=AMANHA, texto_geral="Sem chuva.")
+        PrevisaoDia.objects.filter(pk=d.pk).update(criado_em=em)
+
+
+class RoboDaPrevisaoTest(APITestCase):
+    def setUp(self):
+        U = get_user_model().objects
+        self.met = U.create_user("met", password="x", first_name="Meteorologista")
+        self.tec = U.create_user("tec", password="x", first_name="Técnico")
+        U.create_superuser("chefe", password="x", first_name="Chefe")
+        c = ConfiguracaoPontualidade.obter()
+        c.destinatarios = "chefe@example.com\n"
+        c.save()
+
+    def linha(self):
+        return PrevisaoPontualidade.objects.get(data_previsao=AMANHA)
+
+    def test_no_prazo_nao_avisa(self):
+        lancar(as_(15, 20))
+        robo.verificar(as_(16, 3))
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().situacao, "no_prazo")
+        self.assertEqual(mail.outbox, [])
+
+    def test_antes_do_prazo_nao_grava_nada(self):
+        self.assertIsNone(robo.verificar(as_(15, 58)))
+        self.assertFalse(PrevisaoPontualidade.objects.exists())
+
+    def test_ninguem_entrou(self):
+        robo.verificar(as_(16, 3))
+        self.assertEqual(mail.outbox, [])  # espera até 16h30 para saber o motivo
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().motivo, "nao_entrou")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Técnico: não entrou", mail.outbox[0].body)
+        self.assertNotIn("Chefe", mail.outbox[0].body)  # administrador não é cobrado
+
+    def test_avisos_nao_se_repetem(self):
+        for h, m in ((16, 33), (16, 38), (17, 50), (18, 3), (18, 8), (23, 50)):
+            robo.verificar(as_(h, m))
+        self.assertEqual([("segundo aviso" in e.subject) for e in mail.outbox], [False, True])
+
+    def test_adiou_pelo_painel(self):
+        self.client.force_authenticate(self.tec)
+        self.assertEqual(self.client.post("/api/previsoes/adiar/", {"data": AMANHA.isoformat()}, format="json").status_code, 201)
+        self.assertEqual(self.client.post("/api/previsoes/adiar/", {"data": "x"}, format="json").status_code, 400)
+        PrevisaoAdiamento.objects.update(criado_em=as_(16, 5))
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().motivo, "adiou")
+        self.assertIn("Técnico, às 16h05", mail.outbox[0].body)
+
+    def test_painel_aberto_saiu_antes_e_incompleta(self):
+        robo.registrar_presenca(self.met, as_(9))
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().motivo, "saiu_antes")
+        robo.registrar_presenca(self.met, as_(16, 35))
+        robo.verificar(as_(16, 38))
+        self.assertEqual(self.linha().motivo, "painel_aberto")
+        self.assertIn("primeiro às 09h00, último às 16h35", self.linha().detalhe)
+        lancar(as_(16, 40), regioes=["CAPITAL"], texto=False)
+        robo.verificar(as_(16, 43))
+        self.assertEqual(self.linha().motivo, "incompleta")
+
+    def test_encerramento_informa_o_atraso(self):
+        robo.verificar(as_(16, 33))
+        lancar(as_(17, 10))
+        robo.verificar(as_(17, 13))
+        robo.verificar(as_(17, 18))
+        self.assertEqual(self.linha().situacao, "atrasada")
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("1 h 10 min de atraso", mail.outbox[1].subject)
+
+    def test_pequeno_atraso_so_fica_no_historico(self):
+        robo.verificar(as_(16, 3))
+        lancar(as_(16, 10))
+        robo.verificar(as_(16, 13))
+        self.assertEqual((self.linha().situacao, self.linha().motivo), ("atrasada", "nao_entrou"))
+        self.assertEqual(mail.outbox, [])
+
+    def test_concluida_depois_da_meia_noite_e_nunca_concluida(self):
+        robo.verificar(as_(16, 33))
+        lancar(as_(6, 0, AMANHA))
+        robo.verificar(as_(6, 3, AMANHA))
+        self.assertEqual(self.linha().situacao, "atrasada")
+        self.assertIn("14 h 00 min", mail.outbox[-1].subject)
+        Previsao.objects.all().delete()
+        PrevisaoPontualidade.objects.update(situacao="pendente")
+        robo.verificar(as_(0, 3, AMANHA + dt.timedelta(days=1)))
+        self.assertEqual(self.linha().situacao, "nao_feita")
+
+    def test_falha_no_email_tenta_de_novo(self):
+        with mock.patch("core.pontualidade_previsao.EmailMessage.send", side_effect=OSError):
+            robo.verificar(as_(16, 33))
+        self.assertIsNone(self.linha().aviso_em)
+        robo.verificar(as_(16, 38))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_sem_destinatario_ou_desligado_nao_envia(self):
+        ConfiguracaoPontualidade.objects.update(destinatarios="")
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().motivo, "nao_entrou")
+        ConfiguracaoPontualidade.objects.update(ativo=False, destinatarios="chefe@example.com")
+        self.assertIsNone(robo.verificar(as_(18, 3)))
+        self.assertEqual(mail.outbox, [])
+
+    def test_equipe_escolhida_limita_a_analise(self):
+        ConfiguracaoPontualidade.obter().equipe.set([self.met])
+        robo.registrar_presenca(self.tec, as_(16, 10))
+        robo.verificar(as_(16, 33))
+        self.assertEqual(self.linha().motivo, "nao_entrou")
+
+    def test_login_e_consultas_registram_presenca_sem_duplicar(self):
+        self.client.post("/api/auth/login/", {"username": "tec", "password": "x"}, format="json")
+        self.client.get("/api/auth/me/")
+        self.client.get("/api/previsoes/cobertura/")
+        self.assertEqual(PresencaPainel.objects.filter(usuario=self.tec).count(), 1)
+        with mock.patch("core.pontualidade_previsao.PresencaPainel.objects.get_or_create", side_effect=RuntimeError):
+            self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)

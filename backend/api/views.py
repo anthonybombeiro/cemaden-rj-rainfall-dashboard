@@ -9,6 +9,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core import pontualidade_previsao
 from core.gatilhos import aplicar_estado_real, avaliar_gatilhos
 from core.municipios import canonico_ou_original
 from core.models import (
@@ -1484,6 +1485,7 @@ class PrevisaoViewSet(viewsets.ModelViewSet):
         except ValueError:
             return Response({"detail": "datas inválidas (use AAAA-MM-DD,AAAA-MM-DD)."}, status=400)
         datas = datas[:10]
+        pontualidade_previsao.registrar_presenca(request.user)  # a faixa da previsão consulta a cada 2 min com o painel visível, a partir das 16 h
         regioes = Previsao.REGIOES
         por_dia: dict = {d: set() for d in datas}
         for d, r in Previsao.objects.filter(data__in=datas).values_list("data", "regiao"):
@@ -1502,6 +1504,16 @@ class PrevisaoViewSet(viewsets.ModelViewSet):
                 for d in datas
             ]
         )
+
+    @action(detail=False, methods=["post"])
+    def adiar(self, request):
+        """Registra o clique em "Lembrar em 30 min" na faixa da previsão pendente: `{data: AAAA-MM-DD}` (dia previsto)."""
+        try:
+            data = datetime.date.fromisoformat(str(request.data.get("data") or ""))
+        except ValueError:
+            return Response({"detail": "data inválida (use AAAA-MM-DD)."}, status=400)
+        a = pontualidade_previsao.registrar_adiamento(request.user, data)
+        return Response({"data": data.isoformat(), "ate": a.ate.isoformat()}, status=201)
 
     @action(detail=False, methods=["get"])
     def ultima(self, request):
