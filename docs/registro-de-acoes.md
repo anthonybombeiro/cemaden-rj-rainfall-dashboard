@@ -1129,6 +1129,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 ## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (não publicado)
 
 - **Por quê:** o robô do GitHub falhou nas 6 execuções desde 22/12 (não conecta a `www.inea.rj.gov.br`). O usuário indicou as duas páginas públicas do SEIRHI e pediu as águas interiores na mesma aba, com modelo antes de subir.
-- **O quê:** `backend/ingestion/seirhi.py` lê as duas páginas a cada 3 h, de carona no cron de Niterói; o mapa do Mar ganhou o botão "Praias / Rios e lagoas"; o detalhe da praia ganhou o histórico de 12 meses. O robô do PDF ficou só manual.
-- **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 65 dos pontos interiores).
+- **O quê:** `backend/ingestion/seirhi.py` lê as duas páginas a cada 3 h, de carona no cron de Niterói; a aba Mapa → Mar passou a se chamar **Hidrologia** e reúne praias, rios e lagoas e bacias, com botões e legenda no padrão do mapa de estações (ajuste pedido depois do primeiro modelo); nova aba Hidrologia → Rios, lagoas e reservatórios; o detalhe da praia ganhou o histórico de 12 meses. O robô do PDF ficou só manual.
+- **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
 - **Pendências:** aprovação do modelo; confirmar que o servidor alcança `seirhi.inea.rj.gov.br` (`seirhi-estado.json`); publicar na ordem de `docs/balneabilidade-inea.md`.

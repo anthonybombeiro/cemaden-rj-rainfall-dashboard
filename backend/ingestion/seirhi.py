@@ -39,7 +39,6 @@ ESTADO = "seirhi-estado.json"
 LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = -44.8893, -40.961, -23.3676, -20.7659
 # Menos pontos que isto = a página mudou de formato ou veio pela metade (em 24/12/2026: 299 e 448).
 MIN_PRAIAS, MIN_INTERIORES = 150, 200
-MAX_DIAS_INTERIORES = 365
 
 BLOCO = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 
@@ -127,13 +126,13 @@ def _indice(p: dict, tipo: str) -> dict | None:
 
 
 def montar_interiores(brutos: list[dict]) -> dict:
-    pontos, sem_recente, ignorados, ultima = [], 0, 0, None
-    corte = _agora().date() - dt.timedelta(days=MAX_DIAS_INTERIORES)
+    """Todos os pontos com alguma coleta, inclusive as antigas (o painel marca as de mais de 1 ano). Sem coleta nenhuma, só conta."""
+    pontos, sem_coleta, ignorados, ultima = [], 0, 0, None
     for p in brutos:
         try:
             coleta = _data(p.get("ultimaColeta"))
-            if coleta is None or coleta < corte:
-                sem_recente += 1
+            if coleta is None:
+                sem_coleta += 1
                 continue
             pontos.append({
                 "codigo": p["codigo"],
@@ -163,7 +162,7 @@ def montar_interiores(brutos: list[dict]) -> dict:
         "boletim": f"INEA/SEIRHI, coletas recebidas até {_data_br(ultima)}",
         "url": f"{BASE}/publico/aguas-interiores",
         "pontos": pontos,
-        "sem_coleta_recente": sem_recente,
+        "sem_coleta": sem_coleta,
         "ignorados": ignorados,
     }
 

@@ -12,7 +12,7 @@ import MareGrafico, { alturaEm, ExtremoMare, PontoMare, solNascerOcaso } from "@
 import { fetchPraias, normaliza, Praia, portoMaisProximo } from "@/lib/praias";
 import { fetchMares, MaresAno, PortoMare } from "@/lib/produtosMarinha";
 
-const MapaMar = dynamic(() => import("@/components/mapa/MapaMar"), { ssr: false, loading: () => <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div> });
+const MapaHidrologia = dynamic(() => import("@/components/mapa/MapaHidrologia"), { ssr: false, loading: () => <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div> });
 
 const TZ = "America/Sao_Paulo";
 
@@ -188,10 +188,10 @@ export default function MaresPanel({ stations = [], praiaInicial = null }: { sta
           </div>
 
           <details className="mb-2 rounded-lg border border-gray-200 bg-white shadow-sm" open={verMapa} onToggle={(e) => setVerMapa((e.target as HTMLDetailsElement).open)}>
-            <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar e dos rios: risco nas praias, balneabilidade e qualidade da água</summary>
+            <summary className="cursor-pointer px-3 py-2 text-sm font-bold text-gray-700">🗺 Mapa do mar: risco nas praias, boia e balneabilidade</summary>
             {verMapa && (
               <div className="h-[22rem] border-t border-gray-100 sm:h-[28rem]">
-                <MapaMar onSelecionarPraia={setPraia} praiaSelecionada={praia} />
+                <MapaHidrologia onSelecionarPraia={setPraia} praiaSelecionada={praia} />
               </div>
             )}
           </details>

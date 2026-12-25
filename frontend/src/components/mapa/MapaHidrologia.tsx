@@ -2,24 +2,42 @@
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Info, Map as IconeMapa } from "lucide-react";
+import { Droplets, Info, Layers, Map as IconeMapa } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Marker, Popup, useMap } from "react-leaflet";
 
+import BarraLegenda, { ItemLegenda, ItensLegenda } from "@/components/mapa/BarraLegenda";
+import CamadaAguas, { AnelSelecao } from "@/components/mapa/CamadaAguas";
 import CamadaFundo, { SeletorFundo } from "@/components/mapa/CamadaFundo";
-import ColunaControles, { PainelColuna } from "@/components/mapa/ColunaControles";
+import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
 import DetalheAgua from "@/components/mapa/DetalheAgua";
 import FichaBoia, { cabecalhoBoia } from "@/components/mapa/FichaBoia";
 import FichaLayout, { AjusteMapaFicha, fichaDoEndereco } from "@/components/mapa/FichaLayout";
 import { num, SecaoFicha, Valores, vu } from "@/components/mapa/GraficosFicha";
+import {
+  CamadaBacias,
+  CamadaEstacoesRio,
+  CAMADAS_BACIA,
+  CamadasBacia,
+  DetalheBacia,
+  EnquadrarBacia,
+  FontesBacias,
+  INICIO_BACIAS,
+  nivelAtrasado,
+  subtituloEstacaoRio,
+  useBacias,
+} from "@/components/mapa/PartesBacias";
 
-import { AguasInteriores, COR_SEM_INDICE, corFaixa, FAIXAS, fetchAguasInteriores, indicePrincipal, PontoAgua } from "@/lib/aguasInteriores";
+import { AguasInteriores, fetchAguasInteriores, legendaAguas, TIPOS_AGUA } from "@/lib/aguasInteriores";
+import { COTA_ESTILOS, CotaClasse } from "@/lib/api";
 import { Boia, boiaAtrasada, fetchBoias } from "@/lib/boias";
 import { avisoLeitura, Balneabilidade, fetchBalneabilidade, historico12m, pontosProximos } from "@/lib/balneabilidade";
 import { cardeal, COR_RISCO, NivelRisco, ROTULO_RISCO } from "@/lib/condicoesPraia";
 import { GeoJsonFeatureCollection } from "@/lib/geo";
 import { distKm, fetchPraias, Praia } from "@/lib/praias";
 import { fetchRiscoPraias, riscoDaPraia, RiscoPonto } from "@/lib/riscoPraias";
+import { useMedia } from "@/lib/useMedia";
+import { FAIXA_ATRASADA } from "@/lib/ventoFaixas";
 
 const nf = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toFixed(d).replace(".", ","));
 const horaLocal = (iso: string) =>
@@ -42,61 +60,83 @@ function iconeBal(propria: boolean | null, antigo: boolean): L.DivIcon {
   }
   return i;
 }
-/** Águas interiores em quadrado, na cor da faixa do IQA. Sem índice calculado = quadrado menor e cinza. */
-const iconesAgua = new Map<string, L.DivIcon>();
-function iconeAgua(p: PontoAgua): L.DivIcon {
-  const i = indicePrincipal(p);
-  const cor = i ? corFaixa(i.faixa) : COR_SEM_INDICE;
-  let icone = iconesAgua.get(cor);
-  if (!icone) {
-    const lado = i ? 14 : 9;
-    icone = L.divIcon({
-      className: "",
-      iconSize: [lado, lado],
-      iconAnchor: [lado / 2, lado / 2],
-      popupAnchor: [0, -lado / 2],
-      html: `<div style="width:${lado}px;height:${lado}px;background:${cor};border:1.5px solid ${i ? "#111827" : "#fff"};border-radius:2px"></div>`,
-    });
-    iconesAgua.set(cor, icone);
-  }
-  return icone;
-}
 const ORDEM: NivelRisco[] = ["sem_dado", "baixo", "atencao", "alto"];
 
-/** Mapa do Mar (Mapa → Mar e Hidrologia → Praias e mar, 21/12/2026): praias coloridas pelo risco ao banhista nas próximas
- * 24 h (previsão), a boia do SiMCosta (medição real) e as bandeiras de balneabilidade do INEA. */
+/** Mapa da Hidrologia (Mapa → Hidrologia e, só com as praias, Hidrologia → Praias e mar). Nasceu em 21/12/2026 como "Mapa do Mar"; em
+ * 24/12/2026 ganhou rios e lagoas e as bacias, com a escolha na coluna de botões, como no mapa de estações (pedido do usuário). */
 // Litoral do RJ, de Paraty a São Francisco de Itabapoana: o mapa abre enquadrando a costa inteira (celular ou PC).
 const LITORAL_RJ: [[number, number], [number, number]] = [[-23.37, -44.75], [-21.3, -40.95]];
 
 const RJ: [[number, number], [number, number]] = [[-23.37, -44.9], [-20.76, -40.95]];
-type Modo = "praias" | "rios";
+const CONTORNOS: CamadasBacia = { rh: false, bacias: true, fora: false, rios: true };
+type Modo = "praias" | "aguas" | "bacias";
+const LIMITES: Record<Modo, [[number, number], [number, number]]> = { praias: LITORAL_RJ, aguas: RJ, bacias: INICIO_BACIAS };
+const MODOS: { id: Modo; rotulo: string; descricao: string; legenda: string }[] = [
+  { id: "praias", rotulo: "Praias e mar", descricao: "Risco ao banhista nas próximas 24 h, balneabilidade do INEA e boia", legenda: "Risco ao banhista · 24 h" },
+  { id: "aguas", rotulo: "Rios, lagoas e reservatórios", descricao: "Qualidade da água (IQA) medida pelo INEA, também nas baías", legenda: "Qualidade da água (IQA) · INEA" },
+  { id: "bacias", rotulo: "Bacias e rios", descricao: "Bacias, rios principais e nível das estações hidrológicas", legenda: "Nível dos rios" },
+];
 
-/** Ao trocar entre praias e rios, enquadra o litoral ou o Estado inteiro. */
+/** Ao trocar a fonte, enquadra a área dela. */
 function EnquadraModo({ modo }: { modo: Modo }) {
   const map = useMap();
   const anterior = useRef(modo);
   useEffect(() => {
     if (anterior.current === modo) return;
     anterior.current = modo;
-    map.fitBounds(modo === "rios" ? RJ : LITORAL_RJ, { padding: [8, 8] });
+    map.invalidateSize({ pan: false });
+    map.fitBounds(LIMITES[modo], { padding: [8, 8] });
   }, [map, modo]);
   return null;
 }
 
-type SelMar = { tipo: "boia" | "praia" | "bal" | "agua"; id: string; lat: number; lon: number };
+/** Etiqueta no alto do mapa com a fonte atual; o toque abre a escolha (mesmo padrão do mapa de estações). */
+function EtiquetaFonte({ texto, onAbrir }: { texto: string; onAbrir: () => void }) {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (ref.current) L.DomEvent.disableClickPropagation(ref.current);
+  }, []);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onAbrir}
+      title="Trocar o que o mapa mostra"
+      className="absolute z-[1000] flex max-w-[calc(100%-7.5rem)] items-center gap-1.5 rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow hover:bg-white"
+      style={{ left: 54, top: 10 }}
+    >
+      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />
+      <span className="truncate">{texto}</span>
+    </button>
+  );
+}
+
+function Opcao({ rotulo, cor, valor, onMudar }: { rotulo: string; cor?: string; valor: boolean; onMudar: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 py-0.5">
+      <input type="checkbox" className="h-3 w-3" checked={valor} onChange={(e) => onMudar(e.target.checked)} />
+      {cor && <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: cor }} />}
+      <span className="font-medium text-gray-600">{rotulo}</span>
+    </label>
+  );
+}
+
+type SelMar = { tipo: "boia" | "praia" | "bal" | "agua" | "rio"; id: string; lat: number; lon: number };
 const chavePraia = (p: Praia) => `${p.n}|${p.m}|${p.lat.toFixed(4)}`;
 
-export default function MapaMar({
+export default function MapaHidrologia({
   onAbrirPraia,
+  onOpenStation,
   onSelecionarPraia,
   praiaSelecionada = null,
   altura = "h-full",
   comFicha = false,
 }: {
-  /** Aba Mapa → Mar: o clique abre a ficha ao lado (PC) ou embaixo (celular), no lugar do balão (21/12/2026). */
+  /** Aba Mapa → Hidrologia: escolha entre as três fontes, e o clique abre a ficha ao lado (PC) ou embaixo (celular), no lugar do balão (21/12/2026). */
   comFicha?: boolean;
-  /** Botão "Ver previsão completa" no balão (usado no Mapa → Mar, que leva para outra aba). */
+  /** Botão "Ver previsão completa" no balão (usado no Mapa → Hidrologia, que leva para outra aba). */
   onAbrirPraia?: (p: Praia) => void;
+  onOpenStation?: (id: number) => void;
   /** Clique na praia já escolhe a praia (usado dentro de Praias e mar: a previsão abaixo do mapa muda na hora). */
   onSelecionarPraia?: (p: Praia) => void;
   praiaSelecionada?: Praia | null;
@@ -109,15 +149,21 @@ export default function MapaMar({
   const [bal, setBal] = useState<Balneabilidade | null>(null);
   const [aguas, setAguas] = useState<AguasInteriores | null>(null);
   const [municipios, setMunicipios] = useState<GeoJsonFeatureCollection | null>(null);
-  const [mostrar, setMostrar] = useState({ praias: true, boias: true, bal: true });
-  // no celular a legenda recolhe quando uma ficha abre (senão cobre o pedaço de mapa que sobra)
-  const celular = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-  const [legendaAberta, setLegendaAberta] = useState(() => !(comFicha && celular() && fichaDoEndereco()));
+  const [mostrar, setMostrar] = useState({ praias: true, boias: true, bal: true, semClasse: true, balAntigas: true, aguasAntigas: true, contornos: false, estacoes: true, estAtrasadas: true });
+  const mudar = (k: keyof typeof mostrar) => (v: boolean) => setMostrar((m) => ({ ...m, [k]: v }));
+  const [tiposAgua, setTiposAgua] = useState<Record<string, boolean>>(() => Object.fromEntries(TIPOS_AGUA.map(([t]) => [t, true])));
+  const [camadasBacia, setCamadasBacia] = useState<CamadasBacia>({ rh: true, bacias: true, fora: true, rios: true });
+  // no celular a ficha sobe de baixo e ocupa o lugar da legenda
+  const celular = useMedia("(max-width: 767px)");
   const [painel, setPainel] = useState<PainelColuna>(null);
   // ficha (só com `comFicha`); undefined = vale a do endereço (?ficha=boia:RJ-4), se houver
   const [selManual, setSel] = useState<SelMar | null | undefined>(undefined);
   const [chaveEndereco] = useState<string | null>(() => (comFicha ? fichaDoEndereco() : null));
-  const [modo, setModo] = useState<Modo>(() => (chaveEndereco?.startsWith("agua:") ? "rios" : "praias"));
+  const [modo, setModo] = useState<Modo>(() => (chaveEndereco?.startsWith("agua:") ? "aguas" : chaveEndereco?.startsWith("rio:") ? "bacias" : "praias"));
+  // estação hidrológica escolhida (modo Bacias e rios); as bacias só são baixadas quando aparecem no mapa
+  const chaveRio = selManual === undefined ? chaveEndereco : selManual ? `${selManual.tipo}:${selManual.id}` : null;
+  const rioSel = chaveRio?.startsWith("rio:") ? Number(chaveRio.slice(4)) : null;
+  const bacias = useBacias(rioSel, comFicha && (modo === "bacias" || (modo === "aguas" && mostrar.contornos)));
 
   useEffect(() => {
     let cancelado = false;
@@ -171,13 +217,21 @@ export default function MapaMar({
       const a = aguas?.pontos.find((x) => x.id === id);
       return a ? ({ tipo, id, lat: a.lat, lon: a.lon } as SelMar) : null;
     }
+    if (tipo === "rio") {
+      const e = bacias.estacoes.find((x) => String(x.id) === id);
+      return e ? ({ tipo, id, lat: e.latitude, lon: e.longitude } as SelMar) : null;
+    }
     return null;
   })();
   const sel = comFicha ? (selManual === undefined ? selEndereco : selManual) : null;
   const abrir = (x: SelMar) => {
     setSel(x);
     setPainel(null);
-    if (celular()) setLegendaAberta(false);
+  };
+  const abrirRio = (id: number | null) => {
+    const e = bacias.estacoes.find((x) => x.id === id);
+    if (e) abrir({ tipo: "rio", id: String(e.id), lat: e.latitude, lon: e.longitude });
+    else setSel(null);
   };
   const praiaMaisProxima = (lat: number, lon: number, raio = 3) => {
     let melhor: Praia | null = null;
@@ -282,17 +336,157 @@ export default function MapaMar({
     fTitulo = a?.corpo ?? "Águas interiores";
     fSub = a ? `${a.municipio} · ${a.tipo} · ponto ${a.codigo}` : "";
     fConteudo = a && aguas ? <DetalheAgua p={a} boletim={aguas.boletim} /> : null;
+  } else if (sel?.tipo === "rio") {
+    const e = bacias.estacoes.find((x) => x.id === rioSel);
+    fTitulo = e?.name ?? "Estação hidrológica";
+    fSub = e ? subtituloEstacaoRio(e) : "";
+    fExtra = e && nivelAtrasado(e) ? <span className="text-xs font-medium text-amber-700">Atrasada: {e.atual_em ? `última leitura em ${horaLocal(e.atual_em)}` : "sem leitura"}</span> : null;
+    fConteudo = bacias.analise ? <DetalheBacia analise={bacias.analise} onSel={abrirRio} onOpenStation={onOpenStation} /> : <p className="text-sm text-gray-500">Calculando a área a montante…</p>;
   }
-  const contagemFaixas = (nomes: string[]) => (aguas?.pontos ?? []).filter((p) => nomes.includes(indicePrincipal(p)?.faixa ?? "")).length;
-  const avisoInea = avisoLeitura((modo === "rios" ? aguas?.lido_em : bal?.lidoEm) ?? "");
   const trocarModo = (m: Modo) => {
     setModo(m);
     setSel(null);
+    setPainel(null);
   };
 
+  // o que cada fonte mostra agora, já com as opções do botão Camadas
+  const balVisiveis = mostrar.bal ? (bal?.pontos ?? []).filter((b) => mostrar.balAntigas || !b.antigo) : [];
+  const semClasseVisiveis = mostrar.bal && mostrar.semClasse ? (bal?.semClassificacao ?? []) : [];
+  const aguasVisiveis = (aguas?.pontos ?? []).filter((p) => (tiposAgua[p.tipo] ?? true) && (mostrar.aguasAntigas || !p.antigo));
+  const estacoesVisiveis = mostrar.estacoes ? bacias.estacoes.filter((e) => mostrar.estAtrasadas || !nivelAtrasado(e)) : [];
+  const atual = MODOS.find((m) => m.id === modo) ?? MODOS[0];
+  const legenda: ItemLegenda[] =
+    modo === "aguas"
+      ? legendaAguas(aguasVisiveis).map((i) => ({ ...i, forma: "quadrado" as const }))
+      : modo === "bacias"
+        ? [
+            ...(Object.keys(COTA_ESTILOS) as CotaClasse[]).map((k) => ({ cor: COTA_ESTILOS[k].bg, rotulo: COTA_ESTILOS[k].label, n: estacoesVisiveis.filter((e) => !nivelAtrasado(e) && (e.atual_classe ?? "sem_cota") === k).length })),
+            { cor: FAIXA_ATRASADA.bg, rotulo: "Atrasada (> 6 h)", n: estacoesVisiveis.filter(nivelAtrasado).length },
+          ].filter((i) => i.n > 0)
+        : [
+            ...(mostrar.praias ? (["baixo", "atencao", "alto"] as NivelRisco[]).map((n) => ({ cor: COR_RISCO[n], rotulo: ROTULO_RISCO[n], n: risco ? contagem[n] : undefined })) : []),
+            ...(balVisiveis.length
+              ? [
+                  { cor: "#16a34a", rotulo: "Própria para banho", n: balVisiveis.filter((b) => b.propria).length, forma: "losango" as const },
+                  { cor: "#dc2626", rotulo: "Imprópria para banho", n: balVisiveis.filter((b) => !b.propria).length, forma: "losango" as const },
+                ]
+              : []),
+            ...(semClasseVisiveis.length ? [{ cor: "#94a3b8", rotulo: "Sem classificação", n: semClasseVisiveis.length, forma: "losango" as const }] : []),
+            ...(mostrar.boias ? [{ cor: "#1d4ed8", rotulo: "Boia" }] : []),
+          ];
+  const aviso =
+    modo === "bacias"
+      ? bacias.erroGeo ? `Não foi possível carregar as bacias (${bacias.erroGeo}).` : bacias.geo ? null : "Carregando bacias e rios…"
+      : modo === "aguas"
+        ? aguas ? avisoLeitura(aguas.lido_em) : "Dados de rios e lagoas indisponíveis no momento."
+        : erroRisco ? "Previsão das praias indisponível agora." : avisoLeitura(bal?.lidoEm ?? "");
+  const totalAtual = modo === "aguas" ? aguasVisiveis.length : modo === "bacias" ? estacoesVisiveis.length : null;
+  const subtitulo = "mb-1 mt-3 font-semibold text-gray-700 first:mt-0";
+
+  const botoes: BotaoColuna[] = [
+    ...(comFicha
+      ? [
+          {
+            id: "fonte",
+            rotulo: "O que mostrar: praias, rios e lagoas ou bacias",
+            titulo: "O que mostrar",
+            icone: <Droplets size={18} />,
+            conteudo: (
+              <div className="space-y-0.5">
+                {MODOS.map((m) => (
+                  <button key={m.id} type="button" onClick={() => trocarModo(m.id)} aria-pressed={m.id === modo} className={`block w-full rounded px-2 py-1.5 text-left hover:bg-gray-50 ${m.id === modo ? "bg-sky-50 ring-1 ring-sky-300" : ""}`}>
+                    <span className="text-sm font-medium text-gray-800">
+                      {m.id === modo ? "● " : "○ "}
+                      {m.rotulo}
+                    </span>
+                    <span className="block text-[11px] leading-snug text-gray-500">{m.descricao}</span>
+                  </button>
+                ))}
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "camadas",
+      rotulo: "Camadas e dados atrasados",
+      titulo: "Camadas",
+      icone: <Layers size={18} />,
+      conteudo:
+        modo === "aguas" ? (
+          <div>
+            <p className={subtitulo}>Pontos do INEA</p>
+            {TIPOS_AGUA.map(([t, l]) => (
+              <Opcao key={t} rotulo={l} valor={tiposAgua[t]} onMudar={(v) => setTiposAgua((x) => ({ ...x, [t]: v }))} />
+            ))}
+            <p className={subtitulo}>Dados atrasados</p>
+            <Opcao rotulo="Mostrar pontos sem coleta há mais de 1 ano" valor={mostrar.aguasAntigas} onMudar={mudar("aguasAntigas")} />
+            <p className={subtitulo}>Contornos</p>
+            <Opcao rotulo="Mostrar bacias e rios principais" valor={mostrar.contornos} onMudar={mudar("contornos")} />
+          </div>
+        ) : modo === "bacias" ? (
+          <div>
+            <p className={subtitulo}>Bacias e rios</p>
+            {CAMADAS_BACIA.map(([k, l, cor]) => (
+              <Opcao key={k} rotulo={l} cor={cor} valor={camadasBacia[k]} onMudar={(v) => setCamadasBacia((c) => ({ ...c, [k]: v }))} />
+            ))}
+            <p className={subtitulo}>Estações hidrológicas</p>
+            <Opcao rotulo="Mostrar estações no mapa" valor={mostrar.estacoes} onMudar={mudar("estacoes")} />
+            <Opcao rotulo="Mostrar estações atrasadas" valor={mostrar.estAtrasadas} onMudar={mudar("estAtrasadas")} />
+          </div>
+        ) : (
+          <div>
+            <p className={subtitulo}>Praias e mar</p>
+            <Opcao rotulo="Risco ao banhista nas praias" valor={mostrar.praias} onMudar={mudar("praias")} />
+            <Opcao rotulo="Balneabilidade do INEA" valor={mostrar.bal} onMudar={mudar("bal")} />
+            <Opcao rotulo="Boia (medição)" valor={mostrar.boias} onMudar={mudar("boias")} />
+            <p className={subtitulo}>Dados atrasados ou incompletos</p>
+            <Opcao rotulo="Mostrar coletas com mais de 10 dias" valor={mostrar.balAntigas} onMudar={mudar("balAntigas")} />
+            <Opcao rotulo="Mostrar praias sem classificação" valor={mostrar.semClasse} onMudar={mudar("semClasse")} />
+          </div>
+        ),
+    },
+    { id: "fundo", rotulo: "Mapa de fundo (satélite, relevo…)", titulo: "Mapa de fundo", icone: <IconeMapa size={18} />, conteudo: <SeletorFundo /> },
+    {
+      id: "legenda",
+      rotulo: "Legenda",
+      titulo: "Legenda",
+      icone: <Info size={18} />,
+      conteudo: (
+        <div className="space-y-2 text-gray-600">
+          <p className="font-semibold text-gray-700">{atual.legenda}</p>
+          <div className="flex flex-col gap-1">
+            <ItensLegenda itens={legenda} />
+          </div>
+          {modo === "praias" ? (
+            <>
+              <p>Círculos: previsão de modelo para 24 h. Verde &lt; 1,5 m · amarelo 1,5–2,5 m ou vento ≥ 37 km/h · vermelho ≥ 2,5 m.</p>
+              <p>Losangos: classificação oficial do INEA. Tracejado e mais claro = coleta com mais de 10 dias.</p>
+              {!risco && !erroRisco && <p>Calculando a previsão das praias…</p>}
+            </>
+          ) : modo === "aguas" ? (
+            <>
+              <p>Cor pelo IQA NSF; sem ele, pelo IQA CCME. O IQA não diz se a água é própria para banho.</p>
+              {!!aguas?.sem_coleta && <p>Outros {aguas.sem_coleta} pontos do cadastro do INEA nunca tiveram coleta e não aparecem.</p>}
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <ItensLegenda itens={CAMADAS_BACIA.filter(([k]) => camadasBacia[k]).map(([, rotulo, cor]) => ({ cor, rotulo, forma: "linha" }))} />
+              </div>
+              <p>Toque numa estação para ver a área de drenagem acima dela e a chuva média nessa área.</p>
+              <FontesBacias />
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   const mapa = (
-    <div className={`relative w-full ${comFicha ? "h-full" : altura}`}>
-      <MapContainer bounds={LITORAL_RJ} boundsOptions={{ padding: [8, 8] }} className="h-full w-full" scrollWheelZoom>
+    <div className={`flex w-full flex-col ${comFicha ? "h-full" : altura}`}>
+      <div className="relative min-h-0 flex-1">
+      <MapContainer bounds={LIMITES[modo]} boundsOptions={{ padding: [8, 8] }} className="h-full w-full" scrollWheelZoom>
         <CamadaFundo />
         <EnquadraModo modo={modo} />
         {municipios && (
@@ -344,28 +538,17 @@ export default function MapaMar({
               </CircleMarker>
             );
           })}
-        {modo === "rios" &&
-          aguas?.pontos.map((a) => (
-            <Marker
-              key={a.id}
-              position={[a.lat, a.lon]}
-              icon={iconeAgua(a)}
-              zIndexOffset={indicePrincipal(a) ? 500 : 0}
-              eventHandlers={comFicha ? { click: () => abrir({ tipo: "agua", id: a.id, lat: a.lat, lon: a.lon }) } : undefined}
-            >
-              {!comFicha && (
-                <Popup maxHeight={300} minWidth={270}>
-                  <div className="text-sm font-semibold">{a.corpo}</div>
-                  <div className="mb-1 text-xs text-gray-600">
-                    {a.municipio} · {a.tipo} · ponto {a.codigo}
-                  </div>
-                  <DetalheAgua p={a} boletim={aguas.boletim} />
-                </Popup>
-              )}
-            </Marker>
-          ))}
-        {modo === "praias" && mostrar.bal &&
-          bal?.semClassificacao.map((b) => (
+        {modo === "aguas" && mostrar.contornos && <CamadaBacias geo={bacias.geo} camadas={CONTORNOS} />}
+        {modo === "aguas" && <CamadaAguas pontos={aguasVisiveis} onSel={(p) => abrir({ tipo: "agua", id: p.id, lat: p.lat, lon: p.lon })} />}
+        {modo === "bacias" && (
+          <>
+            <CamadaBacias geo={bacias.geo} camadas={camadasBacia} montanteFc={bacias.montanteFc} sel={rioSel} />
+            <CamadaEstacoesRio estacoes={estacoesVisiveis} sel={rioSel} idsAcima={bacias.idsAcima} onSel={abrirRio} marcarAtrasadas />
+            <EnquadrarBacia alvo={bacias.analise?.montante ?? null} />
+          </>
+        )}
+        {modo === "praias" &&
+          semClasseVisiveis.map((b) => (
             <Marker key={b.codigo} position={[b.lat, b.lon]} icon={iconeBal(null, false)} zIndexOffset={400}>
               <Popup>
                 <div className="space-y-0.5 text-sm">
@@ -380,8 +563,8 @@ export default function MapaMar({
               </Popup>
             </Marker>
           ))}
-        {modo === "praias" && mostrar.bal &&
-          bal?.pontos.map((b) => (
+        {modo === "praias" &&
+          balVisiveis.map((b) => (
             <Marker
               key={b.codigo}
               position={[b.lat, b.lon]}
@@ -418,7 +601,7 @@ export default function MapaMar({
                   </p>
                   {historico12m(b) && <p className="text-xs text-gray-500">{historico12m(b)}</p>}
                   <p className="text-[10px] text-gray-400">
-                    Fonte: {bal.boletim}. Ponto {b.codigo}.
+                    Fonte: {bal?.boletim}. Ponto {b.codigo}.
                   </p>
                 </div>
               </Popup>)}
@@ -462,96 +645,14 @@ export default function MapaMar({
               </CircleMarker>
             );
           })}
-        {sel && <CircleMarker center={[sel.lat, sel.lon]} radius={17} interactive={false} pathOptions={{ color: "#1d4ed8", weight: 3, fillOpacity: 0 }} />}
-        {comFicha && <AjusteMapaFicha alvo={sel ? [sel.lat, sel.lon] : null} />}
-        <ColunaControles
-          aberto={painel}
-          onAbrir={setPainel}
-          fundo={0}
-          botoes={[
-            { id: "fundo", rotulo: "Mapa de fundo (satélite, relevo…)", titulo: "Mapa de fundo", icone: <IconeMapa size={18} />, conteudo: <SeletorFundo /> },
-            {
-              id: "info",
-              rotulo: "Sobre este mapa",
-              titulo: "Sobre este mapa",
-              icone: <Info size={18} />,
-              conteudo: (
-                <p className="text-gray-600">
-                  Praias coloridas pelo risco ao banhista nas próximas 24 h (previsão de modelo), boia do SiMCosta (medição real) e classificação oficial de balneabilidade do INEA (losangos). Em &quot;Rios e lagoas&quot;, os quadrados mostram o Índice de Qualidade da Água (IQA) do INEA. Toque num ponto para ver os detalhes.
-                </p>
-              ),
-            },
-          ]}
-        />
+        {sel && sel.tipo !== "rio" && <AnelSelecao lat={sel.lat} lon={sel.lon} />}
+        {/* na estação de rio quem enquadra é a área a montante */}
+        <AjusteMapaFicha alvo={sel && !(sel.tipo === "rio" && bacias.analise?.montante) ? [sel.lat, sel.lon] : null} />
+        {comFicha && <EtiquetaFonte texto={`${atual.rotulo}${totalAtual ? ` · ${totalAtual}` : ""}`} onAbrir={() => setPainel((p) => (p === "fonte" ? null : "fonte"))} />}
+        <ColunaControles aberto={painel} onAbrir={setPainel} fundo={0} botoes={botoes} />
       </MapContainer>
-      <div className="absolute bottom-2 left-2 z-[1000] max-w-[calc(100%-1rem)] rounded-lg border border-gray-200 bg-white/95 p-2 text-[11px] shadow-md">
-        <div className="mb-1.5 flex gap-1" role="group" aria-label="O que mostrar no mapa">
-          {([
-            ["praias", "🏖 Praias"],
-            ["rios", "🏞 Rios e lagoas"],
-          ] as const).map(([m, l]) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={modo === m}
-              onClick={() => trocarModo(m)}
-              className={`flex-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${modo === m ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={() => setLegendaAberta((v) => !v)} className="mb-1 flex w-full items-center justify-between gap-2 font-semibold text-gray-700" aria-expanded={legendaAberta}>
-          {modo === "rios" ? "Qualidade da água (IQA) · INEA" : "Risco ao banhista · próximas 24 h"} <span className="text-gray-400">{legendaAberta ? "▾" : "▸"}</span>
-        </button>
-        {avisoInea && <p className="mb-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">{avisoInea}</p>}
-        {legendaAberta && modo === "rios" && (aguas ? (
-          <>
-            <div className="flex max-w-xs flex-wrap gap-x-2 gap-y-0.5">
-              {FAIXAS.filter((f) => contagemFaixas(f.nomes) > 0).map((f) => (
-                <span key={f.cor} className="inline-flex items-center gap-1">
-                  <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: f.cor }} />
-                  {f.nomes.join("/")} ({contagemFaixas(f.nomes)})
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-sm" style={{ background: COR_SEM_INDICE }} />
-                Sem índice, só medições ({aguas.pontos.filter((p) => !indicePrincipal(p)).length})
-              </span>
-            </div>
-            <p className="mt-0.5 max-w-xs text-[10px] text-gray-500">
-              Cor pelo IQA NSF; sem ele, pelo IQA CCME.{aguas.sem_coleta_recente > 0 && ` ${aguas.sem_coleta_recente} pontos sem coleta há mais de 1 ano ficam de fora.`}
-            </p>
-          </>
-        ) : (
-          <p className="text-gray-500">Dados de rios e lagoas indisponíveis no momento.</p>
-        ))}
-        {legendaAberta && modo === "praias" && (<>
-        <div className="flex flex-wrap gap-x-2 gap-y-0.5">
-          {(["baixo", "atencao", "alto"] as NivelRisco[]).map((n) => (
-            <span key={n} className="inline-flex items-center gap-1">
-              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COR_RISCO[n] }} />
-              {ROTULO_RISCO[n]} ({contagem[n]})
-            </span>
-          ))}
-        </div>
-        <p className="mt-0.5 text-[10px] text-gray-500">Verde &lt; 1,5 m · amarelo 1,5–2,5 m ou vento ≥ 37 km/h · vermelho ≥ 2,5 m</p>
-        {!risco && !erroRisco && <p className="text-[10px] text-gray-400">Calculando a previsão das praias…</p>}
-        {erroRisco && <p className="text-[10px] text-red-600">Previsão das praias indisponível agora.</p>}
-        <div className="mt-1 flex flex-wrap gap-x-3 border-t border-gray-100 pt-1">
-          {([
-            ["praias", "Praias"],
-            ["boias", "Boia (medição)"],
-            ["bal", bal ? `◆ Balneabilidade INEA (${bal.pontos.filter((x) => x.propria).length} próprias, ${bal.pontos.filter((x) => !x.propria).length} impróprias, ${bal.semClassificacao.length} sem classificação)` : "Balneabilidade INEA (indisponível)"],
-          ] as const).map(([k, l]) => (
-            <label key={k} className="inline-flex cursor-pointer items-center gap-1">
-              <input type="checkbox" className="h-3 w-3" checked={mostrar[k]} onChange={(e) => setMostrar((m) => ({ ...m, [k]: e.target.checked }))} />
-              {l}
-            </label>
-          ))}
-        </div>
-        </>)}
       </div>
+      {!(celular && sel) && <BarraLegenda titulo={atual.legenda} itens={legenda} aviso={aviso} />}
     </div>
   );
 

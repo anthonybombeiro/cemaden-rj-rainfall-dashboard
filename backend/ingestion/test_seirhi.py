@@ -90,9 +90,9 @@ class SeirhiTests(SimpleTestCase):
         self.assertEqual([len(d["pontos"]), [s["codigo"] for s in d["sem_classificacao"]], d["ignorados"]], [200, ["02RJ01CP0900"], 2])
         self.assertNotIn("propria", d["sem_classificacao"][0])
 
-    def test_aguas_sem_coleta_no_ultimo_ano_ficam_de_fora(self):
+    def test_aguas_com_coleta_antiga_entram_e_sem_coleta_so_conta(self):
         d = seirhi.montar_interiores(AGUAS + [_agua(900, ultimaColeta=""), _agua(901, ultimaColeta="2018-01-10")])
-        self.assertEqual((len(d["pontos"]), d["sem_coleta_recente"]), (250, 2))
+        self.assertEqual((len(d["pontos"]), d["pontos"][-1]["data"], d["sem_coleta"]), (251, "10/01/2018", 1))
 
     def test_falha_guarda_o_arquivo_bom_e_nao_atrapalha_a_outra_pagina(self):
         self._rodar(_pagina(PRAIAS), _pagina(AGUAS))

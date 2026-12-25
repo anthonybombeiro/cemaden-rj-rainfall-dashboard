@@ -21,7 +21,8 @@ Desde 24/12/2026 (pedido do usuário) o painel lê o portal público **SEIRHI**,
 Regras do dado:
 
 - Praia sem classificação no INEA aparece em cinza, nunca como própria ou imprópria.
-- Ponto interior sem coleta nos últimos 365 dias não entra (contado em `sem_coleta_recente`).
+- Ponto interior com coleta de mais de 1 ano entra, em cinza, e pode ser escondido (65 em 24/12/2026). O que nunca teve coleta não aparece
+  (133, contados em `sem_coleta`).
 - **Posição das praias:** a página só traz `x` e `y` (0 a 100) sobre um retângulo fixo: longitude -44,8893 a -40,961 e latitude -23,3676 a
   -20,7659. A conversão foi conferida nos 448 pontos interiores, que trazem também latitude e longitude: diferença zero. Se o INEA mudar o
   retângulo do mapa, as praias saem do lugar: conferir de novo.
@@ -31,11 +32,18 @@ Regras do dado:
 
 ## No painel
 
-- **Mapa → Mar** e **Hidrologia → Praias e mar**: botão "Praias / Rios e lagoas" na legenda.
+- **Mapa → Hidrologia** (antes "Mar"): três fontes, escolhidas no botão "O que mostrar" da coluna à direita, como no mapa de estações.
+  O botão "Camadas" liga e desliga camadas, tipos de ponto e dados atrasados. A legenda fica numa linha presa embaixo do mapa, muda com a fonte e tem
+  a versão completa no botão "Legenda". No celular, a ficha do ponto ocupa o lugar dela.
   - Praias: losango verde (própria), vermelho (imprópria) ou cinza (sem classificação). Coleta com mais de 10 dias aparece clara.
-  - Rios e lagoas: quadrado verde (Boa), amarelo (Média/Regular) ou vermelho (Ruim); pequeno e cinza quando só há medições.
+  - Rios, lagoas e reservatórios (e baías): quadrado verde (Boa), amarelo (Média/Regular) ou vermelho (Ruim); pequeno e cinza-escuro quando só há
+    medições; cinza-claro quando a coleta tem mais de 1 ano.
+  - Bacias e rios: as mesmas camadas e a mesma análise da área a montante de Hidrologia → Bacias e rios. Estação sem leitura há mais de 6 h em cinza.
+- **Hidrologia → Rios, lagoas e reservatórios:** mapa e lista com busca, tipo e filtro de atrasados, do pior índice para o melhor.
+- **Hidrologia → Praias e mar:** o mapa mostra só as praias, com os mesmos botões e a mesma legenda.
 - **Detalhe da praia:** pontos a até 1,5 km, com a parcela de boletins "própria" em 12 meses.
-- Código: `frontend/src/lib/balneabilidade.ts`, `frontend/src/lib/aguasInteriores.ts`, `components/mapa/MapaMar.tsx`, `components/mapa/DetalheAgua.tsx`.
+- Código: `frontend/src/lib/balneabilidade.ts`, `frontend/src/lib/aguasInteriores.ts`, `components/mapa/MapaHidrologia.tsx`, `components/mapa/CamadaAguas.tsx`,
+  `components/mapa/PartesBacias.tsx`, `components/AguasPanel.tsx`.
 
 ## Como publicar (nesta ordem)
 

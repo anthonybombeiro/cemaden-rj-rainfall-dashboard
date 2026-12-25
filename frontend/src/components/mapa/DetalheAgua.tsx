@@ -18,11 +18,12 @@ function Nota({ nome, descricao, indice }: { nome: string; descricao: string; in
   );
 }
 
-/** Índices e medições de um ponto de águas interiores (balão e ficha do mapa). */
+/** Índices e medições de um ponto de águas interiores (ficha do mapa e aba da Hidrologia). */
 export default function DetalheAgua({ p, boletim }: { p: PontoAgua; boletim: string }) {
   return (
     <div className="space-y-2 text-xs text-gray-700">
       <div>Coleta de {p.data}</div>
+      {p.antigo && <div className="rounded bg-amber-50 px-2 py-1 text-amber-800">Ponto atrasado: a última coleta tem mais de 1 ano. Os valores podem não representar a situação atual.</div>}
       <div className="grid gap-1.5">
         <Nota nome="IQA NSF" descricao="Nove medições da mesma coleta" indice={p.nsf} />
         <Nota nome="IQA CCME" descricao="Resultados dos últimos 12 meses" indice={p.ccme} />
