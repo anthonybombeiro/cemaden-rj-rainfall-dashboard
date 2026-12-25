@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Clipboard, Eye, EyeOff, Mail, Plus, R
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
+import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
 
 /** Livro de ocorrências (L.O.) e passagem de plantão. Um registro por turno (07 h → 07 h), em duas seções (07h-19h e 19h-07h), no formato dos e-mails
  * reais da equipe. Informativos, avisos, envios da Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo; o técnico corrige a
@@ -101,13 +101,14 @@ export default function Livro() {
   const atualizarLinhas = useCallback(async () => {
     if (!dataAberta) return;
     const r = await fetchLivro(dataAberta).catch(() => null); // falha momentânea: tenta de novo no próximo ciclo
-    if (r) setResp((x) => (x && x.data === r.data ? { ...x, linhas: r.linhas } : x));
+    if (r) setResp((x) => (x && x.data === r.data ? { ...x, linhas: r.linhas, pendencias: r.pendencias } : x));
   }, [dataAberta]);
   useEffect(() => intervaloVisivel(atualizarLinhas, 60_000), [atualizarLinhas]);
 
   const antigo = f.formato === 1 && !!f.texto; // livro salvo antes das duas seções
   const linhas = useMemo(() => (resp ? linhasLivro(f, resp.linhas) : []), [resp, f]);
   const texto = useMemo(() => (!resp ? "" : antigo ? f.texto : textoLivro(resp.data, f, resp.linhas, resp.assinatura)), [resp, f, antigo]);
+  const pendencias = useMemo(() => (resp && !antigo ? pendenciasLivro(f, resp) : []), [resp, f, antigo]);
   const assunto = resp ? assuntoLivro(resp.data) : "";
   const set = <K extends keyof RegistroLivro>(k: K, v: RegistroLivro[K]) => setF((x) => ({ ...x, [k]: v }));
   const ajustar = (l: LinhaLivro, a: AjusteLinha | null) => setF((x) => {
@@ -157,7 +158,8 @@ export default function Livro() {
       const jaEnviado = f.enviado_em ? `
 
 ATENÇÃO: este turno já foi enviado em ${hhmmData(f.enviado_em)} por ${f.enviado_por}. Enviar de novo?` : "";
-      if (!window.confirm(`Enviar o Livro de ocorrências de ${dataCurta(resp.data)} por e-mail para ${lista.length} destinatário(s)?
+      const faltas = pendencias.length ? `CONFIRA ANTES DE ENVIAR:\n${pendencias.map((p) => `• ${p}`).join("\n")}\n\n` : "";
+      if (!window.confirm(`${faltas}Enviar o Livro de ocorrências de ${dataCurta(resp.data)} por e-mail para ${lista.length} destinatário(s)?
 
 ${lista.join("\n")}${jaEnviado}`)) return;
     }
@@ -175,7 +177,6 @@ ${lista.join("\n")}${jaEnviado}`)) return;
     }
   };
   const dataAtual = resp?.data ?? "";
-  const semHora = linhas.filter((l) => l.auto && l.mostraHora && !l.hora && !l.oculta).length;
 
   return (
     <div className="mx-auto max-w-4xl space-y-3">
@@ -239,7 +240,6 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             </div>
             <p className="mb-1 text-xs text-gray-600">Assunto: {assunto}</p>
             <textarea rows={antigo ? 14 : 20} aria-label="Texto do e-mail" readOnly={!antigo} value={texto} onChange={(e) => set("texto", e.target.value)} className={`${CAMPO} font-mono text-xs leading-snug ${antigo ? "" : "bg-gray-50"}`} />
-            {semHora > 0 && !antigo && <p className="mt-1 text-xs font-semibold text-amber-700">{semHora === 1 ? "1 linha está sem hora." : `${semHora} linhas estão sem hora.`} Informe antes de enviar.</p>}
             <p className="mt-1 text-[11px] text-gray-500">
               {antigo ? "" : "Para mudar o texto, edite as linhas acima. "}
               {resp.destinatarios.length ? `${resp.destinatarios.length} destinatário(s) configurado(s) no Admin.` : "Destinatários e assinatura do e-mail: cadastre em Admin → Configuração do plantão."} Depois de enviar, cole o corpo no arquivo “Livro de ocorrências – mês”.
@@ -250,6 +250,12 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             {salvo && <span className="text-emerald-700">Salvo às {salvo}</span>}
             {f.atualizado_por && !salvo && <span className="text-gray-500">Última edição: {f.atualizado_por}</span>}
           </div>
+          {pendencias.length > 0 && (
+            <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <b>Confira antes de enviar</b> (o envio continua liberado):
+              <ul className="mt-1 list-disc pl-5">{pendencias.map((p) => <li key={p}>{p}</li>)}</ul>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
             <button type="button" disabled={enviando} onClick={() => enviar(false)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><Mail size={13} /> {enviando ? "Enviando…" : "Enviar por e-mail"}</button>
             <button type="button" disabled={enviando} onClick={() => enviar(true)} className="rounded border px-2 py-1.5 hover:bg-gray-50 disabled:opacity-50" title="Manda este texto só para o e-mail de teste (Admin → Configuração do plantão), para conferir como chega">Enviar teste</button>

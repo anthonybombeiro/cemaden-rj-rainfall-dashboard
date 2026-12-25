@@ -75,6 +75,10 @@ class BriefingTest(Base):
         self.assertIsNotNone(Briefing.objects.get().enviado_em)
         self.client.post(url, {**item, "numero": "718"}, format="json")
         self.assertEqual(Briefing.objects.get().numero, 718)
+        r = self.client.post(url, {**item, "instagram_hora": "18:42"}, format="json")
+        self.assertEqual((r.data["feito"]["numero"], Briefing.objects.get().numero), (718, 718))  # só a hora do Instagram: o número fica
+        self.salvar(numero=719)
+        self.assertEqual(ItemPlantao.objects.get().instagram_hora, "18:42")
         self.client.post(url, {**item, "numero": ""}, format="json")
         self.assertIsNone(Briefing.objects.get().numero)
         self.client.post(url, {**item, "feito": False}, format="json")
