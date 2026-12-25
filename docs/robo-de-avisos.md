@@ -43,5 +43,5 @@ O histórico fica no Admin, em "Fechamentos do plantão". Livro enviado por fora
 O histórico fica no Admin, em "Pontualidade da previsão".
 
 ## Publicação
-1. Enviar o backend e aplicar a migração `0049_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
+1. Enviar o backend e aplicar a migração `0050_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
 2. Preencher destinatários e equipe. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min) e `ingest inea` (15 min).

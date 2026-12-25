@@ -319,6 +319,26 @@ class SuspensaoEstacaoAdmin(admin.ModelAdmin):
     raw_id_fields = ("station",)
 
 
+from core.models import RetiradaAcumulado  # noqa: E402
+
+
+@admin.register(RetiradaAcumulado)
+class RetiradaAcumuladoAdmin(admin.ModelAdmin):
+    """Só consulta: é o registro de quem tirou e devolveu dados da publicação dos acumulados."""
+
+    list_display = ("tirado_em", "tirado_por", "municipio", "estacao_nome", "valor_mm", "janela_fim", "devolvido_por", "devolvido_em")
+    search_fields = ("tirado_por", "devolvido_por", "municipio", "estacao_nome")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 from core.models import ConfiguracaoPontualidade, FechamentoPlantao, PresencaPainel, PrevisaoAdiamento, PrevisaoPontualidade  # noqa: E402
 
 

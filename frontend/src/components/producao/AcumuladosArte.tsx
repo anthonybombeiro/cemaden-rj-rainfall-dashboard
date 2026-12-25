@@ -1,105 +1,162 @@
 "use client";
 
-import { toPng } from "html-to-image";
-import { Download } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { Acumulados, fmtMm, tituloAcumulados } from "@/lib/producaoMet";
+import { Cabecalho, COR, Folha, QuadroArte, Rodape } from "@/components/producao/ArteComum";
+import { Acumulados, fmtMm, ItemAcumulado } from "@/lib/producaoMet";
 
-/** Arte "Principais acumulados em 24 h" (modelo de 19/10/2026), 1024×1280 (4:5): cabeçalho CEMADEN-RJ, tabela Região / Município / Acumulados / Fonte
- * (10 linhas, um município por linha) e rodapé institucional. Cabeçalho, rodapé e ícones são recortes do modelo (public/arte). A fonte vem do
- * backend com o rótulo da arte (INMET, CEMADEN/MCTI, ANA, DC <município>…). */
-const LARGURA = 1024;
-const ALTURA = 1280;
-const AZUL_TEXTO = "#1b4b7a";
-const COLUNAS = "190px 256px 212px 254px";
+/** Arte "Maiores acumulados de chuva em 24 h" (modelo aprovado em 24/12/2026), 1080×1350: mapa do estado com os municípios numerados, o maior
+ * acumulado em destaque e a lista dos 10 maiores com barras. A fonte vem do backend com o rótulo da arte (INMET, CEMADEN/MCTIC, DC <município>…). */
+const N = 10;
+const MAPA_L = 520;
+const MAPA_A = 330;
 
-export function ArteAcumulados({ dados }: { dados: Acumulados }) {
-  const linhas = dados.itens.slice(0, 10);
+type Geo = { features: { properties: { nome: string }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] };
+let cacheGeo: Promise<Geo> | null = null;
+const carregarGeo = () => (cacheGeo ??= fetch("/rj_municipios.geojson").then((r) => r.json()).catch((e) => { cacheGeo = null; throw e; }));
+const chave = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+const poligonos = (g: Geo["features"][number]["geometry"]) => (g.type === "Polygon" ? [g.coordinates as number[][][]] : (g.coordinates as number[][][][]));
+
+type Ponto = { i: number; cx: number; cy: number; x: number; y: number };
+
+/** Projeta os municípios e coloca os números; números que cairiam um sobre o outro se afastam, ligados ao município por um traço. */
+function montarMapa(geo: Geo, itens: ItemAcumulado[]) {
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const f of geo.features) for (const p of poligonos(f.geometry)) for (const [x, y] of p[0]) [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+  const k = Math.cos((22.2 * Math.PI) / 180);
+  const s = Math.min((MAPA_L - 20) / ((x1 - x0) * k), (MAPA_A - 20) / (y1 - y0));
+  const X = (x: number) => 10 + (x - x0) * k * s;
+  const Y = (y: number) => 10 + (y1 - y) * s;
+  const areas: { d: string; nome: string; destaque: boolean }[] = [];
+  const pontos: Ponto[] = [];
+  for (const f of geo.features) {
+    const partes = poligonos(f.geometry);
+    const i = itens.findIndex((t) => chave(t.municipio) === chave(f.properties.nome));
+    areas.push({ nome: f.properties.nome, destaque: i >= 0, d: partes.map((p) => p.map((r) => `M${r.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join("L")}Z`).join("")).join("") });
+    if (i < 0) continue;
+    const maior = partes.map((p) => p[0]).sort((a, b) => b.length - a.length)[0];
+    const xs = maior.map((q) => X(q[0]));
+    const ys = maior.map((q) => Y(q[1]));
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    pontos.push({ i, cx, cy, x: cx, y: cy });
+  }
+  const dist = 31;
+  for (let n = 0; n < 400; n++)
+    for (const a of pontos)
+      for (const b of pontos) {
+        if (a.i >= b.i) continue;
+        const dx = b.x - a.x || 0.1;
+        const dy = b.y - a.y || 0.1;
+        const q = Math.hypot(dx, dy);
+        if (q >= dist) continue;
+        const m = (dist - q) / 2;
+        a.x -= (dx / q) * m;
+        a.y -= (dy / q) * m;
+        b.x += (dx / q) * m;
+        b.y += (dy / q) * m;
+      }
+  areas.sort((a, b) => Number(a.destaque) - Number(b.destaque));
+  return { areas, pontos };
+}
+
+function Mapa({ itens }: { itens: ItemAcumulado[] }) {
+  const [geo, setGeo] = useState<Geo | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    carregarGeo().then((g) => vivo && setGeo(g)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const m = useMemo(() => (geo ? montarMapa(geo, itens) : null), [geo, itens]);
   return (
-    <div style={{ position: "relative", width: LARGURA, height: ALTURA, background: "#012a7a", overflow: "hidden", fontFamily: "Arial, Helvetica, sans-serif" }}>
-      <div style={{ position: "absolute", left: 35, top: 205, width: 954, height: 910, boxSizing: "border-box", border: "8px solid #fd5e27", borderRadius: 72, background: "#fff", overflow: "hidden" }}>
-        {/* marca d'água do modelo */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-defesa-civil.png" alt="" style={{ position: "absolute", left: 24, top: 650, width: 220, opacity: 0.1 }} />
-        <div style={{ position: "absolute", left: 250, top: 668, right: 20, textAlign: "center", color: "rgba(27,75,122,0.09)", fontWeight: 900, fontSize: 70, lineHeight: 1.05 }}>
-          SIGA NOSSAS REDES
-          <div style={{ fontSize: 66 }}>@DEFESACIVIL_RJ</div>
-        </div>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/arte/acum-cabecalho.png" alt="" style={{ position: "absolute", left: 213, top: 58, width: 614, height: 180 }} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/arte/acum-pluviometro.png" alt="" style={{ position: "absolute", left: 52, top: 215, width: 130, height: 147 }} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/arte/acum-24h.png" alt="" style={{ position: "absolute", left: 818, top: 224, width: 132, height: 126 }} />
-      <div style={{ position: "absolute", left: 190, width: 620, top: 252, textAlign: "center", color: "#16437c", fontWeight: 800, fontSize: 40, lineHeight: "50px", letterSpacing: 0.5 }}>{tituloAcumulados(dados)}</div>
-      <div style={{ position: "absolute", left: 160, width: 650, top: 298, textAlign: "center", color: "#16437c", fontWeight: 800, fontSize: 37, lineHeight: "46px", letterSpacing: 0.3 }}>PRINCIPAIS ACUMULADOS EM</div>
-
-      <div style={{ position: "absolute", left: 65, top: 358, width: 912, display: "grid", gridTemplateColumns: COLUNAS, color: AZUL_TEXTO, fontWeight: 800, fontSize: 27, textAlign: "center", lineHeight: "46px" }}>
-        <div>REGIÃO</div>
-        <div>MUNICÍPIO</div>
-        <div>ACUMULADOS</div>
-        <div>FONTE</div>
-      </div>
-      <div style={{ position: "absolute", left: 65, top: 414, width: 912 }}>
-        {linhas.map((l) => (
-          <div key={l.municipio} style={{ display: "grid", gridTemplateColumns: COLUNAS, alignItems: "center", height: 66.6, borderTop: "1.5px solid #8a90a8", color: "#425982", fontSize: 27, textAlign: "center" }}>
-            <div style={{ fontSize: l.regiao_nome.length > 11 ? 22 : 27, lineHeight: 1.1, padding: "0 6px" }}>{l.regiao_nome}</div>
-            <div style={{ fontSize: l.municipio.length > 15 ? 23 : 27, lineHeight: 1.1, padding: "0 4px" }}>{l.municipio}</div>
-            <div>{fmtMm(l.valor)} mm/24h</div>
-            <div style={{ fontSize: l.fonte_rotulo.length > 14 ? 23 : 27 }}>{l.fonte_rotulo}</div>
-          </div>
-        ))}
-        <div style={{ borderTop: "1.5px solid #8a90a8" }} />
-      </div>
-
-      {["left", "right"].map((lado) => (
-        <div key={lado} style={{ position: "absolute", [lado]: 25, top: 1122, fontSize: 56, fontWeight: 900, color: "rgba(255,255,255,0.12)" }}>
-          SEDEC-RJ
-        </div>
+    <svg width={MAPA_L} height={MAPA_A} style={{ display: "block", flex: "none", overflow: "visible" }}>
+      {m?.areas.map((a) => <path key={a.nome} d={a.d} fill={a.destaque ? "#ff8a4a" : "#dfe8f3"} stroke="#fff" strokeWidth={1.2} />)}
+      {m?.pontos.map((p) => <line key={p.i} x1={p.cx} y1={p.cy} x2={p.x} y2={p.y} stroke={COR.marinho} strokeWidth={2} />)}
+      {m?.pontos.map((p) => (
+        <g key={p.i}>
+          <circle cx={p.x} cy={p.y} r={14} fill={COR.marinho} stroke="#fff" strokeWidth={2} />
+          <text x={p.x} y={p.y + 6} textAnchor="middle" fill="#fff" fontSize={17} fontWeight={700}>{p.i + 1}</text>
+        </g>
       ))}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/arte/acum-rodape.png" alt="" style={{ position: "absolute", left: 310, top: 1068, width: 402, height: 212 }} />
-    </div>
+    </svg>
   );
 }
 
-/** Pré-visualização reduzida da arte e botão que baixa o PNG em tamanho cheio (2×). */
-export default function AcumuladosArte({ dados }: { dados: Acumulados }) {
-  const alvo = useRef<HTMLDivElement>(null);
-  const [gerando, setGerando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const escala = 0.5;
+/** Região com mais municípios na lista (só quando há uma única, com 3 ou mais). */
+function regiaoPrincipal(itens: ItemAcumulado[]): [string, number] | null {
+  const c = new Map<string, number>();
+  for (const i of itens) c.set(i.regiao_nome, (c.get(i.regiao_nome) ?? 0) + 1);
+  const [a, b] = [...c.entries()].sort((x, y) => y[1] - x[1]);
+  return a && a[1] >= 3 && a[1] !== b?.[1] ? a : null;
+}
 
-  const baixar = async () => {
-    if (!alvo.current) return;
-    setGerando(true);
-    setErro(null);
-    try {
-      const url = await toPng(alvo.current, { width: LARGURA, height: ALTURA, pixelRatio: 2, cacheBust: true, style: { transform: "none", margin: "0" } });
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `acumulados-24h-${dados.ref.slice(0, 10)}-${dados.ref.slice(11, 13)}h.png`;
-      a.click();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível gerar a imagem.");
-    } finally {
-      setGerando(false);
-    }
-  };
-
+export function ArteAcumulados({ dados }: { dados: Acumulados }) {
+  const itens = useMemo(() => dados.itens.slice(0, N), [dados.itens]);
+  const ref = new Date(dados.ref);
+  const hora = `${ref.getHours()}h${ref.getMinutes() ? String(ref.getMinutes()).padStart(2, "0") : ""}`;
+  const maior = itens[0];
+  const principal = regiaoPrincipal(itens);
   return (
-    <div className="space-y-2">
-      <button type="button" onClick={baixar} disabled={gerando} className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
-        <Download size={14} /> {gerando ? "Gerando…" : "Baixar PNG"}
-      </button>
-      {erro && <p className="text-xs text-red-600">{erro}</p>}
-      <div style={{ width: LARGURA * escala, height: ALTURA * escala }} className="overflow-hidden rounded border border-gray-300">
-        <div ref={alvo} style={{ width: LARGURA, height: ALTURA, transform: `scale(${escala})`, transformOrigin: "top left" }}>
-          <ArteAcumulados dados={dados} />
-        </div>
+    <Folha>
+      <Cabecalho altura={140}>
+        <div style={{ fontWeight: 800, fontSize: 34, lineHeight: "40px" }}>{ref.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
+        <div style={{ fontSize: 22 }}>24 h até as {hora}</div>
+      </Cabecalho>
+      <div style={{ flex: "none", background: COR.laranja, color: "#fff", padding: "16px 52px", fontWeight: 800, fontSize: 41, lineHeight: "50px" }}>Maiores acumulados de chuva em 24 h</div>
+      <div style={{ flex: "none", display: "flex", alignItems: "center", padding: "16px 52px 6px", gap: 26 }}>
+        <Mapa itens={itens} />
+        {maior && (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 22 }}>Maior acumulado</div>
+            <div style={{ fontWeight: 800, fontSize: 92, lineHeight: "96px", color: COR.marinho, whiteSpace: "nowrap" }}>
+              {fmtMm(maior.valor)}
+              <span style={{ fontSize: 36 }}> mm</span>
+            </div>
+            <div data-linha="34,20" style={{ whiteSpace: "nowrap", fontWeight: 700, lineHeight: 1.2, color: COR.laranjaTexto }}>{maior.municipio}</div>
+            {principal && (
+              <div style={{ fontSize: 22, lineHeight: "30px", marginTop: 14, paddingTop: 12, borderTop: `2px solid ${COR.linha}` }}>
+                <b>{principal[1]} dos {itens.length}</b> municípios da lista ficam na região <b>{principal[0]}</b>.
+              </div>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+      <div style={{ flex: 1, minHeight: 0, padding: "0 52px 8px", display: "flex", flexDirection: "column" }}>
+        {itens.map((l, i) => (
+          <div key={`${l.municipio}-${l.estacao}`} style={{ flex: 1, minHeight: 0, maxHeight: 70, display: "grid", gridTemplateColumns: "44px 335px 1fr 215px", alignItems: "center", gap: 12, borderTop: `1.5px solid ${COR.linha}` }}>
+            <div style={{ width: 36, height: 36, borderRadius: "50%", background: COR.marinho, color: "#fff", fontWeight: 700, fontSize: 20, textAlign: "center", lineHeight: "36px" }}>{i + 1}</div>
+            <div style={{ minWidth: 0, lineHeight: 1.15 }}>
+              <div data-linha="26,18" style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{l.municipio}</div>
+              <div style={{ fontSize: 19 }}>{l.regiao_nome}</div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: `${maior.valor > 0 ? (l.valor / maior.valor) * 66 : 0}%`, height: 22, background: COR.laranja, borderRadius: "0 5px 5px 0" }} />
+              <b style={{ fontSize: 25, whiteSpace: "nowrap" }}>{fmtMm(l.valor)}</b>
+            </div>
+            <div data-celula="20,14" style={{ minWidth: 0, textAlign: "right", lineHeight: 1.15 }}>{l.fonte_rotulo}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ flex: "none", textAlign: "center", fontSize: 16, paddingBottom: 10 }}>Valores em milímetros (mm). Um município por linha, com a estação de maior valor.</div>
+      <Rodape altura={140}>
+        <div style={{ fontSize: 19, lineHeight: "28px" }}>Siga nossas redes</div>
+        <div style={{ fontSize: 25, fontWeight: 700, lineHeight: "32px" }}>@defesacivil_rj</div>
+      </Rodape>
+    </Folha>
+  );
+}
+
+export default function AcumuladosArte({ dados }: { dados: Acumulados }) {
+  const arte = useMemo(() => <ArteAcumulados dados={dados} />, [dados]);
+  return (
+    <QuadroArte
+      arquivo={`acumulados-24h-${dados.ref.slice(0, 10)}-${dados.ref.slice(11, 13)}h.png`}
+      bloqueio={dados.itens.length < N ? `A arte leva sempre ${N} municípios e só ${dados.itens.length} têm dados nesta janela.` : null}
+      avisoEstouro="Um nome não coube na arte. Avise a equipe do painel."
+    >
+      {arte}
+    </QuadroArte>
   );
 }

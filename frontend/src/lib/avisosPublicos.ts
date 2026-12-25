@@ -10,7 +10,7 @@ export type AvisoPublico = {
   vigencia_fim: string;
   regioes: string[]; // vazio = todo o estado
   sistemas: string[]; // rótulos do catálogo
-  icones: string[]; // "chuva" e/ou "vento"
+  icones: string[]; // "chuva", "vento" e/ou "calor"
   texto: string; // trechos entre ** ficam em negrito
   emitido_em: string | null;
 };
