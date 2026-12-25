@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 from unittest import mock
 
 from api.apoio_testes import criar_usuario
@@ -205,13 +206,21 @@ class BriefingTest(Base):
         self.assertNotIn("Resende", r["hidrologico"]["mapa"])  # Sul I, mas a fonte não lista o município
         self.assertEqual(r["deslizamento"]["texto"], "Risco ALTO: Petrópolis.\nRisco MODERADO: Teresópolis.")
 
-    def test_muitos_municipios_viram_regioes_no_texto(self):
+    def test_todos_os_municipios_cabem_no_texto(self):
+        """Há dias com mais de 50 municípios no mesmo nível: todos são citados, em ordem alfabética, e nada se perde ao gravar."""
         from core.niveis_monitoramento import municipios_redec
 
-        for m, i in municipios_redec().items():
-            if i["regiao"] in ("NOROESTE", "NORTE"):
-                RiskAlert.objects.create(tipo="geologico", redec=i["regiao"], municipio=m, risco="moderado")
-        self.assertRegex(briefing.riscos_do_painel()["deslizamento"]["texto"], r"^Risco MODERADO: \d+ municípios nas regiões Noroeste e Norte\.$|^Risco MODERADO: \d+ municípios nas regiões Norte e Noroeste\.$")
+        todos = municipios_redec()
+        for m, i in todos.items():
+            RiskAlert.objects.create(tipo="geologico", redec=i["regiao"], municipio=m, risco="moderado")
+            RiskAlert.objects.create(tipo="hidrologico", redec=i["regiao"], municipio=m, risco="muito_alto")
+        for campo, area in (("deslizamento", "geo"), ("hidrologico", "hidro")):
+            r = briefing.riscos_do_painel()[campo]
+            nomes = re.split(r", | e ", r["texto"].split(": ")[1].rstrip("."))
+            self.assertEqual((len(todos), set(nomes)), (92, set(todos)))
+            self.assertLess(nomes.index("Paraíba do Sul"), nomes.index("Paraty"))
+            limpa = briefing.limpar_parte(area, {"conteudo": {campo: r["texto"]}, "mapas": {campo: r["mapa"]}})
+            self.assertEqual((limpa["conteudo"][campo], len(limpa["mapas"][campo])), (r["texto"], 92))
 
     def test_rio_em_transbordo(self):
         e = {"name": "Itaperuna", "rio": "Rio Muriaé", "classe": "transbordo", "atual_m": 4.52, "transbordo_m": 4.2, "tendencia": "subindo"}
