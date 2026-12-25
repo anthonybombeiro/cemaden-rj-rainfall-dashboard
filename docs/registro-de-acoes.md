@@ -1199,6 +1199,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr20` e site em `C:\Users\antho\tmp-build\deploy-2112\out`. Os nomes no banco não têm cópia: voltar exigiria a troca inversa.
 - **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); corrigido na entrada seguinte.
 
+## 25/12/2026 — Convite por e-mail para usuário novo e botão de instalar no celular (publicado às 07h54)
+
+- **O quê:** (1) e-mail padrão de boas-vindas com confirmação do cadastro e criação da senha; entrada também pelo e-mail; "Reenviar convite" em Usuários. Regras em `tipos-de-acesso.md`. (2) Botão "Instalar aplicativo" na tela de entrada (`InstalarApp.tsx`). (3) Ícone do iPhone com fundo opaco e ícone próprio para o recorte redondo do Android.
+- **Por quê:** pedido do usuário; em parte dos celulares a opção de instalar não aparece no menu do navegador.
+- **Instalação:** no Android o botão abre a instalação do navegador; se ele não oferecer, ou se o painel estiver dentro de outro aplicativo, mostra os passos. No iPhone a Apple não permite que um site abra a instalação: o botão mostra os passos.
+- **Verificado:** testes do convite (`api/test_convite_usuario.py`), fluxo completo no navegador com pessoa fictícia e e-mail gravado em arquivo (nada enviado), e instalação de verdade num Android 15 emulado, com o ícone na tela inicial. Não testado em iPhone real.
+- **Aprovação:** o usuário aprovou o texto do e-mail e a publicação em 25/12.
+- **Publicação:** trabalho juntado à `main` 1db29cf (327 testes). `SENHA_PADRAO_USUARIOS` acrescentada ao `.env` do servidor; 6 arquivos da API, conferidos antes iguais à `main`; site com 161 arquivos (stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas e API em 200, tela de entrada com o botão e os passos, critérios de instalação do Chrome sem erro, link de convite inválido recusado, aba Usuários abrindo e as três contas existentes inalteradas. **Nenhum convite real foi enviado ainda**, então o envio pelo servidor não foi testado.
+- **Contas do painel antigo:** 17 ativas lidas em 25/12 e entregues ao usuário no chat para conferir (há contas genéricas e uma pessoa repetida). Os nomes não ficam aqui: o repositório é público.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-convite-servidor` (e apagar `core/convite_usuario.py`) e site em `C:\Users\antho\tmp-build\backup-convite-site`.
+- **PRs 13, 14 e 17:** já continham a `main` de então (baac018; depois entrou a 1db29cf); suítes completas passaram em cada um (332, 337 e 359 testes). **Atenção:** a migração `0060_robo_avisos` (PR 14) e a `0053_livro_duas_secoes` (PR 13) dependem ambas da 0052. Quem entrar em segundo lugar na `main` precisa mudar a dependência para a última do outro, senão o `migrate` recusa por haver duas pontas. Há também conflito de texto em `docs/README.md` e `docs/meteorologia-producao.md`.
+
 ## 25/12/2026 — Últimos nomes de município fora do padrão do IBGE
 
 - **Pedido:** o usuário pediu, em 25/12 às 07h10, todos os nomes conforme o IBGE.
