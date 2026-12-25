@@ -1173,3 +1173,28 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas públicas em 200, abas do painel sem erro, leituras chegando e nenhum erro novo no servidor. Não foi feito lançamento de teste em produção.
 - **Para os PRs 13, 14 e 17:** a primeira migração precisa depender da `0052_telegram_e_perfis`, e toda rota nova de gravação precisa ser classificada em `api/permissoes.py`, senão a gravação é recusada (403).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-acessos` e site em `C:\Users\antho\tmp-build\deploy-pr16\frontend\out`. A pasta `deploy-2112\out`, citada como volta do PR 12, foi substituída por esta versão.
+
+## 25/12/2026 — Símbolos oficiais novos nas artes da Meteorologia (publicado de madrugada, PR 18; registrado depois)
+
+- **O quê:** `public/arte/orgaos.png` refeito com os arquivos enviados pelo usuário (Corpo de Bombeiros, Defesa Civil e Governo do Estado, cerca de 110 px cada, ampliados 3× com fundo transparente). Vale para as artes de acumulados e de aviso. Sem mudança de código nem de banco.
+- **Aprovação:** o usuário enviou os arquivos e pediu a troca em 25/12 às 02h16.
+- **Publicação:** só esse arquivo foi trocado no servidor; PR mesclado às 02h27 (`0bd3410`).
+- **Conferido em produção:** o arquivo do site é idêntico ao do GitHub, inclusive depois da publicação das 02h41, e o usuário gerou uma arte com os símbolos novos.
+- **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
+- **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
+
+## 25/12/2026 — Laje do Muriaé fora do mapa dos acumulados e nomes oficiais dos municípios no painel inteiro (PR 20)
+
+- **Problema:** na arte de 25/12 (24 h até as 6h), Laje do Muriaé era o 1º lugar, com 51,4 mm, e não aparecia no mapa. Achado pelo usuário.
+- **Causa:** a arte comparava os nomes direto, e a lista do painel tinha grafias diferentes das do mapa (IBGE): "Laje de Muriaé" e "Cachoeira de Macacu". Só esses dois ficavam sem marca. Lista, valores e texto estavam certos.
+- **Correção da arte:** `AcumuladosArte.tsx` passou a usar `normalizeMunicipioName`, como os outros mapas.
+- **Nomes oficiais (pedido do usuário):** "Laje do Muriaé" e "Cachoeiras de Macacu" em `core/municipios.py`, `municipios-canonical.ts`, `municipio_redec.json`, contatos e planilha de recomendações. "Varre-Saí" virou "Varre-Sai" junto: era o único outro nome diferente do mapa do IBGE (escolha nossa, avisada ao usuário). As grafias antigas continuam aceitas na entrada e viram a oficial.
+- **Dados já gravados:** `normalize_municipios` passou a trocar os três nomes em todas as tabelas com município, inclusive nos históricos, porque as telas filtram pelo nome. Textos já redigidos e o conteúdo bruto das fontes não mudam. Rota nova, só para administrador: `POST /api/admin/normalizar-municipios/` (simula por padrão; `{"simular": false}` grava). Sem migração. Outro banco (o local, por exemplo) precisa rodar `python manage.py normalize_municipios` uma vez.
+- **Cuidado encontrado:** o MySQL trata "Saí" e "Sai" como iguais, e a limpeza de alertas duplicados poderia apagar a própria linha ao trocar só o acento. A comparação passou a ser feita em Python e a linha é excluída da busca.
+- **Verificado antes:** suíte do servidor inteira, `makemigrations --check`, tsc e ESLint; os 92 nomes iguais aos do mapa; arte gerada no navegador com os valores do dia.
+- **Aprovação:** o usuário pediu a publicação, o merge, a documentação e a atualização da pasta local em 25/12 às 06h51.
+- **Publicação (25/12):** 07h00, 9 arquivos do servidor (antes, conferidos iguais à `main` baac018); 07h01, troca dos nomes gravados; 07h02, site (161 arquivos, stub só no Suporte da Meteorologia).
+- **Linhas trocadas (contagem da simulação):** NivelMonitoramentoRegistro 264, Station 21, RecomendacaoAlarme 14, FloodHubGauge 7, RiskAlert 6, NivelMonitoramento 3, GatilhoPluviometrico 1, MunicipioComSirene 1. Em Station e RiskAlert a gravação contou 19 das 27; o mais provável é que a sincronização automática, que usa a mesma correção, tenha trocado as outras 8 no intervalo (não confirmado em log). A simulação repetida não achou mais nada.
+- **Conferido em produção:** chuva pública, acumulados, avisos, riscos e estações em 200 e sem grafia antiga; Laje do Muriaé com o número 1 no mapa da arte do dia; mapas de contatos, de risco e de nível de monitoramento sem município em branco.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr20` e site em `C:\Users\antho\tmp-build\deploy-2112\out`. Os nomes no banco não têm cópia: voltar exigiria a troca inversa.
+- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); erro antigo, não alterado.
