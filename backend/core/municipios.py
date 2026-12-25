@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from core.outros_estados import UF_DO_MUNICIPIO
+
 MUNICIPIOS_CANONICOS = [
     "Angra dos Reis",
     "Aperibé",
@@ -24,7 +26,7 @@ MUNICIPIOS_CANONICOS = [
     "Bom Jardim",
     "Bom Jesus do Itabapoana",
     "Cabo Frio",
-    "Cachoeira de Macacu",
+    "Cachoeiras de Macacu",
     "Cambuci",
     "Campos dos Goytacazes",
     "Cantagalo",
@@ -47,7 +49,7 @@ MUNICIPIOS_CANONICOS = [
     "Itaperuna",
     "Itatiaia",
     "Japeri",
-    "Laje de Muriaé",
+    "Laje do Muriaé",
     "Macaé",
     "Macuco",
     "Magé",
@@ -101,7 +103,7 @@ MUNICIPIOS_CANONICOS = [
     "Trajano de Moraes",
     "Três Rios",
     "Valença",
-    "Varre-Saí",
+    "Varre-Sai",
     "Vassouras",
     "Volta Redonda",
 ]
@@ -130,9 +132,9 @@ _ALIASES = {
     "buzios": "Armação dos Búzios",
     "parati": "Paraty",
     "trajano de morais": "Trajano de Moraes",
-    "cachoeiras de macacu": "Cachoeira de Macacu",
-    "laje do muriae": "Laje de Muriaé",
-    "varre sai": "Varre-Saí",
+    "cachoeira de macacu": "Cachoeiras de Macacu",
+    "laje de muriae": "Laje do Muriaé",
+    "varre sai": "Varre-Sai",
     "sao jose do vale do rio preto": "São José do Vale do Rio Preto",
     "conceicao de macabu": "Conceição de Macabu",
     "comendador levy gasparian": "Comendador Levy Gasparian",
@@ -141,10 +143,13 @@ _ALIASES = {
     "sao joao do meriti": "São João de Meriti",
     "campos": "Campos dos Goytacazes",
     "campos dos goitacases": "Campos dos Goytacazes",
+    "campo dos goytacazes": "Campos dos Goytacazes",
+    "jacarepagua": "Rio de Janeiro",  # bairro; é a "cidade" do aeroporto SBJR na REDEMET
     "paraiba do sul": "Paraíba do Sul",
     "pico do couto": "Petrópolis",
 }
 _POR_CHAVE.update(_ALIASES)
+_OUTROS_ESTADOS = {_chave(m): m for m in UF_DO_MUNICIPIO}
 
 
 def normalizar_para_canonico(nome):
@@ -167,10 +172,11 @@ def normalizar_para_canonico(nome):
 
 
 def canonico_ou_original(nome):
-    """Canônico se mapear; senão o texto original (sem espaços sobrando)."""
+    """Canônico se mapear; senão o nome do IBGE, se for um dos municípios de outros estados do painel ("Juiz De Fora" -> "Juiz de Fora");
+    senão o texto original (sem espaços sobrando)."""
     if not isinstance(nome, str):
         return nome
-    return normalizar_para_canonico(nome) or nome.strip()
+    return normalizar_para_canonico(nome) or _OUTROS_ESTADOS.get(_chave(nome)) or nome.strip()
 
 
 def is_municipio_valido(nome):

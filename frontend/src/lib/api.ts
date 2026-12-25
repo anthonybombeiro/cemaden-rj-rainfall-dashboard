@@ -108,6 +108,23 @@ export async function login(username: string, password: string): Promise<AuthUse
   return res.json();
 }
 
+export type Convite = { nome: string; username: string; email: string; perfil: string };
+async function pedirConfirmacao<T>(codigo: string, senhas: object): Promise<T> {
+  const [uid, token] = codigo.split(".");
+  const res = await fetch(`${API_BASE_URL}/auth/confirmar/`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uid, token, ...senhas }),
+  });
+  const dados = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(dados?.detail || "Não foi possível falar com o painel. Tente de novo.");
+  return dados as T;
+}
+/** Link do e-mail de boas-vindas: confere de quem é e, com as senhas, confirma o cadastro e entra. */
+export const conferirConvite = (codigo: string) => pedirConfirmacao<Convite>(codigo, {});
+export const confirmarCadastro = (codigo: string, senha_provisoria: string, nova_senha: string) => pedirConfirmacao<AuthUser>(codigo, { senha_provisoria, nova_senha });
+
 export async function logout(): Promise<void> {
   const csrftoken = getCookie("csrftoken");
   await fetch(`${API_BASE_URL}/auth/logout/`, {
@@ -803,20 +820,14 @@ export async function fetchRiskAlerts(
 /** Chave de comparação com o GeoJSON (maiúsculas, sem acento) já sobre o
  * nome canônico dos 92 municípios — "Capital", "RIO DE JANEIRO", "Armação
  * de Búzios" etc. caem todos na mesma chave. */
-const CHAVE_GEOJSON: Record<string, string> = {
-  "CACHOEIRA DE MACACU": "CACHOEIRAS DE MACACU",
-  "LAJE DE MURIAE": "LAJE DO MURIAE",
-};
-
 export function normalizeMunicipioName(nome: string): string {
   const base = normalizarParaMunicipioCanonico(nome) ?? nome;
-  const chave = base
+  return base
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toUpperCase()
     .replace(/\s+/g, " ")
     .trim();
-  return CHAVE_GEOJSON[chave] ?? chave;
 }
 
 export const READING_TYPE_LABELS: Record<string, string> = {
@@ -1012,7 +1023,7 @@ export const MUNICIPIOS_OUTROS_ESTADOS: Record<string, (typeof OUTROS_ESTADOS)[n
   "São José do Barreiro": OUTROS_ESTADOS[0],
   "Bocaina de Minas": OUTROS_ESTADOS[1],
   "Pequeri": OUTROS_ESTADOS[1],
-  "Passa-Vinte": OUTROS_ESTADOS[1],
+  "Passa Vinte": OUTROS_ESTADOS[1],
   "Mimoso do Sul": OUTROS_ESTADOS[2],
   "Matias Barbosa": OUTROS_ESTADOS[1], // 12/12/2026: Belmiro Braga era mostrada como Sul I por engano — as três cidades do Paraibuna são de MG (o Monitoramento dos rios segue com a REDEC do backend)
   "Belmiro Braga": OUTROS_ESTADOS[1],

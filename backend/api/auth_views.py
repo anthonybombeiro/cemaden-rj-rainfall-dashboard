@@ -25,6 +25,7 @@ documentado do próprio DRF pra SessionAuthentication + cliente JS.
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.middleware.csrf import get_token
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -32,7 +33,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api import permissoes
-from core.models import PerfilUsuario
+from core import convite_usuario as convite
+from core.models import PerfilUsuario, UsuarioLog
 
 
 def _user_payload(request, user=None) -> dict:
@@ -82,13 +84,46 @@ class LoginView(APIView):
             # O login do Django diferencia maiúscula de minúscula ("Guijarro" ≠ "guijarro"): aceita a grafia diferente quando só existe UM usuário assim.
             from django.contrib.auth import get_user_model
 
-            candidatos = list(get_user_model().objects.filter(username__iexact=username)[:2])
+            contas = get_user_model().objects
+            candidatos = list(contas.filter(username__iexact=username)[:2])
+            if not candidatos and "@" in username:  # também entra com o e-mail do cadastro
+                candidatos = list(contas.filter(email__iexact=username)[:2])
             if len(candidatos) == 1:
                 user = authenticate(request, username=candidatos[0].get_username(), password=password)
+                if user is None and convite.ligado() and password == settings.SENHA_PADRAO_USUARIOS and candidatos[0].is_active and convite.pendente(candidatos[0]):
+                    return Response({"detail": "Falta confirmar o cadastro. Abra o link que enviamos ao seu e-mail e crie a sua senha."}, status=403)
         if user is None or not user.is_active:
             return Response({"detail": "Usuário ou senha inválidos."}, status=401)
         login(request, user)
         return Response(_user_payload(request, user))
+
+
+class ConfirmarCadastroView(APIView):
+    """POST /api/auth/confirmar/ {"uid", "token"} — confere o link do convite e diz de quem é a conta.
+    Com {"senha_provisoria", "nova_senha"}, confirma o cadastro, grava a senha escolhida e já entra."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        d = {k: str((request.data or {}).get(k) or "") for k in ("uid", "token", "senha_provisoria", "nova_senha")}
+        u = convite.usuario_do_convite(d["uid"], d["token"])
+        if u is None or not convite.ligado():
+            return Response({"detail": "Este link não vale mais: ele venceu ou o cadastro já foi confirmado. Se você já criou a sua senha, é só entrar; se não, peça um novo convite ao administrador."}, status=410)
+        if not d["senha_provisoria"] and not d["nova_senha"]:
+            return Response({"nome": u.first_name, "username": u.username, "email": u.email, "perfil": permissoes.ROTULOS[permissoes.tipo_do_usuario(u)]})
+        if d["senha_provisoria"].strip() != settings.SENHA_PADRAO_USUARIOS:
+            return Response({"detail": "Senha provisória incorreta. Ela está no e-mail do convite."}, status=400)
+        if len(d["nova_senha"]) < 8:
+            return Response({"detail": "A nova senha precisa ter pelo menos 8 caracteres."}, status=400)
+        if d["nova_senha"] in (settings.SENHA_PADRAO_USUARIOS, u.username, u.email):
+            return Response({"detail": "Escolha uma senha diferente da provisória, do usuário e do e-mail."}, status=400)
+        u.set_password(d["nova_senha"])
+        u.save(update_fields=["password"])
+        PerfilUsuario.objects.filter(usuario=u).update(trocar_senha=False)
+        UsuarioLog.objects.create(acao="Confirmar cadastro", usuario=u.username, autor=u.username)
+        login(request, u)
+        return Response(_user_payload(request, type(u).objects.get(pk=u.pk)))
 
 
 class LogoutView(APIView):
@@ -162,6 +197,8 @@ class ChangePasswordView(APIView):
             return Response({"detail": "Senha atual incorreta."}, status=400)
         if len(new_password) < 8:
             return Response({"detail": "A nova senha precisa ter pelo menos 8 caracteres."}, status=400)
+        if convite.ligado() and new_password == settings.SENHA_PADRAO_USUARIOS:
+            return Response({"detail": "Escolha uma senha diferente da senha provisória."}, status=400)
         request.user.set_password(new_password)
         request.user.save(update_fields=["password"])
         PerfilUsuario.objects.filter(usuario=request.user).update(trocar_senha=False)

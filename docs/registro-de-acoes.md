@@ -1174,12 +1174,70 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para os PRs 13, 14 e 17:** a primeira migração precisa depender da `0052_telegram_e_perfis`, e toda rota nova de gravação precisa ser classificada em `api/permissoes.py`, senão a gravação é recusada (403).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-acessos` e site em `C:\Users\antho\tmp-build\deploy-pr16\frontend\out`. A pasta `deploy-2112\out`, citada como volta do PR 12, foi substituída por esta versão.
 
+## 25/12/2026 — Símbolos oficiais novos nas artes da Meteorologia (publicado de madrugada, PR 18; registrado depois)
+
+- **O quê:** `public/arte/orgaos.png` refeito com os arquivos enviados pelo usuário (Corpo de Bombeiros, Defesa Civil e Governo do Estado, cerca de 110 px cada, ampliados 3× com fundo transparente). Vale para as artes de acumulados e de aviso. Sem mudança de código nem de banco.
+- **Aprovação:** o usuário enviou os arquivos e pediu a troca em 25/12 às 02h16.
+- **Publicação:** só esse arquivo foi trocado no servidor; PR mesclado às 02h27 (`0bd3410`).
+- **Conferido em produção:** o arquivo do site é idêntico ao do GitHub, inclusive depois da publicação das 02h41, e o usuário gerou uma arte com os símbolos novos.
+- **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
+- **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
+
+## 25/12/2026 — Laje do Muriaé fora do mapa dos acumulados e nomes oficiais dos municípios no painel inteiro (PR 20)
+
+- **Problema:** na arte de 25/12 (24 h até as 6h), Laje do Muriaé era o 1º lugar, com 51,4 mm, e não aparecia no mapa. Achado pelo usuário.
+- **Causa:** a arte comparava os nomes direto, e a lista do painel tinha grafias diferentes das do mapa (IBGE): "Laje de Muriaé" e "Cachoeira de Macacu". Só esses dois ficavam sem marca. Lista, valores e texto estavam certos.
+- **Correção da arte:** `AcumuladosArte.tsx` passou a usar `normalizeMunicipioName`, como os outros mapas.
+- **Nomes oficiais (pedido do usuário):** "Laje do Muriaé" e "Cachoeiras de Macacu" em `core/municipios.py`, `municipios-canonical.ts`, `municipio_redec.json`, contatos e planilha de recomendações. "Varre-Saí" virou "Varre-Sai" junto: era o único outro nome diferente do mapa do IBGE (escolha nossa, avisada ao usuário). As grafias antigas continuam aceitas na entrada e viram a oficial.
+- **Dados já gravados:** `normalize_municipios` passou a trocar os três nomes em todas as tabelas com município, inclusive nos históricos, porque as telas filtram pelo nome. Textos já redigidos e o conteúdo bruto das fontes não mudam. Rota nova, só para administrador: `POST /api/admin/normalizar-municipios/` (simula por padrão; `{"simular": false}` grava). Sem migração. Outro banco (o local, por exemplo) precisa rodar `python manage.py normalize_municipios` uma vez.
+- **Cuidado encontrado:** o MySQL trata "Saí" e "Sai" como iguais, e a limpeza de alertas duplicados poderia apagar a própria linha ao trocar só o acento. A comparação passou a ser feita em Python e a linha é excluída da busca.
+- **Verificado antes:** suíte do servidor inteira, `makemigrations --check`, tsc e ESLint; os 92 nomes iguais aos do mapa; arte gerada no navegador com os valores do dia.
+- **Aprovação:** o usuário pediu a publicação, o merge, a documentação e a atualização da pasta local em 25/12 às 06h51.
+- **Publicação (25/12):** 07h00, 9 arquivos do servidor (antes, conferidos iguais à `main` baac018); 07h01, troca dos nomes gravados; 07h02, site (161 arquivos, stub só no Suporte da Meteorologia).
+- **Linhas trocadas (contagem da simulação):** NivelMonitoramentoRegistro 264, Station 21, RecomendacaoAlarme 14, FloodHubGauge 7, RiskAlert 6, NivelMonitoramento 3, GatilhoPluviometrico 1, MunicipioComSirene 1. Em Station e RiskAlert a gravação contou 19 das 27; o mais provável é que a sincronização automática, que usa a mesma correção, tenha trocado as outras 8 no intervalo (não confirmado em log). A simulação repetida não achou mais nada.
+- **Conferido em produção:** chuva pública, acumulados, avisos, riscos e estações em 200 e sem grafia antiga; Laje do Muriaé com o número 1 no mapa da arte do dia; mapas de contatos, de risco e de nível de monitoramento sem município em branco.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr20` e site em `C:\Users\antho\tmp-build\deploy-2112\out`. Os nomes no banco não têm cópia: voltar exigiria a troca inversa.
+- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); corrigido na entrada seguinte.
+
+## 25/12/2026 — Convite por e-mail para usuário novo e botão de instalar no celular (publicado às 07h54)
+
+- **O quê:** (1) e-mail padrão de boas-vindas com confirmação do cadastro e criação da senha; entrada também pelo e-mail; "Reenviar convite" em Usuários. Regras em `tipos-de-acesso.md`. (2) Botão "Instalar aplicativo" na tela de entrada (`InstalarApp.tsx`). (3) Ícone do iPhone com fundo opaco e ícone próprio para o recorte redondo do Android.
+- **Por quê:** pedido do usuário; em parte dos celulares a opção de instalar não aparece no menu do navegador.
+- **Instalação:** no Android o botão abre a instalação do navegador; se ele não oferecer, ou se o painel estiver dentro de outro aplicativo, mostra os passos. No iPhone a Apple não permite que um site abra a instalação: o botão mostra os passos.
+- **Verificado:** testes do convite (`api/test_convite_usuario.py`), fluxo completo no navegador com pessoa fictícia e e-mail gravado em arquivo (nada enviado), e instalação de verdade num Android 15 emulado, com o ícone na tela inicial. Não testado em iPhone real.
+- **Aprovação:** o usuário aprovou o texto do e-mail e a publicação em 25/12.
+- **Publicação:** trabalho juntado à `main` 1db29cf (327 testes). `SENHA_PADRAO_USUARIOS` acrescentada ao `.env` do servidor; 6 arquivos da API, conferidos antes iguais à `main`; site com 161 arquivos (stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas e API em 200, tela de entrada com o botão e os passos, critérios de instalação do Chrome sem erro, link de convite inválido recusado, aba Usuários abrindo e as três contas existentes inalteradas. **Nenhum convite real foi enviado ainda**, então o envio pelo servidor não foi testado.
+- **Contas do painel antigo:** 17 ativas lidas em 25/12 e entregues ao usuário no chat para conferir (há contas genéricas e uma pessoa repetida). Os nomes não ficam aqui: o repositório é público.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-convite-servidor` (e apagar `core/convite_usuario.py`) e site em `C:\Users\antho\tmp-build\backup-convite-site`.
+- **PRs 13, 14 e 17:** já continham a `main` de então (baac018; depois entrou a 1db29cf); suítes completas passaram em cada um (332, 337 e 359 testes). **Atenção:** a migração `0060_robo_avisos` (PR 14) e a `0053_livro_duas_secoes` (PR 13) dependem ambas da 0052. Quem entrar em segundo lugar na `main` precisa mudar a dependência para a última do outro, senão o `migrate` recusa por haver duas pontas. Há também conflito de texto em `docs/README.md` e `docs/meteorologia-producao.md`.
+
+## 25/12/2026 — Últimos nomes de município fora do padrão do IBGE
+
+- **Pedido:** o usuário pediu, em 25/12 às 07h10, todos os nomes conforme o IBGE.
+- **Levantamento em produção:** 1.130 estações e 228 alertas conferidos. A lista dos 92 municípios do RJ está igual à da API do IBGE. Sobravam 5 estações: 1591 "Campo Dos Goytacazes" → Campos dos Goytacazes; 1519 (aeroporto SBJR) "Jacarepaguá" → Rio de Janeiro; 1698 "Juiz De Fora" → Juiz de Fora; 1688 "Patrocínio Do Muriaé" → Patrocínio do Muriaé; 114 "Passa-Vinte" → Passa Vinte. Outras 19, de MG, SP e ES, já estavam certas.
+- **Causa:** a ANA e a REDEMET mandam o nome em maiúsculas e o painel devolvia "De" e "Do"; "Campo" vem errado da ANA e a coordenada cai cerca de 40 m fora do polígono de Campos; Jacarepaguá é a "cidade" que a REDEMET informa.
+- **Correção na entrada, para a coleta não gravar errado de novo:** apelidos em `core/municipios.py` e `municipios-canonical.ts`; `canonico_ou_original` reconhece também os municípios de outros estados de `core/outros_estados.py`; o conector da ANA deixa as preposições em minúsculas (vale também para o nome da estação); nomes das estações do Wunderground "Barra Do Piraí", "Rio De Janeiro", "São José Do Barreiro", "São Pedro Da Serra" e "Passa-Vinte" acertados.
+- **Dados já gravados:** os 5 nomes entraram em `RENOMEADOS` (`core/municipios_fix.py`), pela mesma rota de administrador. Sem migração.
+- **Verificado antes:** 328 testes do servidor, já com o convite de usuários junto (PR 22), `makemigrations --check` e tsc.
+- **Aprovação e publicação (PR 21, commit 20ece7d):** aprovado pelo usuário às 07h55. 08h02, 6 arquivos do servidor (antes, conferidos iguais à `main` 844c207) e troca dos 5 nomes no banco, só na tabela Station; 08h03, site (162 arquivos, stub só no Suporte).
+- **Conferido em produção:** as 5 estações com o nome certo; fora dos 92 do RJ só restam os 12 municípios de MG, SP e ES, com o nome do IBGE; 716 estações na chuva pública antes e depois, com os mesmos grupos; convite de usuários funcionando.
+- **Pendência:** conferir os nomes depois da próxima rodada da ANA e da REDEMET. Nomes de estação da ANA com "Do" ou "De" maiúsculo só mudam quando o cadastro da ANA for lido de novo.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr21` (nomes antigos em `dados-antes.txt`) e site em `C:\Users\antho\tmp-build\backup-pr21-site`.
+
+## 25/12/2026 — Perfil do CEMADEN-RJ no rodapé das artes
+
+- **Pedido:** o usuário notou que as artes citavam só o perfil da Defesa Civil Estadual, embora o produto seja do CEMADEN-RJ.
+- **O quê:** `PERFIS` em `ArteComum.tsx` (`@cemadenrj` e `@defesacivil_rj`), usado nos acumulados e no aviso, que não citava nenhum perfil. O briefing usa a mesma lista no PR 17.
+- **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
+- **Aprovação e publicação:** o usuário confirmou o @cemadenrj às 07h55; no ar às 08h03, com o PR 21. Conferido em produção nas duas artes.
+
 ## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, NÃO publicado)
 
 - **Pedido do usuário:** ao terminar o informativo, apertar um botão e a mensagem ir sozinha para o grupo do Telegram; se possível, também para um canal do WhatsApp.
 - **O quê:** ação `telegram` em `api/informativo_views.py`, envio em `core/telegram.py`, botão com confirmação no `InformativoPanel.tsx`. Sem migração. Muda a regra antiga "o painel não envia nada", só para o Telegram e só quando alguém aperta o botão.
 - **Configuração:** `AVISOS_TELEGRAM_BOT_TOKEN` (o mesmo dos avisos de risco) e `TELEGRAM_INFORMATIVO_CHAT_ID` no `.env`. Sem os dois, o botão não aparece. Passo a passo em `envio-telegram.md`.
 - **WhatsApp:** não há conexão oficial para publicar em canais; a de grupos aceita até 8 participantes. Nada foi feito; sugestão registrada na lista de tarefas.
-- **Junção:** `main` baac018 trazida para o branch; conflito só em `config/settings.py` (as duas configurações foram mantidas).
-- **Verificado:** depois da junção, os 290 testes de `api` passam, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
+- **Junção:** `main` 42e7953 trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
+- **Verificado:** depois da junção, a suíte completa do servidor (334 testes) passa, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
 - **Pendências:** criar o robô e o grupo de teste, testar o envio real e a saída da HostGator para `api.telegram.org`.
