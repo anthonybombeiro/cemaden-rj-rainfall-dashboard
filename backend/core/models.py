@@ -1174,7 +1174,12 @@ class OcorrenciaPlantao(models.Model):
     hora_encerra = models.CharField(max_length=5, blank=True)
     tecnico_inicia = models.CharField(max_length=120, blank=True)
     hora_inicia = models.CharField(max_length=5, blank=True)
-    ocorrencias = models.JSONField(default=list, blank=True, help_text="Linhas livres: [{tipo, texto}].")
+    ocorrencias = models.JSONField(default=list, blank=True, help_text="Linhas livres: [{tipo, texto, hora, bloco}].")
+    formato = models.PositiveSmallIntegerField(default=1, help_text="1 = texto único (até 12/2026); 2 = duas seções (07h-19h e 19h-07h), no formato dos e-mails.")
+    operador_noite = models.CharField(max_length=120, blank=True, help_text="Operador das 19h às 07h (vazio = o mesmo do dia, que fica em `operador`).")
+    ajustes = models.JSONField(default=dict, blank=True, help_text="Correções do técnico nas linhas automáticas: {chave: {hora, texto, oculta}}.")
+    observacao = TextFieldSeguro(blank=True, help_text="Obs. no fim do e-mail.")
+    texto_enviado = TextFieldSeguro(blank=True, help_text="Texto do último envio por e-mail.")
     texto = TextFieldSeguro(blank=True, help_text="Texto final do e-mail (gerado e/ou ajustado à mão).")
     criado_por = models.CharField(max_length=150, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
@@ -1218,6 +1223,7 @@ class ConfiguracaoPlantao(models.Model):
     e não no código para não expor e-mails pessoais."""
 
     destinatarios_lo = models.TextField(blank=True, help_text="E-mails do L.O., um por linha.")
+    assinatura_lo = models.TextField(blank=True, help_text="Assinatura fixa no fim do e-mail do L.O. (endereço, e-mail institucional, telefone).")
     destinatario_teste = models.EmailField(blank=True, help_text="E-mail que recebe o botão \"Enviar teste\" do Livro (vazio = a própria conta remetente).")
 
     class Meta:

@@ -18,6 +18,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core import livro
 from core import plantao
 from core import suspensoes
 from core.models import (
@@ -501,13 +502,15 @@ def _registro_dict(o: OcorrenciaPlantao | None) -> dict | None:
     return {
         "plantao": o.plantao, "operador": o.operador, "tecnico_encerra": o.tecnico_encerra, "hora_encerra": o.hora_encerra,
         "tecnico_inicia": o.tecnico_inicia, "hora_inicia": o.hora_inicia, "ocorrencias": o.ocorrencias, "texto": o.texto,
+        "formato": o.formato, "operador_noite": o.operador_noite, "ajustes": o.ajustes, "observacao": o.observacao, "texto_enviado": o.texto_enviado,
         "atualizado_por": o.atualizado_por, "atualizado_em": _local(o.atualizado_em),
         "enviado_em": _local(o.enviado_em), "enviado_por": o.enviado_por, "enviado_para": [l for l in o.enviado_para.splitlines() if l.strip()],
     }
 
 
 def _automatico(inicio: dt.datetime, fim: dt.datetime) -> dict:
-    """O que o painel já sabe do turno: informativos e avisos enviados e os envios da Idap (para não digitar de novo)."""
+    """O que o painel já sabe do turno: informativos e avisos enviados e os envios da Idap. A tela atual usa `linhas` (`core/livro.py`); este bloco
+    continua na resposta para quem ainda estiver com a versão anterior da tela aberta."""
     informativos = [
         {
             "numero": i.numero, "ano": i.ano, "enviado_em": _local(i.enviado_em),
@@ -527,8 +530,8 @@ def _automatico(inicio: dt.datetime, fim: dt.datetime) -> dict:
 
 
 class PlantaoLivroView(APIView):
-    """`GET /api/plantao/livro/?data=AAAA-MM-DD`: o L.O. salvo do turno (ou None), o que o painel preencheu sozinho (informativos, avisos, Idap) e os
-    destinatários do e-mail (configuração, não código). `POST` salva/atualiza o registro do turno."""
+    """`GET /api/plantao/livro/?data=AAAA-MM-DD`: o L.O. salvo do turno (ou None), as linhas que o painel preenche sozinho (`linhas`, ver
+    `core/livro.py`) e os destinatários e a assinatura do e-mail (configuração, não código). `POST` salva/atualiza o registro do turno."""
 
     def get(self, request):
         try:
@@ -536,11 +539,13 @@ class PlantaoLivroView(APIView):
         except ValueError:
             return Response({"detail": "data deve ser AAAA-MM-DD"}, status=400)
         inicio, fim = plantao.janela_do_turno(data)
-        destinatarios = [l.strip() for l in ConfiguracaoPlantao.obter().destinatarios_lo.splitlines() if l.strip()]
+        config = ConfiguracaoPlantao.obter()
+        destinatarios = [l.strip() for l in config.destinatarios_lo.splitlines() if l.strip()]
         return Response(
             {
                 "data": data.isoformat(), "inicio": _local(inicio), "fim": _local(fim), "registro": _registro_dict(OcorrenciaPlantao.objects.filter(data=data).first()),
-                "automatico": _automatico(inicio, fim), "destinatarios": destinatarios,
+                "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "destinatarios": destinatarios,
+                "assinatura": config.assinatura_lo.strip(),
             }
         )
 
@@ -551,15 +556,24 @@ class PlantaoLivroView(APIView):
         except ValueError:
             return Response({"detail": "data deve ser AAAA-MM-DD"}, status=400)
         linhas = [
-            {"tipo": str(l.get("tipo") or "")[:40], "texto": str(l.get("texto") or "")[:1000]}
+            {
+                "tipo": str(l.get("tipo") or "")[:40], "texto": str(l.get("texto") or "")[:1000], "hora": livro.hora_valida(l.get("hora")),
+                "bloco": l["bloco"] if l.get("bloco") in livro.BLOCOS else "",
+            }
             for l in (dados.get("ocorrencias") or []) if isinstance(l, dict) and str(l.get("texto") or "").strip()
         ][:100]
         usuario = _usuario(request)
         o, criado = OcorrenciaPlantao.objects.get_or_create(data=data, defaults={"criado_por": usuario})
-        for campo, limite in (("plantao", 60), ("operador", 120), ("tecnico_encerra", 120), ("hora_encerra", 5), ("tecnico_inicia", 120), ("hora_inicia", 5)):
+        for campo, limite in (("plantao", 60), ("operador", 120), ("operador_noite", 120), ("tecnico_encerra", 120), ("hora_encerra", 5), ("tecnico_inicia", 120), ("hora_inicia", 5)):
             if campo in dados:
                 setattr(o, campo, str(dados[campo] or "")[:limite])
         o.ocorrencias = linhas
+        if dados.get("formato") in (1, 2):
+            o.formato = dados["formato"]
+        if "ajustes" in dados:
+            o.ajustes = livro.limpar_ajustes(dados["ajustes"])
+        if "observacao" in dados:
+            o.observacao = str(dados["observacao"] or "").strip()[:2000]
         if "texto" in dados:
             o.texto = str(dados["texto"] or "")[:20000]
         o.atualizado_por = usuario
@@ -617,7 +631,8 @@ class PlantaoLivroEnviarView(APIView):
         if not teste:
             o, _ = OcorrenciaPlantao.objects.get_or_create(data=data, defaults={"criado_por": _usuario(request)})
             o.enviado_em, o.enviado_por, o.enviado_para = timezone.now(), _usuario(request), "\n".join(destinatarios)
-            o.save(update_fields=["enviado_em", "enviado_por", "enviado_para"])
+            o.texto_enviado = texto[:20000]
+            o.save(update_fields=["enviado_em", "enviado_por", "enviado_para", "texto_enviado"])
         return Response({"enviado_para": destinatarios, "teste": teste, "enviado_em": _local(o.enviado_em) if (o and not teste) else None})
 
 

@@ -152,18 +152,20 @@ export const marcarItem = (data: string, codigo: string, feito: boolean, observa
   enviar<{ codigo: string; feito: ItemChecklist["feito"] }>("/plantao/checklist/", "POST", { data, codigo, feito, observacao });
 
 // ---------------------------------------------------------------- livro de ocorrências
+export type Bloco = "dia" | "noite"; // 07h-19h | 19h-07h
+/** Linha que o painel preenche sozinho (backend: core/livro.py). `texto` vem sem a hora e sem o ponto final; `hora` "HH:MM", vazia = conferir. */
+export type LinhaAutomatica = { chave: string; texto: string; hora: string; mostra_hora: boolean; bloco: Bloco; nota: string };
+export type AjusteLinha = { hora?: string; texto?: string; oculta?: boolean };
+export type OcorrenciaLivre = { tipo: string; texto: string; hora?: string; bloco?: Bloco | "" };
 export type RegistroLivro = {
   plantao: string; operador: string; tecnico_encerra: string; hora_encerra: string; tecnico_inicia: string; hora_inicia: string;
-  ocorrencias: { tipo: string; texto: string }[]; texto: string; atualizado_por: string; atualizado_em: string;
+  ocorrencias: OcorrenciaLivre[]; texto: string; atualizado_por: string; atualizado_em: string;
+  /** 1 = livros antigos (texto único, mostrado como foi salvo); 2 = duas seções. */
+  formato: number; operador_noite: string; ajustes: Record<string, AjusteLinha>; observacao: string; texto_enviado: string;
   enviado_em?: string | null; enviado_por?: string; enviado_para?: string[];
 };
 export type LivroResposta = {
-  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[];
-  automatico: {
-    informativos: { numero: number; ano: number; enviado_em: string; regioes: string[] }[];
-    avisos: { numero: number; ano: number; emitido_em: string; regioes: string[]; idap_municipios: string[]; idap_enviado_em: string | null }[];
-    idap: { numero: number; ano: number; canal: string; regioes: string[]; enviado_em: string }[];
-  };
+  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[];
 };
 export const fetchLivro = (data?: string) => getJson<LivroResposta>(`/plantao/livro/${data ? `?data=${data}` : ""}`);
 export const enviarLivro = (d: { data: string; assunto: string; texto: string; teste?: boolean; reenviar?: boolean }) =>
@@ -178,18 +180,38 @@ export const TIPOS_OCORRENCIA = [
   { id: "outra", rotulo: "Outra ocorrência" },
 ];
 
-const listaPt = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
-/** Texto do e-mail do L.O. no formato do procedimento 03 do protocolo (cabeçalho, técnicos, informativos/avisos, Idap, demais ocorrências). */
-export function textoLivro(data: string, f: Partial<RegistroLivro>, auto: LivroResposta["automatico"]): string {
-  const d = dataCurta(data);
-  const L: string[] = [`Data: ${d}`, `Plantão: ${f.plantao || "—"}`, `Operador: ${f.operador || "—"}`, "", "Ocorrências:"];
-  if (f.tecnico_encerra) L.push(`- Técnico que encerra o plantão: ${f.tecnico_encerra}${f.hora_encerra ? ` às ${f.hora_encerra.replace(":", "h")}` : ""}.`);
-  if (f.tecnico_inicia) L.push(`- Técnico que inicia o plantão: ${f.tecnico_inicia}${f.hora_inicia ? ` às ${f.hora_inicia.replace(":", "h")}` : ""}.`);
-  for (const i of auto.informativos) L.push(`- Informativo meteorológico n° ${pad(i.numero)}/${i.ano} enviado às ${hhmm(i.enviado_em).replace(":", "h")} para ${i.regioes.length ? `as regiões ${listaPt(i.regioes)}` : "as regiões do informativo"}.`);
-  for (const a of auto.avisos) L.push(`- Aviso meteorológico n° ${pad(a.numero)}/${a.ano} enviado às ${hhmm(a.emitido_em).replace(":", "h")} para ${a.regioes.length ? `as regiões ${listaPt(a.regioes)}` : "todas as regiões do estado"}.`);
-  for (const a of auto.avisos.filter((x) => x.idap_municipios.length)) L.push(`- SMS+TV enviado via IDAP-TV para os municípios ${listaPt(a.idap_municipios)} às ${hhmm(a.idap_enviado_em).replace(":", "h")} de ${dataBr(a.idap_enviado_em)}.`);
-  for (const e of auto.idap) L.push(`- Idap (${e.canal}) do informativo n° ${pad(e.numero)}/${e.ano}${e.regioes.length ? ` para ${listaPt(e.regioes)}` : ""} às ${hhmm(e.enviado_em).replace(":", "h")}.`);
-  for (const o of f.ocorrencias ?? []) if (o.texto.trim()) L.push(`- ${o.texto.trim()}`);
-  return L.join("\n");
+/** Bloco da linha: pela hora, quando há; senão o informado. */
+export const blocoDaHora = (hora: string | undefined, padrao: Bloco): Bloco => (hora ? (hora >= "07:00" && hora < "19:00" ? "dia" : "noite") : padrao);
+/** Minutos desde as 07 h (a madrugada vem depois da noite); sem hora vai para o fim do bloco. */
+const ordemHora = (hora: string) => (hora ? (Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3)) - 420 + 1440) % 1440 : 1440);
+
+export type LinhaLivro = { id: string; hora: string; texto: string; bloco: Bloco; mostraHora: boolean; oculta: boolean; auto?: LinhaAutomatica; indice?: number };
+/** Linhas automáticas (com as correções do técnico) e livres do turno, em ordem de hora. */
+export function linhasLivro(f: RegistroLivro, automaticas: LinhaAutomatica[]): LinhaLivro[] {
+  const autos = automaticas.map((l): LinhaLivro => {
+    const a = f.ajustes[l.chave] ?? {};
+    const hora = a.hora ?? l.hora;
+    return { id: l.chave, hora, texto: a.texto ?? l.texto, bloco: blocoDaHora(hora, l.bloco), mostraHora: l.mostra_hora, oculta: !!a.oculta, auto: l };
+  });
+  const livres = f.ocorrencias.map((o, i): LinhaLivro => ({ id: `livre:${i}`, hora: o.hora ?? "", texto: o.texto, bloco: blocoDaHora(o.hora, o.bloco || "dia"), mostraHora: true, oculta: false, indice: i }));
+  return [...autos, ...livres].sort((x, y) => ordemHora(x.hora) - ordemHora(y.hora)); // sort estável: empate mantém a ordem acima
 }
-export const assuntoLivro = (agora = new Date()) => `Ocorrências Gerais – ${pad(agora.getDate())}/${pad(agora.getMonth() + 1)}/${String(agora.getFullYear()).slice(2)} ${pad(agora.getHours())}/${pad(agora.getMinutes())}h`;
+
+/** Texto do e-mail do L.O. no formato dos e-mails reais da equipe: duas seções, linhas em ordem de hora, frases de troca, Obs. e assinatura. */
+export function textoLivro(data: string, f: RegistroLivro, automaticas: LinhaAutomatica[], assinatura: string): string {
+  const linhas = linhasLivro(f, automaticas).filter((l) => !l.oculta && l.texto.trim());
+  const dia = f.operador.trim() || "—";
+  const noite = f.operador_noite.trim() || dia; // em geral o mesmo técnico cobre as 24 h
+  const secao = (bloco: Bloco, plantao: string, operador: string, proximo: string, plantaoProximo: string) => [
+    `Data: ${dataBr(`${data}T12:00:00`)}`, `Plantão: ${plantao}`, `Operador: ${operador}`, "Ocorrências:",
+    ...linhas.filter((l) => l.bloco === bloco).map((l) => `- ${l.texto.trim().replace(/\.$/, "")}${l.mostraHora && l.hora ? ` às ${l.hora.replace(":", "h")}` : ""}.`),
+    `- Técnico(a) ${operador} encerrando o plantão das ${plantao.replace("-", " - ")}.`,
+    `- Técnico(a) ${proximo} iniciando o plantão das ${plantaoProximo.replace("-", " - ")}.`,
+  ];
+  return [
+    ...secao("dia", "07h-19h", dia, noite, "19h-07h"), "", ...secao("noite", "19h-07h", noite, f.tecnico_inicia.trim() || "—", "07h-19h"),
+    ...(f.observacao.trim() ? [`Obs.: ${f.observacao.trim()}`] : []), ...(assinatura ? ["", assinatura] : []),
+  ].join("\n");
+}
+/** Assunto com a data em que o turno começou (não a do envio). */
+export const assuntoLivro = (data: string) => `Ocorrências Gerais - ${dataBr(`${data}T12:00:00`)} - 07h / 07h.`;
