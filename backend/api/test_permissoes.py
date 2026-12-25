@@ -20,9 +20,11 @@ GRAVA = {
         ("patch", "/api/avisos-meteorologicos/999/"), ("post", "/api/avisos-meteorologicos/999/emitir/"), ("post", "/api/plantao/checklist/"),
         ("post", "/api/plantao/livro/"), ("post", "/api/plantao/livro/enviar/"), ("patch", "/api/informativos/999/"), ("post", "/api/informativos/999/enviar/"),
         ("post", "/api/informativos/999/envios/"), ("post", "/api/informativos/importacao-revisao/"),
+        ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"),
+        ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"),
     ],
-    "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/")],
-    "hidrologia": [("post", "/api/notas-hidrologicas/")],
+    "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],
+    "hidrologia": [("post", "/api/notas-hidrologicas/"), ("post", "/api/briefings/hidro/")],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
     "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("post", "/api/admin/migrate/")],
 }

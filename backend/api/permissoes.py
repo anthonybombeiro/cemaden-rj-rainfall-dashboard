@@ -47,6 +47,9 @@ ROTAS = {
     "informativos-envio": "meteorologia", "informativos-envio-validar": "meteorologia", "informativos-importacao-revisao": "meteorologia",
     "recomendacao-list": "geologia", "recomendacao-detail": "geologia", "acionamento-municipio-list": "geologia", "acionamento-municipio-detail": "geologia",
     "notas-hidrologicas": "hidrologia",
+    # Briefing: cada área valida a sua parte; número e envio são da Meteorologia.
+    "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
+    "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "avisos-risco-avisos": "aviso_*", "avisos-risco-atualizar": "aviso_*", "avisos-risco-boletins": "aviso_*",
 }

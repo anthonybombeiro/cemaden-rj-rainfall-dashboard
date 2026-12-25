@@ -12,6 +12,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `redes-sensiveis-plugfield-macae-wunderground.md` | Levantamento, correção de Macaé, validação e inventário das redes sensíveis |
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
+| `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
 | `floodhub.md` | Google Flood Hub: chave, dados, aba/mapa/detalhe, validação e alerta informativo |
 | `meteorologia-producao.md` | Produção da Meteorologia: plantão, checklist, livro de ocorrências, aviso, acumulados; migrações e testes |
 | `livro-ocorrencias-base-conhecimento.md` | Livro de ocorrências: levantamento dos 27 e-mails reais da equipe (04/11/2026) |

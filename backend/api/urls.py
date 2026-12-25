@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
@@ -159,6 +160,14 @@ urlpatterns = [
     path("notas-hidrologicas/rascunho/", NotaHidrologicaRascunhoView.as_view(), name="notas-hidrologicas-rascunho"),
     path("avisos-meteorologicos/<int:pk>/", AvisoMeteorologicoDetalheView.as_view(), name="avisos-meteorologicos-detalhe"),
     path("avisos-meteorologicos/<int:pk>/<str:acao>/", AvisoMeteorologicoAcaoView.as_view(), name="avisos-meteorologicos-acao"),
+    path("panoramas/", PanoramaView.as_view(), name="panoramas"),
+    path("briefings/", BriefingView.as_view(), name="briefings"),
+    path("briefings/met/", BriefingParteView.as_view(area="met"), name="briefings-met"),
+    path("briefings/hidro/", BriefingParteView.as_view(area="hidro"), name="briefings-hidro"),
+    path("briefings/geo/", BriefingParteView.as_view(area="geo"), name="briefings-geo"),
+    path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
+    path("tendencias/", TendenciaView.as_view(), name="tendencias"),
+    path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
     path("plantao/livro/", PlantaoLivroView.as_view(), name="plantao-livro"),
     path("plantao/pendencias/", PendenciasTecnicasView.as_view(), name="plantao-pendencias"),

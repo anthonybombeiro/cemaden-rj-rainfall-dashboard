@@ -38,7 +38,11 @@ def corrigir_municipios(Station, AlertRule, RiskAlert, aplicar=True):
 
 
 # Grafias que o painel usava até 25/12/2026 -> nome oficial (IBGE).
-RENOMEADOS = {"Cachoeira de Macacu": "Cachoeiras de Macacu", "Laje de Muriaé": "Laje do Muriaé", "Varre-Saí": "Varre-Sai"}
+RENOMEADOS = {
+    "Cachoeira de Macacu": "Cachoeiras de Macacu", "Laje de Muriaé": "Laje do Muriaé", "Varre-Saí": "Varre-Sai",
+    "Campo Dos Goytacazes": "Campos dos Goytacazes", "Jacarepaguá": "Rio de Janeiro",
+    "Juiz De Fora": "Juiz de Fora", "Patrocínio Do Muriaé": "Patrocínio do Muriaé", "Passa-Vinte": "Passa Vinte",
+}
 
 
 def renomear_municipios(aplicar=True):

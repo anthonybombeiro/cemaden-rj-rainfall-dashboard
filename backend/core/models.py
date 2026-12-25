@@ -1245,6 +1245,82 @@ class ItemPlantao(models.Model):
         return f"{self.data} · {self.codigo}"
 
 
+class PanoramaMeteorologico(models.Model):
+    """Previsão de curto prazo (nowcasting) do meteorologista: cenário atual e cenário futuro. Todo dia às 06 h e às 18 h, e em outros horários quando
+    precisar. O briefing do mesmo horário copia o texto. Existir o registro = foi validado por alguém."""
+
+    inicio = models.DateTimeField(unique=True, help_text="Hora do panorama; também é o começo da validade.")
+    fim = models.DateTimeField()
+    conteudo = models.JSONField(default=dict, blank=True, help_text="Campos do panorama (`core/panorama.py`, CAMPOS).")
+    validado_por = models.CharField(max_length=150, blank=True)
+    validado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-inicio"]
+        verbose_name = "panorama meteorológico"
+        verbose_name_plural = "panoramas meteorológicos"
+
+    def __str__(self):
+        return f"Panorama de {timezone.localtime(self.inicio):%d/%m/%Y %Hh%M}"
+
+
+class Briefing(models.Model):
+    """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
+    seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o
+    briefing sai. O painel não envia nada: marcar como enviado marca o item do checklist, e a linha entra no livro de ocorrências."""
+
+    class Periodo(models.TextChoices):
+        NOITE = "noite", "Noite"
+        DIA = "dia", "Manhã"
+
+    data = models.DateField(help_text="Data em que o turno começou (07 h).")
+    periodo = models.CharField(max_length=5, choices=Periodo.choices)
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº da equipe, digitado pelo técnico.")
+    ano = models.PositiveIntegerField()
+    partes = models.JSONField(default=dict, blank=True, help_text="área → {conteudo, mapas, por, em} (`core/briefing.py`, AREAS). `por` vazio = saiu sem validação.")
+    panorama = models.JSONField(null=True, blank=True, help_text="Panorama como saiu no briefing (copiado ao marcar como enviado).")
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data", "periodo"]
+        constraints = [models.UniqueConstraint(fields=["data", "periodo"], name="unique_briefing_turno_periodo")]
+        verbose_name = "briefing"
+        verbose_name_plural = "briefings"
+
+    def __str__(self):
+        return f"Briefing nº {self.numero or '—'}/{self.ano} · {self.data} {self.get_periodo_display()}"
+
+
+class Tendencia(models.Model):
+    """Previsão e tendência meteorológica para os próximos dias (segunda e quinta, em geral 4 dias), uma por turno. Número da equipe, digitado pelo
+    técnico. Como no briefing, o painel não envia: marcar como enviada marca o item do checklist."""
+
+    data = models.DateField(unique=True, help_text="Data em que o turno começou (07 h).")
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº da equipe, digitado pelo técnico.")
+    ano = models.PositiveIntegerField()
+    resumo = TextFieldSeguro(blank=True)
+    dias = models.JSONField(default=list, blank=True, help_text="[{data, texto, tmax, tmin, icone}] em ordem de data.")
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "tendência meteorológica"
+        verbose_name_plural = "tendências meteorológicas"
+
+    def __str__(self):
+        return f"Tendência nº {self.numero or '—'}/{self.ano} · {self.data}"
+
+
 class PendenciaTecnica(models.Model):
     """Problema de infraestrutura do plantão (internet, VPN, equipamento) que passa de um turno para o outro no Livro de ocorrências até ser resolvido.
     Nada é apagado: a pendência resolvida fica como histórico, com quem abriu e quem resolveu."""

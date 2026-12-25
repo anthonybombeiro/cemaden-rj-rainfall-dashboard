@@ -44,6 +44,9 @@ export function Cabecalho({ altura, children }: { altura: number; children: Reac
 }
 
 /** Rodapé com os símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo do Estado. */
+/** Perfis citados em todas as artes: o CEMADEN-RJ, que faz o produto, e a Defesa Civil Estadual. */
+export const PERFIS = ["@cemadenrj", "@defesacivil_rj"];
+
 export function Rodape({ altura, fonte, children }: { altura: number; fonte?: boolean; children: ReactNode }) {
   return (
     <div style={{ flex: "none", height: altura, background: COR.marinho, color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 52px" }}>
@@ -86,7 +89,7 @@ export function ajustarArte(raiz: HTMLElement): boolean {
 
 // Só a Poppins: a fonte reserva do Next ("Poppins Fallback") depende da Arial instalada e falha em quem não a tem (Linux, Android).
 const FAMILIA = poppins.style.fontFamily.split(",")[0];
-const carregarFontes = () => Promise.allSettled([400, 500, 600, 700, 800].map((p) => document.fonts.load(`${p} 20px ${FAMILIA}`)));
+export const carregarFontes = () => Promise.allSettled([400, 500, 600, 700, 800].map((p) => document.fonts.load(`${p} 20px ${FAMILIA}`)));
 
 /** Pré-visualização reduzida da arte e botão que baixa o PNG em tamanho cheio (2×). `bloqueio`: motivo para não deixar baixar (ex.: falta o texto).
  * `aoBaixar` roda no clique, antes de gerar a imagem (ex.: copiar a legenda). */

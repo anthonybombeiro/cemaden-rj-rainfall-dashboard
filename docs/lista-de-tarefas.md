@@ -22,9 +22,9 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * Precisa do usuário: lista de e-mails dos municípios e o texto-padrão.
 
 ### 3. Briefing e tendência produzidos no painel
-Pedido do usuário em 24/12/2026. Hoje os dois são feitos fora do painel, com numeração própria da equipe.
-* Tendência: levantamento em `docs/protocolos-meteorologia-levantamento.md` (§4.4 e §5.4). Briefing: falta levantar o modelo.
-* Continuar a numeração existente (o usuário informa o último número de cada um); depois disso o painel preenche o número do checklist no lugar do técnico.
+Pedido do usuário em 24/12/2026. Feitos, ainda não publicados: panorama meteorológico e briefing na estrutura definida pelo usuário em 25/12/2026. Próximo passo: rever a tendência com ele. Detalhes: `docs/briefing-e-tendencia.md`.
+* Falta o usuário confirmar o texto de 2026 e aprovar as artes.
+* Depois: o painel preencher o número no lugar do técnico, continuando a numeração da equipe.
 
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
