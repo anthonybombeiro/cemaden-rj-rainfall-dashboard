@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-import { CoberturaPrevisao, fetchCoberturaPrevisao } from "@/lib/api";
+import { CoberturaPrevisao, fetchCoberturaPrevisao, registrarAdiamentoPrevisao } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
 // Aviso diário (28/10/2026): a partir das 16 h (Brasília), enquanto a previsão de AMANHÃ não estiver completa — as 11 REDECs e o texto
 // geral do estado — aparece esta faixa com o que falta e um botão para abrir o cadastro já no dia seguinte. Some quando fica completo;
-// "Lembrar em 30 min" esconde a faixa por meia hora (guardado só neste navegador).
+// "Lembrar em 30 min" esconde a faixa por meia hora neste navegador e registra o
+// adiamento no servidor, para o robô da previsão (backend/core/pontualidade_previsao.py) saber que o atraso foi pedido.
 
 const TZ = "America/Sao_Paulo";
 const HORA_AVISO = 16 * 60;
@@ -87,6 +88,7 @@ export default function PrevisaoAmanhaBanner({ onCadastrar, onPendente }: { onCa
       /* sem armazenamento: adia só nesta sessão */
     }
     setAdiado(true);
+    registrarAdiamentoPrevisao(cob.data).catch(() => {}); // sem rede: a faixa some do mesmo jeito
   };
   return (
     // 02/12/2026: UMA linha em qualquer tela (antes eram 3 no celular): texto curto no celular, completo no título.

@@ -1565,3 +1565,121 @@ class UsuarioLog(models.Model):
         ordering = ["-id"]
         verbose_name = "registro de usuários"
         verbose_name_plural = "registros de usuários"
+
+
+class PresencaPainel(models.Model):
+    """Primeiro e último acesso de cada usuário ao painel em cada dia (a sessão do Django dura semanas, então `last_login` não diz se a pessoa
+    entrou hoje). Serve só para explicar o atraso da previsão (`core/pontualidade_previsao.py`)."""
+
+    usuario = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="presencas")
+    data = models.DateField(db_index=True)
+    primeiro_em = models.DateTimeField()
+    ultimo_em = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-data", "usuario"]
+        constraints = [models.UniqueConstraint(fields=["usuario", "data"], name="unique_presenca_usuario_dia")]
+        verbose_name = "presença no painel"
+        verbose_name_plural = "presenças no painel"
+
+    def __str__(self):
+        return f"{self.data} · {self.usuario}"
+
+
+class PrevisaoAdiamento(models.Model):
+    """Cada clique em "Lembrar em 30 min" na faixa da previsão pendente."""
+
+    data_previsao = models.DateField(db_index=True)
+    usuario = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, related_name="+")
+    nome = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField()
+    ate = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "adiamento da previsão"
+        verbose_name_plural = "adiamentos da previsão"
+
+    def __str__(self):
+        return f"{self.data_previsao} · {self.nome}"
+
+
+class PrevisaoPontualidade(models.Model):
+    """Histórico: a previsão de cada dia saiu no prazo? Uma linha por data prevista, gravada pelo robô (`core/pontualidade_previsao.py`)."""
+
+    class Situacao(models.TextChoices):
+        PENDENTE = "pendente", "Atrasada, ainda não concluída"
+        NO_PRAZO = "no_prazo", "No prazo"
+        ATRASADA = "atrasada", "Concluída com atraso"
+        NAO_FEITA = "nao_feita", "Não foi concluída"
+
+    class Motivo(models.TextChoices):
+        ADIOU = "adiou", "Pediu para lembrar depois"
+        INCOMPLETA = "incompleta", "Começou e não terminou"
+        PAINEL_ABERTO = "painel_aberto", "Painel aberto após o prazo, sem adiar"
+        SAIU_ANTES = "saiu_antes", "Entrou no dia, mas não após o prazo"
+        NAO_ENTROU = "nao_entrou", "Ninguém da equipe entrou no dia"
+
+    data_previsao = models.DateField(unique=True)
+    prazo = models.DateTimeField()
+    situacao = models.CharField(max_length=10, choices=Situacao.choices, default=Situacao.PENDENTE, db_index=True)
+    motivo = models.CharField(max_length=15, choices=Motivo.choices, blank=True)
+    detalhe = models.TextField(blank=True)
+    concluida_em = models.DateTimeField(null=True, blank=True)
+    aviso_em = models.DateTimeField(null=True, blank=True, help_text="Primeiro aviso enviado.")
+    reforco_em = models.DateTimeField(null=True, blank=True, help_text="Segundo aviso enviado.")
+    encerramento_em = models.DateTimeField(null=True, blank=True, help_text="Mensagem de que a previsão foi concluída.")
+
+    class Meta:
+        ordering = ["-data_previsao"]
+        verbose_name = "pontualidade da previsão"
+        verbose_name_plural = "pontualidade da previsão"
+
+    def __str__(self):
+        return f"{self.data_previsao} · {self.get_situacao_display()}"
+
+
+class FechamentoPlantao(models.Model):
+    """Histórico: como terminou cada turno da meteorologia (07 h → 07 h). Uma linha por turno, gravada pelo robô (`core/fechamento_plantao.py`)."""
+
+    data = models.DateField(unique=True, help_text="Data em que o turno começou (07 h).")
+    livro_enviado_em = models.DateTimeField(null=True, blank=True, help_text="Envio do L.O. pelo painel, como o robô o viu pela primeira vez.")
+    nao_marcados = models.JSONField(default=list, blank=True, help_text="Itens do checklist sem marca na conferência das 07h30.")
+    marcados_tarde = models.JSONField(default=list, blank=True, help_text="Itens marcados mais de 30 min depois do horário.")
+    detalhe = models.TextField(blank=True)
+    aviso_em = models.DateTimeField(null=True, blank=True)
+    encerramento_em = models.DateTimeField(null=True, blank=True, help_text="Mensagem de que o L.O. atrasado foi enviado.")
+    conferido_em = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "fechamento do plantão"
+        verbose_name_plural = "fechamentos do plantão"
+
+    def __str__(self):
+        return f"Plantão de {self.data}"
+
+
+class ConfiguracaoPontualidade(models.Model):
+    """Configuração dos avisos do robô: previsão atrasada e fechamento do plantão (uma linha só, pk=1; Admin)."""
+
+    ativo = models.BooleanField(default=True, help_text="Desmarque para desligar todos os avisos.")
+    avisar_previsao = models.BooleanField(default=True, help_text="Previsão de amanhã não concluída até as 16h.")
+    avisar_plantao = models.BooleanField(default=True, help_text="Às 07h30: livro de ocorrências não enviado e checklist incompleto ou atrasado.")
+    destinatarios = models.TextField(blank=True, help_text="E-mails que recebem o aviso, um por linha. Vazio = só grava o histórico, sem enviar.")
+
+    class Meta:
+        verbose_name = "configuração dos avisos do robô"
+        verbose_name_plural = "configuração dos avisos do robô"
+
+    @classmethod
+    def obter(cls) -> "ConfiguracaoPontualidade":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return "Configuração dos avisos do robô"

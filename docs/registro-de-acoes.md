@@ -1231,3 +1231,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** `PERFIS` em `ArteComum.tsx` (`@cemadenrj` e `@defesacivil_rj`), usado nos acumulados e no aviso, que não citava nenhum perfil. O briefing usa a mesma lista no PR 17.
 - **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
 - **Aprovação e publicação:** o usuário confirmou o @cemadenrj às 07h55; no ar às 08h03, com o PR 21. Conferido em produção nas duas artes.
+
+## 25/12/2026 — Robô de avisos: previsão atrasada, livro de ocorrências e checklist (PR 14, NÃO publicado)
+
+- **Por quê:** o usuário pediu, em 24/12, um robô que avise quando a previsão do tempo atrasar e diga por quê (adiada no painel ou esquecida) e, depois, que acompanhe também o envio do livro de ocorrências e o checklist.
+- **O quê:** `core/pontualidade_previsao.py` avisa às 16h30 e às 18h e quando a previsão atrasada é concluída; `core/fechamento_plantao.py` confere às 07h30 o plantão que terminou e manda um e-mail só se houver pendência; `core/avisos_robo.py` faz o envio. O clique em "Lembrar em 30 min" e o primeiro e o último acesso de cada usuário no dia passam a ser gravados. Regras em `robo-de-avisos.md`.
+- **Decisões do usuário:** aviso por e-mail agora, Telegram depois. **Ainda a confirmar:** prazo de 16h (o checklist diz 15h30), um só aviso por plantão e tolerância de 30 minutos.
+- **Equipe da previsão:** contas ativas dos tipos Meteorologista e Técnico em Meteorologia. A rota nova `previsao-adiar` está na área Meteorologia de `api/permissoes.py`.
+- **Verificado:** 347 testes do servidor (já com a `main` 42e7953) e build do site. Não testado: envio real de e-mail e MySQL de produção.
+- **Pendências para publicar:** autorização do usuário, e-mails de destino no Admin, e número e dependência da migração (hoje `0060_robo_avisos`, provisória).

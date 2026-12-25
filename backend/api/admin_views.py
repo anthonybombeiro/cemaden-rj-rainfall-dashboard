@@ -172,6 +172,17 @@ class AdminOpsView(APIView):
                     nm = nm_automatico.sincronizar_se_vencido(10)
                     if nm is not None:
                         saida.write(f"\n  nm automático: {nm}")
+                if source == "cemaden_mctic":  # carona (cron de 5 min, 120 s; o do INEA tem só 25 s, pouco para enviar e-mail): previsão atrasada e fechamento do plantão
+                    from core import fechamento_plantao, pontualidade_previsao
+
+                    for nome, robo in (("previsão", pontualidade_previsao), ("fechamento do plantão", fechamento_plantao)):
+                        try:
+                            feito = robo.verificar()
+                            if feito is not None:
+                                saida.write(f"\n  {nome}: {feito}")
+                        except Exception as exc:  # noqa: BLE001 - a carona nunca derruba a ingestão
+                            logger.exception("Falha na carona do robô: %s", nome)
+                            saida.write(f"\n  {nome} (carona): falhou ({exc.__class__.__name__})")
                 if source == "redemet":  # carona (cron de 15 min): grava a verificação Previsto × Observado de ontem (depois das 00h20 e de novo depois das 06h)
                     try:
                         from core import verificacao

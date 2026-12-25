@@ -337,3 +337,54 @@ class RetiradaAcumuladoAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+from core.models import ConfiguracaoPontualidade, FechamentoPlantao, PresencaPainel, PrevisaoAdiamento, PrevisaoPontualidade  # noqa: E402
+
+
+class SomenteLeituraAdmin(admin.ModelAdmin):
+    """Registros gravados pelo painel: só consulta."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PrevisaoPontualidade)
+class PrevisaoPontualidadeAdmin(SomenteLeituraAdmin):
+    list_display = ("data_previsao", "situacao", "motivo", "prazo", "concluida_em", "aviso_em")
+    list_filter = ("situacao", "motivo")
+
+
+@admin.register(FechamentoPlantao)
+class FechamentoPlantaoAdmin(SomenteLeituraAdmin):
+    list_display = ("data", "livro_enviado_em", "sem_marca", "com_atraso", "aviso_em")
+
+    @admin.display(description="Itens não marcados")
+    def sem_marca(self, obj):
+        return len(obj.nao_marcados)
+
+    @admin.display(description="Itens marcados com atraso")
+    def com_atraso(self, obj):
+        return len(obj.marcados_tarde)
+
+
+@admin.register(PrevisaoAdiamento)
+class PrevisaoAdiamentoAdmin(SomenteLeituraAdmin):
+    list_display = ("data_previsao", "nome", "criado_em", "ate")
+
+
+@admin.register(PresencaPainel)
+class PresencaPainelAdmin(SomenteLeituraAdmin):
+    list_display = ("data", "usuario", "primeiro_em", "ultimo_em")
+
+
+@admin.register(ConfiguracaoPontualidade)
+class ConfiguracaoPontualidadeAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return not ConfiguracaoPontualidade.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
