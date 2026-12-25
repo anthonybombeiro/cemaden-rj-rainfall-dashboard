@@ -1,7 +1,8 @@
 """Usuários do painel, só para administradores (23/12/2026): listar, criar, editar, ativar/desativar, redefinir senha e ver o registro.
 
 O acesso a estas rotas é controlado em api/permissoes.py. Não há exclusão: desativar impede a entrada e preserva quem lançou o quê.
-A senha provisória é gerada aqui, devolvida uma única vez e nunca registrada."""
+Com o convite ligado (core/convite_usuario.py), a conta nova recebe um e-mail para confirmar o cadastro e criar a senha.
+Sem ele, ou ao redefinir, a senha provisória é gerada aqui, devolvida uma única vez e nunca registrada."""
 from __future__ import annotations
 
 import secrets
@@ -15,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.permissoes import ADMIN, AREAS, ROTULOS, TIPOS, tipo_do_usuario
+from core import convite_usuario as convite
 from core.models import PerfilUsuario, UsuarioLog
 
 User = get_user_model()
@@ -24,7 +26,7 @@ ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 def _dados(u) -> dict:
     p = getattr(u, "perfil", None)
     return {"id": u.id, "username": u.username, "nome": u.first_name, "email": u.email, "tipo": tipo_do_usuario(u), "ativo": u.is_active,
-            "ultimo_acesso": u.last_login, "trocar_senha": bool(p and p.trocar_senha)}
+            "ultimo_acesso": u.last_login, "trocar_senha": bool(p and p.trocar_senha), "aguardando_confirmacao": convite.pendente(u)}
 
 
 def _senha() -> str:
@@ -33,6 +35,12 @@ def _senha() -> str:
 
 def _registrar(request, acao: str, u, detalhe: str = "") -> None:
     UsuarioLog.objects.create(acao=acao, usuario=u.username, detalhe=detalhe[:300], autor=request.user.get_username())
+
+
+def _convidar(request, u) -> dict:
+    erro = convite.enviar(u, ROTULOS[tipo_do_usuario(u)])
+    _registrar(request, "Enviar convite", u, f"Falhou: {erro}" if erro else "E-mail enviado")
+    return {"enviado": not erro, "erro": erro, "email": u.email}
 
 
 def _validar(b: dict, atual=None) -> tuple[dict, list[str]]:
@@ -80,7 +88,7 @@ def _sem_cache(dados: dict, status: int = 200) -> Response:
 
 
 class UsuariosView(APIView):
-    """GET /api/usuarios/ — contas e últimos registros. POST — cria: {username, nome, email, tipo, ativo}; devolve a senha provisória uma vez."""
+    """GET /api/usuarios/ — contas e últimos registros. POST — cria: {username, nome, email, tipo, ativo}; envia o convite ou, com ele desligado, devolve a senha provisória uma vez."""
 
     def get(self, request):
         return _sem_cache(
@@ -98,13 +106,16 @@ class UsuariosView(APIView):
         d, erros = _validar(request.data)
         if erros:
             return Response({"erros": erros}, status=400)
-        senha = _senha()
+        convidar = convite.ligado() and d["ativo"]
+        senha = None if convidar else _senha()  # None = sem senha utilizável até a confirmação
         with transaction.atomic():
             u = User(username=d["username"], first_name=d["nome"], email=d["email"], is_active=d["ativo"])
             u.set_password(senha)
             _aplicar_tipo(u, d["tipo"], trocar_senha=True)
             _registrar(request, "Cadastrar", u, ROTULOS[d["tipo"]])
-        return _sem_cache({**_dados(User.objects.get(pk=u.pk)), "senha_provisoria": senha}, 201)
+        u = User.objects.get(pk=u.pk)
+        extra = {"convite": _convidar(request, u)} if convidar else {"senha_provisoria": senha}
+        return _sem_cache({**_dados(u), **extra}, 201)
 
 
 class UsuarioView(APIView):
@@ -145,3 +156,17 @@ class UsuarioSenhaView(APIView):
             PerfilUsuario.objects.update_or_create(usuario=u, defaults={"trocar_senha": True})
             _registrar(request, "Redefinir senha", u)
         return _sem_cache({"senha_provisoria": senha})
+
+
+class UsuarioConviteView(APIView):
+    """POST /api/usuarios/<id>/convite/ — reenvia o e-mail a quem ainda não confirmou o cadastro."""
+
+    def post(self, request, pk: int):
+        u = User.objects.select_related("perfil").filter(pk=pk).first()
+        if u is None:
+            return Response({"erros": ["Usuário não encontrado."]}, status=404)
+        if not convite.ligado():
+            return Response({"erros": ["O convite por e-mail não está configurado no servidor."]}, status=503)
+        if not convite.pendente(u) or not u.is_active or not u.email:
+            return Response({"erros": ["O convite só vale para conta ativa, com e-mail e ainda não confirmada."]}, status=400)
+        return _sem_cache({"convite": _convidar(request, u)})
