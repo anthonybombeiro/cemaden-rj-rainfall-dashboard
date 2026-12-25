@@ -18,7 +18,9 @@ Operador, técnico e especialistas também suspendem e reativam estações.
 ## Onde fica
 - **Produção → Usuários** (só administrador): contas, tipos, "Agir como" e registro de alterações.
 - **Topo da tela, no nome da pessoa** (todos): Meu Perfil, com nome e senha.
-- Senha provisória gerada pelo painel e mostrada uma vez; quem entra com ela cai na troca. Não há exclusão, só desativação. Ninguém tira o próprio acesso de administrador.
+- **Usuário novo recebe um convite por e-mail** (`core/convite_usuario.py`): confirma o cadastro pelo link pessoal e cria a senha em `/#confirmar=…`. O link vale 7 dias e uma vez só. Até confirmar, a conta fica sem senha utilizável: a senha padrão (`SENHA_PADRAO_USUARIOS`, só no `.env`, nunca no repositório, que é público) não abre o painel nem o `/admin/`; ela é pedida apenas na tela de confirmação. "Reenviar convite" fica na lista. Com a variável vazia, o convite fica desligado e vale a regra abaixo.
+- A entrada aceita o usuário ou o e-mail.
+- Ao redefinir a senha: senha provisória gerada pelo painel e mostrada uma vez; quem entra com ela cai na troca. Não há exclusão, só desativação. Ninguém tira o próprio acesso de administrador.
 
 ## Como funciona
 - `backend/api/permissoes.py` é a fonte única: tipos, áreas e a área de cada rota de gravação. É a permissão padrão da API.

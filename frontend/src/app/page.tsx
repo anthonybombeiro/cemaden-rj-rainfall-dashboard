@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import ConfirmarCadastro from "@/components/ConfirmarCadastro";
 import Dashboard from "@/components/Dashboard";
 import Login from "@/components/Login";
 import { AuthUser, fetchMe, logout as apiLogout } from "@/lib/api";
@@ -17,9 +18,12 @@ type AuthState = "checking" | "anon" | "authed";
 export default function HomePage() {
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [convite, setConvite] = useState<string | null>(null); // link do e-mail de boas-vindas
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- o endereço só existe no navegador (site estático)
+    setConvite(location.hash.match(/^#confirmar=([\w-]+\.[\w-]+)$/)?.[1] ?? null);
     fetchMe()
       .then((u) => {
         if (!cancelled) {
@@ -34,6 +38,11 @@ export default function HomePage() {
       cancelled = true;
     };
   }, []);
+
+  if (convite) {
+    const fechar = () => { history.replaceState(null, "", "/"); setConvite(null); };
+    return <ConfirmarCadastro codigo={convite} onSair={fechar} onPronto={(u) => { setUser(u); setAuthState("authed"); fechar(); }} />;
+  }
 
   if (authState === "checking") {
     return (
