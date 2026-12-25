@@ -1245,6 +1245,37 @@ class ItemPlantao(models.Model):
         return f"{self.data} · {self.codigo}"
 
 
+class PendenciaTecnica(models.Model):
+    """Problema de infraestrutura do plantão (internet, VPN, equipamento) que passa de um turno para o outro no Livro de ocorrências até ser resolvido.
+    Nada é apagado: a pendência resolvida fica como histórico, com quem abriu e quem resolveu."""
+
+    class Categoria(models.TextChoices):
+        INTERNET = "internet", "Internet"
+        VPN = "vpn", "VPN"
+        COMPUTADOR = "computador", "Computador"
+        AR = "ar", "Ar-condicionado"
+        OUTRA = "outra", "Outra"
+
+    turno = models.DateField(db_index=True, help_text="Turno em que foi registrada: aparece no livro a partir dele.")
+    desde = models.DateField(help_text="Dia em que o problema começou (pode ser antes do registro).")
+    categoria = models.CharField(max_length=20, choices=Categoria.choices)
+    descricao = models.CharField(max_length=300)
+    criada_por = models.CharField(max_length=150, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    resolvida_em = models.DateTimeField(null=True, blank=True, db_index=True)
+    resolvida_por = models.CharField(max_length=150, blank=True)
+    solucao = models.CharField(max_length=300, blank=True)
+    historico = models.JSONField(default=list, blank=True, help_text="Quem abriu, resolveu e reabriu, e quando.")
+
+    class Meta:
+        ordering = ["-desde", "-id"]
+        verbose_name = "pendência técnica do plantão"
+        verbose_name_plural = "pendências técnicas do plantão"
+
+    def __str__(self):
+        return f"{self.get_categoria_display()}: {self.descricao[:60]}"
+
+
 class ConfiguracaoPlantao(models.Model):
     """Configuração do plantão da meteorologia (uma linha só, pk=1; Admin): destinatários do e-mail do L.O. (um por linha). Ficam aqui
     e não no código para não expor e-mails pessoais."""

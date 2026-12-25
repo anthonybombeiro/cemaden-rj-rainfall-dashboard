@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 
 from api.apoio_testes import criar_usuario
 from core import plantao
-from core.models import AvisoMeteorologico, ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station, SuspensaoEstacao
+from core.models import AvisoMeteorologico, ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, PendenciaTecnica, Reading, RiskAlert, Source, Station, SuspensaoEstacao
 
 
 def local(ano, mes, dia, h=0, m=0):
@@ -658,6 +658,30 @@ class LivroLinhasTest(Base):
         self.assertEqual(o[0]["envio"], {"canal": "Idap (SMS)", "assunto": "chuvas intensas", "regioes": ["SUL II"], "municipios": ["Magé"]})
         self.assertEqual(["envio" in x for x in o], [True, False, False])
         self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["autonomos"], ["Angra dos Reis", "Petrópolis", "Rio de Janeiro"])
+
+    def test_pendencia_tecnica_passa_de_turno_ate_ser_resolvida(self):
+        def no_turno(dia):
+            r = self.client.get("/api/plantao/livro/", {"data": f"2026-11-{dia:02d}"})
+            return [(p["categoria_rotulo"], bool(p["resolvida"])) for p in r.data["pendencias_tecnicas"]]
+
+        url, corpo = "/api/plantao/pendencias/", {"data": "2026-11-03", "categoria": "internet", "descricao": " Instável  à noite ", "desde": "2026-11-01"}
+        for ruim in ({"categoria": "x"}, {"descricao": " "}, {"desde": "2026-11-04"}, {"data": "2999-01-01"}, {"data": "ontem"}):
+            self.assertEqual(self.client.post(url, {**corpo, **ruim}, format="json").status_code, 400, ruim)
+        r = self.client.post(url, corpo, format="json")
+        self.assertEqual((r.status_code, r.data["descricao"], r.data["desde"], r.data["criada_por"]), (201, "Instável à noite", "2026-11-01", "Técnico"))
+        self.assertEqual([no_turno(d) for d in (2, 3, 6)], [[], [("Internet", False)], [("Internet", False)]])  # não muda livro anterior ao registro
+        pk = r.data["id"]
+        self.assertEqual(self.client.post(f"{url}{pk}/reabrir/").status_code, 409)
+        self.assertEqual(self.client.post(f"{url}{pk}/resolver/", {"solucao": "Roteador trocado"}, format="json").data["resolvida"]["solucao"], "Roteador trocado")
+        self.assertEqual(self.client.post(f"{url}{pk}/resolver/").status_code, 409)
+        PendenciaTecnica.objects.filter(pk=pk).update(resolvida_em=local(2026, 11, 5, 6, 59))  # ainda no turno de 04/11
+        self.assertEqual([no_turno(d) for d in (3, 4, 5)], [[("Internet", False)], [("Internet", True)], []])
+        self.assertEqual(self.client.post(f"{url}{pk}/reabrir/").status_code, 200)
+        self.assertEqual(no_turno(5), [("Internet", False)])
+        self.assertEqual([h["acao"] for h in PendenciaTecnica.objects.get(pk=pk).historico], ["abriu", "resolveu: Roteador trocado", "reabriu"])
+        self.assertEqual(len(self.client.get(url).data["pendencias"]), 1)
+        self.client.force_authenticate(criar_usuario("avancado", "consulta", password="x"))
+        self.assertEqual(self.client.post(url, corpo, format="json").status_code, 403)
 
     def test_assinatura_e_texto_enviado(self):
         c = ConfiguracaoPlantao.obter()
