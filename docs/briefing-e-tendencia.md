@@ -56,7 +56,9 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 * **Texto do briefing:** cabeçalho e fechamento de um briefing de julho de 2025, na ordem definida em 25/12/2026.
 * **Texto da tendência:** `docs/protocolos-meteorologia-levantamento.md` §4.4. As frases finais são as do briefing (a confirmar).
-* **Artes:** desenho das que a equipe faz hoje (briefing 1080×1350, carrossel; tendência 1080×1920). A letra se ajusta e o texto nunca é cortado. Só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
+* **Artes do briefing:** 1080×1350, carrossel, no modelo aprovado para o aviso e os acumulados (`ArteComum.tsx`), a pedido do usuário em 25/12/2026. O das 06 h tem faixa laranja e sol ("Manhã"); o das 18 h, faixa azul e lua ("Noite"). Nos mapas, cada nível vira etiqueta colorida; linha escrita fora do formato "Risco ALTO: …" sai como foi digitada.
+* **Arte da tendência:** 1080×1920, ainda no desenho antigo; será refeita na revisão da tendência.
+* A letra se ajusta e o texto nunca é cortado. As artes só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
 
 ## Código
 

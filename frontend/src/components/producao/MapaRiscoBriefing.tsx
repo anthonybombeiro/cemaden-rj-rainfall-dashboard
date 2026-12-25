@@ -8,6 +8,7 @@ import { computeBBox, GeoJsonFeatureCollection, geometryToPath, makeProjector } 
 
 const LARGURA = 860;
 const ALTURA = 520;
+const SEM_NIVEL = "#cbd5e1";
 type Desenho = { municipios: { chave: string; d: string }[]; redecs: string[] };
 let pronto: Promise<Desenho> | null = null;
 
@@ -45,15 +46,16 @@ export default function MapaRiscoBriefing({ mapa, legenda = true }: { mapa: Mapa
   const desenho = useDesenhoRj();
   const cores = useMemo(() => new Map(Object.entries(mapa).map(([m, n]) => [normalizeMunicipioName(m), RISK_LEVEL_COLORS[n]])), [mapa]);
   if (!desenho) return <div style={{ aspectRatio: `${LARGURA}/${ALTURA}` }} />;
+  const itens = [...RISK_LEGEND_ITEMS, ...(desenho.municipios.some((m) => !cores.has(m.chave)) ? [{ cor: SEM_NIVEL, rotulo: "Não informado" }] : [])];
   return (
     <div>
       <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} style={{ display: "block", width: "100%" }} role="img" aria-label="Mapa do risco por município">
-        {desenho.municipios.map((m) => <path key={m.chave} d={m.d} fill={cores.get(m.chave) ?? "#cbd5e1"} stroke="#fff" strokeWidth={0.8} />)}
-        {desenho.redecs.map((d, i) => <path key={i} d={d} fill="none" stroke="#0a2a68" strokeWidth={2} strokeLinejoin="round" />)}
+        {desenho.municipios.map((m) => <path key={m.chave} d={m.d} fill={cores.get(m.chave) ?? SEM_NIVEL} stroke="#fff" strokeWidth={0.8} />)}
+        {desenho.redecs.map((d, i) => <path key={i} d={d} fill="none" stroke="#152f60" strokeWidth={2} strokeLinejoin="round" />)}
       </svg>
       {legenda && (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 16px", fontSize: "1em" }}>
-          {RISK_LEGEND_ITEMS.map((l) => (
+          {itens.map((l) => (
             <span key={l.rotulo} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <i style={{ display: "inline-block", width: "0.85em", height: "0.85em", borderRadius: 3, background: l.cor, border: "1px solid #64748b" }} />{l.rotulo}
             </span>
