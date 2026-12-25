@@ -4,6 +4,7 @@ import { Check, Clipboard, Send } from "lucide-react";
 import { useState } from "react";
 
 import { dataLonga, Produto } from "@/lib/briefing";
+import { usePode } from "@/lib/permissoes";
 import { hhmm } from "@/lib/producaoMet";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 
 /** Cabeçalho de briefing e tendência: número digitado pelo técnico (com o último usado ao lado), copiar, salvar e marcar como enviado. */
 export default function BarraProduto({ titulo, resposta, numero, texto, ocupado, sujo, rotuloSalvar = "Salvar", onNumero, onSalvar, onEnviar, onDesfazer }: Props) {
+  const edita = usePode("meteorologia"); // número e envio são da Meteorologia
   const [copiado, setCopiado] = useState(false);
   const { registro, no_checklist, numeracao, ano } = resposta;
   const enviado = registro ? registro.enviado_em && { em: registro.enviado_em, por: registro.enviado_por } : no_checklist;
@@ -32,7 +34,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
         <h2 className="text-sm font-bold">{titulo}</h2>
         <label className="flex items-center gap-1 text-sm">nº
           <input
-            value={numero} onChange={(e) => onNumero(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={5} aria-label="Número"
+            value={numero} onChange={(e) => onNumero(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={5} disabled={!edita} aria-label="Número"
             className={`w-20 rounded border px-2 py-1 text-sm font-bold ${numero ? "border-gray-300" : "border-amber-500"}`}
           />
           /{ano}
@@ -42,8 +44,8 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
           <button type="button" onClick={copiar} className={`${botao} border hover:bg-gray-50`}>
             {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
           </button>
-          <button type="button" onClick={onSalvar} disabled={ocupado} className={`${botao} ${enviado ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-blue-600 text-blue-700 hover:bg-blue-50"}`}>{rotuloSalvar}</button>
-          {!enviado && (
+          {edita && <button type="button" onClick={onSalvar} disabled={ocupado} className={`${botao} ${enviado ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-blue-600 text-blue-700 hover:bg-blue-50"}`}>{rotuloSalvar}</button>}
+          {edita && !enviado && (
             <button type="button" onClick={onEnviar} disabled={ocupado || !numero} title={numero ? undefined : "Digite o número primeiro"} className={`${botao} bg-blue-600 text-white hover:bg-blue-700`}>
               <Send size={13} /> Marcar como enviado
             </button>
@@ -57,7 +59,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
         {enviado ? (
           <>
             <b className="text-emerald-700">Enviado às {hhmm(enviado.em)} por {enviado.por}.</b> Já está no checklist e no livro de ocorrências.{" "}
-            {registro && <button type="button" onClick={onDesfazer} disabled={ocupado} className="underline hover:text-gray-900">Desfazer</button>}
+            {edita && registro && <button type="button" onClick={onDesfazer} disabled={ocupado} className="underline hover:text-gray-900">Desfazer</button>}
           </>
         ) : (
           "O painel não envia: copie o texto, envie no grupo e marque aqui. A marca vai para o checklist e para o livro de ocorrências."

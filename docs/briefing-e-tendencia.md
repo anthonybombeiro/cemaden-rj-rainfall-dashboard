@@ -37,7 +37,7 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 | Geologia: próximas horas | geólogo | texto digitado |
 
 * **Ressaca:** o começo vem do "A PARTIR DE DDHHMMZ" do boletim (UTC, convertido); sem isso, vale desde a emissão. Entra do primeiro briefing cujas 12 h alcançam o começo até o último antes do fim.
-* **Validação por área:** cada área grava só a sua parte (`Briefing.partes`), com nome e hora; as outras não são tocadas. Sem validação, a parte acompanha o painel. Se o painel mudar depois, a tela avisa. Qualquer usuário pode validar qualquer área: os perfis de acesso ainda não entram aqui.
+* **Validação por área:** cada área grava só a sua parte (`Briefing.partes`), com nome e hora; as outras não são tocadas. Sem validação, a parte acompanha o painel. Se o painel mudar depois, a tela avisa. Só valida quem edita a área (`docs/tipos-de-acesso.md`): meteorologista, hidrólogo, geólogo ou, nas três, o técnico em meteorologia e o administrador. Número, envio, panorama e tendência são da Meteorologia; os demais só consultam.
 * **Marcar como enviado** exige o número, avisa o que não foi validado (sem impedir) e guarda tudo como saiu. "Desfazer" volta ao vivo o que ninguém validou.
 * **Mapa:** cinza = a fonte não informa o nível. Na hidrologia, REDEC em alto com municípios listados não pinta os outros municípios dela.
 * **Texto:** mais de 12 municípios no mesmo nível viram "N municípios nas regiões…"; os nomes ficam no mapa.
@@ -62,8 +62,8 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 ## Código
 
-* API: `/api/panoramas/`, `/api/briefings/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py`.
-* Banco: `core/0050_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0049_item_plantao_instagram`.
+* API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py`.
+* Banco: `core/0057_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0056_pendencia_tecnica`.
 * Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto
@@ -71,4 +71,3 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * Aprovação das artes e do texto.
 * Revisão da tendência.
 * Numeração automática.
-* Limitar a validação de cada área ao seu profissional, quando os perfis de acesso estiverem prontos.

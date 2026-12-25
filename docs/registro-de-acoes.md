@@ -1125,6 +1125,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - O inventário (142 estações, com tipo, rio, cota de transbordo, código ANA, situação, fatores e coordenadas) parece útil para conferência, mas não foi usado.
 - `/health` expõe o endereço do banco de dados da API.
 - **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
+- **Comparação da tarde de 23/12 (12h00–17h30), a pedido do usuário:** `docs/inea-api-nova-comparacao-23-12.md` (resumo, quadro por horário, quadro por estação e exemplos) e `docs/inea-api-nova-comparacao-23-12.csv` (todas as 2.438 linhas). A API entregou 51% das leituras esperadas; nível igual ao site em 45% dos horários comparáveis e ÷100 em 49%; chuva como contador em 604 de 1.090 horários. Até 14h00 há dois formatos intercalados (correto nos :00/:30, bruto nos :15/:45); depois de 14h15 a chuva correta praticamente some e 39 estações param na API.
+
+## 23/12/2026 — Avisos e alertas: área própria de inserção (em teste, só local)
+- Levantamento do painel antigo da GridLab só por leitura, com login feito pelo usuário; nada foi gravado lá. Resultado e modelagem em `docs/avisos-alertas-modelagem.md`.
+- Backend: modelos `AvisoRisco`, `AvisoRiscoAtualizacao` e `BoletimRisco` (migração 0046), regras em `core/avisos_risco.py`, rotas `/api/avisos-risco/` e testes em `api/test_avisos_risco.py`.
+- Tela Produção → "Avisos e alertas (teste)". Não alimenta a aba Alertas, o Nível de Monitoramento nem as páginas públicas.
+- Testado no banco local (PC e celular); imagens em `docs/modelo-avisos-23-12/`. **Não publicado:** aguarda aprovação do visual.
+- **Telegram e Usuários (mesmo dia):** telas do painel antigo abertas a pedido do usuário, só leitura, com tokens e dados pessoais mascarados; formulários de mensagem nova e de atualização abertos com o envio travado e fechados sem salvar. Na nossa versão: canais por REDEC com envio simulado, cadastro de usuários com senha provisória e permissão por perfil (migração 0047, `core/avisos_telegram.py`, `api/usuarios_views.py`, `api/test_usuarios_telegram.py`). Só local. **Publicar as migrações antes do restante** (o login consulta a tabela nova).
+- **24/12 — Tipos de acesso no sistema inteiro:** Usuários virou aba própria em Produção (só administrador); oito tipos de acesso com permissão de gravação por área no servidor (`api/permissoes.py`) e nas telas (`lib/permissoes.tsx`); administrador pode "agir como" outro tipo. Regras em `docs/tipos-de-acesso.md`. Só local, não publicado.
+- **24/12 — Tipos de acesso, ajuste do usuário:** Operador CEMADEN-RJ passa a editar só o Nível de Monitoramento (vê o resto travado); Técnico em Meteorologia passa a editar Meteorologia, Geologia, Hidrologia, informativos, checklist, Livro de Ocorrências e Nível de Monitoramento, sem Usuários nem Telegram. Testes ajustados (`api/apoio_testes.py`). Só local, não publicado.
+- **24/12 — Tipos de acesso, confirmação do usuário:** Técnico em Meteorologia também lança avisos e alertas; Operador CEMADEN-RJ e todos os especialistas podem suspender e reativar estações. Só local, não publicado.
+- **24/12 — Usuários:** contas antigas sem nome ou e-mail agora podem trocar de tipo de acesso (antes a edição era recusada). O usuário definiu o tipo das 3 contas de produção; aplicar logo após a publicação. Só local.
+
 
 ## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (publicado em 24/12, 23h32)
 
@@ -1152,4 +1165,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - Telas novas em Produção → Meteorologia, preenchidas com os dados do painel; número digitado pelo técnico; marca única com o checklist e o livro. Detalhes em `docs/briefing-e-tendencia.md`.
 - 25/12: o usuário definiu a estrutura do briefing. Entraram o panorama meteorológico (06 h, 18 h e outros horários), os mapas de risco, os rios com transbordo, os textos do hidrólogo e do geólogo e a validação por área.
 - 25/12: artes do briefing refeitas no modelo do aviso e dos acumulados, com manhã (laranja, sol) e noite (azul, lua) diferentes, a pedido do usuário.
-- **Não publicado.** Migração 0050; artes escondidas até a aprovação.
+- 25/12: com os tipos de acesso no ar, cada especialista valida só a sua parte do briefing.
+- **Não publicado.** Migração 0057; artes escondidas até a aprovação.
+
+## 25/12/2026 — Tipos de acesso, Usuários e "Avisos e alertas (teste)" publicados (02h41)
+
+- **O quê:** 8 tipos de acesso valendo no painel todo (`api/permissoes.py`), aba Produção → Usuários (só administrador) e área Avisos e alertas (teste), com Telegram só simulado. A aba Alertas continua lendo a fonte antiga.
+- **Aprovação:** o usuário testou no painel local e autorizou a publicação e a troca das contas em 25/12.
+- **Falha no caminho:** às 02h23 o primeiro envio de `core/models.py` saiu da pasta local, que estava atrás da `main`, e apagou no servidor o que o PR 16 tinha publicado (`RetiradaAcumulado`). A API respondeu 500 por cerca de 2 minutos, até 02h25. Correção: `models.py` da `main` devolvido e as duas migrações retiradas (ainda não aplicadas). Nenhum dado do banco foi alterado.
+- **Causa:** não foi feito `git fetch` nem a comparação do servidor com a `main` antes do envio.
+- **Regra a partir de agora:** antes de publicar, `git fetch`, partir da `origin/main` e comparar cada arquivo do servidor com ela; se for diferente, parar.
+- **Junção:** trabalho refeito sobre a `main` 0bd3410 (PRs 12, 16 e 18). Migrações renumeradas para `0051_avisos_risco_teste` (depois da `0046_artes_meteorologia`) e `0052_telegram_e_perfis`, porque 0047 a 0050 estão em PRs abertos. As rotas de "Tirar da publicação" entraram na área Meteorologia, e os botões só aparecem para quem edita.
+- **Verificado antes:** 318 testes e build com stub só no Suporte da Meteorologia.
+- **Publicação:** modelos e migrações, `migrate`, resto do servidor e site (161 arquivos). Contas: `tecnico` → Técnico em Meteorologia, `guijarro` → Usuário avançado, `anthony` continua Administrador.
+- **Conferido em produção:** páginas públicas em 200, abas do painel sem erro, leituras chegando e nenhum erro novo no servidor. Não foi feito lançamento de teste em produção.
+- **Para os PRs 13, 14 e 17:** a primeira migração precisa depender da `0052_telegram_e_perfis`, e toda rota nova de gravação precisa ser classificada em `api/permissoes.py`, senão a gravação é recusada (403).
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-acessos` e site em `C:\Users\antho\tmp-build\deploy-pr16\frontend\out`. A pasta `deploy-2112\out`, citada como volta do PR 12, foi substituída por esta versão.

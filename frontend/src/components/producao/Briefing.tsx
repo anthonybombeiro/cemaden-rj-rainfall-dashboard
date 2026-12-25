@@ -11,6 +11,7 @@ import {
   textoBriefing, validarParte,
 } from "@/lib/briefing";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
+import { Area as AreaDeAcesso, usePermissoes } from "@/lib/permissoes";
 import { hhmm } from "@/lib/producaoMet";
 
 /** Briefing das 06 h e das 18 h: reúne o panorama do meteorologista e o que está valendo nas 12 h seguintes (ressaca, avisos, riscos de moderado para
@@ -18,6 +19,8 @@ import { hhmm } from "@/lib/producaoMet";
  * As artes esperam a aprovação do modelo (`NEXT_PUBLIC_MET_EXPERIMENTAL=1`). */
 const ARTE_LIBERADA = process.env.NEXT_PUBLIC_MET_EXPERIMENTAL === "1";
 const BriefingArte = ARTE_LIBERADA ? lazy(() => import("@/components/producao/BriefingArte")) : null;
+/** Área do briefing → área do tipo de acesso (a mesma regra do servidor, api/permissoes.py). */
+const ACESSO: Record<Area, AreaDeAcesso> = { met: "meteorologia", hidro: "hidrologia", geo: "geologia" };
 const SEM_PARTE: Parte = { conteudo: {}, mapas: {} };
 const mapaIgual = (a: object = {}, b: object = {}) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -28,6 +31,7 @@ function mudancas(salva: Parte, painel: Parte | undefined, area: Area): string[]
 }
 
 export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist; onAbrir: (sub: SubMet, origem?: OrigemChecklist) => void }) {
+  const { pode } = usePermissoes();
   const [periodo, setPeriodo] = useState<Periodo>(() => (origem ? (origem.codigo === "briefing_dia" ? "dia" : "noite") : periodoDeAgora()));
   const [data, setData] = useState<string | undefined>(origem?.data);
   const [r, setR] = useState<BriefingResposta | null>(null);
@@ -139,6 +143,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
                 <p><b>Cenário futuro ({faixaHoras(r.inicio, r.fim)}):</b> {r.panorama.conteudo.futuro_texto || "sem texto"}</p>
               </section>
               {AREAS.map(({ area, titulo, quem }) => {
+                const edita = pode(ACESSO[area]);
                 const salva = salvas[area];
                 const mudou = salva && !enviado && !rascunho[area] ? mudancas(salva, r.sugestao?.[area], area) : [];
                 return (
@@ -147,17 +152,17 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
                       <h3 className="font-bold">{titulo}</h3>
                       {rascunho[area] ? <b className="text-amber-700">Alterações não validadas</b> : <Situacao por={salva?.por} em={salva?.em} enviado={enviado} />}
                       <span className="ml-auto flex gap-1.5">
-                        {(salva || rascunho[area]) && r.sugestao && (
+                        {edita && (salva || rascunho[area]) && r.sugestao && (
                           <button type="button" onClick={() => window.confirm("Trocar os textos e mapas desta parte pelos dados atuais do painel? O que foi digitado para as próximas horas fica.") && setRascunho((x) => ({ ...x, [area]: comDigitados(parte(area), r.sugestao![area]) }))} className="inline-flex items-center gap-1 rounded border px-2 py-1 font-semibold hover:bg-gray-50">
                             <RefreshCw size={12} /> Dados do painel
                           </button>
                         )}
-                        <button
+                        {edita ? <button
                           type="button" disabled={ocupado || (!!salva?.por && !rascunho[area])} onClick={() => executar((x) => validarParte(x.data, x.periodo, area, parte(area)), () => largar(area))}
                           className="inline-flex items-center gap-1 rounded bg-blue-600 px-2 py-1 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                         >
                           <Check size={12} /> Validar {titulo.toLowerCase()}
-                        </button>
+                        </button> : <span className="text-gray-500">Só quem edita {titulo} valida</span>}
                       </span>
                     </div>
                     {!!mudou.length && <p className="rounded bg-amber-50 px-2 py-1 text-amber-800">O painel mudou depois da validação: <b>{mudou.join(", ")}</b>. Use “Dados do painel” para atualizar.</p>}
@@ -167,7 +172,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
                       return (
                         <div key={s.campo} className="grid gap-2 sm:grid-cols-[1fr_auto]">
                           <label className="block"><span className="font-semibold">{s.titulo}</span> {!v.trim() && <span className="text-gray-500">{digitado ? `(texto curto do ${quem}; em branco não entra)` : "(nada no período: não entra)"}</span>}
-                            <textarea value={v} rows={v.length > 160 ? 5 : v || digitado ? 3 : 1} maxLength={s.max} onChange={(e) => editar(area, s.campo, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-sm leading-snug" />
+                            <textarea value={v} disabled={!edita} rows={v.length > 160 ? 5 : v || digitado ? 3 : 1} maxLength={s.max} onChange={(e) => editar(area, s.campo, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-sm leading-snug disabled:bg-gray-100 disabled:text-gray-600" />
                           </label>
                           {s.mapa && v.trim() && <div className="w-40 text-[9px]"><MapaRiscoBriefing mapa={parte(area).mapas[s.campo] ?? {}} legenda={false} /></div>}
                         </div>

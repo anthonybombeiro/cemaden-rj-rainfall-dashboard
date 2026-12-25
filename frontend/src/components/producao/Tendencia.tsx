@@ -7,15 +7,17 @@ import { OrigemChecklist } from "@/components/producao/Plantao";
 import { useProduto } from "@/components/producao/useProduto";
 import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
+import { usePode } from "@/lib/permissoes";
 
 /** Tendência meteorológica dos próximos dias (segunda e quinta). Os dias que já têm previsão cadastrada vêm preenchidos; o resto o técnico completa. */
 const ARTE_LIBERADA = process.env.NEXT_PUBLIC_MET_EXPERIMENTAL === "1";
 const TendenciaArte = ARTE_LIBERADA ? lazy(() => import("@/components/producao/TendenciaArte")) : null;
 const MAX_DIAS = 5;
-const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm";
+const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100 disabled:text-gray-600";
 const inteiro = (v: string) => (/^-?\d+$/.test(v) ? Number(v) : null);
 
 export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
+  const edita = usePode("meteorologia");
   const [data, setData] = useState<string | undefined>(origem?.data);
   const acoes = useMemo(() => ({
     buscar: () => fetchTendencia(data),
@@ -53,7 +55,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
             </p>
           )}
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="space-y-3">
+            <fieldset disabled={!edita} className="min-w-0 space-y-3">
               <label className="block text-xs font-bold">Resumo do período
                 <textarea value={form.resumo} rows={4} maxLength={1500} onChange={(e) => p.editar({ ...form, resumo: e.target.value })} className={`${CAMPO} font-normal leading-snug`} />
               </label>
@@ -85,7 +87,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
                   </div>
                 </fieldset>
               ))}
-            </div>
+            </fieldset>
             <div className="space-y-3">
               <div>
                 <h3 className="mb-1 text-xs font-bold">Como o texto vai ficar</h3>

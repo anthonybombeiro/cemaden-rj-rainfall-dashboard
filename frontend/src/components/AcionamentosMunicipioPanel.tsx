@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { downloadCsv } from "@/lib/csvExport";
 import { MUNICIPIOS_CANONICOS } from "@/lib/municipios-canonical";
 import { AcionamentoInput, AcionamentoMunicipio, apagarAcionamentoMunicipio, dataBr, fetchAcionamentosMunicipio, fetchMunicipiosAcionamento, PROBABILIDADES, salvarAcionamentoMunicipio } from "@/lib/recomendacoes";
+import { usePode } from "@/lib/permissoes";
 
 const campo = "w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm";
 const rotulo = "mb-0.5 block text-xs font-semibold text-gray-600";
@@ -122,6 +123,7 @@ function Formulario({ editando, municipios, onSalvo, onCancelar }: { editando?: 
 
 /** Sub-aba "Acionamentos do município": mobilizações de sirene feitas pelo próprio município (sem recomendação do CEMADEN-RJ). */
 export default function AcionamentosMunicipioPanel({ admin }: { admin: boolean }) {
+  const edita = usePode("geologia");
   const [filtro, setFiltro] = useState<{ ano?: string; municipio?: string; q?: string }>({});
   const [busca, setBusca] = useState("");
   const [itens, setItens] = useState<AcionamentoMunicipio[] | null>(null);
@@ -205,9 +207,9 @@ export default function AcionamentosMunicipioPanel({ admin }: { admin: boolean }
           <button type="button" onClick={exportar} disabled={!itens?.length} className="flex items-center gap-1 rounded bg-gray-100 px-2.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-40">
             <Download size={15} /> CSV
           </button>
-          <button type="button" onClick={() => setForm({})} className="flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">
+          {edita && <button type="button" onClick={() => setForm({})} className="flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">
             <Plus size={15} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
       {erro && <div className="mb-2 rounded bg-red-50 p-2 text-sm text-red-600">{erro}</div>}
@@ -240,9 +242,9 @@ export default function AcionamentosMunicipioPanel({ admin }: { admin: boolean }
                   <td className="px-2 py-1.5">{a.responsavel || "—"}</td>
                   <td className="min-w-[8rem] px-2 py-1.5 text-gray-600">{a.observacao}</td>
                   <td className="whitespace-nowrap px-2 py-1.5">
-                    <button type="button" onClick={() => setForm({ editando: a })} aria-label="Editar" className="rounded p-1 text-gray-500 hover:bg-gray-100">
+                    {edita && <button type="button" onClick={() => setForm({ editando: a })} aria-label="Editar" className="rounded p-1 text-gray-500 hover:bg-gray-100">
                       <Pencil size={14} />
-                    </button>
+                    </button>}
                     {admin && (
                       <button type="button" onClick={() => apagar(a)} aria-label="Apagar" className="rounded p-1 text-red-500 hover:bg-red-50">
                         <Trash2 size={14} />

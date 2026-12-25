@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core.models import AcionamentoMunicipio, RecomendacaoAlarme
 
 
@@ -22,7 +23,7 @@ def base(**kw):
 class RecomendacaoAlarmeAPITest(APITestCase):
     def setUp(self):
         U = get_user_model()
-        self.op = U.objects.create_user("operador", password="x", first_name="Operador")
+        self.op = criar_usuario("tecnico", "operador", password="x", first_name="Operador")
         self.adm = U.objects.create_superuser("admin", password="x")
 
     def test_exige_login(self):
@@ -106,7 +107,7 @@ class RecomendacaoAlarmeAPITest(APITestCase):
 
 class AcionamentoMunicipioAPITest(APITestCase):
     def setUp(self):
-        self.op = get_user_model().objects.create_user("operador", password="x", first_name="Operador")
+        self.op = criar_usuario("tecnico", "operador", password="x", first_name="Operador")
         self.client.force_authenticate(self.op)
 
     def test_crud_basico(self):

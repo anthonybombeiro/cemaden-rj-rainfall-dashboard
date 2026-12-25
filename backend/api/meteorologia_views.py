@@ -29,6 +29,7 @@ from core.models import (
     InformativoMeteorologico,
     ItemPlantao,
     OcorrenciaPlantao,
+    PendenciaTecnica,
     Previsao,
     Reading,
     RetiradaAcumulado,
@@ -367,7 +368,7 @@ def _aviso_dict(a: AvisoMeteorologico) -> dict:
     }
 
 
-def _historico(a: AvisoMeteorologico, usuario: str, acao: str):
+def _historico(a: AvisoMeteorologico | PendenciaTecnica, usuario: str, acao: str):
     a.historico = [*a.historico, {"em": timezone.now().isoformat(), "por": usuario, "acao": acao}]
 
 
@@ -693,6 +694,7 @@ class PlantaoLivroView(APIView):
                 "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "pendencias": livro.pendencias_do_turno(data),
                 "destinatarios": destinatarios,
                 "assinatura": config.assinatura_lo.strip(), "autonomos": livro.municipios_autonomos(),
+                "pendencias_tecnicas": livro.pendencias_tecnicas(data), "categorias_pendencia": [{"id": k, "rotulo": v} for k, v in PendenciaTecnica.Categoria.choices],
             }
         )
 
@@ -726,6 +728,57 @@ class PlantaoLivroView(APIView):
         o.atualizado_por = usuario
         o.save()
         return Response({"registro": _registro_dict(o), "criado": criado})
+
+
+class PendenciasTecnicasView(APIView):
+    """`GET /api/plantao/pendencias/`: as 100 mais recentes, abertas e resolvidas. `POST` {data, categoria, descricao, desde?} abre uma pendência no
+    turno `data`; ela aparece no livro de todos os turnos seguintes até ser resolvida."""
+
+    def get(self, request):
+        return Response({"pendencias": [livro.pendencia_dict(p) for p in PendenciaTecnica.objects.all()[:100]]})
+
+    def post(self, request):
+        dados = request.data if isinstance(request.data, dict) else {}
+        try:
+            data = dt.date.fromisoformat(str(dados.get("data") or ""))
+            desde = dt.date.fromisoformat(str(dados.get("desde") or data.isoformat()))
+        except ValueError:
+            return Response({"detail": "data e desde devem ser AAAA-MM-DD"}, status=400)
+        descricao = " ".join(str(dados.get("descricao") or "").split())[:300]
+        if data > plantao.turno_de() or desde > data:
+            return Response({"detail": "A data não pode ser depois do turno."}, status=400)
+        if dados.get("categoria") not in PendenciaTecnica.Categoria.values or not descricao:
+            return Response({"detail": "Informe o tipo e a descrição da pendência."}, status=400)
+        p = PendenciaTecnica(turno=data, desde=desde, categoria=dados["categoria"], descricao=descricao, criada_por=_usuario(request))
+        _historico(p, _usuario(request), "abriu")
+        p.save()
+        return Response(livro.pendencia_dict(p), status=201)
+
+
+class PendenciaTecnicaAcaoView(APIView):
+    """`POST /api/plantao/pendencias/<id>/<resolver|reabrir>/` (`resolver` aceita `solucao`). O histórico guarda cada passo."""
+
+    def post(self, request, pk, acao):
+        usuario = _usuario(request)
+        with transaction.atomic():
+            p = PendenciaTecnica.objects.select_for_update().filter(pk=pk).first()
+            if not p:
+                return Response({"detail": "Pendência não encontrada."}, status=404)
+            if acao == "resolver":
+                if p.resolvida_em:
+                    return Response({"detail": f"Já foi resolvida por {p.resolvida_por}."}, status=409)
+                solucao = " ".join(str((request.data or {}).get("solucao") or "").split())[:300]
+                p.resolvida_em, p.resolvida_por, p.solucao = timezone.now(), usuario, solucao
+                _historico(p, usuario, f"resolveu: {solucao}" if solucao else "resolveu")
+            elif acao == "reabrir":
+                if not p.resolvida_em:
+                    return Response({"detail": "A pendência já está em aberto."}, status=409)
+                p.resolvida_em, p.resolvida_por, p.solucao = None, "", ""
+                _historico(p, usuario, "reabriu")
+            else:
+                return Response({"detail": "Ação desconhecida."}, status=404)
+            p.save()
+        return Response(livro.pendencia_dict(p))
 
 
 class PlantaoLivroEnviarView(APIView):

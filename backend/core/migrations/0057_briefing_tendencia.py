@@ -7,7 +7,7 @@ import django.utils.timezone
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0049_item_plantao_instagram"),
+        ("core", "0056_pendencia_tecnica"),
     ]
 
     operations = [

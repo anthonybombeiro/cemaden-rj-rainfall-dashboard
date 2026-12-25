@@ -129,7 +129,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "api.pagination.SafeLimitOffsetPagination",
     "PAGE_SIZE": 200,
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": ["api.permissoes.PermissaoPorArea"],
 }
 
 CORS_ALLOWED_ORIGINS = [
@@ -251,6 +251,8 @@ REDEMET_API_KEY = os.environ.get("REDEMET_API_KEY", "")
 # Google Flood Hub (Flood Forecasting API, floodforecasting.googleapis.com) — chave do projeto no Google
 # Cloud; usada só no servidor (ingestion/floodhub.py), nunca enviada ao navegador.
 FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
+# Bot do Telegram dos avisos de risco (só é usado quando a área de avisos sair do modo teste; ver core/avisos_telegram.py)
+AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
 
 # Radar meteorológico de Petrópolis (radar-morin, CEMADEN-RJ): o equipamento envia por FTP um PNG transparente (máximo de refletividade) a cada 5 min
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
