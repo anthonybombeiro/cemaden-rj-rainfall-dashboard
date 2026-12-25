@@ -50,6 +50,8 @@ from .meteorologia_views import (
     PlantaoChecklistView,
     PlantaoLivroEnviarView,
     PlantaoLivroView,
+    RetiradaDevolverView,
+    RetiradasAcumuladoView,
 )
 from .verificacao_views import DiferencasView, GravarVerificacaoView, ImportarVerificacaoView, VerificacaoView
 from .sistemas_atuantes_views import SistemasAtuantesView, SistemasRelatorioView
@@ -131,6 +133,8 @@ urlpatterns = [
     path("suspensoes/<int:pk>/<str:acao>/", SuspensaoAcaoView.as_view(), name="suspensoes-acao"),
     path("resumo/chuva-calendario/", ChuvaCalendarioView.as_view(), name="resumo-chuva-calendario"),
     path("meteorologia/acumulados/", AcumuladosView.as_view(), name="meteorologia-acumulados"),
+    path("meteorologia/acumulados/retiradas/", RetiradasAcumuladoView.as_view(), name="meteorologia-acumulados-retiradas"),
+    path("meteorologia/acumulados/retiradas/<int:pk>/devolver/", RetiradaDevolverView.as_view(), name="meteorologia-acumulados-devolver"),
     path("meteorologia/limiares/", LimiaresView.as_view(), name="meteorologia-limiares"),
     path("avisos-meteorologicos/", AvisosMeteorologicosView.as_view(), name="avisos-meteorologicos"),
     path("notas-hidrologicas/", NotasHidrologicasView.as_view(), name="notas-hidrologicas"),

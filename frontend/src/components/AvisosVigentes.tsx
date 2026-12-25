@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudRain, Wind } from "lucide-react";
+import { CloudRain, Sun, Wind } from "lucide-react";
 import { Fragment } from "react";
 
 import { AvisoPublico, useAvisosPublicos } from "@/lib/avisosPublicos";
@@ -32,6 +32,7 @@ export function CardAviso({ a, tv = false }: { a: AvisoPublico; tv?: boolean }) 
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-orange-600 px-4 py-2.5 text-white">
         <div className="flex items-center gap-2">
           {a.icones.includes("chuva") && <CloudRain size={tv ? 36 : 22} aria-hidden="true" />}
+          {a.icones.includes("calor") && <Sun size={tv ? 36 : 22} aria-hidden="true" />}
           {a.icones.includes("vento") && <Wind size={tv ? 36 : 22} aria-hidden="true" />}
         </div>
         <div className="min-w-0 flex-1">

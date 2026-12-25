@@ -1,4 +1,4 @@
-/** Risco ao banhista nas praias do RJ (mapa do Mar, 21/12/2026): máximo de onda e de vento das próximas 24 h de cada praia,
+/** Risco ao banhista nas praias do RJ (mapa da Hidrologia, 21/12/2026): máximo de onda e de vento das próximas 24 h de cada praia,
  * da previsão Open-Meteo (Marine + Forecast) consultada em lote. Para gastar menos consultas, praias muito próximas usam o
  * mesmo ponto (coordenadas arredondadas em ~0,08°, menor que a grade do modelo de ondas). Resultado guardado 1 h na sessão. */
 import { NivelRisco, riscoPraia } from "@/lib/condicoesPraia";

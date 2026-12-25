@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Station } from "@/lib/api";
-import { Balneabilidade, fetchBalneabilidade, pontosProximos } from "@/lib/balneabilidade";
+import { avisoLeitura, Balneabilidade, fetchBalneabilidade, historico12m, pontosProximos } from "@/lib/balneabilidade";
 import { Boia, boiaAtrasada, fetchBoias } from "@/lib/boias";
 import { cardeal } from "@/lib/condicoesPraia";
 import { distKm } from "@/lib/praias";
@@ -118,21 +118,22 @@ export default function PraiaMedicoes({ lat, lon, stations }: { lat: number; lon
         {bal === undefined ? (
           <p className="text-sm text-gray-400">Carregando…</p>
         ) : bal === null ? (
-          <p className="text-sm text-gray-500">Boletim de balneabilidade indisponível no momento.</p>
+          <p className="text-sm text-gray-500">Balneabilidade do INEA indisponível no momento.</p>
         ) : balPerto.length === 0 ? (
-          <p className="text-sm text-gray-500">O INEA não tem ponto de coleta a até 1,5 km deste local.</p>
+          <p className="text-sm text-gray-500">O INEA não tem ponto de coleta classificado a até 1,5 km deste local.</p>
         ) : (
           <>
             {balPerto.map((b) => (
               <Linha key={b.codigo} rotulo={`${b.praia} (a ${kmTxt(b.km)} km)`}>
-                <span className={b.propria ? "text-green-700" : "text-red-700"}>{b.propria ? "🟢 Própria" : "🔴 Imprópria"}</span>
+                <span className={b.propria ? "text-green-700" : "text-red-700"}>{b.propria ? "🟢 Própria" : "🔴 Imprópria"}{b.interditada && " (interditada)"}</span>
                 <span className="ml-1 text-xs font-normal text-gray-500">
                   coleta {b.data}
                   {b.antigo && " · mais de 10 dias"}
                 </span>
+                {historico12m(b) && <span className="block text-xs font-normal text-gray-500">{historico12m(b)}</span>}
               </Linha>
             ))}
-            <p className="mt-1 text-[11px] text-gray-400">Fonte: {bal.boletim}. Posição dos pontos aproximada, lida dos mapas do boletim.</p>
+            <p className="mt-1 text-[11px] text-gray-400">Fonte: {bal.boletim}. {avisoLeitura(bal.lidoEm)}</p>
           </>
         )}
       </section>
