@@ -1136,3 +1136,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
 - **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
 - **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.
+
+## 24/12/2026 — Artes novas de acumulados e aviso, e registro de dado tirado da publicação (publicado em 24/12)
+
+- **O quê:** modelo B das duas artes (escolhido pelo usuário); a imagem do aviso é um resumo editável ao lado dela e a legenda leva sempre o texto original; nos acumulados, "Tirar da publicação" deixa um dado suspeito fora só daquela publicação e puxa o próximo, sempre com 10. O banco guarda quem tirou e quem devolveu (`RetiradaAcumulado`). Detalhes em `meteorologia-producao.md`.
+- **Aprovação:** o usuário aprovou as telas e autorizou a publicação em 24/12 às 23h44, pedindo o registro de quem tira o dado.
+- **Verificado antes:** suíte do servidor inteira (292 testes) e as telas no navegador, com dados fictícios.
+- **Publicação:** arquivos da API em produção conferidos (iguais aos da `main`, última migração 0045); migração `0046_artes_meteorologia` aplicada pela sessão de administrador (a primeira chamada passou de 45 s e a saída se perdeu; a repetição respondeu "No migrations to apply"); depois `admin`, `meteorologia_views` e `urls`; por fim o site (161 arquivos), com stub **só** no Suporte.
+- **Conferido em produção:** acumulados, registro de retiradas, avisos (49, todos com `resumo`), limiares e `/api/publico/chuva/` respondendo 200; as duas telas abertas no painel logado. Não foi testado em produção tirar/devolver um dado nem salvar um resumo, para não gravar registro falso.
+- **Atenção às próximas migrações:** a 0046 em produção é `0046_artes_meteorologia`. As dos PRs 13, 14 e 17 e a `0046_avisos_risco_teste` da pasta local (perfis e usuários) precisam vir depois dela.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr16` e site em `C:\Users\antho\tmp-build\deploy-pr12\frontend\out`. A coluna `resumo` fica no banco e o código antigo pode falhar ao criar avisos: tratar a coluna antes de voltar a API.
