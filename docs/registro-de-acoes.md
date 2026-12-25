@@ -1208,3 +1208,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Dados já gravados:** os 5 nomes entraram em `RENOMEADOS` (`core/municipios_fix.py`), pela mesma rota de administrador. Sem migração.
 - **Verificado antes:** 322 testes do servidor, `makemigrations --check`, tsc e ESLint.
 - **Publicação:** pendente.
+
+## 25/12/2026 — Perfil do CEMADEN-RJ no rodapé das artes
+
+- **Pedido:** o usuário notou que as artes citavam só o perfil da Defesa Civil Estadual, embora o produto seja do CEMADEN-RJ.
+- **O quê:** `PERFIS` em `ArteComum.tsx` (`@cemadenrj` e `@defesacivil_rj`), usado nos acumulados e no aviso, que não citava nenhum perfil. O briefing usa a mesma lista no PR 17.
+- **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
+- **Publicação:** pendente, com a confirmação do perfil pelo usuário.
