@@ -1126,9 +1126,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `/health` expõe o endereço do banco de dados da API.
 - **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
 
-## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (não publicado)
+## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (publicado em 24/12, 23h32)
 
 - **Por quê:** o robô do GitHub falhou nas 6 execuções desde 22/12 (não conecta a `www.inea.rj.gov.br`). O usuário indicou as duas páginas públicas do SEIRHI e pediu as águas interiores na mesma aba, com modelo antes de subir.
 - **O quê:** `backend/ingestion/seirhi.py` lê as duas páginas a cada 3 h, de carona no cron de Niterói; a aba Mapa → Mar passou a se chamar **Hidrologia** e reúne praias, rios e lagoas e bacias, com botões e legenda no padrão do mapa de estações (ajuste pedido depois do primeiro modelo); nova aba Hidrologia → Rios, lagoas e reservatórios; o detalhe da praia ganhou o histórico de 12 meses. O robô do PDF ficou só manual.
 - **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
-- **Pendências:** aprovação do modelo; confirmar que o servidor alcança `seirhi.inea.rj.gov.br` (`seirhi-estado.json`); publicar na ordem de `docs/balneabilidade-inea.md`.
+- **Aprovação:** o usuário confirmou o segundo modelo e autorizou a publicação em 24/12 às 23h20.
+- **Publicação (24/12):** servidor primeiro, por SFTP (`ingestion/seirhi.py`, `config/settings.py`, `api/admin_views.py`; os dois últimos estavam iguais aos do GitHub e receberam só as linhas deste PR). O servidor alcança `seirhi.inea.rj.gov.br`: leitura das 23h30 sem erros, com 229 praias classificadas, 70 sem classificação e 315 pontos interiores. Depois o site (141 arquivos), sem a arte e o Suporte da Meteorologia, no ar às 23h32; páginas públicas respondendo 200.
+- **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
+- **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
+- **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.

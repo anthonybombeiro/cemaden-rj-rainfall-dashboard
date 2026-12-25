@@ -51,7 +51,7 @@ Regras do dado:
 2. Cerca de 5 minutos depois, abrir `https://cemadenrj.preserve.rio.br/seirhi-estado.json`. Só seguir se `erros` estiver vazio.
 3. Só então publicar o site. Antes disso, a camada de balneabilidade ficaria vazia. Ao publicar, não apagar os três arquivos gerados.
 
-**Ainda não confirmado:** se o servidor de hospedagem alcança `seirhi.inea.rj.gov.br`.
+Publicado em 24/12/2026. O servidor de hospedagem alcança `seirhi.inea.rj.gov.br` (primeira leitura às 23h30, sem erros).
 
 ---
 
