@@ -4,6 +4,8 @@ Análise dos **27 e-mails "Ocorrências Gerais" enviados pelo técnico de meteor
 
 > **Resposta curta à pergunta do usuário:** o L.O. publicado em 03/11 **não usou** estes e-mails; foi montado pelo procedimento 03 do protocolo. O formato real é diferente (ver §2 e §9), por isso o formulário precisa de ajuste.
 
+> **Situação em 25/12/2026:** o formulário foi refeito a partir deste documento (PR 13, ainda não publicado). O que cada parte faz está em `meteorologia-producao.md`; o que falta decidir, em `lista-de-tarefas.md`. O texto abaixo é o levantamento de 04/11 e não foi reescrito: onde ele diz "painel hoje", leia "painel em 04/11".
+
 ## 1. Amostra e método
 
 * 27 e-mails, 1 por turno de 24 h (07 h → 07 h), 4 destinatários (2 internos, 2 da GRIDLAB; em 05/10 eram 3).

@@ -14,6 +14,9 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
 | `floodhub.md` | Google Flood Hub: chave, dados, aba/mapa/detalhe, validação e alerta informativo |
+| `meteorologia-producao.md` | Produção da Meteorologia: plantão, checklist, livro de ocorrências, aviso, acumulados; migrações e testes |
+| `livro-ocorrencias-base-conhecimento.md` | Livro de ocorrências: levantamento dos 27 e-mails reais da equipe (04/11/2026) |
+| `lista-de-tarefas.md` | Lista de tarefas do painel: o que está feito, o que falta e o que depende de decisão |
 | `resumo-24h.md` | Aba Resumo 24h: acontecimentos, Top 10, previsão × observado e cidades com chuva/rajada |
 | `mapa-modos-de-visualizacao.md` | Mapa: botão Estações e modos (sirenes, chuva 1 h/24 h, vento); tabelas CEMADEN-RJ e Paracambi |
 | `detalhe-da-estacao-cotagrama.md` | Detalhe da estação: baldes 1 h/24 h, cotagrama, tooltips, compartilhar gráfico |
