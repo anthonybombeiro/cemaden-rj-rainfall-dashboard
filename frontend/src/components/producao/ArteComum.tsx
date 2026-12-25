@@ -12,6 +12,8 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700
 export const LARGURA = 1080;
 export const ALTURA = 1350;
 export const COR = { marinho: "#152f60", texto: "#1b4377", laranja: "#fa5300", laranjaTexto: "#d64500", claro: "#e8f0f9", linha: "#d9e3ef" };
+/** Perfis das redes sociais, na ordem em que aparecem nas artes. */
+export const PERFIS = ["@cemadenrj", "@defesacivil_rj"];
 
 /** "a, b e c" */
 export const juntar = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);

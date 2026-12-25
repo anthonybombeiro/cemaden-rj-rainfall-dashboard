@@ -3,10 +3,10 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 
-import { COR } from "@/components/producao/ArteComum";
+import { COR, PERFIS } from "@/components/producao/ArteComum";
 import Folhas from "@/components/producao/Folhas";
+import IconeTempo from "@/components/producao/IconeTempo";
 import { DiaTendencia, diaMes, diaSemana, intervaloDias } from "@/lib/briefing";
-import { iconeSrc } from "@/lib/meteorologia";
 
 /** Arte da tendência, 1080×1920 (9:16), no desenho que a equipe usa: faixa laranja com título e logo, resumo do período e um cartão por dia. */
 const LARGURA = 1080;
@@ -43,7 +43,7 @@ export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo
             </div>
             {d.icone && (
               <div style={{ flexShrink: 0, width: 170, height: 170, borderRadius: 85, background: "#0a2a68", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <img src={iconeSrc(d.icone)} alt="" style={{ width: 128, height: 128, objectFit: "contain" }} />
+                <IconeTempo nome={d.icone} tamanho={128} />
               </div>
             )}
             {(d.tmax !== null || d.tmin !== null) && (
@@ -57,7 +57,7 @@ export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo
       </div>
       <div style={{ height: 170, flexShrink: 0, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 50px" }}>
         <div style={{ background: COR.marinho, borderRadius: 24, padding: "10px 24px" }}><img src="/arte/orgaos.png" alt="" style={{ display: "block", width: 370, height: 118 }} /></div>
-        <div style={{ fontSize: 34, fontWeight: 800, textAlign: "right", lineHeight: 1.2 }}>SEDEC-RJ<br />CEMADEN-RJ</div>
+        <div style={{ fontSize: 32, fontWeight: 800, textAlign: "right", lineHeight: 1.25 }}><div style={{ fontSize: 24, fontWeight: 400 }}>Siga nossas redes</div>{PERFIS.map((p) => <div key={p}>{p}</div>)}</div>
       </div>
     </div>
   );

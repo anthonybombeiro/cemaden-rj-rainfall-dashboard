@@ -6,7 +6,7 @@ import { enviar } from "@/lib/producaoMet";
 export type Periodo = "noite" | "dia";
 export type CampoPanorama =
   | "atual_temperatura" | "atual_ventos" | "atual_umidade_max" | "atual_umidade_min" | "atual_texto"
-  | "futuro_temperatura" | "futuro_ventos" | "futuro_chuvas" | "futuro_texto";
+  | "atual_chuvas" | "atual_icone" | "futuro_temperatura" | "futuro_ventos" | "futuro_chuvas" | "futuro_texto" | "futuro_icone" | "chamada";
 export type ConteudoPanorama = Record<CampoPanorama, string>;
 export type PanoramaResposta = {
   inicio: string; fim: string; registro: { conteudo: ConteudoPanorama; por: string; em: string } | null;
@@ -94,7 +94,7 @@ export const AREAS: { area: Area; titulo: string; quem: string }[] = [
 ];
 const RODAPE = [
   "Em caso de mudança de cenário, a Defesa Civil Estadual atualizará as informações e emitirá os alertas necessários pelas equipes de monitoramento do CEMADEN-RJ.",
-  "", "Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais.", "", "Sigam o perfil defesacivil_rj para informações atualizadas.",
+  "", "Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais.", "", "Sigam os perfis cemadenrj e defesacivil_rj para informações atualizadas.",
 ];
 const numeroAno = (numero: string, ano: number) => `${numero.trim() || "___"}/${ano}`;
 const linha = (rotulo: string, valor: string) => (valor.trim() ? [`${rotulo}: ${valor.trim().replace(/\.$/, "")}.`] : []);
@@ -115,7 +115,7 @@ export const umidade = (c: ConteudoPanorama) => [c.atual_umidade_max && `máxima
 
 function cenarios(inicio: string, fim: string, c: ConteudoPanorama): string[] {
   const ext = extremosDoPeriodo(inicio, fim);
-  const medidos = [...linha(`Temperatura ${ext.atual} registrada`, c.atual_temperatura), ...linha("Ventos", c.atual_ventos), ...linha("Umidade relativa do ar", umidade(c))];
+  const medidos = [...linha(`Temperatura ${ext.atual} registrada`, c.atual_temperatura), ...linha("Ventos", c.atual_ventos), ...linha("Umidade relativa do ar", umidade(c)), ...linha("Chuvas", (c.atual_chuvas ?? "").replace(/^Chuva /, ""))];
   const previstos = [...linha(`Temperatura ${ext.futuro} prevista`, c.futuro_temperatura), ...linha("Ventos", c.futuro_ventos), ...linha("Chuvas", c.futuro_chuvas.replace(/^Chuva /, ""))];
   return ["*CENÁRIO ATUAL*", paragrafos([c.atual_texto, medidos.join("\n")]), "", "*CENÁRIO FUTURO*", paragrafos([c.futuro_texto, previstos.join("\n")]), ""];
 }

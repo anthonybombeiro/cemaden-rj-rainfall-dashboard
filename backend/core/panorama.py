@@ -19,8 +19,24 @@ from core.models import Previsao, PrevisaoDia, Reading, Station
 # campo -> tamanho máximo
 CAMPOS = {
     "atual_temperatura": 60, "atual_ventos": 80, "atual_umidade_max": 10, "atual_umidade_min": 10, "atual_texto": 600,
-    "futuro_temperatura": 60, "futuro_ventos": 80, "futuro_chuvas": 100, "futuro_texto": 800,
+    "atual_chuvas": 80, "futuro_temperatura": 60, "futuro_ventos": 80, "futuro_chuvas": 100, "futuro_texto": 800,
+    "chamada": 60, "atual_icone": 40, "futuro_icone": 40,  # capa do briefing e imagem do tempo de cada cenário (as da previsão)
 }
+# imagem do tempo -> chamada da capa (de dia, à noite)
+CHAMADAS = {
+    "ceuClaro": ("Dia de sol e céu claro", "Noite de céu claro"),
+    "ceuPoucasNuvens": ("Sol com poucas nuvens", "Noite com poucas nuvens"),
+    "ceuParcialmenteNublado": ("Sol entre nuvens", "Noite parcialmente nublada"),
+    "ceuParcialmenteNubladoChuva": ("Sol e pancadas de chuva", "Noite com pancadas de chuva"),
+    "ceuParcialmenteNubladoChuvaRaios": ("Sol, pancadas de chuva e raios", "Noite com chuva e raios"),
+    "ceuNublado": ("Dia nublado", "Noite nublada"),
+    "ceuNubladoChuva": ("Dia nublado, com chuva", "Noite nublada, com chuva"),
+    "ceuNubladoChuvaRaios": ("Dia de chuva com raios", "Noite de chuva com raios"),
+    "ceuEncoberto": ("Céu encoberto", "Noite de céu encoberto"),
+    "ceuEncobertoChuva": ("Céu encoberto e chuva", "Noite encoberta, com chuva"),
+    "ceuEncobertoChuvaRaio": ("Céu encoberto, chuva e raios", "Noite de chuva com raios"),
+}
+CALOR_NA_CHAMADA = 37  # máxima a partir da qual a chamada do dia fala do calor
 # Mesmas redes da planilha de Tmax/Tmin da equipe: sensores amadores e municipais ficam de fora do extremo do estado.
 FONTES_EXTREMOS = ("inmet", "redemet", "alerta_rio")
 FAIXA_TEMP = (-5.0, 48.0)
@@ -31,7 +47,29 @@ VALIDADE_MAX = dt.timedelta(hours=24)
 
 def limpar_conteudo(dados) -> dict:
     dados = dados if isinstance(dados, dict) else {}
-    return {c: str(dados.get(c) or "").strip()[:n] for c, n in CAMPOS.items()}
+    limpo = {c: str(dados.get(c) or "").strip()[:n] for c, n in CAMPOS.items()}
+    for c in ("atual_icone", "futuro_icone"):
+        if limpo[c] not in CHAMADAS:
+            limpo[c] = ""
+    return limpo
+
+
+def icone_dominante(icones) -> str:
+    """Imagem do tempo mais frequente entre as REDECs; no empate, a mais severa (a mesma regra do mapa da previsão)."""
+    def severidade(i: str) -> int:
+        return (40 if "Raio" in i else 30 if "Chuva" in i else 0) + list(CHAMADAS).index(i)
+
+    cont = Counter(i for i in icones if i in CHAMADAS)
+    return max(cont, key=lambda i: (cont[i], severidade(i)), default="")
+
+
+def sugerir_chamada(icone: str, noite: bool, tmax: int | None = None) -> str:
+    """Frase curta da capa do briefing, sobre o cenário futuro."""
+    if not icone:
+        return ""
+    if not noite and tmax is not None and tmax >= CALOR_NA_CHAMADA:
+        return "Muito calor, chuva e raios" if "Raio" in icone else "Muito calor e pancadas de chuva" if "Chuva" in icone else "Dia de muito calor"
+    return CHAMADAS[icone][noite]
 
 
 def validade(inicio, fim) -> tuple[dt.datetime, dt.datetime]:
@@ -155,7 +193,14 @@ def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = N
     if agora >= inicio - dt.timedelta(hours=1):
         frases = [frase_chuva_passada(_acumulados(desde, min(agora, inicio)), manha)]
         if agora - inicio <= dt.timedelta(hours=4):  # a chuva "de agora" não serve para um panorama de outro horário
-            frases.append(frase_chuva_agora(chuva_atual_cacheada()))
+            chuva = chuva_atual_cacheada()
+            frases.append(frase_chuva_agora(chuva))
+            ordem = ("Muito forte", "Forte", "Moderada", "Fraca")
+            maior = next((r for r in ordem if any(x["rotulo"] == r for x in chuva.values())), None)
+            c["atual_chuvas"] = f"Chuva {maior.lower()} {inf.onde([r for r, x in chuva.items() if x['rotulo'] == maior])}" if maior else "Sem chuva significativa"
+            # O painel não mede nuvens: usa a imagem prevista para o dia, com ou sem chuva conforme o que está sendo medido.
+            previsto = icone_dominante(Previsao.objects.filter(data=ini.date()).values_list("icone", flat=True)).split("Chuva")[0]
+            c["atual_icone"] = (f"{previsto if previsto in ('ceuParcialmenteNublado', 'ceuEncoberto') else 'ceuNublado'}Chuva") if maior else previsto
         c["atual_texto"] = " ".join(frases)[: CAMPOS["atual_texto"]]
     else:
         faltas.append("chuva do cenário atual")
@@ -169,6 +214,8 @@ def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = N
         valor = (min if vira else max)(getattr(p, campo) for p in prev)
         c["futuro_temperatura"] = f"{valor}°C {_nomes(p.regiao for p in prev if getattr(p, campo) == valor)}"
         c["futuro_ventos"] = frase_ventos(prev)
+        c["futuro_icone"] = icone_dominante(p.icone for p in prev)
+        c["chamada"] = sugerir_chamada(c["futuro_icone"], vira, None if vira else valor)
         com_chuva = [p for p in prev if "Chuva" in p.icone]
         raios = any("Raio" in p.icone for p in com_chuva)
         c["futuro_chuvas"] = f"Chuva{' com raios' if raios else ''} {inf.onde(p.regiao for p in com_chuva)}"[: CAMPOS["futuro_chuvas"]] if com_chuva else "Sem chuva significativa"
