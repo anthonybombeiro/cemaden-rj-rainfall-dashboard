@@ -10,18 +10,19 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 2 | Aviso da previsão de amanhã às **16 h** (era 15 h 30) | faixa âmbar (`PrevisaoAmanhaBanner`) | publicado |
 | 3 | Alertas de limiar | faixa no Resumo 24 h e em Produção → Meteorologia → Plantão | publicado |
 | 4 | Suporte de Meteorologia (Idap, Cell Broadcast, severidade) | Produção → Meteorologia → Suporte | **só local** (ver `docs/suporte-meteorologia-proposta.md`) |
-| 5 | Arte dos 10 maiores acumulados em 24 h (base 06 h) | Produção → Meteorologia → Acumulados | tabela/texto publicados; **arte só local** (aguarda aprovação do modelo) |
-| 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; **arte só local** |
+| 5 | Arte dos 10 maiores acumulados em 24 h (base 06 h) | Produção → Meteorologia → Acumulados | tabela/texto publicados; arte nova publicada em 24/12/2026 |
+| 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
 
-"Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
+Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
 ## Regras
 
 * **Limiares** (`api/meteorologia_views.py`): chuva **> 25 mm em 1 h** em qualquer estação ("reportar no 00 e avisar a meteorologista"); **3 ou mais estações com 40 mm ou mais em 24 h** ("fazer a tabela de acumulados"; o protocolo escrito dizia 30 mm); umidade **< 30 %** (último valor da última hora e meia). Soma das leituras (não usa o valor oficial da fonte). Só estações com município de alguma REDEC do RJ. Cache de 2 min. `GET /api/meteorologia/limiares/`.
 * **Calendário de chuva:** `GET /api/resumo/chuva-calendario/?mes=AAAA-MM&limiar=10`. Dia civil local (o dia é calculado somando o deslocamento de fuso à hora UTC, sem depender de tabelas de fuso do MySQL); soma por estação e dia; mostra o dia se alguma estação (do estado ou da REDEC escolhida) somou o limiar. Cores pela maior chuva (≥ 10, ≥ 30, ≥ 70 mm, como o Resumo). Clique no dia lista as estações.
-* **Acumulados:** `GET /api/meteorologia/acumulados/?ref=AAAA-MM-DDTHH:MM&n=10`. Janela de 24 h que termina às 06 h (padrão: a última 06 h já passada), leitura das 06 h inclusive. Um município por linha (estação de maior valor). Rótulos da arte: INMET, ANA, INEA, Alerta Rio, CEMADEN/MCTI, CEMADEN-RJ, "DC <município>" (Plugfield e redes municipais). **Weather Underground fica de fora** (a arte é pública e os termos proíbem redistribuir). Municípios sem REDEC (ex.: estações de MG do Muriaé) ficam de fora. Aviso "3+ estações > 40 mm: tabela recomendada". Janelas passadas usam só a soma das leituras (o valor oficial da fonte só existe para a janela que termina agora).
+* **Acumulados:** `GET /api/meteorologia/acumulados/?ref=AAAA-MM-DDTHH:MM&n=10`. Janela de 24 h que termina às 06 h (padrão: a última 06 h já passada), leitura das 06 h inclusive. Um município por linha (estação de maior valor). Rótulos da arte: INMET, ANA, INEA, Alerta Rio, CEMADEN/MCTIC, CEMADEN-RJ, "DC <município>" (Plugfield e redes municipais). **Weather Underground fica de fora** (a arte é pública e os termos proíbem redistribuir). Municípios sem REDEC (ex.: estações de MG do Muriaé) ficam de fora. Aviso "3+ estações > 40 mm: tabela recomendada". Janelas passadas usam só a soma das leituras (o valor oficial da fonte só existe para a janela que termina agora).
+* **Dado suspeito nos acumulados (24/12/2026):** cada linha tem "Tirar da publicação". A estação fica fora **só da imagem e do texto daquela janela** (modelo `RetiradaAcumulado`) e entra a próxima do mesmo município ou o próximo município, sempre com 10. **Não é uma suspensão:** mapa, limiares, informativo e sirenes continuam usando o dado. As tiradas aparecem em "Fora desta publicação", com "Colocar de volta". Vale para todos os usuários e só para aquela janela; a seguinte começa sem nada tirado. **O banco guarda quem tirou, quando, o valor e quem devolveu**, e nada disso é apagado: consulta em "Registro de dados tirados" na própria aba (90 dias) ou no admin do Django (tudo, só leitura). Rotas: `GET/POST /api/meteorologia/acumulados/retiradas/` e `POST …/<id>/devolver/`. Estação já suspensa no painel continua fora da conta, como sempre.
 * **Aviso meteorológico:** `core.AvisoMeteorologico`; nº reservado ao criar (reinicia por ano; número cancelado não é reaproveitado); rascunho → emitido → (reaberto) / cancelado com motivo; emitido só aceita edição dos dados do Idap; SMS ≤ 146 e TV ≤ 62 caracteres (validado no backend); registro do envio Idap (enviado, municípios, protocolo). Endpoints `/api/avisos-meteorologicos/`.
 * **Checklist:** itens e horários em `core/plantao.py` (do protocolo 2026; trocar o protocolo = trocar a lista). Turno identificado pela data em que começou às 07 h (antes das 07 h vale o turno de ontem). Marca compartilhada (`ItemPlantao`: quem e quando). Itens condicionais ("se houver": acumulados) não contam como pendência. Segunda e quinta mostram "Tendência"; dia 10 mostra o simulado das 10 h. Pendências do turno anterior no topo. `GET/POST /api/plantao/checklist/`.
 * **Livro de ocorrências:** `core.OcorrenciaPlantao` (um por turno), no formato dos e-mails reais (`docs/livro-ocorrencias-base-conhecimento.md`): duas seções (07h-19h e 19h-07h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno, Obs. e assinatura fixa. **Os e-mails dos destinatários não estão no código**: ficam, com a assinatura, em Admin → Configuração do plantão. `GET/POST /api/plantao/livro/`.
@@ -31,11 +32,15 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
   * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
   * Vocabulário: "Idap (SMS)", "Idap (SMS+TV)" e "Cell Broadcast" (DCA).
   * Livros anteriores (`formato` 1) aparecem com o texto como foi salvo; o botão "Refazer em duas seções" converte.
-* **Arte dos acumulados:** 1024×1280 (modelo do anexo). Cabeçalho, ícones e rodapé são recortes do modelo (`frontend/public/arte/`). **Arte do aviso:** desenho do aviso nº 013/2025 do protocolo (faixa laranja, cartão branco, rodapé); texto com `**negrito**`, ajusta o tamanho ao comprimento; legenda de chuva opcional. Existe um segundo modelo no protocolo (aviso nº 014/2025, fundo azul com legenda) que pode ser adotado no lugar.
+* **Artes (modelo B, aprovado em 24/12/2026):** 1080×1350, fonte Poppins, PNG em 2×. Partes comuns em `components/producao/ArteComum.tsx`. O tamanho da letra se ajusta sozinho (`ajustarArte`); se nem no mínimo couber, o botão de baixar trava: **nunca se corta texto**. Os símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo (`public/arte/orgaos.png`) são recorte de uma arte antiga, em baixa resolução: trocar quando houver os originais.
+* **Arte dos acumulados:** mapa com os municípios numerados, maior acumulado em destaque e os 10 maiores com barras.
+* **Arte do aviso:** é um **resumo** (`AvisoMeteorologico.resumo`: título, frase, até 4 itens de "O que esperar" e 3 de "O que fazer"). O **texto original** (`texto`) continua sendo o oficial e vai **sempre na legenda da publicação**: o botão "Baixar imagem e copiar legenda" entrega os dois juntos, e a arte não sai sem o texto original. O resumo é editado no quadro "Editar o resumo da imagem", ao lado da arte, que muda enquanto se digita. "Sugerir a partir do texto" monta um rascunho com frases do próprio aviso e as orientações do protocolo, para conferir (`lib/resumoAviso.ts`). Limites em `LIMITES_RESUMO` e `_resumo_aviso` (manter iguais): acima deles nada é salvo nem baixado. O resumo pode ser editado depois de emitido; o texto oficial, não. Ícone novo: `calor`.
 
 ## Banco
 
 Migração `core/0035_meteorologia_producao`: `AvisoMeteorologico`, `OcorrenciaPlantao`, `ItemPlantao`, `ConfiguracaoPlantao`. Todas novas, nada alterado nas existentes.
+
+Migração `core/0046_artes_meteorologia` (24/12/2026): campo `resumo` em `AvisoMeteorologico` e tabela `RetiradaAcumulado`. Rodar **antes** de subir o código novo.
 
 ## Testes
 
@@ -45,12 +50,12 @@ Migração `core/0035_meteorologia_producao`: `AvisoMeteorologico`, `OcorrenciaP
 
 * Hora do item "Revisar e enviar a previsão" no checklist: mantida em 15 h 30 (protocolo escrito); o aviso passou para 16 h por pedido. Confirmar se o item deve ir para 16 h.
 * Nomes das regiões na arte: oficiais de 11 REDECs (Sul I, Sul II…), não "Sul" como no modelo antigo.
-* Fonte "CEMADEN/MCTI" na arte (como no modelo anexo); nas telas segue "CEMADEN/MCTIC".
+* Fonte na arte: "CEMADEN/MCTIC" desde 24/12/2026, como nas artes de 26/11 e 01/12/2026.
 * Rajada "muito forte" (76 × 100 km/h) e escalas de chuva únicas (`lib/limiares.ts`): seguem pendentes.
 
-## Como publicar sem a arte e sem o Suporte (enquanto não forem aprovados)
+## Como publicar sem o Suporte (enquanto não for aprovado)
 
-O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que a arte e o Suporte apareçam, mas o bundler ainda gera o código deles num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar `AcumuladosArte.tsx`, `AvisoArte.tsx` e `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`) e apagar `public/arte/`; depois do deploy, copiar de volta os originais. Conferir com `grep -rl "SIGA NOSSAS REDES" out` (esperado: 0). Para liberar: copiar os originais, definir `NEXT_PUBLIC_MET_EXPERIMENTAL=1` no build e implantar.
+O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que o Suporte apareça, mas o bundler ainda gera o código dele num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar **só** `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`); depois do deploy, copiar de volta o original. **Não** substituir mais `AcumuladosArte.tsx` e `AvisoArte.tsx` nem apagar `public/arte/`: as artes foram aprovadas em 24/12/2026.
 
 ## Desempenho (aprendizado)
 

@@ -1098,6 +1098,30 @@ class ConfiguracaoInformativo(models.Model):
 
 
 
+class RetiradaAcumulado(models.Model):
+    """Dado suspeito tirado SÓ da publicação dos 10 maiores acumulados em 24 h (24/12/2026, pedido do usuário), com quem tirou e quem devolveu. Não é
+    uma suspensão: o resto do painel continua usando o dado. A linha nunca é apagada: é o registro para consulta. Vale para a janela que termina em
+    `janela_fim`; nome, município e valor ficam copiados, para o registro continuar legível se a estação mudar ou sair do cadastro."""
+
+    janela_fim = models.DateTimeField(db_index=True, help_text="Fim da janela de 24 h da publicação (normalmente 06 h).")
+    station = models.ForeignKey(Station, null=True, on_delete=models.SET_NULL, related_name="retiradas_acumulado")
+    estacao_nome = models.CharField(max_length=255)
+    municipio = models.CharField(max_length=120, blank=True)
+    valor_mm = models.FloatField(help_text="Acumulado em 24 h no momento em que foi tirado.")
+    tirado_por = models.CharField(max_length=310)
+    tirado_em = models.DateTimeField(auto_now_add=True)
+    devolvido_por = models.CharField(max_length=310, blank=True)
+    devolvido_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-tirado_em"]
+        verbose_name = "dado tirado da publicação de acumulados"
+        verbose_name_plural = "dados tirados da publicação de acumulados"
+
+    def __str__(self):
+        return f"{self.municipio} · {self.estacao_nome} · {self.valor_mm} mm · {self.tirado_por}"
+
+
 class AvisoMeteorologico(models.Model):
     """Aviso meteorológico do CEMADEN-RJ (nº/AAAA), emitido pelas meteorologistas e arte para as redes: vigência, região (vazio = todo o estado),
     sistemas atuantes, texto (trechos entre ** viram negrito) e o SMS/TV do Idap (146 e 62 caracteres). O painel NÃO envia nada: registra o aviso e
@@ -1115,8 +1139,9 @@ class AvisoMeteorologico(models.Model):
     vigencia_fim = models.DateTimeField(db_index=True)
     regioes = models.JSONField(default=list, blank=True, help_text="REDECs do aviso; vazio = todo o estado.")
     sistemas = models.JSONField(default=list, blank=True, help_text="Códigos do catálogo de sistemas atuantes.")
-    icones = models.JSONField(default=list, blank=True, help_text='"chuva" e/ou "vento".')
-    texto = TextFieldSeguro(blank=True, help_text="Texto do aviso; trechos entre ** ficam em negrito na arte.")
+    icones = models.JSONField(default=list, blank=True, help_text='"chuva", "vento" e/ou "calor".')
+    texto = TextFieldSeguro(blank=True, help_text="Texto original do aviso (vai na legenda da publicação); trechos entre ** ficam em negrito.")
+    resumo = models.JSONField(default=dict, blank=True, help_text="Resumo da arte: titulo, linha, esperar [{icone, titulo, texto}] e fazer [{icone, texto}].")
     sms_texto = models.CharField(max_length=146, blank=True, help_text="Mensagem do SMS do Idap (até 146 caracteres).")
     tv_texto = models.CharField(max_length=62, blank=True, help_text="Mensagem da TV por assinatura do Idap (até 62 caracteres).")
     idap_enviado = models.BooleanField(default=False)

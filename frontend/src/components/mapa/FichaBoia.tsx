@@ -42,7 +42,7 @@ export function cabecalhoBoia(h: { nome: string; ultima: { instante: string; dad
 
 type Periodo = "24" | "72" | "168" | "720";
 
-/** Ficha da boia (aba Mapa → Mar): valores da última medição e gráficos de onda, período, água e vento. */
+/** Ficha da boia (aba Mapa → Hidrologia): valores da última medição e gráficos de onda, período, água e vento. */
 export default function FichaBoia({ codigo, link, onHistorico }: { codigo: string; link: string; onHistorico?: (h: BoiaHistorico) => void }) {
   const [periodo, setPeriodo] = useState<Periodo>("72");
   const [h, setH] = useState<BoiaHistorico | null>(null);
