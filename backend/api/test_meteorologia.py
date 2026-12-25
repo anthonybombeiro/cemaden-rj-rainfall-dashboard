@@ -65,12 +65,15 @@ class AcumuladosTest(Base):
         self.assertEqual(r.data["estacoes_acima_limiar"], 3)
         self.assertTrue(r.data["tabela_recomendada"])
 
-    def _acumulados(self, *fora):
-        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt, "fora": ",".join(str(e.id) for e in fora)})
+    def _acumulados(self):
+        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt})
         self.assertEqual(r.status_code, 200, r.data)
         return r.data
 
-    def test_tirar_da_publicacao_puxa_o_proximo_e_nao_suspende(self):
+    def _tirar(self, est):
+        return self.client.post("/api/meteorologia/acumulados/retiradas/", {"ref": self.ref_txt, "station_id": est.id}, format="json")
+
+    def test_tirar_da_publicacao_puxa_o_proximo_registra_quem_e_nao_suspende(self):
         agora = timezone.now().replace(second=0, microsecond=0)
         self.ref_txt = timezone.localtime(agora).strftime("%Y-%m-%dT%H:%M")
         dentro = agora - dt.timedelta(hours=5)
@@ -83,21 +86,44 @@ class AcumuladosTest(Base):
         self.chuva(vizinha, dentro, 45.5)
         d = self._acumulados()
         self.assertEqual((d["itens"][0]["station_id"], d["itens"][0]["valor"], len(d["itens"]), d["fora"]), (suspeita.id, 190.0, 10, []))
+        login = get_user_model().objects.get().get_username()
         # sai a suspeita: entra a outra estação do mesmo município
-        d2 = self._acumulados(suspeita)
+        r = self._tirar(suspeita)
+        self.assertEqual((r.status_code, r.data["valor"], r.data["municipio"]), (201, 190.0, "Piraí"), r.data)
+        self.assertIn(login, r.data["tirado_por"])
+        self.assertEqual(self._tirar(suspeita).status_code, 200)  # repetir não duplica o registro
+        d2 = self._acumulados()
         self.assertEqual(len(d2["itens"]), 10)
         self.assertEqual([i["valor"] for i in d2["itens"] if i["municipio"] == "Piraí"], [45.5])
-        self.assertEqual([(s["station_id"], s["estacao"], s["valor"]) for s in d2["fora"]], [(suspeita.id, "Suspeita", 190.0)])
+        self.assertEqual([(s["id"], s["estacao"], s["valor"]) for s in d2["fora"]], [(r.data["id"], "Suspeita", 190.0)])
         # sai também a vizinha: Piraí deixa a lista e entra o próximo município
-        d3 = self._acumulados(suspeita, vizinha)
+        self._tirar(vizinha)
+        d3 = self._acumulados()
         self.assertEqual([i["municipio"] for i in d3["itens"]], [f"Município {i:02d}" for i in range(10)])
         self.assertEqual([i["posicao"] for i in d3["itens"]], list(range(1, 11)))
-        # nada foi gravado: não há suspensão e, sem o pedido, o dado continua valendo
+        # não é suspensão: o resto do painel e as outras janelas continuam com o dado
         self.assertFalse(SuspensaoEstacao.objects.exists())
+        self.assertIn("Suspeita", str(self.client.get("/api/meteorologia/limiares/").data))
+        outra = timezone.localtime(agora - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+        self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": outra}).data["itens"][0]["estacao"], "Suspeita")
+        # colocar de volta: o dado retorna e o registro fica, com quem tirou e quem devolveu
+        outro = get_user_model().objects.create_user("maria", password="x", first_name="Maria", last_name="Silva")
+        self.client.force_authenticate(outro)
+        self.assertEqual(self.client.post(f"/api/meteorologia/acumulados/retiradas/{r.data['id']}/devolver/").status_code, 200)
         self.assertEqual(self._acumulados()["itens"][0]["estacao"], "Suspeita")
-        limiares = self.client.get("/api/meteorologia/limiares/").data
-        self.assertIn("Suspeita", str(limiares))
-        self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"fora": "abc"}).status_code, 400)
+        reg = {x["estacao"]: x for x in self.client.get("/api/meteorologia/acumulados/retiradas/").data["retiradas"]}
+        self.assertIn(login, reg["Suspeita"]["tirado_por"])
+        self.assertEqual((reg["Suspeita"]["devolvido_por"], reg["Vizinha"]["devolvido_por"]), ("Maria Silva (maria)", ""))
+        # estação apagada do cadastro: o registro continua
+        suspeita.delete()
+        self.assertEqual(len(self.client.get("/api/meteorologia/acumulados/retiradas/").data["retiradas"]), 2)
+
+    def test_tirar_da_publicacao_recusa_pedido_invalido(self):
+        url = "/api/meteorologia/acumulados/retiradas/"
+        for corpo in ({}, {"station_id": 1}, {"ref": "ontem", "station_id": 1}, {"ref": "2026-12-24T06:00", "station_id": "x"}):
+            self.assertEqual(self.client.post(url, corpo, format="json").status_code, 400, corpo)
+        self.assertEqual(self.client.post(url, {"ref": "2026-12-24T06:00", "station_id": 999999}, format="json").status_code, 404)
+        self.assertEqual(self.client.post(url + "999/devolver/").status_code, 404)
 
     def test_ref_invalida(self):
         self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": "ontem"}).status_code, 400)

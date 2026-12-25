@@ -29,6 +29,7 @@ from core.models import (
     OcorrenciaPlantao,
     Previsao,
     Reading,
+    RetiradaAcumulado,
     RiskAlert,
     Station,
 )
@@ -122,33 +123,99 @@ def _janela_24h(ref_txt: str | None):
     return fim - dt.timedelta(hours=24), fim, timezone.localtime(ref)
 
 
+def _totais_da_janela(estacoes, ini, fim) -> dict[int, float]:
+    """Soma da chuva de cada estação na janela, só das redes que podem ir para a arte."""
+    return {
+        r["station_id"]: r["total"]
+        for r in _chuva_validas(estacoes, timestamp__gt=ini, timestamp__lte=fim)
+        .exclude(station__source__slug__in=FONTES_FORA_DA_ARTE)
+        .values("station_id")
+        .annotate(total=Sum("value"))
+        if r["station_id"] in estacoes
+    }
+
+
+def _usuario_com_login(request) -> str:
+    """Nome e login: dois usuários podem ter o mesmo nome, e o registro precisa dizer qual foi."""
+    nome, login = _usuario(request), request.user.get_username()
+    return nome if nome == login else f"{nome} ({login})"
+
+
+def _retirada_dict(r: RetiradaAcumulado) -> dict:
+    return {
+        "id": r.id, "station_id": r.station_id, "estacao": r.estacao_nome, "municipio": r.municipio, "valor": r.valor_mm, "janela_fim": _local(r.janela_fim),
+        "tirado_por": r.tirado_por, "tirado_em": _local(r.tirado_em), "devolvido_por": r.devolvido_por, "devolvido_em": _local(r.devolvido_em),
+    }
+
+
+class RetiradasAcumuladoView(APIView):
+    """`GET /api/meteorologia/acumulados/retiradas/?dias=90`: registro de quem tirou e devolveu dados da publicação dos acumulados.
+    `POST` {ref, station_id}: tira a estação só da publicação da janela que termina em `ref`. Nada mais no painel muda."""
+
+    def get(self, request):
+        try:
+            dias = max(1, min(3650, int(request.query_params.get("dias") or 90)))
+        except ValueError:
+            return Response({"detail": "dias deve ser um número"}, status=400)
+        qs = RetiradaAcumulado.objects.filter(tirado_em__gte=timezone.now() - dt.timedelta(days=dias))[:500]
+        return Response({"retiradas": [_retirada_dict(r) for r in qs]})
+
+    def post(self, request):
+        d = request.data or {}
+        try:
+            sid = int(d.get("station_id"))
+            if not d.get("ref"):
+                raise ValueError("informe a janela (ref)")
+            ini, fim, ref = _janela_24h(str(d["ref"]))
+        except (TypeError, ValueError) as e:
+            return Response({"detail": str(e)}, status=400)
+        estacoes = _estacoes_rj()
+        if sid not in estacoes:
+            return Response({"detail": "Estação não encontrada."}, status=404)
+        e = {sid: estacoes[sid]}
+        r = RetiradaAcumulado.objects.filter(janela_fim=ref, station_id=sid, devolvido_em=None).first()
+        if r:  # outra pessoa já tirou: fica o registro de quem tirou primeiro
+            return Response(_retirada_dict(r))
+        r = RetiradaAcumulado.objects.create(
+            janela_fim=ref, station_id=sid, estacao_nome=e[sid]["estacao"][:255], municipio=e[sid]["municipio"][:120],
+            valor_mm=round(_totais_da_janela(e, ini, fim).get(sid, 0.0), 1), tirado_por=_usuario_com_login(request),
+        )
+        return Response(_retirada_dict(r), status=201)
+
+
+class RetiradaDevolverView(APIView):
+    """`POST /api/meteorologia/acumulados/retiradas/<id>/devolver/`: o dado volta para a publicação; o registro fica, com quem devolveu."""
+
+    def post(self, request, pk: int):
+        r = RetiradaAcumulado.objects.filter(pk=pk).first()
+        if r is None:
+            return Response({"detail": "Registro não encontrado."}, status=404)
+        # devolve de uma vez também uma eventual retirada em dobro (duas pessoas no mesmo instante)
+        RetiradaAcumulado.objects.filter(janela_fim=r.janela_fim, station_id=r.station_id, devolvido_em=None).update(
+            devolvido_em=timezone.now(), devolvido_por=_usuario_com_login(request)
+        )
+        r.refresh_from_db()
+        return Response(_retirada_dict(r))
+
+
 class AcumuladosView(APIView):
     """`GET /api/meteorologia/acumulados/?ref=AAAA-MM-DDTHH:MM&n=10`: os maiores acumulados em 24 h até `ref` (padrão: a última 06 h), UM por
     município (a estação de maior valor), no modelo da arte de 19/10/2026. Soma das leituras de chuva da janela (início exclusivo, fim inclusive:
-    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública). `fora=12,34`: estações
-    tiradas só desta publicação (dado suspeito): entra a próxima do mesmo município ou o próximo município, e elas voltam em `fora` com o total que
-    teriam. Nada é gravado: não é uma suspensão e o resto do painel continua usando o dado."""
+    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública). Estação tirada desta
+    publicação (`RetiradaAcumulado`, dado suspeito) sai da conta: entra a próxima do mesmo município ou o próximo município, e ela aparece em `fora`.
+    Não é uma suspensão: o resto do painel continua usando o dado."""
 
     def get(self, request):
         try:
             ini, fim, ref = _janela_24h(request.query_params.get("ref"))
             n = max(1, min(50, int(request.query_params.get("n") or 10)))
-            fora = {int(x) for x in (request.query_params.get("fora") or "").split(",") if x.strip()}
         except ValueError as e:
             return Response({"detail": str(e)}, status=400)
         estacoes = _estacoes_rj()
-        totais = {
-            r["station_id"]: r["total"]
-            for r in _chuva_validas(estacoes, timestamp__gt=ini, timestamp__lte=fim)
-            .exclude(station__source__slug__in=FONTES_FORA_DA_ARTE)
-            .values("station_id")
-            .annotate(total=Sum("value"))
-            if r["station_id"] in estacoes
-        }
-        tiradas = [
-            {"station_id": sid, "estacao": estacoes[sid]["estacao"], "municipio": estacoes[sid]["municipio"], "valor": round(totais.pop(sid), 1)}
-            for sid in sorted(fora & totais.keys())
-        ]
+        totais = _totais_da_janela(estacoes, ini, fim)
+        fora = {r.station_id: r for r in RetiradaAcumulado.objects.filter(janela_fim=ref, devolvido_em=None)}
+        for sid in fora:
+            totais.pop(sid, None)
         por_municipio: dict[str, dict] = {}
         for sid, total in totais.items():
             e = estacoes[sid]
@@ -167,7 +234,7 @@ class AcumuladosView(APIView):
         return Response(
             {
                 "ref": ref.isoformat(), "inicio": _local(ini), "fim": _local(fim), "janela_h": 24, "itens": itens,
-                "fora": sorted(tiradas, key=lambda x: (-x["valor"], x["estacao"])),
+                "fora": sorted((_retirada_dict(r) for r in fora.values()), key=lambda x: (-x["valor"], x["estacao"])),
                 "municipios_com_chuva": sum(1 for x in ordenados if x["valor"] > 0),
                 "estacoes_acima_limiar": ge, "limiar_mm": LIMIAR_ESTACOES_24H_MM, "tabela_recomendada": ge >= LIMIAR_ESTACOES_24H_N,
                 "legenda": "Os maiores acumulados em 24h no estado do Rio de Janeiro.",

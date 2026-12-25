@@ -4,13 +4,41 @@ import { Check, Clipboard, ImageOff, RefreshCw, Undo2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  Acumulados as Dados, fetchAcumulados, fmtMm, foraDaPublicacao, guardarForaDaPublicacao, paraInputLocal, textoAcumulados, tituloAcumulados,
+  Acumulados as Dados, devolverAPublicacao, fetchAcumulados, fetchRetiradas, fmtMm, paraInputLocal, RetiradaAcumulado, textoAcumulados, tirarDaPublicacao, tituloAcumulados,
 } from "@/lib/producaoMet";
 
 /** Arte e tabela dos 10 maiores acumulados em 24 h, um por município, com a janela terminando às 06 h (padrão: a última 06 h). Dado suspeito: "Tirar da
  * publicação" deixa a estação fora só da imagem e do texto desta janela, e entra a próxima (do mesmo município ou o próximo município). Não é uma
- * suspensão: mapa, limiares, informativo e sirenes continuam usando o dado. */
+ * suspensão: mapa, limiares, informativo e sirenes continuam usando o dado. O servidor guarda quem tirou e quem devolveu. */
 const AcumuladosArte = lazy(() => import("@/components/producao/AcumuladosArte"));
+const diaHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** Registro (90 dias) de quem tirou e devolveu dados da publicação; busca ao abrir. */
+function Registro() {
+  const [itens, setItens] = useState<RetiradaAcumulado[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const abrir = (aberto: boolean) => {
+    if (!aberto) return;
+    setFalhou(false);
+    fetchRetiradas().then(setItens).catch(() => setFalhou(true));
+  };
+  return (
+    <details className="border-t px-3 py-2 text-xs" onToggle={(e) => abrir(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-semibold">Registro de dados tirados (últimos 90 dias)</summary>
+      {falhou && <p className="mt-1 text-red-700">Não foi possível carregar o registro.</p>}
+      {!falhou && itens === null && <p className="mt-1 text-gray-500">Carregando…</p>}
+      {itens?.length === 0 && <p className="mt-1 text-gray-500">Nenhum dado foi tirado neste período.</p>}
+      <ul className="mt-1 max-h-64 space-y-1.5 overflow-auto">
+        {itens?.map((r) => (
+          <li key={r.id} className="rounded bg-gray-50 px-2 py-1">
+            <div><b>{r.municipio}</b> · {r.estacao} · <span className="tabular-nums">{fmtMm(r.valor)} mm</span> <span className="text-gray-500">(24 h até {diaHora(r.janela_fim)})</span></div>
+            <div className="text-gray-600">Tirado por <b>{r.tirado_por}</b> em {diaHora(r.tirado_em)}{r.devolvido_em ? <>. Devolvido por <b>{r.devolvido_por}</b> em {diaHora(r.devolvido_em)}</> : null}.</div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 export default function Acumulados() {
   const [dados, setDados] = useState<Dados | null>(null);
@@ -21,21 +49,18 @@ export default function Acumulados() {
   const [entraram, setEntraram] = useState<Set<number>>(new Set());
   const anterior = useRef<Dados | null>(null);
 
-  /** `fora`: estações tiradas; sem informar, valem as guardadas para a janela. */
-  const carregar = useCallback(async (r?: string, fora?: number[]) => {
+  const [mudancas, setMudancas] = useState(0);
+
+  const carregar = useCallback(async (r?: string) => {
     setCarregando(true);
     try {
-      let d = await fetchAcumulados(r || undefined, fora ?? (r ? foraDaPublicacao(r) : []));
-      const janela = paraInputLocal(d.ref);
-      // sem `r`, a janela só é conhecida pela resposta: refaz a conta se havia estação tirada dela
-      if (!r && foraDaPublicacao(janela).length) d = await fetchAcumulados(janela, foraDaPublicacao(janela));
-      if (fora) guardarForaDaPublicacao(janela, fora);
+      const d = await fetchAcumulados(r || undefined);
       // mesma janela recalculada (tirou ou devolveu uma estação): marca quem entrou na lista
       const antes = anterior.current;
       setEntraram(new Set(antes && antes.ref === d.ref ? d.itens.map((i) => i.station_id).filter((x) => !antes.itens.some((a) => a.station_id === x)) : []));
       anterior.current = d;
       setDados(d);
-      setRef((atual) => (r ? atual : janela));
+      setRef((atual) => (r ? atual : paraInputLocal(d.ref)));
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao carregar os acumulados.");
@@ -48,9 +73,23 @@ export default function Acumulados() {
     carregar();
   }, [carregar]);
 
-  const idsFora = dados?.fora.map((f) => f.station_id) ?? [];
-  const tirar = (id: number) => dados && carregar(paraInputLocal(dados.ref), [...idsFora, id]);
-  const devolver = (id: number) => dados && carregar(paraInputLocal(dados.ref), idsFora.filter((x) => x !== id));
+  /** Grava a retirada ou a devolução e recalcula a mesma janela. */
+  const mudar = async (acao: (janela: string) => Promise<unknown>) => {
+    if (!dados) return;
+    const janela = paraInputLocal(dados.ref);
+    setCarregando(true);
+    try {
+      await acao(janela);
+      setMudancas((n) => n + 1);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível gravar.");
+      setCarregando(false);
+      return;
+    }
+    await carregar(janela);
+  };
+  const tirar = (stationId: number) => mudar((janela) => tirarDaPublicacao(janela, stationId));
+  const devolver = (id: number) => mudar(() => devolverAPublicacao(id));
 
   const copiar = async () => {
     if (!dados) return;
@@ -136,9 +175,9 @@ export default function Acumulados() {
                 <div className="mb-1 font-semibold">Fora desta publicação <span className="font-normal text-gray-500">(só da imagem e do texto; o painel continua usando o dado)</span></div>
                 <ul className="space-y-1">
                   {dados.fora.map((s) => (
-                    <li key={s.station_id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span><b>{s.municipio}</b> · {s.estacao} · <span className="tabular-nums line-through">{fmtMm(s.valor)} mm</span></span>
-                      <button type="button" disabled={carregando} onClick={() => devolver(s.station_id)} className="ml-auto inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold hover:bg-gray-50 disabled:opacity-60">
+                    <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span><b>{s.municipio}</b> · {s.estacao} · <span className="tabular-nums line-through">{fmtMm(s.valor)} mm</span> <span className="text-gray-500">tirado por {s.tirado_por} em {diaHora(s.tirado_em)}</span></span>
+                      <button type="button" disabled={carregando} onClick={() => devolver(s.id)} className="ml-auto inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold hover:bg-gray-50 disabled:opacity-60">
                         <Undo2 size={12} /> Colocar de volta
                       </button>
                     </li>
@@ -146,6 +185,7 @@ export default function Acumulados() {
                 </ul>
               </div>
             )}
+            <Registro key={mudancas} />
             <p className="border-t px-2 py-1.5 text-[10px] text-gray-500">
               Soma das leituras de cada estação (valor oficial da fonte não entra em janelas passadas). Weather Underground não entra na arte (uso interno). Municípios de fora do RJ ficam de fora.
             </p>
