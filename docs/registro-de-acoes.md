@@ -1183,10 +1183,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
 - **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
 
-## 25/12/2026 — Arte dos acumulados: município da lista sem marca no mapa (corrigido no código, publicação pendente)
+## 25/12/2026 — Laje do Muriaé fora do mapa dos acumulados e nomes oficiais dos municípios no painel inteiro (PR 20)
 
 - **Problema:** na arte de 25/12 (24 h até as 6h), Laje do Muriaé era o 1º lugar, com 51,4 mm, e não aparecia no mapa. Achado pelo usuário.
-- **Causa:** a arte comparava os nomes direto. A lista do painel escreve "Laje de Muriaé" e "Cachoeira de Macacu"; o mapa, "Laje do Muriaé" e "Cachoeiras de Macacu". Só esses dois municípios eram afetados. Lista, valores e texto estavam certos, e os outros mapas que ligam municípios pelo nome já usavam a chave comum.
-- **Correção:** `AcumuladosArte.tsx` passou a usar `normalizeMunicipioName`, como os outros mapas.
-- **Verificado:** os 92 municípios da lista encontram o seu lugar no mapa; arte gerada no navegador com os valores do dia 25/12 (Laje do Muriaé com o número 1) e outra com Cachoeiras de Macacu; tsc e ESLint sem erro.
-- **Pendências:** publicar o site; decidir se a grafia dos dois nomes muda no painel todo para a oficial do IBGE ("Laje do Muriaé" e "Cachoeiras de Macacu").
+- **Causa:** a arte comparava os nomes direto, e a lista do painel tinha grafias diferentes das do mapa (IBGE): "Laje de Muriaé" e "Cachoeira de Macacu". Só esses dois ficavam sem marca. Lista, valores e texto estavam certos.
+- **Correção da arte:** `AcumuladosArte.tsx` passou a usar `normalizeMunicipioName`, como os outros mapas.
+- **Nomes oficiais (pedido do usuário):** "Laje do Muriaé" e "Cachoeiras de Macacu" em `core/municipios.py`, `municipios-canonical.ts`, `municipio_redec.json`, contatos e planilha de recomendações. "Varre-Saí" virou "Varre-Sai" junto: era o único outro nome diferente do mapa do IBGE (escolha nossa, avisada ao usuário). As grafias antigas continuam aceitas na entrada e viram a oficial.
+- **Dados já gravados:** `normalize_municipios` passou a trocar os três nomes em todas as tabelas com município, inclusive nos históricos, porque as telas filtram pelo nome. Textos já redigidos e o conteúdo bruto das fontes não mudam. Rota nova, só para administrador: `POST /api/admin/normalizar-municipios/` (simula por padrão; `{"simular": false}` grava). Sem migração. Outro banco (o local, por exemplo) precisa rodar `python manage.py normalize_municipios` uma vez.
+- **Cuidado encontrado:** o MySQL trata "Saí" e "Sai" como iguais, e a limpeza de alertas duplicados poderia apagar a própria linha ao trocar só o acento. A comparação passou a ser feita em Python e a linha é excluída da busca.
+- **Verificado antes:** suíte do servidor inteira, `makemigrations --check`, tsc e ESLint; os 92 nomes iguais aos do mapa; arte gerada no navegador com os valores do dia.
+- **Publicação:** pendente.

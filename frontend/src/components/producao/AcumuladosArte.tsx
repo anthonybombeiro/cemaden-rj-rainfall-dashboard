@@ -29,7 +29,7 @@ function montarMapa(geo: Geo, itens: ItemAcumulado[]) {
   const Y = (y: number) => 10 + (y1 - y) * s;
   const areas: { d: string; nome: string; destaque: boolean }[] = [];
   const pontos: Ponto[] = [];
-  // O painel e o mapa escrevem dois municípios de forma diferente (Laje de/do Muriaé, Cachoeira(s) de Macacu): comparar sempre pela chave comum.
+  // Comparar sempre pela chave comum, que aceita outras grafias do mesmo município, nunca pelo nome direto.
   const chaves = itens.map((t) => normalizeMunicipioName(t.municipio));
   for (const f of geo.features) {
     const partes = poligonos(f.geometry);

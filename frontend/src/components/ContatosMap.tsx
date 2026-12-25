@@ -164,15 +164,6 @@ export default function ContatosMap() {
   const porNome = useMemo(() => {
     const m = new Map<string, MunicipioContato>();
     for (const mun of MUNICIPIOS_CONTATOS) m.set(normalizeMunicipioName(mun.nome), mun);
-    // Grafias diferentes entre a planilha de contatos e o GeoJSON.
-    const aliases: [string, string][] = [
-      ["CACHOEIRAS DE MACACU", "Cachoeira de Macacu"],
-      ["LAJE DO MURIAE", "Laje de Muriaé"],
-    ];
-    for (const [geoNome, nome] of aliases) {
-      const mun = MUNICIPIOS_CONTATOS.find((x) => x.nome === nome);
-      if (mun) m.set(geoNome, mun);
-    }
     return m;
   }, []);
 

@@ -803,20 +803,14 @@ export async function fetchRiskAlerts(
 /** Chave de comparação com o GeoJSON (maiúsculas, sem acento) já sobre o
  * nome canônico dos 92 municípios — "Capital", "RIO DE JANEIRO", "Armação
  * de Búzios" etc. caem todos na mesma chave. */
-const CHAVE_GEOJSON: Record<string, string> = {
-  "CACHOEIRA DE MACACU": "CACHOEIRAS DE MACACU",
-  "LAJE DE MURIAE": "LAJE DO MURIAE",
-};
-
 export function normalizeMunicipioName(nome: string): string {
   const base = normalizarParaMunicipioCanonico(nome) ?? nome;
-  const chave = base
+  return base
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toUpperCase()
     .replace(/\s+/g, " ")
     .trim();
-  return CHAVE_GEOJSON[chave] ?? chave;
 }
 
 export const READING_TYPE_LABELS: Record<string, string> = {
