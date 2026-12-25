@@ -38,7 +38,7 @@ ITENS: list[dict] = [
     {"codigo": "passagem", "hora": "07:00", "titulo": "Passagem de plantão e e-mail do L.O.", "detalhe": "Enviar o Livro de ocorrências (procedimento 03).", "fim_turno": True},
 ]
 CODIGOS = {i["codigo"] for i in ITENS}
-NUMERADOS = {"briefing_noite", "briefing_dia", "tendencia"}  # produtos com número próprio da equipe, digitado ao marcar o item
+NUMERADOS = {"briefing_noite", "briefing_dia", "tendencia"}  # produtos com número próprio da equipe e hora do Instagram, digitados depois de marcar o item
 
 
 def turno_de(agora: dt.datetime | None = None) -> dt.date:

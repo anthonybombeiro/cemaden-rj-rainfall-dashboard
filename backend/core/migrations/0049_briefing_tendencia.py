@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0047_item_plantao_numero"),
+        ("core", "0048_item_plantao_instagram"),
     ]
 
     operations = [
