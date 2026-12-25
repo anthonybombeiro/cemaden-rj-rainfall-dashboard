@@ -83,7 +83,7 @@ export const SECOES: { campo: CampoBriefing; area: Area; titulo: string; mapa?: 
   { campo: "severidade", area: "met", titulo: "Severidade meteorológica", mapa: true, max: 700 },
   { campo: "hidrologico", area: "hidro", titulo: "Risco hidrológico", mapa: true, max: 2000 },
   { campo: "hidro_previsao", area: "hidro", titulo: "Hidrologia: próximas horas", max: 800 },
-  { campo: "transbordo", area: "hidro", titulo: "Rios com transbordo", max: 3000 },
+  { campo: "transbordo", area: "hidro", titulo: "Rios com transbordo", max: 4000 },
   { campo: "deslizamento", area: "geo", titulo: "Risco geológico", mapa: true, max: 2000 },
   { campo: "geo_previsao", area: "geo", titulo: "Geologia: próximas horas", max: 800 },
 ];
