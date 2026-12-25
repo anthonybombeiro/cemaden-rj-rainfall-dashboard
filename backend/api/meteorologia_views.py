@@ -18,6 +18,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.permissoes import pode
 from core import livro
 from core import plantao
 from core import suspensoes
@@ -689,7 +690,10 @@ class PlantaoLivroView(APIView):
                 "data": data.isoformat(), "inicio": _local(inicio), "fim": _local(fim), "registro": _registro_dict(OcorrenciaPlantao.objects.filter(data=data).first()),
                 "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "pendencias": livro.pendencias_do_turno(data),
                 "destinatarios": destinatarios,
-                "assinatura": config.assinatura_lo.strip(), "autonomos": livro.municipios_autonomos(),
+                "assinatura": config.assinatura_lo.strip(),
+                # Quem está preenchendo (nome de operador sugerido na tela); quem só consulta não é sugerido.
+                "usuario_atual": _usuario(request) if pode(request, "meteorologia") else "", "tecnicos": livro.nomes_dos_tecnicos(),
+                "autonomos": livro.municipios_autonomos(),
                 "pendencias_tecnicas": livro.pendencias_tecnicas(data), "categorias_pendencia": [{"id": k, "rotulo": v} for k, v in PendenciaTecnica.Categoria.choices],
             }
         )

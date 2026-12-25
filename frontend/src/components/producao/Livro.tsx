@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import PendenciasTecnicas from "@/components/producao/PendenciasTecnicas";
 import RegistrarEnvio from "@/components/producao/RegistrarEnvio";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { AjusteLinha, assuntoLivro, Bloco, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
+import { AjusteLinha, assuntoLivro, Bloco, comOperadorPadrao, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
 import { SePode } from "@/lib/permissoes";
 
 /** Livro de ocorrências (L.O.) e passagem de plantão. Um registro por turno (07 h → 07 h), em duas seções (07h-19h e 19h-07h), no formato dos e-mails
@@ -79,6 +79,7 @@ function Linha({ l, tipo, onAjuste, onLivre, onRemover }: { l: LinhaLivro; tipo?
 export default function Livro() {
   const [resp, setResp] = useState<LivroResposta | null>(null);
   const [f, setF] = useState<RegistroLivro>(VAZIO);
+  const [base, setBase] = useState<RegistroLivro>(VAZIO); // como o livro abriu ou foi salvo: compara para saber se há alteração
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState<string | null>(null);
   const [turno, setTurno] = useState<string | undefined>(undefined);
@@ -89,7 +90,9 @@ export default function Livro() {
       const r = await fetchLivro(turno);
       setResp(r);
       if (!turno) setTurnoAtual(r.data);
-      setF(r.registro ?? VAZIO);
+      const aberto = comOperadorPadrao(r.registro ?? VAZIO, r.usuario_atual, !turno);
+      setF(aberto);
+      setBase(aberto);
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao carregar o livro.");
@@ -132,6 +135,7 @@ export default function Livro() {
     const { registro } = await salvarLivro({ ...f, ajustes, formato: antigo ? 1 : 2, texto, data: resp.data });
     setResp((x) => (x && x.data === resp.data ? { ...x, registro } : x));
     setF(registro);
+    setBase(registro);
   };
   const salvar = async () => {
     try {
@@ -143,7 +147,7 @@ export default function Livro() {
     }
   };
   // Trocar de data com edição não salva perderia o que foi digitado: confirma antes.
-  const sujo = !!resp && editavel(f) !== editavel(resp.registro ?? VAZIO);
+  const sujo = !!resp && editavel(f) !== editavel(base);
   const irPara = (iso: string | undefined) => {
     if (sujo && !window.confirm("Há alterações não salvas neste turno. Trocar de data mesmo assim?")) return;
     setSalvo(null);
@@ -214,14 +218,15 @@ ${lista.join("\n")}${jaEnviado}`)) return;
               ) : (
                 <SePode area="meteorologia"><button type="button" onClick={() => setRegistrando(true)} className="inline-flex items-center gap-1 rounded border border-blue-300 px-2 py-1 text-xs font-semibold text-blue-800 hover:bg-blue-50"><Plus size={12} /> Registrar envio de SMS, TV ou Cell Broadcast</button></SePode>
               )}
+              <datalist id="tecnicos-livro">{resp.tecnicos.map((n) => <option key={n} value={n} />)}</datalist>
               {BLOCOS.map((b) => (
                 <section key={b.id} className="space-y-2 rounded border border-gray-200 p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{b.titulo}</h3>
                     <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">Operador
                       {b.id === "dia"
-                        ? <input value={f.operador} onChange={(e) => set("operador", e.target.value)} className={CAMPO} />
-                        : <input value={f.operador_noite} onChange={(e) => set("operador_noite", e.target.value)} placeholder={f.operador ? `${f.operador} (o mesmo do dia)` : "vazio = o mesmo do dia"} className={CAMPO} />}
+                        ? <input list="tecnicos-livro" value={f.operador} onChange={(e) => set("operador", e.target.value)} className={CAMPO} />
+                        : <input list="tecnicos-livro" value={f.operador_noite} onChange={(e) => set("operador_noite", e.target.value)} placeholder={f.operador ? `${f.operador} (o mesmo do dia)` : "vazio = o mesmo do dia"} className={CAMPO} />}
                     </label>
                     <button type="button" onClick={() => set("ocorrencias", [...f.ocorrencias, { tipo: "outra", texto: "", hora: "", bloco: b.id }])} className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-gray-50"><Plus size={12} /> Adicionar</button>
                   </div>
@@ -237,7 +242,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
                 </section>
               ))}
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs">Técnico que inicia o próximo plantão<input value={f.tecnico_inicia} onChange={(e) => set("tecnico_inicia", e.target.value)} className={CAMPO} /></label>
+                <label className="text-xs">Técnico que inicia o próximo plantão<input list="tecnicos-livro" value={f.tecnico_inicia} onChange={(e) => set("tecnico_inicia", e.target.value)} className={CAMPO} /></label>
                 <label className="text-xs">Obs. (opcional)<textarea rows={2} value={f.observacao} onChange={(e) => set("observacao", e.target.value)} placeholder="Ex.: Internet instável durante a madrugada" className={CAMPO} /></label>
               </div>
             </>
