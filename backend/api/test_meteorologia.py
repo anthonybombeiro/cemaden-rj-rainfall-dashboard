@@ -519,6 +519,28 @@ class LivroLinhasTest(Base):
         self.informativo(207, local(2026, 11, 4, 2), SUL_II="moderada")
         self.assertEqual([x["chave"].split(":")[0] for x in self.linhas()], ["item", "informativo"])
 
+    def test_numero_digitado_no_checklist_entra_na_linha(self):
+        quando = local(2026, 11, 3, 18, 2)
+        url, corpo = "/api/plantao/checklist/", {"data": "2026-11-03", "codigo": "briefing_noite"}
+        self.assertEqual(self.client.post(url, {**corpo, "numero": "615"}, format="json").status_code, 409)  # ainda não marcado
+        self.marca("briefing_noite", quando)
+        self.assertIn("Sem número", self.linhas()[0]["nota"])
+        for ruim in ("abc", "0", "-1", "1234567"):
+            self.assertEqual(self.client.post(url, {**corpo, "numero": ruim}, format="json").status_code, 400, ruim)
+        r = self.client.post(url, {**corpo, "numero": "615"}, format="json")
+        self.assertEqual((r.status_code, r.data["feito"]["numero"], r.data["feito"]["por"]), (200, 615, "Técnico"))
+        x = self.linhas()[0]
+        self.assertEqual((x["texto"], x["hora"], x["nota"]), ("Briefing das condições meteorológicas n°615/2026 enviado", "18:02", ""))
+        self.client.post(url, {**corpo, "numero": ""}, format="json")
+        self.assertEqual(self.linhas()[0]["texto"], "Briefing das condições meteorológicas enviado")
+        self.marca("panorama", quando)
+        self.assertEqual(self.client.post(url, {**corpo, "codigo": "panorama", "numero": "1"}, format="json").status_code, 400)
+
+    def test_briefing_da_manha_de_ano_novo_usa_o_ano_do_envio(self):
+        ItemPlantao.objects.create(data=dt.date(2026, 12, 31), codigo="briefing_dia", numero=1, feito_em=local(2027, 1, 1, 6, 30))
+        r = self.client.get("/api/plantao/livro/", {"data": "2026-12-31"})
+        self.assertEqual(r.data["linhas"][0]["texto"], "Briefing das condições meteorológicas n°1/2027 enviado")
+
     def test_assinatura_e_texto_enviado(self):
         c = ConfiguracaoPlantao.obter()
         c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "CEMADEN-RJ\nTel.\n"

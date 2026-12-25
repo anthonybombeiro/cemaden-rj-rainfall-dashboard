@@ -445,7 +445,8 @@ def _turno_param(request) -> dt.date:
 
 class PlantaoChecklistView(APIView):
     """`GET /api/plantao/checklist/?data=AAAA-MM-DD` (data em que o turno começou; padrão: o turno em andamento) e
-    `POST` {data, codigo, feito, observacao} para marcar/desmarcar. A marca é de todos os técnicos."""
+    `POST` {data, codigo, feito, observacao} para marcar/desmarcar. A marca é de todos os técnicos.
+    `POST` {data, codigo, numero} só grava o número do briefing/tendência (vazio apaga) num item já marcado, sem mudar quem marcou nem a hora."""
 
     def get(self, request):
         try:
@@ -462,7 +463,8 @@ class PlantaoChecklistView(APIView):
                 {
                     **{k: i[k] for k in ("codigo", "hora", "titulo", "detalhe", "condicional")}, "prazo": _local(i["prazo"]),
                     "atrasado": bool(i["prazo"] and i["prazo"] < agora and not m and not i["condicional"]),
-                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao} if m else None,
+                    "numerado": i["codigo"] in plantao.NUMERADOS,
+                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero} if m else None,
                 }
             )
         anterior = data - dt.timedelta(days=1)
@@ -484,12 +486,24 @@ class PlantaoChecklistView(APIView):
         codigo = str(dados.get("codigo") or "")
         if codigo not in {i["codigo"] for i in plantao.itens_do_turno(data)}:
             return Response({"detail": "Item inexistente neste turno."}, status=400)
+        if "numero" in dados:
+            txt = str(dados["numero"] if dados["numero"] is not None else "").strip()
+            if codigo not in plantao.NUMERADOS:
+                return Response({"detail": "Este item não tem número."}, status=400)
+            if txt and not (txt.isascii() and txt.isdigit() and 0 < int(txt[:7]) <= 99999):
+                return Response({"detail": "Número inválido."}, status=400)
+            m = ItemPlantao.objects.filter(data=data, codigo=codigo).first()
+            if not m:
+                return Response({"detail": "Marque o item antes de informar o número."}, status=409)
+            m.numero = int(txt) if txt else None
+            m.save(update_fields=["numero"])
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
         if dados.get("feito", True):
             m, _ = ItemPlantao.objects.update_or_create(
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
-            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao}})
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()
         return Response({"codigo": codigo, "feito": None})
 
