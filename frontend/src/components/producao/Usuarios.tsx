@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { criarUsuario, editarUsuario, fetchUsuarios, redefinirSenha, Usuario, UsuariosResposta } from "@/lib/avisosRisco";
+import { criarUsuario, editarUsuario, EnvioConvite, fetchUsuarios, redefinirSenha, reenviarConvite, Usuario, UsuariosResposta } from "@/lib/avisosRisco";
 import { agirComo, AuthUser } from "@/lib/api";
 import { ErrosRegistro, fmtDataHora } from "@/lib/nivelMonitoramento";
 
@@ -20,6 +20,7 @@ export default function Usuarios({ onUserUpdated }: { onUserUpdated: (u: AuthUse
   const [edicao, setEdicao] = useState<{ alvo: Usuario | null; f: Form } | null>(null);
   const [redefinir, setRedefinir] = useState<Usuario | null>(null);
   const [senha, setSenha] = useState<{ usuario: string; senha: string } | null>(null);
+  const [convite, setConvite] = useState<EnvioConvite | null>(null);
   const [salvando, setSalvando] = useState(false);
   const carregar = useCallback(() => fetchUsuarios().then(setD, (e) => setErros(mensagens(e))), []);
   useEffect(() => { carregar(); }, [carregar]);
@@ -42,11 +43,12 @@ export default function Usuarios({ onUserUpdated }: { onUserUpdated: (u: AuthUse
     if (edicao.alvo) await editarUsuario(edicao.alvo.id, edicao.f);
     else {
       const u = await criarUsuario(edicao.f);
-      setSenha({ usuario: u.username, senha: u.senha_provisoria });
+      if (u.senha_provisoria) setSenha({ usuario: u.username, senha: u.senha_provisoria });
+      setConvite(u.convite ?? null);
     }
     setEdicao(null);
   });
-  const abrir = (alvo: Usuario | null) => { setErros([]); setSenha(null); setRedefinir(null); setEdicao({ alvo, f: alvo ? { username: alvo.username, nome: alvo.nome, email: alvo.email, tipo: alvo.tipo, ativo: alvo.ativo } : VAZIO }); };
+  const abrir = (alvo: Usuario | null) => { setErros([]); setSenha(null); setConvite(null); setRedefinir(null); setEdicao({ alvo, f: alvo ? { username: alvo.username, nome: alvo.nome, email: alvo.email, tipo: alvo.tipo, ativo: alvo.ativo } : VAZIO }); };
   const mudar = (m: Partial<Form>) => setEdicao((e) => e && { ...e, f: { ...e.f, ...m } });
   const oQueEdita = (tipo: string) => {
     const areas = d.areas_do_tipo[tipo] ?? [];
@@ -65,6 +67,9 @@ export default function Usuarios({ onUserUpdated }: { onUserUpdated: (u: AuthUse
         <h2 className="text-base font-bold text-gray-800">Produção — Usuários</h2>
         <p className="text-xs text-gray-500">Contas e tipos de acesso de todo o painel. O que mudar aqui vale na hora.</p>
       </div>
+      {convite && (convite.enviado
+        ? <p role="status" className="rounded border border-green-600 bg-green-50 p-3 text-xs text-green-900">Convite enviado para <b>{convite.email}</b>. A conta é liberada quando a pessoa confirmar pelo link, em até 7 dias.</p>
+        : <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-xs text-red-800">A conta foi mantida, mas o convite não saiu para <b>{convite.email}</b>: {convite.erro}. Use &quot;Reenviar convite&quot; na lista.</p>)}
       {senha && (
         <div className="rounded border border-green-600 bg-green-50 p-3 text-xs text-green-900">
           <p>Senha provisória de <b>{senha.usuario}</b>. Ela aparece só esta vez; ao entrar, a pessoa será avisada para trocá-la.</p>
@@ -101,7 +106,7 @@ export default function Usuarios({ onUserUpdated }: { onUserUpdated: (u: AuthUse
             </label>
           </div>
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={edicao.f.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Conta ativa (consegue entrar no painel)</label>
-          {!edicao.alvo && <p className="text-gray-600">A senha provisória é gerada pelo painel e aparece depois de salvar.</p>}
+          {!edicao.alvo && <p className="text-gray-600">Ao salvar, a pessoa recebe um e-mail para confirmar o cadastro e criar a senha dela.</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={salvando} className={PRINCIPAL}>{edicao.alvo ? "Salvar usuário" : "Criar usuário"}</button>
             <button type="button" className={BOTAO} onClick={() => { setEdicao(null); setErros([]); }}>Cancelar</button>
@@ -122,11 +127,12 @@ export default function Usuarios({ onUserUpdated }: { onUserUpdated: (u: AuthUse
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-gray-800">{u.nome || u.username}{u.id === d.eu && " (você)"}</p>
                 <p className="break-words text-gray-600">{u.username}{u.email && ` · ${u.email}`} · {d.tipos[u.tipo] ?? u.tipo}</p>
-                <p className="text-gray-500">Último acesso: {u.ultimo_acesso ? fmtDataHora(u.ultimo_acesso) : "nunca"}{u.trocar_senha && " · senha provisória"}</p>
+                <p className="text-gray-500">Último acesso: {u.ultimo_acesso ? fmtDataHora(u.ultimo_acesso) : "nunca"}{u.aguardando_confirmacao ? " · aguardando confirmação do e-mail" : u.trocar_senha && " · senha provisória"}</p>
               </div>
               <div className="flex gap-1">
                 <button type="button" className={BOTAO} onClick={() => abrir(u)}>Editar</button>
-                {u.id !== d.eu && <button type="button" className={BOTAO} onClick={() => { setErros([]); setSenha(null); setEdicao(null); setRedefinir(u); }}>Redefinir senha</button>}
+                {u.aguardando_confirmacao && u.ativo && u.email && <button type="button" disabled={salvando} className={BOTAO} onClick={() => { setSenha(null); setConvite(null); executar(async () => setConvite((await reenviarConvite(u.id)).convite)); }}>Reenviar convite</button>}
+                {u.id !== d.eu && <button type="button" className={BOTAO} onClick={() => { setErros([]); setSenha(null); setConvite(null); setEdicao(null); setRedefinir(u); }}>Redefinir senha</button>}
               </div>
             </li>
           ))}
