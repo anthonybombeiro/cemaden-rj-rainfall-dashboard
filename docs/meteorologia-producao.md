@@ -27,7 +27,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 * **Livro de ocorrências:** `core.OcorrenciaPlantao` (um por turno), no formato dos e-mails reais (`docs/livro-ocorrencias-base-conhecimento.md`): duas seções (07h-19h e 19h-07h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno, Obs. e assinatura fixa. **Os e-mails dos destinatários não estão no código**: ficam, com a assinatura, em Admin → Configuração do plantão. `GET/POST /api/plantao/livro/`.
   * Linhas automáticas (`core/livro.py`): informativos, avisos, Idap (validação do informativo, marca "SMS enviado" por região e aviso) e marcas do checklist. Continuam entrando depois de salvo: o banco guarda só as correções do técnico (`ajustes`, por linha: hora, texto, ocultar), não o texto congelado.
   * Marca do checklist feita fora do turno entra sem hora, para o técnico informar (a hora do clique não é a do envio).
-  * Briefing e tendência: o técnico digita o número no item já marcado do checklist (`ItemPlantao.numero`); sem número, a linha avisa.
+  * Briefing e tendência: o técnico digita o número na tela de cada um (`docs/briefing-e-tendencia.md`) ou no item já marcado do checklist (`ItemPlantao.numero`); sem número, a linha avisa.
   * Vocabulário: "Idap (SMS)", "Idap (SMS+TV)" e "Cell Broadcast" (DCA).
   * Livros anteriores (`formato` 1) aparecem com o texto como foi salvo; o botão "Refazer em duas seções" converte.
 * **Arte dos acumulados:** 1024×1280 (modelo do anexo). Cabeçalho, ícones e rodapé são recortes do modelo (`frontend/public/arte/`). **Arte do aviso:** desenho do aviso nº 013/2025 do protocolo (faixa laranja, cartão branco, rodapé); texto com `**negrito**`, ajusta o tamanho ao comprimento; legenda de chuva opcional. Existe um segundo modelo no protocolo (aviso nº 014/2025, fundo azul com legenda) que pode ser adotado no lugar.
@@ -49,7 +49,7 @@ Migração `core/0035_meteorologia_producao`: `AvisoMeteorologico`, `OcorrenciaP
 
 ## Como publicar sem a arte e sem o Suporte (enquanto não forem aprovados)
 
-O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que a arte e o Suporte apareçam, mas o bundler ainda gera o código deles num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar `AcumuladosArte.tsx`, `AvisoArte.tsx` e `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`) e apagar `public/arte/`; depois do deploy, copiar de volta os originais. Conferir com `grep -rl "SIGA NOSSAS REDES" out` (esperado: 0). Para liberar: copiar os originais, definir `NEXT_PUBLIC_MET_EXPERIMENTAL=1` no build e implantar.
+O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que a arte e o Suporte apareçam, mas o bundler ainda gera o código deles num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar `AcumuladosArte.tsx`, `AvisoArte.tsx`, `BriefingArte.tsx`, `TendenciaArte.tsx` e `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`) e apagar `public/arte/`; depois do deploy, copiar de volta os originais. Conferir com `grep -rl "SIGA NOSSAS REDES" out` (esperado: 0). Para liberar: copiar os originais, definir `NEXT_PUBLIC_MET_EXPERIMENTAL=1` no build e implantar.
 
 ## Desempenho (aprendizado)
 

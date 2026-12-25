@@ -1125,3 +1125,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - O inventário (142 estações, com tipo, rio, cota de transbordo, código ANA, situação, fatores e coordenadas) parece útil para conferência, mas não foi usado.
 - `/health` expõe o endereço do banco de dados da API.
 - **Decisão: nada muda no painel.** O conector continua nas tabelas por região do site oficial. Reavaliar se o INEA confirmar que a API é oficial e os valores passarem a bater.
+
+## 24/12/2026 — Briefing e tendência produzidos no painel
+
+- Telas novas em Produção → Meteorologia, preenchidas com os dados do painel; número digitado pelo técnico; marca única com o checklist e o livro. Detalhes em `docs/briefing-e-tendencia.md`.
+- **Não publicado.** Migração 0049; artes escondidas até a aprovação.

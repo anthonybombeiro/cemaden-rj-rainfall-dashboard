@@ -18,6 +18,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core import briefing
 from core import livro
 from core import plantao
 from core import suspensoes
@@ -497,14 +498,17 @@ class PlantaoChecklistView(APIView):
                 return Response({"detail": "Marque o item antes de informar o número."}, status=409)
             m.numero = int(txt) if txt else None
             m.save(update_fields=["numero"])
+            briefing.do_checklist(data, codigo, m, numero_digitado=True)
             return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
         if dados.get("feito", True):
             m, _ = ItemPlantao.objects.update_or_create(
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
+            briefing.do_checklist(data, codigo, m)
             return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()
+        briefing.do_checklist(data, codigo, None)
         return Response({"codigo": codigo, "feito": None})
 
 

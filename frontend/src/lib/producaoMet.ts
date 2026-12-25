@@ -7,7 +7,7 @@ function csrf(): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-async function enviar<T>(caminho: string, metodo: "POST" | "PATCH", corpo?: unknown): Promise<T> {
+export async function enviar<T>(caminho: string, metodo: "POST" | "PATCH", corpo?: unknown): Promise<T> {
   const token = csrf();
   const res = await fetch(`${API_BASE_URL}${caminho}`, {
     method: metodo,
