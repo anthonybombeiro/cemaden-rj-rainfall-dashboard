@@ -108,6 +108,23 @@ export async function login(username: string, password: string): Promise<AuthUse
   return res.json();
 }
 
+export type Convite = { nome: string; username: string; email: string; perfil: string };
+async function pedirConfirmacao<T>(codigo: string, senhas: object): Promise<T> {
+  const [uid, token] = codigo.split(".");
+  const res = await fetch(`${API_BASE_URL}/auth/confirmar/`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uid, token, ...senhas }),
+  });
+  const dados = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(dados?.detail || "Não foi possível falar com o painel. Tente de novo.");
+  return dados as T;
+}
+/** Link do e-mail de boas-vindas: confere de quem é e, com as senhas, confirma o cadastro e entra. */
+export const conferirConvite = (codigo: string) => pedirConfirmacao<Convite>(codigo, {});
+export const confirmarCadastro = (codigo: string, senha_provisoria: string, nova_senha: string) => pedirConfirmacao<AuthUser>(codigo, { senha_provisoria, nova_senha });
+
 export async function logout(): Promise<void> {
   const csrftoken = getCookie("csrftoken");
   await fetch(`${API_BASE_URL}/auth/logout/`, {
