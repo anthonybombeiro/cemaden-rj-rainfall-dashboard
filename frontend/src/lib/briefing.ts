@@ -81,10 +81,10 @@ export const SECOES: { campo: CampoBriefing; area: Area; titulo: string; mapa?: 
   { campo: "aviso", area: "met", titulo: "Aviso meteorológico", max: 1500 },
   { campo: "incendio", area: "met", titulo: "Risco de incêndio florestal", mapa: true, max: 700 },
   { campo: "severidade", area: "met", titulo: "Severidade meteorológica", mapa: true, max: 700 },
-  { campo: "hidrologico", area: "hidro", titulo: "Risco hidrológico", mapa: true, max: 700 },
+  { campo: "hidrologico", area: "hidro", titulo: "Risco hidrológico", mapa: true, max: 2000 },
   { campo: "hidro_previsao", area: "hidro", titulo: "Hidrologia: próximas horas", max: 800 },
-  { campo: "transbordo", area: "hidro", titulo: "Rios com transbordo", max: 1200 },
-  { campo: "deslizamento", area: "geo", titulo: "Risco geológico", mapa: true, max: 700 },
+  { campo: "transbordo", area: "hidro", titulo: "Rios com transbordo", max: 3000 },
+  { campo: "deslizamento", area: "geo", titulo: "Risco geológico", mapa: true, max: 2000 },
   { campo: "geo_previsao", area: "geo", titulo: "Geologia: próximas horas", max: 800 },
 ];
 export const AREAS: { area: Area; titulo: string; quem: string }[] = [

@@ -70,25 +70,91 @@ function Dados({ dados, tema }: { dados: Dado[]; tema: Tema }) {
 }
 
 const NIVEIS: Record<string, RiskLevel> = { MODERADO: "moderado", MODERADA: "moderado", ALTO: "alto", ALTA: "alto", "MUITO ALTO": "muito_alto", "MUITO ALTA": "muito_alto" };
+const LINHA_NIVEL = /^(?:Risco|Severidade) (MUITO ALT[OA]|ALT[OA]|MODERAD[OA]): *(.+)$/;
+const linhasDe = (texto: string) => texto.split("\n").map((l) => l.trim()).filter(Boolean);
+const Etiqueta = ({ nome }: { nome: string }) => (
+  <div style={{ flex: "none", width: 206, borderRadius: 14, padding: "7px 0", textAlign: "center", fontSize: 25, lineHeight: 1.28, fontWeight: 700, background: RISK_LEVEL_COLORS[NIVEIS[nome]], color: NIVEIS[nome] === "moderado" ? COR.marinho : "#fff" }}>
+    {nome.charAt(0) + nome.slice(1).toLowerCase()}
+  </div>
+);
 /** "Risco ALTO: regiões…" vira etiqueta colorida e lista; linha escrita de outro jeito sai como foi digitada. */
-function Niveis({ texto }: { texto: string }) {
+function Niveis({ linhas }: { linhas: string[] }) {
   return (
     <div data-ajuste="36,16" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, lineHeight: 1.28 }}>
-      {texto.split("\n").filter((l) => l.trim()).map((l, i) => {
-        const m = l.trim().match(/^(?:Risco|Severidade) (MUITO ALT[OA]|ALT[OA]|MODERAD[OA]): *(.+)$/);
+      {linhas.map((l, i) => {
+        const m = l.match(LINHA_NIVEL);
         if (!m) return <div key={i} style={{ flex: "none", overflowWrap: "anywhere" }}>{l}</div>;
-        const nivel = NIVEIS[m[1]];
         return (
           <div key={i} style={{ flex: "none", display: "flex", alignItems: "center", gap: 20, padding: "8px 0" }}>
-            <div style={{ flex: "none", width: 206, borderRadius: 14, padding: "7px 0", textAlign: "center", fontSize: 25, fontWeight: 700, background: RISK_LEVEL_COLORS[nivel], color: nivel === "moderado" ? COR.marinho : "#fff" }}>
-              {m[1].charAt(0) + m[1].slice(1).toLowerCase()}
-            </div>
+            <Etiqueta nome={m[1]} />
             <div style={{ minWidth: 0, fontWeight: 500 }}>{m[2].charAt(0).toUpperCase() + m[2].slice(1)}</div>
           </div>
         );
       })}
     </div>
   );
+}
+
+const NO_CARD_DO_MAPA = 20; // com mais nomes do que isto, os níveis de lista longa vão para o card seguinte
+const LISTA_LONGA = 6;
+const POR_CARD = 51;
+type Grupo = { nivel: string; nomes: string[]; total: number };
+/** "Itaboraí, Japeri e Magé; região Norte." → nomes, um a um; trecho que fala de região fica inteiro. */
+const separar = (lista: string) =>
+  lista.replace(/\.$/, "").split(/; */).flatMap((t) => (/^(região|regiões|todo) /i.test(t) ? [t.charAt(0).toUpperCase() + t.slice(1)] : t.split(/, *| e (?=[^,]*$)/))).map((n) => n.trim()).filter(Boolean);
+/** Divide o texto do risco entre o card do mapa e os cards com a lista dos municípios. Nenhum nome fica de fora. */
+function dividirRisco(texto: string): { linhas: string[]; cards: Grupo[][] } {
+  const linhas = linhasDe(texto).map((l) => {
+    const m = l.match(LINHA_NIVEL);
+    return { l, nivel: m?.[1], nomes: m ? separar(m[2]) : [] };
+  });
+  if (linhas.reduce((s, x) => s + x.nomes.length, 0) <= NO_CARD_DO_MAPA) return { linhas: linhas.map((x) => x.l), cards: [] };
+  const cards: Grupo[][] = [];
+  const saida = linhas.map(({ l, nivel, nomes }) => {
+    if (!nivel || nomes.length <= LISTA_LONGA) return l;
+    const partes = Math.ceil(nomes.length / POR_CARD), tam = Math.ceil(nomes.length / partes);
+    for (let k = 0; k < partes; k++) {
+      const g = { nivel, nomes: nomes.slice(k * tam, (k + 1) * tam), total: nomes.length };
+      const ultimo = cards[cards.length - 1];
+      if (partes === 1 && ultimo && ultimo.reduce((s, x) => s + x.nomes.length, 0) + g.nomes.length <= POR_CARD - 6) ultimo.push(g); // o segundo título ocupa espaço
+      else cards.push([g]);
+    }
+    const regioes = nomes.filter((n) => /^(Região|Regiões|Todo) /.test(n));
+    return `${l.slice(0, l.indexOf(":"))}: ${[`${nomes.length - regioes.length} municípios`, ...regioes.map((r) => r.charAt(0).toLowerCase() + r.slice(1))].join("; ")}`;
+  });
+  return { linhas: [...saida, `Veja os nomes ${cards.length > 1 ? "nos próximos cards" : "no próximo card"}.`], cards };
+}
+/** Nomes em ordem, de cima para baixo, em 2 ou 3 colunas; a letra se ajusta à quantidade. */
+function ListaMunicipios({ grupos }: { grupos: Grupo[] }) {
+  const colunas = grupos.reduce((s, g) => s + g.nomes.length, 0) > 28 ? 3 : 2;
+  return (
+    <div data-ajuste="38,18" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: 10, lineHeight: 1.2 }}>
+      {grupos.map(({ nivel, nomes, total }) => {
+        const tam = Math.ceil(nomes.length / colunas);
+        return (
+          <div key={nivel} style={{ flex: "none" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 28, fontWeight: 600 }}><Etiqueta nome={nivel} /> {total} municípios</div>
+            <div style={{ display: "flex", gap: 24, marginTop: 14, fontWeight: 500 }}>
+              {Array.from({ length: colunas }, (_, k) => (
+                <div key={k} style={{ flex: 1, minWidth: 0 }}>
+                  {nomes.slice(k * tam, (k + 1) * tam).map((n) => (
+                    <div key={n} style={{ display: "flex", gap: "0.4em", padding: "0.2em 0" }}><span style={{ color: RISK_LEVEL_COLORS[NIVEIS[nivel]] }}>●</span><span style={{ minWidth: 0 }}>{n}</span></div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const LINHAS_POR_CARD = 14;
+/** Texto de muitas linhas (rios com transbordo) continua em outro card, em vez de encolher a letra. */
+function emCards(texto: string): string[] {
+  const linhas = linhasDe(texto), partes = Math.ceil(linhas.length / LINHAS_POR_CARD), tam = Math.ceil(linhas.length / partes);
+  return Array.from({ length: partes }, (_, k) => linhas.slice(k * tam, (k + 1) * tam).join("\n"));
 }
 
 type Entrada = { resposta: BriefingResposta; numero: string; textos: Parte["conteudo"]; mapas: Parte["mapas"] };
@@ -202,12 +268,21 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
       { titulo: "Ventos", Icone: Wind, valores: [{ texto: c.futuro_ventos }] },
       { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.futuro_chuvas }] },
     ], c.futuro_texto),
-    ...secoes.map((x) => pagina(x.campo, titulo(x.titulo, ICONES[x.campo]), x.mapa ? (
-      <>
-        <div style={{ flex: "none", padding: textos[x.campo]!.length > 300 ? "0 110px" : "0 38px", fontSize: 20, fontWeight: 600 }}><MapaRiscoBriefing mapa={mapas[x.campo] ?? {}} /></div>
-        <Niveis texto={textos[x.campo]!.trim()} />
-      </>
-    ) : <Texto>{textos[x.campo]!.trim()}</Texto>)),
+    ...secoes.flatMap((x) => {
+      const texto = textos[x.campo]!.trim();
+      const parte = (k: number, n: number) => (n > 1 ? ` (${k + 1}/${n})` : "");
+      if (!x.mapa) return emCards(texto).map((t, k, todos) => pagina(`${x.campo}${k ? `-${k + 1}` : ""}`, titulo(x.titulo + parte(k, todos.length), ICONES[x.campo]), <Texto>{t}</Texto>));
+      const { linhas, cards } = dividirRisco(texto);
+      return [
+        pagina(x.campo, titulo(x.titulo, ICONES[x.campo]), (
+          <>
+            <div style={{ flex: "none", padding: linhas.join("").length > 300 ? "0 110px" : "0 38px", fontSize: 20, fontWeight: 600 }}><MapaRiscoBriefing mapa={mapas[x.campo] ?? {}} /></div>
+            <Niveis linhas={linhas} />
+          </>
+        )),
+        ...cards.map((g, k) => pagina(`${x.campo}-lista${k ? `-${k + 1}` : ""}`, titulo(x.titulo + parte(k, cards.length), ICONES[x.campo]), <ListaMunicipios grupos={g} />)),
+      ];
+    }),
     pagina("encerramento", titulo("Fique atento", TriangleAlert), (
       <>
         <Texto>Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais.</Texto>

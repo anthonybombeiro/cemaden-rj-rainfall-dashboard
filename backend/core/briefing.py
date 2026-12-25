@@ -22,18 +22,17 @@ CODIGO = {"noite": "briefing_noite", "dia": "briefing_dia"}
 PERIODO = {v: k for k, v in CODIGO.items()}
 HORA = {"noite": dt.time(18, 0), "dia": dt.time(6, 0)}  # começo das 12 h cobertas (18h às 06h | 06h às 18h)
 
-# Quem valida o quê. campo -> tamanho máximo
+# Quem valida o quê. campo -> tamanho máximo (os 92 municípios juntos têm cerca de 1.200 letras)
 AREAS = {
     "met": {"ressaca": 1000, "aviso": 1500, "incendio": 700, "severidade": 700},
-    "hidro": {"hidrologico": 700, "hidro_previsao": 800, "transbordo": 1200},
-    "geo": {"deslizamento": 700, "geo_previsao": 800},
+    "hidro": {"hidrologico": 2000, "hidro_previsao": 800, "transbordo": 3000},
+    "geo": {"deslizamento": 2000, "geo_previsao": 800},
 }
 # campo do texto -> tipo do risco (mapa) em RiskAlert
 RISCOS = {"incendio": "incendio", "severidade": "meteorologico", "hidrologico": "hidrologico", "deslizamento": "geologico"}
 AREA_DO_RISCO = {campo: area for area, campos in AREAS.items() for campo in campos if campo in RISCOS}
 NIVEIS = (("muito_alto", "MUITO ALTO"), ("alto", "ALTO"), ("moderado", "MODERADO"))
 ORDEM_NIVEL = {n: i for i, n in enumerate(("muito_baixo", "baixo", "moderado", "alto", "muito_alto"))}
-MAX_MUNICIPIOS_NO_TEXTO = 12  # acima disso o texto cita as regiões, com a quantidade; os nomes ficam no mapa
 DIAS_TENDENCIA = 4
 MAX_DIAS_TENDENCIA = 5
 ICONES = {i.value for i in Previsao.Icone}
@@ -284,17 +283,15 @@ def riscos_do_painel() -> dict[str, dict]:
 
 
 def _frase_risco(redecs: dict, municipios: dict, regiao_de: dict, rotulo: str) -> str:
-    """Uma linha por nível, de MODERADO para cima ("Risco ALTO: Barra Mansa e Quatis"): os municípios que a fonte lista nesse nível, mais as REDECs do
+    """Uma linha por nível, de MODERADO para cima ("Risco ALTO: Barra Mansa e Quatis"): todos os municípios que a fonte lista nesse nível, mais as REDECs do
     nível que não têm nenhum município listado nele."""
     linhas = []
     for nivel, nome in NIVEIS:
-        ms = sorted(m for m, n in municipios.items() if n == nivel)
+        ms = sorted((m for m, n in municipios.items() if n == nivel), key=inf._sem_acento)
         cobertas = {regiao_de.get(m) for m in ms}
         rs = [r for r, n in redecs.items() if n == nivel and r not in cobertas]
         partes = []
-        if len(ms) > MAX_MUNICIPIOS_NO_TEXTO:
-            partes.append(f"{len(ms)} municípios {inf.onde(r for r in cobertas if r)}")
-        elif ms:
+        if ms:
             partes.append(inf.lista_pt(ms))
         if len(rs) >= len(inf.REGIOES):
             partes.append("todo o estado")

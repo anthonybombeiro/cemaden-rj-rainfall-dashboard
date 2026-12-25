@@ -46,7 +46,8 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 * **Validação por área:** cada área grava só a sua parte (`Briefing.partes`), com nome e hora; as outras não são tocadas. Sem validação, a parte acompanha o painel. Se o painel mudar depois, a tela avisa. Só valida quem edita a área (`docs/tipos-de-acesso.md`): meteorologista, hidrólogo, geólogo ou, nas três, o técnico em meteorologia e o administrador. Número, envio, panorama e tendência são da Meteorologia; os demais só consultam.
 * **Marcar como enviado** exige o número, avisa o que não foi validado (sem impedir) e guarda tudo como saiu. "Desfazer" volta ao vivo o que ninguém validou.
 * **Mapa:** cinza = a fonte não informa o nível. Na hidrologia, REDEC em alto com municípios listados não pinta os outros municípios dela.
-* **Texto:** mais de 12 municípios no mesmo nível viram "N municípios nas regiões…"; os nomes ficam no mapa.
+* **Texto:** cita todos os municípios de cada nível, em ordem alfabética.
+* **Muitos municípios (pedido do usuário em 25/12/2026):** há dias com mais de 50 no mesmo nível. Até 20 nomes, a lista fica no card do mapa. Acima disso, o card do mapa mostra a quantidade por nível e a lista vai para o card seguinte, em 2 ou 3 colunas, com até 51 nomes por card. Rios com transbordo também continuam em outro card depois de 14 linhas.
 
 ## Número e checklist (briefing e tendência)
 
