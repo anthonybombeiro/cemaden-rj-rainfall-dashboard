@@ -1,4 +1,64 @@
-# Balneabilidade do INEA no painel
+# Balneabilidade e qualidade da água do INEA no painel
+
+Desde 24/12/2026 (pedido do usuário) o painel lê o portal público **SEIRHI**, do INEA, no lugar do PDF do boletim:
+
+| | Praias | Águas interiores (rios, lagoas, baías, reservatórios) |
+|---|---|---|
+| Página | https://seirhi.inea.rj.gov.br/publico | https://seirhi.inea.rj.gov.br/publico/aguas-interiores |
+| Lido em 24/12/2026 | 299 pontos: 120 próprias, 109 impróprias, 70 sem classificação (39 sem coleta) | 448 pontos; cerca de 250 com coleta em 12 meses; 35 com IQA NSF e 14 com IQA CCME |
+| Arquivo gerado | `balneabilidade-inea.json` | `aguas-interiores-inea.json` |
+
+## Como a leitura funciona
+
+`backend/ingestion/seirhi.py`, de carona no cron de Niterói (`source=niteroi`, bloco em `api/admin_views.py`). Não cria cron, senha nem migração.
+
+1. A cada 3 h (30 min depois de uma falha) baixa as duas páginas. O portal não tem API pública ("Em breve"): os pontos vêm no próprio HTML,
+   nos blocos `self.__next_f.push(...)`, na lista `"pontos"`.
+2. Grava os dois arquivos na pasta pública do site (`SEIRHI_DIR`), de uma vez só, para o painel nunca ler um arquivo pela metade.
+3. Se a página mudar de formato ou vier com menos de 150 praias classificadas ou 200 pontos interiores, **o arquivo anterior fica** e o erro
+   vai para `seirhi-estado.json` (`tentado_em`, `erros`). O painel avisa quando a última leitura tem mais de 2 dias.
+
+Regras do dado:
+
+- Praia sem classificação no INEA aparece em cinza, nunca como própria ou imprópria.
+- Ponto interior com coleta de mais de 1 ano entra, em cinza, e pode ser escondido (65 em 24/12/2026). O que nunca teve coleta não aparece
+  (133, contados em `sem_coleta`).
+- **Posição das praias:** a página só traz `x` e `y` (0 a 100) sobre um retângulo fixo: longitude -44,8893 a -40,961 e latitude -23,3676 a
+  -20,7659. A conversão foi conferida nos 448 pontos interiores, que trazem também latitude e longitude: diferença zero. Se o INEA mudar o
+  retângulo do mapa, as praias saem do lugar: conferir de novo.
+- **IQA NSF** usa nove medições da mesma coleta; **IQA CCME** usa os resultados de 12 meses. O INEA avisa que não são comparáveis. A cor segue
+  o NSF e, sem ele, o CCME; a ficha mostra os dois. Nenhum deles diz se a água é própria para banho.
+- O cadastro do INEA tem pelo menos uma posição errada na origem (RF0001, Lagoa Rodrigo de Freitas, longitude -43,3924). O painel não corrige.
+
+## No painel
+
+- **Mapa → Hidrologia** (antes "Mar"): três fontes, escolhidas no botão "O que mostrar" da coluna à direita, como no mapa de estações.
+  O botão "Camadas" liga e desliga camadas, tipos de ponto e dados atrasados. A legenda fica numa linha presa embaixo do mapa, muda com a fonte e tem
+  a versão completa no botão "Legenda". No celular, a ficha do ponto ocupa o lugar dela.
+  - Praias: losango verde (própria), vermelho (imprópria) ou cinza (sem classificação). Coleta com mais de 10 dias aparece clara.
+  - Rios, lagoas e reservatórios (e baías): quadrado verde (Boa), amarelo (Média/Regular) ou vermelho (Ruim); pequeno e cinza-escuro quando só há
+    medições; cinza-claro quando a coleta tem mais de 1 ano.
+  - Bacias e rios: as mesmas camadas e a mesma análise da área a montante de Hidrologia → Bacias e rios. Estação sem leitura há mais de 6 h em cinza.
+- **Hidrologia → Rios, lagoas e reservatórios:** mapa e lista com busca, tipo e filtro de atrasados, do pior índice para o melhor.
+- **Hidrologia → Praias e mar:** o mapa mostra só as praias, com os mesmos botões e a mesma legenda.
+- **Detalhe da praia:** pontos a até 1,5 km, com a parcela de boletins "própria" em 12 meses.
+- Código: `frontend/src/lib/balneabilidade.ts`, `frontend/src/lib/aguasInteriores.ts`, `components/mapa/MapaHidrologia.tsx`, `components/mapa/CamadaAguas.tsx`,
+  `components/mapa/PartesBacias.tsx`, `components/AguasPanel.tsx`.
+
+## Como publicar (nesta ordem)
+
+1. Servidor: `ingestion/seirhi.py`, depois `config/settings.py` e `api/admin_views.py` (os dois últimos podem ter mudanças locais: juntar, não sobrescrever).
+2. Cerca de 5 minutos depois, abrir `https://cemadenrj.preserve.rio.br/seirhi-estado.json`. Só seguir se `erros` estiver vazio.
+3. Só então publicar o site. Antes disso, a camada de balneabilidade ficaria vazia. Ao publicar, não apagar os três arquivos gerados.
+
+Publicado em 24/12/2026. O servidor de hospedagem alcança `seirhi.inea.rj.gov.br` (primeira leitura às 23h30, sem erros).
+
+---
+
+# Reserva: leitura do boletim em PDF (até 24/12/2026)
+
+Não alimenta mais o painel. O robô do GitHub falhou nas 6 execuções desde 22/12 por não conseguir conectar a `www.inea.rj.gov.br` e agora só roda à mão.
+O texto abaixo descreve essa leitura como era.
 
 Resultado: o painel lê o boletim semanal do INEA sozinho e mostra 279 pontos de coleta (própria ou imprópria) no
 mapa do Mar e no detalhe de cada praia. Leitura de 21/12/2026: 279 de 279 pontos lidos, 140 próprios e 139 impróprios.
