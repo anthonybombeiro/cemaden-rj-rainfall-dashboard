@@ -256,6 +256,10 @@ FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
 RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png")
 
+# Cópia do boletim de balneabilidade do INEA (ingestion/balneabilidade.py), dentro da pasta pública do site: o robô do GitHub lê daqui.
+# Onde a pasta do site não existe (desenvolvimento), a cópia fica desligada.
+BALNEABILIDADE_DIR = os.environ.get("BALNEABILIDADE_DIR", "/home2/prese257/cemadenrj.preserve.rio.br/balneabilidade")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

@@ -60,6 +60,20 @@ Quando o INEA mudar o desenho de um mapa (o GitHub Actions passa a avisar "Mapa 
    (grades em `grade()`; mapas sem grade pelo ajuste) e `calibracao/monta_catalogo.py`.
 4. Conferir no mapa e rodar `ler_boletim.py --pdf boletim.pdf --saida pasta` (tem que ler 100% dos pontos).
 
+## Por onde o robô baixa o PDF
+
+O robô do GitHub nunca conseguiu conectar a `www.inea.rj.gov.br`: as 6 execuções de 22 a 25/12/2026 pararam por tempo
+esgotado ao abrir a conexão. Por isso há dois caminhos, nesta ordem:
+
+1. **Direto do INEA**, com espera de 30 s.
+2. **Cópia no servidor do painel**, em `https://cemadenrj.preserve.rio.br/balneabilidade/` (`boletim.pdf` e `estado.json`).
+   Quem baixa é `backend/ingestion/balneabilidade.py`, de carona no cron de Niterói: confere o INEA a cada 6 h (1 h depois de
+   uma falha) e só baixa o PDF quando ele muda. Não precisa de cron, segredo, migração nem biblioteca nova.
+
+O robô confere se a cópia chegou inteira (SHA-256) e a recusa se o servidor estiver há mais de 3 dias sem falar com o INEA.
+Para saber se o servidor alcança o INEA, abra `estado.json`: `verificado_em` é a última vez que deu certo e `erro` é o
+motivo da última falha.
+
 ## Publicação automática
 
 - Workflow `.github/workflows/balneabilidade-inea.yml`: roda às 08h15 e 18h15 (BRT) todos os dias e quando disparado à mão.
