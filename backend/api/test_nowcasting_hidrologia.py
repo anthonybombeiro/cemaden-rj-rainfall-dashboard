@@ -1,8 +1,8 @@
 import datetime as dt
 
-from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core import nowcasting_hidrologia as nh
 from core.models import CotaHidrologica, Reading, Source, Station
 
@@ -93,7 +93,7 @@ class NowcastingHidrologiaTest(APITestCase):
     def test_nota_hidrologica_numeracao(self):
         from core.models import NotaHidrologica
 
-        self.client.force_authenticate(get_user_model().objects.create_user("p", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "p", password="x"))
         r = self.client.post("/api/notas-hidrologicas/", {"texto": "Nota 1"}, format="json")
         self.assertEqual(r.status_code, 201)
         self.assertEqual((r.data["numero"], r.data["atualizacao"]), (1, 0))
@@ -120,7 +120,7 @@ class NowcastingHidrologiaTest(APITestCase):
 
     def test_api_exige_login(self):
         self.assertIn(self.client.get("/api/stations/nowcasting-hidrologia/").status_code, (401, 403))
-        self.client.force_authenticate(get_user_model().objects.create_user("u", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "u", password="x"))
         r = self.client.get("/api/stations/nowcasting-hidrologia/")
         self.assertEqual(r.status_code, 200)
         self.assertIn("informes", r.data)
