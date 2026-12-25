@@ -688,7 +688,7 @@ class PlantaoLivroView(APIView):
                 "data": data.isoformat(), "inicio": _local(inicio), "fim": _local(fim), "registro": _registro_dict(OcorrenciaPlantao.objects.filter(data=data).first()),
                 "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "pendencias": livro.pendencias_do_turno(data),
                 "destinatarios": destinatarios,
-                "assinatura": config.assinatura_lo.strip(),
+                "assinatura": config.assinatura_lo.strip(), "autonomos": livro.municipios_autonomos(),
             }
         )
 
@@ -701,7 +701,7 @@ class PlantaoLivroView(APIView):
         linhas = [
             {
                 "tipo": str(l.get("tipo") or "")[:40], "texto": str(l.get("texto") or "")[:1000], "hora": livro.hora_valida(l.get("hora")),
-                "bloco": l["bloco"] if l.get("bloco") in livro.BLOCOS else "",
+                "bloco": l["bloco"] if l.get("bloco") in livro.BLOCOS else "", **({"envio": envio} if (envio := livro.limpar_envio(l.get("envio"))) else {}),
             }
             for l in (dados.get("ocorrencias") or []) if isinstance(l, dict) and str(l.get("texto") or "").strip()
         ][:100]

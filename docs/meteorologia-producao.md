@@ -30,6 +30,7 @@ Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrá
   * Marca do checklist feita fora do turno entra sem hora, para o técnico informar (a hora do clique não é a do envio).
   * Briefing e tendência: o técnico digita o número no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
   * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
+  * Envio sem informativo nem aviso: "Registrar envio" cria uma linha livre com `envio` {canal, assunto, regioes, municipios} (sem tabela própria). A Capital não entra na escolha por região: o único município dela é autônomo.
   * Vocabulário: "Idap (SMS)", "Idap (SMS+TV)" e "Cell Broadcast" (DCA).
   * Livros anteriores (`formato` 1) aparecem com o texto como foi salvo; o botão "Refazer em duas seções" converte.
 * **Artes (modelo B, aprovado em 24/12/2026):** 1080×1350, fonte Poppins, PNG em 2×. Partes comuns em `components/producao/ArteComum.tsx`. O tamanho da letra se ajusta sozinho (`ajustarArte`); se nem no mínimo couber, o botão de baixar trava: **nunca se corta texto**. Os símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo (`public/arte/orgaos.png`) são recorte de uma arte antiga, em baixa resolução: trocar quando houver os originais.
