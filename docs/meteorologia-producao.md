@@ -28,6 +28,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
   * Linhas automáticas (`core/livro.py`): informativos, avisos, Idap (validação do informativo, marca "SMS enviado" por região e aviso) e marcas do checklist. Continuam entrando depois de salvo: o banco guarda só as correções do técnico (`ajustes`, por linha: hora, texto, ocultar), não o texto congelado.
   * Marca do checklist feita fora do turno entra sem hora, para o técnico informar (a hora do clique não é a do envio).
   * Briefing e tendência: o técnico digita o número no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
+  * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
   * Vocabulário: "Idap (SMS)", "Idap (SMS+TV)" e "Cell Broadcast" (DCA).
   * Livros anteriores (`formato` 1) aparecem com o texto como foi salvo; o botão "Refazer em duas seções" converte.
 * **Arte dos acumulados:** 1024×1280 (modelo do anexo). Cabeçalho, ícones e rodapé são recortes do modelo (`frontend/public/arte/`). **Arte do aviso:** desenho do aviso nº 013/2025 do protocolo (faixa laranja, cartão branco, rodapé); texto com `**negrito**`, ajusta o tamanho ao comprimento; legenda de chuva opcional. Existe um segundo modelo no protocolo (aviso nº 014/2025, fundo azul com legenda) que pode ser adotado no lugar.

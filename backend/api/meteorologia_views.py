@@ -565,7 +565,8 @@ class PlantaoLivroView(APIView):
         return Response(
             {
                 "data": data.isoformat(), "inicio": _local(inicio), "fim": _local(fim), "registro": _registro_dict(OcorrenciaPlantao.objects.filter(data=data).first()),
-                "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "destinatarios": destinatarios,
+                "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "pendencias": livro.pendencias_do_turno(data),
+                "destinatarios": destinatarios,
                 "assinatura": config.assinatura_lo.strip(),
             }
         )

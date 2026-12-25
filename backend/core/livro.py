@@ -34,6 +34,13 @@ FRASES_CHECKLIST = {
     "briefing_dia": ("Briefing das condições meteorológicas{n}{ig} enviado", True),
 }
 
+# itens que todo turno tem no e-mail: se não foram marcados, o painel avisa antes do envio
+OBRIGATORIOS = {
+    "previsao_enviar": "Previsão para o dia seguinte não marcada no Plantão.",
+    "maxmin_obs": "Temperaturas observadas (Tmax/Tmin) não marcadas no Plantão.",
+    "resumo_plantao": "Resumo das condições observadas não marcado no Plantão.",
+}
+
 
 def hora_valida(valor) -> str:
     txt = str(valor or "")
@@ -130,6 +137,32 @@ def _linhas_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
     return out
 
 
+def _ano_do_numero(m: ItemPlantao) -> int:
+    """Ano do dia em que o item sai: o briefing da manhã de 1º de janeiro pertence ao turno de 31/12, mas já é do ano novo."""
+    return (m.data + dt.timedelta(days=1) if m.codigo == "briefing_dia" else m.data).year
+
+
+def pendencias_do_turno(data: dt.date) -> list[dict]:
+    """O que conferir antes de enviar: itens obrigatórios sem marca e número de briefing/tendência vazio ou já usado no ano. Só avisa, não impede."""
+    marcas = {m.codigo: m for m in ItemPlantao.objects.filter(data=data)}
+    out = [{"chave": f"item:{c}", "tipo": "falta", "texto": t} for c, t in OBRIGATORIOS.items() if c not in marcas]
+    nomes = {i["codigo"]: i["titulo"] for i in plantao.ITENS}
+    for codigo in sorted(plantao.NUMERADOS & marcas.keys(), key=plantao.ITENS_ORDEM.get):
+        m = marcas[codigo]
+        texto = ""
+        if not m.numero:
+            texto = f"{nomes[codigo]}: sem número."
+        else:
+            serie = [codigo] if codigo == "tendencia" else ["briefing_noite", "briefing_dia"]  # os dois briefings do dia seguem a mesma sequência
+            iguais = ItemPlantao.objects.filter(codigo__in=serie, numero=m.numero).exclude(pk=m.pk).order_by("-data")
+            outro = next((x for x in iguais if _ano_do_numero(x) == _ano_do_numero(m)), None)
+            if outro:
+                texto = f"{nomes[codigo]}: o n°{m.numero} já foi usado no plantão de {outro.data:%d/%m} ({nomes[outro.codigo]})."
+        if texto:
+            out.append({"chave": f"item:{codigo}", "tipo": "numero", "texto": texto})
+    return out
+
+
 def _linhas_checklist(data: dt.date, inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
     prazos = {i["codigo"]: i["prazo"] for i in plantao.itens_do_turno(data)}
     out = []
@@ -137,7 +170,7 @@ def _linhas_checklist(data: dt.date, inicio: dt.datetime, fim: dt.datetime) -> l
         frase, mostra = FRASES_CHECKLIST[m.codigo]
         chave = f"item:{m.codigo}"
         prazo = prazos.get(m.codigo) or inicio
-        frase = frase.replace("{n}", f" n°{m.numero}/{timezone.localtime(prazo).year}" if m.numero else "")
+        frase = frase.replace("{n}", f" n°{m.numero}/{_ano_do_numero(m)}" if m.numero else "")
         postado = "postada" if frase.endswith("enviada") else "postado"
         frase = frase.replace("{ig}", f" {postado} no Instagram às {m.instagram_hora.replace(':', 'h')} e" if m.instagram_hora else "")
         sem_numero = "Sem número: digite no item do Plantão." if m.codigo in plantao.NUMERADOS and not m.numero else ""

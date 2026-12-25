@@ -170,6 +170,7 @@ export type RegistroLivro = {
 };
 export type LivroResposta = {
   data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[];
+  pendencias: { chave: string; tipo: "falta" | "numero"; texto: string }[];
 };
 export const fetchLivro = (data?: string) => getJson<LivroResposta>(`/plantao/livro/${data ? `?data=${data}` : ""}`);
 export const enviarLivro = (d: { data: string; assunto: string; texto: string; teste?: boolean; reenviar?: boolean }) =>
@@ -216,6 +217,16 @@ export function textoLivro(data: string, f: RegistroLivro, automaticas: LinhaAut
     ...secao("dia", "07h-19h", dia, noite, "19h-07h"), "", ...secao("noite", "19h-07h", noite, f.tecnico_inicia.trim() || "—", "07h-19h"),
     ...(f.observacao.trim() ? [`Obs.: ${f.observacao.trim()}`] : []), ...(assinatura ? ["", assinatura] : []),
   ].join("\n");
+}
+/** O que conferir antes de enviar (só avisa). Número: não vale para linha oculta ou com o texto já corrigido pelo técnico. */
+export function pendenciasLivro(f: RegistroLivro, r: LivroResposta): string[] {
+  const semHora = linhasLivro(f, r.linhas).filter((l) => l.auto && l.mostraHora && !l.hora && !l.oculta);
+  return [
+    ...(f.operador.trim() ? [] : ["Operador não informado."]),
+    ...(f.tecnico_inicia.trim() ? [] : ["Técnico que inicia o próximo plantão não informado."]),
+    ...r.pendencias.filter((p) => p.tipo === "falta" || !(f.ajustes[p.chave]?.oculta || f.ajustes[p.chave]?.texto)).map((p) => p.texto),
+    ...semHora.map((l) => `Sem hora: ${l.texto}.`),
+  ];
 }
 /** Assunto com a data em que o turno começou (não a do envio). */
 export const assuntoLivro = (data: string) => `Ocorrências Gerais - ${dataBr(`${data}T12:00:00`)} - 07h / 07h.`;
