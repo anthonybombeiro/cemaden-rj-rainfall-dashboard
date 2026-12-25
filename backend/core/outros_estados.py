@@ -15,17 +15,17 @@ WUNDERGROUND_FORA_DO_RJ = {
     "IJUIZD9": ("Juiz de Fora", "MG"), "IJUIZD29": ("Juiz de Fora", "MG"), "IJUIZD31": ("Juiz de Fora", "MG"),
     "IJUIZD37": ("Juiz de Fora", "MG"), "IJUIZD39": ("Juiz de Fora", "MG"),
     "IMINASGE43": ("Pequeri", "MG"),
-    "IPASSA105": ("Passa-Vinte", "MG"),
+    "IPASSA105": ("Passa Vinte", "MG"),
     "IMIMOS4": ("Mimoso do Sul", "ES"),
 }
 
 # Estação do INEA cuja coordenada cai fora do polígono do município mas que pertence a ele (distrito na divisa).
 INEA_MUNICIPIO_FIXO = {"VISCONDE DE MAUA": "Resende"}
 
-# Municípios de outros estados que aparecem no painel (estações de qualquer fonte) e o estado deles.
+# Municípios de outros estados que aparecem no painel (estações de qualquer fonte), com o nome do IBGE, e o estado deles.
 UF_DO_MUNICIPIO = {
     "Cunha": "SP", "São José do Barreiro": "SP",
-    "Bocaina de Minas": "MG", "Juiz de Fora": "MG", "Pequeri": "MG", "Passa-Vinte": "MG", "Matias Barbosa": "MG", "Belmiro Braga": "MG",
+    "Bocaina de Minas": "MG", "Juiz de Fora": "MG", "Pequeri": "MG", "Passa Vinte": "MG", "Matias Barbosa": "MG", "Belmiro Braga": "MG",
     "Simão Pereira": "MG", "Carangola": "MG", "Patrocínio do Muriaé": "MG",
     "Mimoso do Sul": "ES",
 }

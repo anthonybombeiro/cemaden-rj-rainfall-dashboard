@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     apple: "/icon-180.png",
   },
   manifest: "/manifest.json",
+  appleWebApp: { capable: true, title: "CEMADEN-RJ", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-white text-gray-900">
+        {/* O navegador oferece a instalação antes de a tela carregar: guarda o pedido para o botão da entrada (InstalarApp.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: 'addEventListener("beforeinstallprompt",function(e){if(location.pathname==="/"){e.preventDefault();window.__instalarPainel=e}})' }} />
         <ServiceWorkerRegister />
         {children}
       </body>

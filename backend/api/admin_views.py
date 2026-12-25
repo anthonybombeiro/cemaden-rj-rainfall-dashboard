@@ -1038,6 +1038,19 @@ class PopulateSireneRefSuperuserView(APIView):
         return Response({"ok": True, "output": saida.getvalue()[-4000:]})
 
 
+class NormalizarMunicipiosSuperuserView(APIView):
+    """POST /api/admin/normalizar-municipios/ {"simular": true|false} — sessão + CSRF. Passa os nomes de município já gravados para os oficiais
+    (management command normalize_municipios). Simula por padrão; pode rodar mais de uma vez."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        simular = (request.data or {}).get("simular", True) is not False
+        saida = io.StringIO()
+        call_command("normalize_municipios", dry_run=simular, stdout=saida, stderr=saida)
+        return Response({"ok": True, "simulado": simular, "output": saida.getvalue()[-4000:]})
+
+
 class SetRiscoSireneSuperuserView(APIView):
     """POST /api/admin/set-risco-sirene/ — sessão + CSRF, sem precisar do segredo.
     Preenche risco_sirene em massa pras sirenes AINDA EM BRANCO (não sobrescreve
