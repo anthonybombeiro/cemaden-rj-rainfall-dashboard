@@ -42,6 +42,7 @@ ROTAS = {
     "meteorologia-acumulados-retiradas": "meteorologia", "meteorologia-acumulados-devolver": "meteorologia",
     "avisos-meteorologicos": "meteorologia", "avisos-meteorologicos-detalhe": "meteorologia", "avisos-meteorologicos-acao": "meteorologia",
     "plantao-checklist": "meteorologia", "plantao-livro": "meteorologia", "plantao-livro-enviar": "meteorologia",
+    "plantao-pendencias": "meteorologia", "plantao-pendencias-acao": "meteorologia",
     "informativos": "meteorologia", "informativos-detalhe": "meteorologia", "informativos-acao": "meteorologia", "informativos-envios": "meteorologia",
     "informativos-envio": "meteorologia", "informativos-envio-validar": "meteorologia", "informativos-importacao-revisao": "meteorologia",
     "recomendacao-list": "geologia", "recomendacao-detail": "geologia", "acionamento-municipio-list": "geologia", "acionamento-municipio-detail": "geologia",
