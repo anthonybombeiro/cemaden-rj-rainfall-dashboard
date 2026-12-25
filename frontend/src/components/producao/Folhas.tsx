@@ -4,7 +4,7 @@ import { toPng } from "html-to-image";
 import { Download } from "lucide-react";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
-import { ajustarArte } from "@/components/producao/ArteComum";
+import { ajustarArte, carregarFontes } from "@/components/producao/ArteComum";
 
 export type Folha = { nome: string; corpo: ReactNode };
 
@@ -16,7 +16,13 @@ export default function Folhas({ folhas, largura, altura, escala, prefixo }: { f
   const [erro, setErro] = useState<string | null>(null);
   const [coube, setCoube] = useState(true);
   useEffect(() => {
-    if (alvo.current) setCoube(ajustarArte(alvo.current));
+    let vivo = true;
+    const ajustar = () => vivo && alvo.current && setCoube(ajustarArte(alvo.current));
+    ajustar();
+    carregarFontes().then(ajustar); // a largura das letras muda quando a fonte chega
+    return () => {
+      vivo = false;
+    };
   }, [folhas]);
 
   const baixar = async () => {
@@ -24,6 +30,8 @@ export default function Folhas({ folhas, largura, altura, escala, prefixo }: { f
     setGerando(true);
     setErro(null);
     try {
+      await carregarFontes();
+      if (!ajustarArte(alvo.current)) throw new Error("Há texto que não cabe na arte. Encurte para poder baixar.");
       const nos = Array.from(alvo.current.querySelectorAll<HTMLElement>("[data-folha]"));
       for (const [i, no] of nos.entries()) {
         const a = document.createElement("a");

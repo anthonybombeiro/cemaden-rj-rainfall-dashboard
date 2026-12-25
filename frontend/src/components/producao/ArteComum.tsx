@@ -86,7 +86,7 @@ export function ajustarArte(raiz: HTMLElement): boolean {
 
 // Só a Poppins: a fonte reserva do Next ("Poppins Fallback") depende da Arial instalada e falha em quem não a tem (Linux, Android).
 const FAMILIA = poppins.style.fontFamily.split(",")[0];
-const carregarFontes = () => Promise.allSettled([400, 500, 600, 700, 800].map((p) => document.fonts.load(`${p} 20px ${FAMILIA}`)));
+export const carregarFontes = () => Promise.allSettled([400, 500, 600, 700, 800].map((p) => document.fonts.load(`${p} 20px ${FAMILIA}`)));
 
 /** Pré-visualização reduzida da arte e botão que baixa o PNG em tamanho cheio (2×). `bloqueio`: motivo para não deixar baixar (ex.: falta o texto).
  * `aoBaixar` roda no clique, antes de gerar a imagem (ex.: copiar a legenda). */
