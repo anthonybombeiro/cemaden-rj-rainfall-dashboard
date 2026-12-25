@@ -257,7 +257,7 @@ function linhaPendencia(p: PendenciaTecnica): string {
   const fim = r ? `; resolvida em ${dataBr(r.em)} às ${hhmm(r.em).replace(":", "h")}${r.solucao ? `: ${semPonto(r.solucao)}` : ""}` : "";
   return `- ${p.categoria_rotulo}: ${semPonto(p.descricao)} (desde ${dataBr(`${p.desde}T12:00:00`)}${fim}).`;
 }
-/** Operador em branco = quem está preenchendo (cada um entra com o próprio login). À noite, no turno em andamento, só preenche o da noite se for outra
+/** Técnico em Meteorologia (campo `operador`) em branco = quem está preenchendo (cada um entra com o próprio login). À noite, no turno em andamento, só preenche o da noite se for outra
  * pessoa: em branco já vale o mesmo do dia. É sugestão: o técnico pode trocar. */
 export function comOperadorPadrao(f: RegistroLivro, nome: string, emAndamento: boolean, agora = new Date()): RegistroLivro {
   if (!nome || (f.formato === 1 && f.texto)) return f;
@@ -273,7 +273,7 @@ export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "li
   const dia = f.operador.trim() || "—";
   const noite = f.operador_noite.trim() || dia; // em geral o mesmo técnico cobre as 24 h
   const secao = (bloco: Bloco, plantao: string, operador: string, proximo: string, plantaoProximo: string) => [
-    `Data: ${dataBr(`${data}T12:00:00`)}`, `Plantão: ${plantao}`, `Operador: ${operador}`, "Ocorrências:",
+    `Data: ${dataBr(`${data}T12:00:00`)}`, `Plantão: ${plantao}`, `Técnico em Meteorologia: ${operador}`, "Ocorrências:",
     ...linhas.filter((l) => l.bloco === bloco).map((l) => `- ${semPonto(l.texto)}${l.mostraHora && l.hora ? ` às ${l.hora.replace(":", "h")}` : ""}.`),
     `- Técnico(a) ${operador} encerrando o plantão das ${plantao.replace("-", " - ")}.`,
     `- Técnico(a) ${proximo} iniciando o plantão das ${plantaoProximo.replace("-", " - ")}.`,
@@ -288,7 +288,7 @@ export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "li
 export function pendenciasLivro(f: RegistroLivro, r: LivroResposta): string[] {
   const semHora = linhasLivro(f, r.linhas).filter((l) => l.auto && l.mostraHora && !l.hora && !l.oculta);
   return [
-    ...(f.operador.trim() ? [] : ["Operador não informado."]),
+    ...(f.operador.trim() ? [] : ["Técnico em Meteorologia não informado."]),
     ...(f.tecnico_inicia.trim() ? [] : ["Técnico que inicia o próximo plantão não informado."]),
     ...r.pendencias.filter((p) => p.tipo === "falta" || !(f.ajustes[p.chave]?.oculta || f.ajustes[p.chave]?.texto)).map((p) => p.texto),
     ...semHora.map((l) => `Sem hora: ${l.texto}.`),

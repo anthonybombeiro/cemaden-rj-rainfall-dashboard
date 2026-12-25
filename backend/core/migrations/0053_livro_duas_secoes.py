@@ -45,9 +45,15 @@ class Migration(migrations.Migration):
             name="operador_noite",
             field=models.CharField(
                 blank=True,
-                help_text="Operador das 19h às 07h (vazio = o mesmo do dia, que fica em `operador`).",
+                help_text="Técnico em Meteorologia das 19h às 07h (vazio = o mesmo do dia, que fica em `operador`).",
                 max_length=120,
+                verbose_name="Técnico em Meteorologia (noite)",
             ),
+        ),
+        migrations.AlterField(  # só o rótulo no Admin; não altera a coluna
+            model_name="ocorrenciaplantao",
+            name="operador",
+            field=models.CharField(blank=True, max_length=120, verbose_name="Técnico em Meteorologia"),
         ),
         migrations.AddField(
             model_name="ocorrenciaplantao",

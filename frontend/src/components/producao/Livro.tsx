@@ -223,7 +223,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
                 <section key={b.id} className="space-y-2 rounded border border-gray-200 p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{b.titulo}</h3>
-                    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">Operador
+                    <label className="flex min-w-0 flex-1 basis-64 items-center gap-1.5 text-xs"><span className="shrink-0">Técnico em Meteorologia</span>
                       {b.id === "dia"
                         ? <input list="tecnicos-livro" value={f.operador} onChange={(e) => set("operador", e.target.value)} className={CAMPO} />
                         : <input list="tecnicos-livro" value={f.operador_noite} onChange={(e) => set("operador_noite", e.target.value)} placeholder={f.operador ? `${f.operador} (o mesmo do dia)` : "vazio = o mesmo do dia"} className={CAMPO} />}

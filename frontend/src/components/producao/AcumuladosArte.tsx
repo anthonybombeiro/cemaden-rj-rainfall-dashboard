@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Cabecalho, COR, Folha, QuadroArte, Rodape } from "@/components/producao/ArteComum";
+import { normalizeMunicipioName } from "@/lib/api";
 import { Acumulados, fmtMm, ItemAcumulado } from "@/lib/producaoMet";
 
 /** Arte "Maiores acumulados de chuva em 24 h" (modelo aprovado em 24/12/2026), 1080×1350: mapa do estado com os municípios numerados, o maior
@@ -11,10 +12,9 @@ const N = 10;
 const MAPA_L = 520;
 const MAPA_A = 330;
 
-type Geo = { features: { properties: { nome: string }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] };
+type Geo = { features: { properties: { nome: string; nomeNormalizado: string }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] };
 let cacheGeo: Promise<Geo> | null = null;
 const carregarGeo = () => (cacheGeo ??= fetch("/rj_municipios.geojson").then((r) => r.json()).catch((e) => { cacheGeo = null; throw e; }));
-const chave = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 const poligonos = (g: Geo["features"][number]["geometry"]) => (g.type === "Polygon" ? [g.coordinates as number[][][]] : (g.coordinates as number[][][][]));
 
 type Ponto = { i: number; cx: number; cy: number; x: number; y: number };
@@ -29,9 +29,11 @@ function montarMapa(geo: Geo, itens: ItemAcumulado[]) {
   const Y = (y: number) => 10 + (y1 - y) * s;
   const areas: { d: string; nome: string; destaque: boolean }[] = [];
   const pontos: Ponto[] = [];
+  // Comparar sempre pela chave comum, que aceita outras grafias do mesmo município, nunca pelo nome direto.
+  const chaves = itens.map((t) => normalizeMunicipioName(t.municipio));
   for (const f of geo.features) {
     const partes = poligonos(f.geometry);
-    const i = itens.findIndex((t) => chave(t.municipio) === chave(f.properties.nome));
+    const i = chaves.indexOf(f.properties.nomeNormalizado);
     areas.push({ nome: f.properties.nome, destaque: i >= 0, d: partes.map((p) => p.map((r) => `M${r.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join("L")}Z`).join("")).join("") });
     if (i < 0) continue;
     const maior = partes.map((p) => p[0]).sort((a, b) => b.length - a.length)[0];
