@@ -2,13 +2,14 @@
 /* eslint-disable @next/next/no-img-element -- html-to-image precisa de <img> simples */
 
 import { ArrowDown, ArrowUp, CloudRain, Droplets, LucideIcon, Moon, Sun, Thermometer, Wind } from "lucide-react";
-import { CSSProperties, ReactNode } from "react";
+import { CSSProperties, ReactNode, useMemo } from "react";
 
 import Folhas, { Folha } from "@/components/producao/Folhas";
-import { ConteudoBriefing, diaDoBriefing, mesMaiusculo, Periodo, SECOES } from "@/lib/briefing";
+import MapaRiscoBriefing, { useDesenhoRj } from "@/components/producao/MapaRiscoBriefing";
+import { BriefingResposta, diaDoBriefing, faixaHoras, mesMaiusculo, Parte, Periodo, SECOES } from "@/lib/briefing";
 
-/** Artes do briefing, 1080×1350 (4:5), no desenho que a equipe usa às 18 h: capa, cenário atual, cenário futuro, uma folha por aviso ou risco e o
- * encerramento. A da manhã segue o mesmo desenho, com sol e horário trocados. */
+/** Artes do briefing, 1080×1350 (4:5), no desenho que a equipe usa às 18 h: capa, cenário atual, cenário futuro, uma folha por aviso, risco (com o
+ * mapa) ou previsão das áreas e o encerramento. A da manhã segue o mesmo desenho, com sol e horário trocados. */
 const LARGURA = 1080;
 const ALTURA = 1350;
 const LARANJA = "#ff5a00";
@@ -45,8 +46,8 @@ function Moldura({ data, periodo, numero, children }: { data: string; periodo: P
 }
 
 const Titulo = ({ children }: { children: ReactNode }) => <div style={{ textAlign: "center", fontSize: 56, fontWeight: 800, lineHeight: 1.1, marginBottom: 26 }}>{children}</div>;
-const Texto = ({ children }: { children: string }) => (
-  <div style={{ flex: 1, minHeight: 0, background: "#fff", color: AZUL, borderRadius: 36, padding: "28px 38px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+const Texto = ({ children, compacto = false }: { children: string; compacto?: boolean }) => (
+  <div style={{ flex: 1, minHeight: 0, background: "#fff", color: AZUL, borderRadius: 36, padding: compacto ? "14px 26px" : "28px 38px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
     <div data-ajuste="50,19" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.25 }}>
       <div style={{ flexShrink: 0, whiteSpace: "pre-wrap", textAlign: children.length <= 320 ? "center" : "left" }}>{children}</div>
     </div>
@@ -83,7 +84,11 @@ function Cenario({ titulo, dados, texto }: { titulo: string; dados: Dado[]; text
 
 const Centro = ({ children }: { children: ReactNode }) => <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>{children}</div>;
 
-export function folhasBriefing(data: string, periodo: Periodo, numero: string, c: ConteudoBriefing): Folha[] {
+type Entrada = { resposta: BriefingResposta; numero: string; textos: Parte["conteudo"]; mapas: Parte["mapas"] };
+
+export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Folha[] {
+  const { data, periodo, inicio, fim } = resposta;
+  const c = resposta.panorama.conteudo;
   const noite = periodo === "noite";
   const folha = (nome: string, corpo: ReactNode): Folha => ({ nome, corpo: <Moldura data={data} periodo={periodo} numero={numero}>{corpo}</Moldura> });
   return [
@@ -91,7 +96,7 @@ export function folhasBriefing(data: string, periodo: Periodo, numero: string, c
       <Centro>
         <div style={{ fontSize: 74, fontWeight: 800, lineHeight: 1.15 }}>DEFESA CIVIL ESTADUAL INFORMA:</div>
         <div style={{ marginTop: 60, background: LARANJA, borderRadius: 60, padding: "10px 60px", fontSize: 100, fontWeight: 800 }}>12h</div>
-        <div style={{ marginTop: 26, fontSize: 60, fontWeight: 700 }}>{noite ? "18h às 06h" : "06h às 18h"}</div>
+        <div style={{ marginTop: 26, fontSize: 60, fontWeight: 700 }}>{faixaHoras(inicio, fim)}</div>
       </Centro>
     )),
     folha("cenario-atual", (
@@ -108,10 +113,15 @@ export function folhasBriefing(data: string, periodo: Periodo, numero: string, c
         { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.futuro_chuvas }] },
       ]} />
     )),
-    ...SECOES.filter((s) => c[s.campo].trim()).map((s) => folha(s.campo, (
+    ...SECOES.filter((x) => textos[x.campo]?.trim()).map((x) => folha(x.campo, (
       <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-        <Titulo>{s.titulo}</Titulo>
-        <Texto>{c[s.campo].trim()}</Texto>
+        <Titulo>{x.titulo}</Titulo>
+        {x.mapa && (
+          <div style={{ flexShrink: 0, background: "#fff", color: AZUL, borderRadius: 36, padding: "14px 125px 10px", marginBottom: 14, fontSize: 19, fontWeight: 600 }}>
+            <MapaRiscoBriefing mapa={mapas[x.campo] ?? {}} />
+          </div>
+        )}
+        <Texto compacto={x.mapa}>{textos[x.campo]!.trim()}</Texto>
       </div>
     ))),
     folha("encerramento", (
@@ -124,6 +134,9 @@ export function folhasBriefing(data: string, periodo: Periodo, numero: string, c
   ];
 }
 
-export default function BriefingArte({ data, periodo, numero, conteudo }: { data: string; periodo: Periodo; numero: string; conteudo: ConteudoBriefing }) {
-  return <Folhas folhas={folhasBriefing(data, periodo, numero, conteudo)} largura={LARGURA} altura={ALTURA} escala={0.24} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(data, periodo)}`} />;
+export default function BriefingArte({ resposta, numero, textos, mapas }: Entrada) {
+  const pronto = useDesenhoRj(); // sem o contorno do estado a arte sairia com o mapa em branco
+  const folhas = useMemo(() => folhasBriefing({ resposta, numero, textos, mapas }), [resposta, numero, textos, mapas]);
+  if (!pronto) return <p className="text-xs text-gray-500">Carregando o mapa das artes…</p>;
+  return <Folhas folhas={folhas} largura={LARGURA} altura={ALTURA} escala={0.24} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(resposta.data, resposta.periodo)}`} />;
 }

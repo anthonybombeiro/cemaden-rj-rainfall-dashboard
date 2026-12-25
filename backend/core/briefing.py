@@ -1,36 +1,39 @@
-"""Briefing (dois por turno) e tendência (segunda e quinta): regras, dados que o painel sugere e ligação com o checklist do plantão.
+"""Briefing (06 h e 18 h) e tendência (segunda e quinta): regras, dados que o painel sugere e ligação com o checklist do plantão.
 
+O briefing reúne o que está valendo nas 12 h seguintes: o panorama do meteorologista (`core/panorama.py`), ressaca, avisos meteorológicos, riscos de
+moderado para cima (mapa e texto) e o que o hidrólogo e o geólogo preveem para as próximas horas. Cada área confere e valida a sua parte (`AREAS`);
+enquanto não valida, vale o que o painel sugere no momento. Ao marcar como enviado, tudo fica guardado como saiu.
 O número é o da equipe e quem digita é o técnico; o painel só mostra o último usado e avisa se houver repetição. Nada é enviado daqui.
-A sugestão vem do que o painel já tem (estações, previsão das REDECs, avisos e níveis de risco); o técnico confere e edita tudo.
 Os textos e as artes são montados no front (`lib/briefing.ts`). Documentação: docs/briefing-e-tendencia.md."""
 
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter
 
-from django.db.models import Max, Min, Q
 from django.utils import timezone
 
 from core import informativos as inf
-from core import plantao
-from core.models import AvisoMauTempo, AvisoMeteorologico, Briefing, ItemPlantao, Previsao, PrevisaoDia, Reading, RiskAlert, Station, Tendencia
+from core import panorama, plantao
+from core.models import AvisoMauTempo, AvisoMeteorologico, Briefing, ItemPlantao, PanoramaMeteorologico, Previsao, PrevisaoDia, RiskAlert, Tendencia
 
 CODIGO = {"noite": "briefing_noite", "dia": "briefing_dia"}
 PERIODO = {v: k for k, v in CODIGO.items()}
-HORA = {"noite": dt.time(18, 0), "dia": dt.time(6, 0)}  # começo das 12 h cobertas, como na arte (18h às 06h | 06h às 18h)
+HORA = {"noite": dt.time(18, 0), "dia": dt.time(6, 0)}  # começo das 12 h cobertas (18h às 06h | 06h às 18h)
 
-# campo -> tamanho máximo
-CAMPOS = {
-    "atual_temperatura": 60, "atual_ventos": 80, "atual_umidade_max": 10, "atual_umidade_min": 10, "atual_texto": 600,
-    "futuro_temperatura": 60, "futuro_ventos": 80, "futuro_chuvas": 100, "futuro_texto": 800,
-    "aviso": 1500, "ressaca": 800, "severidade": 600, "incendio": 600, "hidrologico": 600, "deslizamento": 600,
+# Quem valida o quê. campo -> tamanho máximo
+AREAS = {
+    "met": {"ressaca": 1000, "aviso": 1500, "incendio": 700, "severidade": 700},
+    "hidro": {"hidrologico": 700, "hidro_previsao": 800, "transbordo": 1200},
+    "geo": {"deslizamento": 700, "geo_previsao": 800},
 }
-# Mesmas redes da planilha de Tmax/Tmin da equipe: sensores amadores e municipais ficam de fora do extremo do estado.
-FONTES_EXTREMOS = ("inmet", "redemet", "alerta_rio")
-FAIXA_TEMP = (-5.0, 48.0)
-JANELA_EXTREMOS = dt.timedelta(hours=12)
+# campo do texto -> tipo do risco (mapa) em RiskAlert
+RISCOS = {"incendio": "incendio", "severidade": "meteorologico", "hidrologico": "hidrologico", "deslizamento": "geologico"}
+AREA_DO_RISCO = {campo: area for area, campos in AREAS.items() for campo in campos if campo in RISCOS}
 NIVEIS = (("muito_alto", "MUITO ALTO"), ("alto", "ALTO"), ("moderado", "MODERADO"))
+ORDEM_NIVEL = {n: i for i, n in enumerate(("muito_baixo", "baixo", "moderado", "alto", "muito_alto"))}
+MAX_MUNICIPIOS_NO_TEXTO = 12  # acima disso o texto cita as regiões, com a quantidade; os nomes ficam no mapa
 DIAS_TENDENCIA = 4
 MAX_DIAS_TENDENCIA = 5
 ICONES = {i.value for i in Previsao.Icone}
@@ -89,6 +92,11 @@ def do_checklist(data: dt.date, codigo: str, item: ItemPlantao | None, numero_di
     p = produto(codigo, data)
     if not p:
         return
+    if isinstance(p, Briefing):
+        if not item:
+            _voltar_ao_vivo(p)
+        elif not p.enviado_em:
+            guardar_como_saiu(p)
     p.enviado_em, p.enviado_por = (item.feito_em, item.feito_por) if item else (None, "")
     if item and (item.numero or numero_digitado):
         p.numero = item.numero
@@ -115,13 +123,43 @@ def marcar_envio(p: Briefing | Tendencia, codigo: str, enviado: bool, usuario: s
     else:
         ItemPlantao.objects.filter(data=p.data, codigo=codigo).delete()
         p.enviado_em, p.enviado_por = None, ""
+        if isinstance(p, Briefing):
+            _voltar_ao_vivo(p)
     p.save()
 
 
+def guardar_como_saiu(p: Briefing, tela_panorama=None, tela_partes=None) -> None:
+    """Copia para o briefing o panorama e as partes que ninguém validou (sem nome), como estavam na tela ou, sem a tela, como o painel sugere agora."""
+    if not p.panorama:
+        atual = panorama_do_briefing(p.data, p.periodo)
+        if isinstance(tela_panorama, dict) and not atual["validado"]:
+            atual["conteudo"] = panorama.limpar_conteudo(tela_panorama)
+        p.panorama = atual
+    telas = tela_partes if isinstance(tela_partes, dict) else {}
+    faltam = [a for a in AREAS if a not in p.partes]
+    sugestao = sugerir_briefing(p.data, p.periodo) if any(a not in telas for a in faltam) else {}
+    p.partes = {**p.partes, **{a: {**limpar_parte(a, telas.get(a) or sugestao.get(a)), "por": "", "em": None} for a in faltam}}
+
+
+def _voltar_ao_vivo(p: Briefing) -> None:
+    """Desfeito o envio, o que ninguém validou volta a acompanhar o painel."""
+    p.panorama = None
+    p.partes = {a: x for a, x in p.partes.items() if x.get("por")}
+
+
 # ---------------------------------------------------------------- limpeza do que chega da tela
-def limpar_conteudo(dados) -> dict:
+def limpar_parte(area: str, dados) -> dict:
+    """{"conteudo": {campo: texto}, "mapas": {campo: {município: nível}}} só com o que é da área."""
     dados = dados if isinstance(dados, dict) else {}
-    return {c: str(dados.get(c) or "").strip()[:n] for c, n in CAMPOS.items()}
+    textos = dados.get("conteudo") if isinstance(dados.get("conteudo"), dict) else {}
+    mapas = dados.get("mapas") if isinstance(dados.get("mapas"), dict) else {}
+    return {
+        "conteudo": {c: str(textos.get(c) or "").strip()[:n] for c, n in AREAS[area].items()},
+        "mapas": {
+            c: {str(m)[:60]: n for m, n in list(mapas[c].items())[:100] if isinstance(n, str) and n in ORDEM_NIVEL}
+            for c in AREAS[area] if c in RISCOS and isinstance(mapas.get(c), dict)
+        },
+    }
 
 
 def _grau(valor) -> int | None:
@@ -158,149 +196,153 @@ def limpar_dias(lista) -> list[dict]:
 
 
 # ---------------------------------------------------------------- sugestões
-def _nomes(regioes) -> str:
-    return inf.lista_pt([inf.nome_bonito(r) for r in inf._ordenar(regioes)])
+def janela(data: dt.date, periodo: str) -> tuple[dt.datetime, dt.datetime]:
+    """As 12 h que o briefing cobre."""
+    inicio = timezone.make_aware(dt.datetime.combine(dia_do_briefing(data, periodo), HORA[periodo]))
+    return inicio, inicio + dt.timedelta(hours=12)
 
 
-def _numero_pt(v: float) -> str:
-    return f"{v:.1f}".replace(".", ",").replace(",0", "")
+def _quando(d: dt.datetime) -> str:
+    return f"{timezone.localtime(d):%d/%m/%Y às %Hh%M}"
 
 
-def extremos(inicio: dt.datetime, fim: dt.datetime) -> dict:
-    """Maior e menor temperatura (com a REDEC) e umidade do estado no período, nas redes da planilha de Tmax/Tmin."""
-    from core.verificacao import mapa_regioes  # import tardio: evita ciclo no carregamento
-    from core.suspensoes import ids_suspensos
-
-    regioes = mapa_regioes()
-    fora = ids_suspensos("temperatura", fim) | ids_suspensos("umidade", fim)
-    ids = [i for i in Station.objects.filter(source__slug__in=FONTES_EXTREMOS, id__in=list(regioes)).values_list("id", flat=True) if i not in fora]
-    R = Reading.ReadingType
-    # A faixa plausível vale leitura a leitura: um pico com defeito não pode descartar a estação inteira.
-    temperatura = Q(reading_type__in=[R.TEMPERATURA_C, R.TEMPERATURA_MAX_C, R.TEMPERATURA_MIN_C], value__gte=FAIXA_TEMP[0], value__lte=FAIXA_TEMP[1])
-    umidade = Q(reading_type__in=[R.UMIDADE_PCT, R.UMIDADE_MAX_PCT, R.UMIDADE_MIN_PCT], value__gt=0, value__lte=100)
-    linhas = (
-        Reading.objects.filter(temperatura | umidade, station_id__in=ids, timestamp__gte=inicio, timestamp__lte=fim)
-        .exclude(qualidade__qualidade__in=["invalido", "suspeito"])
-        .values("station_id", "reading_type").annotate(mx=Max("value"), mn=Min("value"))
-    )
-    maxs, mins, umax, umin = [], [], [], []
-    for x in linhas:
-        t, reg = x["reading_type"], regioes[x["station_id"]]
-        if t in (R.TEMPERATURA_C, R.TEMPERATURA_MAX_C):
-            maxs.append((x["mx"], reg))
-        if t in (R.TEMPERATURA_C, R.TEMPERATURA_MIN_C):
-            mins.append((x["mn"], reg))
-        if t in (R.UMIDADE_PCT, R.UMIDADE_MAX_PCT):
-            umax.append(x["mx"])
-        if t in (R.UMIDADE_PCT, R.UMIDADE_MIN_PCT):
-            umin.append(x["mn"])
-    return {"tmax": max(maxs, default=None), "tmin": min(mins, default=None), "umax": max(umax, default=None), "umin": min(umin, default=None)}
-
-
-def frase_chuva_agora(chuva: dict[str, dict]) -> str:
-    """Frase do cenário atual a partir da maior chuva de 1 h de cada REDEC (`informativo_apoio.chuva_atual_por_redec`)."""
-    if not chuva:
-        return "Não há registros significativos de chuva no estado."
-    por: dict[str, list[str]] = {}
-    for regiao, c in chuva.items():
-        por.setdefault(c["rotulo"].lower(), []).append(regiao)
-    partes = [f"chuva {r} {inf.onde(por[r])}" for r in ("muito forte", "forte", "moderada", "fraca") if r in por]
-    return f"No momento, há registros de {inf.lista_pt(partes)}."
-
-
-def frase_ventos(previsoes: list[Previsao]) -> str:
-    """"SE-NE fracos a moderados": classes de vento das REDECs e a direção que aparece em 4 ou mais delas."""
-    faixa = {"Fraco": (0, 0), "Fraco/Moderado": (0, 1), "Moderado": (1, 1), "Moderado/Forte": (1, 2), "Forte": (2, 2)}
-    fs = [faixa[p.vento_velocidade] for p in previsoes if p.vento_velocidade in faixa]
-    if not fs:
-        return ""
-    nome = ("fracos", "moderados", "fortes")
-    lo, hi = min(f[0] for f in fs), max(f[1] for f in fs)
-    vento = nome[lo] if lo == hi else f"{nome[lo]} a {nome[hi]}"
-    direcoes = Counter(p.vento_direcao.strip().upper().replace("/", "-") for p in previsoes if p.vento_direcao.strip())
-    direcao, n = direcoes.most_common(1)[0] if direcoes else ("", 0)
-    return f"{direcao} {vento}" if n >= 4 else vento.capitalize()
-
-
-def frase_riscos(tipo: str, rotulo: str = "Risco") -> str:
-    """Uma linha por nível, de MODERADO para cima ("Risco ALTO: Barra Mansa e Quatis"). Em alto e muito alto valem os municípios, mais as REDECs
-    nesse nível que não têm município listado; em moderado, só as REDECs (a fonte não lista município)."""
-    por: dict[str, list[tuple[str, str]]] = {}
-    for redec, municipio, risco in RiskAlert.objects.filter(tipo=tipo, risco__in=[n for n, _ in NIVEIS]).values_list("redec", "municipio", "risco"):
-        por.setdefault(risco, []).append((redec.strip().upper(), municipio))
-    linhas = []
-    for nivel, nome in NIVEIS:
-        municipios = sorted((r, m) for r, m in por.get(nivel, []) if m) if nivel != "moderado" else []
-        cobertas = {r for r, _ in municipios}
-        redecs = {r for r, m in por.get(nivel, []) if not m and r not in cobertas}
-        nomes = sorted(m for _, m in municipios) + [inf.nome_bonito(r) for r in inf._ordenar(redecs)]
-        if nomes:
-            linhas.append(f"{rotulo} {nome}: {'todo o estado' if len(redecs) == len(inf.REGIOES) else inf.lista_pt(nomes)}")
-    return "\n".join(linhas)
-
-
-def _avisos(inicio: dt.datetime, fim: dt.datetime) -> str:
-    def quando(d: dt.datetime) -> str:
-        return f"{timezone.localtime(d):%d/%m/%Y às %Hh%M}"
-
+def _texto_avisos(inicio: dt.datetime, fim: dt.datetime) -> str:
     return "\n\n".join(
-        f"Aviso meteorológico n° {a.numero:02d}/{a.ano}\n{a.texto.replace('**', '').strip()}\nInício: {quando(a.vigencia_inicio)}. Fim: {quando(a.vigencia_fim)}."
+        f"Aviso meteorológico n° {a.numero:02d}/{a.ano}\n{a.texto.replace('**', '').strip()}\nInício: {_quando(a.vigencia_inicio)}. Fim: {_quando(a.vigencia_fim)}."
         for a in AvisoMeteorologico.objects.filter(estado="emitido", vigencia_inicio__lt=fim, vigencia_fim__gt=inicio).order_by("ano", "numero")
     )
 
 
-def sugerir_briefing(data: dt.date, periodo: str, agora: dt.datetime | None = None) -> dict:
-    """{"conteudo": campos preenchidos com o que o painel sabe, "faltas": o que o técnico precisa completar}."""
-    from core.informativo_apoio import chuva_atual_cacheada
+_HORA_Z = re.compile(r"\b(\d{2})(\d{2})(\d{2})Z\b")
 
+
+def _de_hora_z(grupo: re.Match, emitido: dt.datetime) -> dt.datetime | None:
+    """"291800Z" (dia, hora e minuto UTC) → data completa: o primeiro dia 29 a partir da emissão (aceita até 1 dia antes dela)."""
+    dia, hora, minuto = (int(x) for x in grupo.groups())
+    base = (emitido - dt.timedelta(days=1)).astimezone(dt.timezone.utc)
+    for i in range(32):
+        d = base.date() + dt.timedelta(days=i)
+        if d.day == dia:
+            try:
+                return dt.datetime(d.year, d.month, d.day, hora, minuto, tzinfo=dt.timezone.utc)
+            except ValueError:
+                return None
+    return None
+
+
+def inicio_da_ressaca(a: AvisoMauTempo) -> dt.datetime | None:
+    """Começo da ressaca, do "A PARTIR DE DDHHMMZ" do boletim; sem isso, vale desde a emissão."""
+    m = re.search(r"A PARTIR D[EAO]S?\s+(\d{2})(\d{2})(\d{2})Z", a.descricao.upper())
+    return (_de_hora_z(m, a.emitido_em) if m and a.emitido_em else None) or a.emitido_em
+
+
+def _texto_ressaca(inicio: dt.datetime, fim: dt.datetime) -> str:
+    """Avisos de ressaca da Marinha que valem em algum momento das 12 h: entram em todos os briefings, do primeiro que alcança o começo ao último
+    antes do fim."""
+    blocos = []
+    for a in AvisoMauTempo.objects.filter(categoria="ressaca", afeta_rj=True, valido_ate__gt=inicio).order_by("emitido_em"):
+        comeca = inicio_da_ressaca(a)
+        if comeca and comeca >= fim:
+            continue
+
+        def local(m: re.Match) -> str:
+            d = _de_hora_z(m, a.emitido_em) if a.emitido_em else None
+            return f"{timezone.localtime(d):%d/%m às %Hh%M}" if d else m.group(0)
+
+        periodo = f"de {_quando(comeca)} até {_quando(a.valido_ate)}" if comeca else f"até {_quando(a.valido_ate)}"
+        blocos.append(f"A Marinha do Brasil emitiu o aviso de ressaca n° {a.numero_externo}, válido {periodo}.\n{_HORA_Z.sub(local, a.descricao.strip())}")
+    return "\n\n".join(blocos)
+
+
+# ---------------------------------------------------------------- riscos: mapa e texto
+def riscos_do_painel() -> dict[str, dict]:
+    """campo → {"mapa": {município: nível}, "texto"}. Incêndio e severidade só existem por REDEC (o município herda); a geologia vem por município; a
+    hidrologia, por REDEC, com os municípios que estão em alto ou muito alto."""
+    from core.niveis_monitoramento import municipios_redec
+
+    regiao_de = {m: i["regiao"].strip().upper() for m, i in municipios_redec().items()}
+    por_tipo: dict[str, tuple[dict, dict]] = {t: ({}, {}) for t in RISCOS.values()}
+    for tipo, redec, municipio, risco in RiskAlert.objects.filter(tipo__in=por_tipo).values_list("tipo", "redec", "municipio", "risco"):
+        redecs, municipios = por_tipo[tipo]
+        if municipio:
+            municipios[municipio] = risco
+        else:
+            redecs[redec.strip().upper()] = risco
+    out = {}
+    for campo, tipo in RISCOS.items():
+        redecs, municipios = por_tipo[tipo]
+        com_lista = {regiao_de[m] for m in municipios if m in regiao_de}
+        mapa = {}
+        for m, regiao in regiao_de.items():
+            nivel = municipios.get(m) or redecs.get(regiao)
+            # REDEC em alto por causa de alguns municípios: os outros não herdam o nível (a fonte não diz qual é o deles)
+            if not nivel or m not in municipios and regiao in com_lista and ORDEM_NIVEL[nivel] > ORDEM_NIVEL["moderado"]:
+                continue
+            mapa[m] = nivel
+        out[campo] = {"mapa": mapa, "texto": _frase_risco(redecs, municipios, regiao_de, "Severidade" if campo == "severidade" else "Risco")}
+    return out
+
+
+def _frase_risco(redecs: dict, municipios: dict, regiao_de: dict, rotulo: str) -> str:
+    """Uma linha por nível, de MODERADO para cima ("Risco ALTO: Barra Mansa e Quatis"): os municípios que a fonte lista nesse nível, mais as REDECs do
+    nível que não têm nenhum município listado nele."""
+    linhas = []
+    for nivel, nome in NIVEIS:
+        ms = sorted(m for m, n in municipios.items() if n == nivel)
+        cobertas = {regiao_de.get(m) for m in ms}
+        rs = [r for r, n in redecs.items() if n == nivel and r not in cobertas]
+        partes = []
+        if len(ms) > MAX_MUNICIPIOS_NO_TEXTO:
+            partes.append(f"{len(ms)} municípios {inf.onde(r for r in cobertas if r)}")
+        elif ms:
+            partes.append(inf.lista_pt(ms))
+        if len(rs) >= len(inf.REGIOES):
+            partes.append("todo o estado")
+        elif rs:
+            partes.append(("região " if len(rs) == 1 else "regiões ") + panorama._nomes(rs))
+        if partes:
+            if rotulo == "Severidade":  # concorda com o rótulo: "Severidade ALTA"
+                nome = nome.replace("ALTO", "ALTA").replace("MODERADO", "MODERADA")
+            linhas.append(f"{rotulo} {nome}: {'; '.join(partes)}.")
+    return "\n".join(linhas)
+
+
+def _texto_transbordo(agora: dt.datetime) -> str:
+    """Estações com leitura recente na cota de transbordo ou acima, uma por linha."""
+    from core import nowcasting_hidrologia as nh
+
+    linhas = []
+    for i in nh.gerar(agora=agora)["informes"]:
+        local = i["municipio"] + (f"/{i['uf']}" if i["uf"] != "RJ" else "")
+        for e in i["estacoes"]:
+            if nh.RANK[e["classe"]] >= nh.RANK["transbordo"]:
+                cota = f", cota de transbordo {nh._fm(e['transbordo_m'])} m" if e["transbordo_m"] else ""
+                tendencia = f", {nh.TENDENCIA_TXT[e['tendencia']]}" if e["tendencia"] else ""
+                estacao = "" if e["name"] == i["municipio"] else f" (estação {e['name']})"
+                linhas.append(f"{e['rio']} em {local}{estacao}: {nh._fm(e['atual_m'])} m{cota}{tendencia}.")
+    return "\n".join(linhas)
+
+
+def sugerir_briefing(data: dt.date, periodo: str, agora: dt.datetime | None = None) -> dict[str, dict]:
+    """área → {"conteudo", "mapas"} com o que o painel tem agora para as 12 h do briefing."""
     agora = agora or timezone.now()
-    inicio = timezone.make_aware(dt.datetime.combine(dia_do_briefing(data, periodo), HORA[periodo]))
-    fim = inicio + dt.timedelta(hours=12)
-    c = dict.fromkeys(CAMPOS, "")
-    faltas = ["ventos do cenário atual"]
+    inicio, fim = janela(data, periodo)
+    riscos = riscos_do_painel()
+    textos = {
+        "ressaca": _texto_ressaca(inicio, fim), "aviso": _texto_avisos(inicio, fim), "transbordo": _texto_transbordo(agora) if agora < fim else "",
+        **{c: r["texto"] for c, r in riscos.items()},
+    }
+    mapas = {c: r["mapa"] for c, r in riscos.items()}
+    return {a: limpar_parte(a, {"conteudo": textos, "mapas": mapas}) for a in AREAS}
 
-    ref = min(agora, inicio + dt.timedelta(hours=2))
-    ex = extremos(ref - JANELA_EXTREMOS, ref)
-    temp = ex["tmax"] if periodo == "noite" else ex["tmin"]
-    if temp:
-        c["atual_temperatura"] = f"{_numero_pt(temp[0])}°C {inf.nome_bonito(temp[1])}"
-    else:
-        faltas.append("temperatura registrada")
-    if ex["umax"] is not None:
-        c["atual_umidade_max"], c["atual_umidade_min"] = f"{ex['umax']:.0f}%", f"{ex['umin']:.0f}%"
-    else:
-        faltas.append("umidade registrada")
-    if abs(agora - inicio) <= dt.timedelta(hours=4):  # a chuva medida é a de agora: não serve para um briefing de outro horário
-        c["atual_texto"] = frase_chuva_agora(chuva_atual_cacheada())
-    else:
-        faltas.append("chuva do cenário atual")
 
-    # Noite (18h às 06h) e manhã (06h às 18h) olham o dia seguinte ao do turno: a mínima da madrugada e a máxima da tarde.
-    alvo = data + dt.timedelta(days=1)
-    prev = list(Previsao.objects.filter(data=alvo))
-    if prev:
-        campo = "temperatura_minima" if periodo == "noite" else "temperatura_maxima"
-        valor = (min if periodo == "noite" else max)(getattr(p, campo) for p in prev)
-        c["futuro_temperatura"] = f"{valor}°C {_nomes(p.regiao for p in prev if getattr(p, campo) == valor)}"
-        c["futuro_ventos"] = frase_ventos(prev)
-        com_chuva = [p for p in prev if "Chuva" in p.icone]
-        raios = any("Raio" in p.icone for p in com_chuva)
-        c["futuro_chuvas"] = f"Chuva{' com raios' if raios else ''} {inf.onde(p.regiao for p in com_chuva)}"[:CAMPOS["futuro_chuvas"]] if com_chuva else "Sem chuva significativa"
-    else:
-        faltas.append(f"previsão de {alvo:%d/%m} (ainda não cadastrada)")
-    geral = PrevisaoDia.objects.filter(data=alvo).first()
-    c["futuro_texto"] = geral.texto_geral if geral else ""
-    if not c["futuro_texto"]:
-        faltas.append("texto do cenário futuro")
-
-    c["aviso"] = _avisos(inicio, fim)
-    ressacas = AvisoMauTempo.objects.filter(categoria="ressaca", afeta_rj=True, valido_ate__gt=min(agora, inicio), emitido_em__lt=fim).order_by("emitido_em")
-    c["ressaca"] = "\n\n".join(f"{a.descricao.strip()}\nVálido até {timezone.localtime(a.valido_ate):%d/%m/%Y às %Hh%M}." for a in ressacas)
-    c["severidade"] = frase_riscos("meteorologico", "Nível")
-    c["incendio"] = frase_riscos("incendio")
-    c["hidrologico"] = frase_riscos("hidrologico")
-    c["deslizamento"] = frase_riscos("geologico")
-    return {"conteudo": limpar_conteudo(c), "faltas": faltas}
+def panorama_do_briefing(data: dt.date, periodo: str) -> dict:
+    """O panorama do mesmo horário: o validado pelo meteorologista ou, sem ele, a sugestão do painel."""
+    inicio, fim = janela(data, periodo)
+    p = PanoramaMeteorologico.objects.filter(inicio=inicio).first()
+    if p:
+        return {"conteudo": panorama.limpar_conteudo(p.conteudo), "validado": {"por": p.validado_por, "em": p.validado_em.isoformat()}}
+    return {"conteudo": panorama.sugerir(inicio, fim)["conteudo"], "validado": None}
 
 
 def sugerir_tendencia(data: dt.date) -> dict:

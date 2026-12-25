@@ -1,16 +1,17 @@
-"""Briefing e tendência do plantão da meteorologia. Regras em `core/briefing.py`; o painel não envia nada, só registra."""
+"""Panorama, briefing e tendência. Regras em `core/panorama.py` e `core/briefing.py`; o painel não envia nada, só registra."""
 
 from __future__ import annotations
 
 import datetime as dt
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.meteorologia_views import _local, _usuario
-from core import briefing, plantao
-from core.models import Briefing, ItemPlantao, Tendencia
+from core import briefing, panorama, plantao
+from core.models import Briefing, ItemPlantao, PanoramaMeteorologico, Tendencia
 
 
 def _data(dados) -> dt.date:
@@ -42,7 +43,7 @@ class _ProdutoView(APIView):
     def campos(self, p) -> dict:
         raise NotImplementedError
 
-    def aplicar(self, p, dados: dict) -> None:
+    def aplicar(self, p, dados: dict, usuario: str) -> None:
         raise NotImplementedError
 
     def sugestao(self, chave: dict) -> dict:
@@ -73,29 +74,72 @@ class _ProdutoView(APIView):
         dados = request.data if isinstance(request.data, dict) else {}
         try:
             chave = self.chave(dados)
-            codigo = self.codigo(chave)
-            p = self.modelo.objects.filter(**chave).first()
-            if not p:
-                p = self.modelo(**chave, ano=briefing.ano_de(codigo, chave["data"]), criado_por=_usuario(request))
-                item = ItemPlantao.objects.filter(data=chave["data"], codigo=codigo).first()
-                if item:  # já marcado no checklist antes de o produto existir no painel
-                    p.numero, p.enviado_em, p.enviado_por = item.numero, item.feito_em, item.feito_por
-            if "numero" in dados:
-                p.numero = briefing.limpar_numero(dados["numero"])
-            if p.enviado_em and not p.numero:
-                raise ValueError("Este produto já foi marcado como enviado: o número não pode ficar vazio.")
-            self.aplicar(p, dados)
+            with transaction.atomic():
+                p = self.salvar(chave, dados, _usuario(request))
         except ValueError as e:
             return Response({"detail": str(e)}, status=400)
-        p.atualizado_por = _usuario(request)
-        with transaction.atomic():
-            p.save()
-            briefing.para_o_checklist(p, codigo)
         return Response(self.corpo(chave, p))
+
+    def salvar(self, chave: dict, dados: dict, usuario: str):
+        """Trava o registro: duas pessoas podem gravar partes diferentes do mesmo briefing ao mesmo tempo."""
+        codigo = self.codigo(chave)
+        p = self.modelo.objects.select_for_update().filter(**chave).first()
+        if not p:
+            p = self.modelo(**chave, ano=briefing.ano_de(codigo, chave["data"]), criado_por=usuario)
+            item = ItemPlantao.objects.filter(data=chave["data"], codigo=codigo).first()
+            if item:  # já marcado no checklist antes de o produto existir no painel
+                p.numero, p.enviado_em, p.enviado_por = item.numero, item.feito_em, item.feito_por
+        if "numero" in dados:
+            p.numero = briefing.limpar_numero(dados["numero"])
+            if p.enviado_em and not p.numero:
+                raise ValueError("Este produto já foi marcado como enviado: o número não pode ficar vazio.")
+        self.aplicar(p, dados, usuario)
+        p.atualizado_por = usuario
+        p.save()
+        briefing.para_o_checklist(p, codigo)
+        return p
+
+
+class PanoramaView(APIView):
+    """`GET /api/panoramas/?inicio=&fim=` (ISO) → registro, sugestão do painel e os panoramas recentes; `POST` {inicio, fim, conteudo} valida (cria ou
+    corrige o panorama daquele horário)."""
+
+    def corpo(self, inicio, fim, com_sugestao: bool) -> dict:
+        p = PanoramaMeteorologico.objects.filter(inicio=inicio).first()
+        fim = p.fim if p else fim
+        return {
+            "inicio": _local(inicio), "fim": _local(fim),
+            "registro": p and {"conteudo": panorama.limpar_conteudo(p.conteudo), "por": p.validado_por, "em": _local(p.validado_em)},
+            "recentes": [
+                {"inicio": _local(x.inicio), "fim": _local(x.fim), "por": x.validado_por}
+                for x in PanoramaMeteorologico.objects.filter(inicio__gte=timezone.now() - dt.timedelta(days=3))[:12]
+            ],
+            **({"sugestao": panorama.sugerir(inicio, fim)} if com_sugestao else {}),
+        }
+
+    def get(self, request):
+        try:
+            inicio, fim = panorama.validade(request.query_params.get("inicio"), request.query_params.get("fim"))
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=400)
+        return Response(self.corpo(inicio, fim, com_sugestao=True))
+
+    def post(self, request):
+        dados = request.data if isinstance(request.data, dict) else {}
+        try:
+            inicio, fim = panorama.validade(dados.get("inicio"), dados.get("fim"))
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=400)
+        conteudo = panorama.limpar_conteudo(dados.get("conteudo"))
+        if not (conteudo["atual_texto"] and conteudo["futuro_texto"]):
+            return Response({"detail": "Preencha o texto do cenário atual e do cenário futuro antes de validar."}, status=400)
+        PanoramaMeteorologico.objects.update_or_create(inicio=inicio, defaults={"fim": fim, "conteudo": conteudo, "validado_por": _usuario(request), "validado_em": timezone.now()})
+        return Response(self.corpo(inicio, fim, com_sugestao=False))
 
 
 class BriefingView(_ProdutoView):
-    """`GET /api/briefings/?data=&periodo=noite|dia` (data do turno; padrão: o turno em andamento) e `POST` {data, periodo, numero, conteudo}."""
+    """`GET /api/briefings/?data=&periodo=noite|dia` (data do turno; padrão: o turno em andamento). `POST` {data, periodo} com `numero` grava o número;
+    com `area` (met, hidro ou geo), `conteudo` e `mapas`, valida a parte daquela área, sem tocar nas outras."""
 
     modelo = Briefing
 
@@ -105,15 +149,25 @@ class BriefingView(_ProdutoView):
     def codigo(self, chave):
         return briefing.CODIGO[chave["periodo"]]
 
-    def campos(self, p):
-        return {"conteudo": briefing.limpar_conteudo(p.conteudo)}
+    def corpo(self, chave, p, com_sugestao=False):
+        inicio, fim = briefing.janela(**chave)
+        return {
+            **super().corpo(chave, p, com_sugestao), "inicio": _local(inicio), "fim": _local(fim),
+            # depois de enviado vale o que saiu; antes, o panorama mais recente
+            "panorama": p.panorama if p and p.enviado_em and p.panorama else briefing.panorama_do_briefing(**chave),
+        }
 
-    def aplicar(self, p, dados):
-        if "conteudo" in dados:
-            p.conteudo = briefing.limpar_conteudo(dados["conteudo"])
+    def campos(self, p):
+        return {"partes": p.partes}
+
+    def aplicar(self, p, dados, usuario):
+        if "area" in dados:
+            if dados["area"] not in briefing.AREAS:
+                raise ValueError('area deve ser "met", "hidro" ou "geo"')
+            p.partes = {**p.partes, dados["area"]: {**briefing.limpar_parte(dados["area"], dados), "por": usuario, "em": timezone.now().isoformat()}}
 
     def sugestao(self, chave):
-        return briefing.sugerir_briefing(chave["data"], chave["periodo"])
+        return briefing.sugerir_briefing(**chave)
 
 
 class TendenciaView(_ProdutoView):
@@ -124,7 +178,7 @@ class TendenciaView(_ProdutoView):
     def campos(self, p):
         return {"resumo": p.resumo, "dias": p.dias}
 
-    def aplicar(self, p, dados):
+    def aplicar(self, p, dados, usuario):
         if "resumo" in dados:
             p.resumo = str(dados["resumo"] or "").strip()[:1500]
         if "dias" in dados:
@@ -146,19 +200,27 @@ class _EnvioMixin:
             chave = self.chave(dados)
         except ValueError as e:
             return Response({"detail": str(e)}, status=400)
-        p = self.modelo.objects.filter(**chave).first()
-        if not p:
-            return Response({"detail": "Salve antes de marcar como enviado."}, status=404)
         enviado = bool(dados.get("enviado", True))
-        if enviado and not p.numero:
-            return Response({"detail": "Digite o número antes de marcar como enviado."}, status=400)
         with transaction.atomic():
+            p = self.modelo.objects.select_for_update().filter(**chave).first()
+            if not p:
+                return Response({"detail": "Salve antes de marcar como enviado."}, status=404)
+            if enviado and not p.numero:
+                return Response({"detail": "Digite o número antes de marcar como enviado."}, status=400)
+            if enviado:
+                self.guardar(p, dados)
             briefing.marcar_envio(p, self.codigo(chave), enviado, _usuario(request))
         return Response(self.corpo(chave, p))
 
+    def guardar(self, p, dados: dict) -> None:
+        pass
+
 
 class BriefingEnvioView(_EnvioMixin, BriefingView):
-    pass
+    """Também aceita `panorama` (conteúdo) e `partes` {área: {conteudo, mapas}} como estavam na tela, para guardar o que ninguém validou."""
+
+    def guardar(self, p, dados):
+        briefing.guardar_como_saiu(p, dados.get("panorama"), dados.get("partes"))
 
 
 class TendenciaEnvioView(_EnvioMixin, TendenciaView):

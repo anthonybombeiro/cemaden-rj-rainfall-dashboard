@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .briefing_views import BriefingEnvioView, BriefingView, TendenciaEnvioView, TendenciaView
+from .briefing_views import BriefingEnvioView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
     AdminOpsView,
@@ -142,6 +142,7 @@ urlpatterns = [
     path("notas-hidrologicas/rascunho/", NotaHidrologicaRascunhoView.as_view(), name="notas-hidrologicas-rascunho"),
     path("avisos-meteorologicos/<int:pk>/", AvisoMeteorologicoDetalheView.as_view(), name="avisos-meteorologicos-detalhe"),
     path("avisos-meteorologicos/<int:pk>/<str:acao>/", AvisoMeteorologicoAcaoView.as_view(), name="avisos-meteorologicos-acao"),
+    path("panoramas/", PanoramaView.as_view(), name="panoramas"),
     path("briefings/", BriefingView.as_view(), name="briefings"),
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),

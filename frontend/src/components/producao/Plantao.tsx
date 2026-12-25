@@ -7,7 +7,7 @@ import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem } from "@/lib/producaoMet";
 
-export type SubMet = "plantao" | "informativo" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
+export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
 /** Turno e item do checklist de onde a tela foi aberta. */
 export type OrigemChecklist = { data: string; codigo: string };
 

@@ -1245,6 +1245,25 @@ class ItemPlantao(models.Model):
         return f"{self.data} · {self.codigo}"
 
 
+class PanoramaMeteorologico(models.Model):
+    """Previsão de curto prazo (nowcasting) do meteorologista: cenário atual e cenário futuro. Todo dia às 06 h e às 18 h, e em outros horários quando
+    precisar. O briefing do mesmo horário copia o texto. Existir o registro = foi validado por alguém."""
+
+    inicio = models.DateTimeField(unique=True, help_text="Hora do panorama; também é o começo da validade.")
+    fim = models.DateTimeField()
+    conteudo = models.JSONField(default=dict, blank=True, help_text="Campos do panorama (`core/panorama.py`, CAMPOS).")
+    validado_por = models.CharField(max_length=150, blank=True)
+    validado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-inicio"]
+        verbose_name = "panorama meteorológico"
+        verbose_name_plural = "panoramas meteorológicos"
+
+    def __str__(self):
+        return f"Panorama de {timezone.localtime(self.inicio):%d/%m/%Y %Hh%M}"
+
+
 class Briefing(models.Model):
     """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
     seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o
@@ -1258,7 +1277,8 @@ class Briefing(models.Model):
     periodo = models.CharField(max_length=5, choices=Periodo.choices)
     numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº da equipe, digitado pelo técnico.")
     ano = models.PositiveIntegerField()
-    conteudo = models.JSONField(default=dict, blank=True, help_text="Campos do briefing (`core/briefing.py`, CAMPOS).")
+    partes = models.JSONField(default=dict, blank=True, help_text="área → {conteudo, mapas, por, em} (`core/briefing.py`, AREAS). `por` vazio = saiu sem validação.")
+    panorama = models.JSONField(null=True, blank=True, help_text="Panorama como saiu no briefing (copiado ao marcar como enviado).")
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
     criado_por = models.CharField(max_length=150, blank=True)

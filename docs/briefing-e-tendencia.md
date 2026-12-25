@@ -1,41 +1,72 @@
-# Briefing e tendência no painel (24/12/2026)
+# Panorama, briefing e tendência no painel (24 e 25/12/2026)
 
-Produção → Meteorologia → **Briefing** e **Tendência**. O painel **não envia nada**: monta o texto (e a arte), o técnico copia, envia no grupo e marca como enviado.
+Produção → Meteorologia → **Panorama**, **Briefing** e **Tendência**. O painel **não envia nada**: monta o texto e as artes; a equipe confere, copia, envia e marca como enviado.
 
-## Regras
+## Panorama meteorológico (previsão de curto prazo)
 
-* **Número:** é o da equipe e quem digita é o técnico (decisão do usuário em 24/12/2026). O painel mostra o maior número já usado no ano (checklist e telas) e avisa, sem impedir, se o número digitado já apareceu. Marcar como enviado exige o número.
-* **Briefing:** dois por turno, 18 h (`noite`) e 06 h (`dia`). O das 06 h pertence ao turno que começou na véspera; a data e o ano do número são os do dia em que ele sai (o das 06 h de 1º de janeiro já conta no ano novo).
-* **Tendência:** segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos.
-* **Uma marca só:** "Marcar como enviado" marca o item do checklist, e marcar, desmarcar ou numerar no checklist atualiza o produto (`core/briefing.py`). A linha do livro de ocorrências sai do checklist, como antes.
-* Sem nada salvo, a tela abre preenchida com a sugestão abaixo. Depois de salvo vale o texto da equipe; "Usar os dados do painel" traz a sugestão de novo.
+Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve sozinho, como nowcasting, ou dentro do briefing.
 
-## De onde vem a sugestão
+* Horários fixos: **06 h** (vale até as 18 h) e **18 h** (vale até as 06 h). "Outro horário" abre um panorama com início e fim livres, de até 24 h.
+* **Cenário atual:** o momento e o que acabou de acontecer. De manhã, a madrugada; no resto do dia, as últimas 3 h. **Cenário futuro:** do início ao fim da validade.
+* Abre preenchido pelo painel; "Validar" grava com nome e hora. O briefing do mesmo horário copia o texto.
 
-| Campo | Fonte |
+| Campo sugerido | Fonte |
 |---|---|
-| Temperatura e umidade atuais | extremos das últimas 12 h em INMET, REDEMET e Alerta Rio (as redes da planilha de Tmax/Tmin); ficam de fora estações suspensas, leituras suspeitas e temperaturas fora de -5 a 48 °C |
-| Chuva atual | maior chuva de 1 h por REDEC, só quando o briefing é o do momento (até 4 h) |
-| Cenário futuro | previsão das REDECs e texto geral do dia seguinte ao do turno; à noite a mínima, de manhã a máxima |
-| Aviso, ressaca | avisos emitidos que valem no período; avisos da Marinha para o RJ |
-| Severidade e riscos | níveis de risco atuais, de moderado para cima |
-| Tendência | previsão já cadastrada de cada dia (faixa de temperatura, imagem mais comum, texto geral) |
+| Temperatura e umidade atuais | extremos das últimas 12 h em INMET, REDEMET e Alerta Rio; ficam de fora estações suspensas, leituras suspeitas e temperaturas fora de -5 a 48 °C. Antes do meio-dia, a mínima; depois, a máxima |
+| Chuva recente | três maiores acumulados do período, um por município, com as mesmas estações da arte dos acumulados |
+| Chuva de agora | maior chuva de 1 h por REDEC, só até 4 h do início |
+| Cenário futuro | previsão das REDECs e texto geral do dia em que a validade termina; mínima se virar a noite, senão a máxima |
 
-O painel não sugere os ventos do cenário atual nem o resumo da tendência: são digitados. A tela lista o que falta.
+Os ventos do cenário atual são digitados.
+
+## Briefing
+
+Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
+
+| Folha | Quem valida | De onde vem |
+|---|---|---|
+| Cenário atual e cenário futuro | meteorologista (no Panorama) | panorama do mesmo horário |
+| Aviso de ressaca | meteorologista | avisos da Marinha que valem em algum momento das 12 h |
+| Aviso meteorológico | meteorologista | avisos emitidos que valem no período |
+| Risco de incêndio florestal (mapa) | meteorologista | risco por REDEC, de moderado para cima |
+| Severidade meteorológica (mapa) | meteorologista | severidade por REDEC, de moderada para cima |
+| Risco hidrológico (mapa) | hidrólogo | moderado por REDEC; alto e muito alto com os municípios |
+| Hidrologia: próximas horas | hidrólogo | texto digitado |
+| Rios com transbordo | hidrólogo | estações com leitura de até 3 h na cota de transbordo ou acima |
+| Risco geológico (mapa) | geólogo | municípios de moderado para cima |
+| Geologia: próximas horas | geólogo | texto digitado |
+
+* **Ressaca:** o começo vem do "A PARTIR DE DDHHMMZ" do boletim (UTC, convertido); sem isso, vale desde a emissão. Entra do primeiro briefing cujas 12 h alcançam o começo até o último antes do fim.
+* **Validação por área:** cada área grava só a sua parte (`Briefing.partes`), com nome e hora; as outras não são tocadas. Sem validação, a parte acompanha o painel. Se o painel mudar depois, a tela avisa. Qualquer usuário pode validar qualquer área: os perfis de acesso ainda não entram aqui.
+* **Marcar como enviado** exige o número, avisa o que não foi validado (sem impedir) e guarda tudo como saiu. "Desfazer" volta ao vivo o que ninguém validou.
+* **Mapa:** cinza = a fonte não informa o nível. Na hidrologia, REDEC em alto com municípios listados não pinta os outros municípios dela.
+* **Texto:** mais de 12 municípios no mesmo nível viram "N municípios nas regiões…"; os nomes ficam no mapa.
+
+## Número e checklist (briefing e tendência)
+
+* O número é o da equipe e quem digita é o técnico (decisão do usuário em 24/12/2026). O painel mostra o maior já usado no ano e avisa, sem impedir, se repetir.
+* O briefing das 06 h pertence ao turno que começou na véspera; a data e o ano do número são os do dia em que ele sai.
+* A marca de enviado é a mesma do checklist, nos dois sentidos, e a linha do livro de ocorrências sai dela.
+
+## Tendência
+
+Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. **Será revista com o usuário depois do briefing.**
 
 ## Modelos
 
-* **Texto do briefing:** segue um briefing de julho de 2025. A forma atual (2026) precisa ser confirmada pela equipe.
-* **Texto da tendência:** `docs/protocolos-meteorologia-levantamento.md` §4.4. As três frases finais são as do briefing (a confirmar).
-* **Artes:** desenho das que a equipe faz hoje (briefing 1080×1350, uma folha por seção; tendência 1080×1920). A arte da manhã foi derivada da noite. Só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
+* **Texto do briefing:** cabeçalho e fechamento de um briefing de julho de 2025, na ordem definida em 25/12/2026.
+* **Texto da tendência:** `docs/protocolos-meteorologia-levantamento.md` §4.4. As frases finais são as do briefing (a confirmar).
+* **Artes:** desenho das que a equipe faz hoje (briefing 1080×1350, carrossel; tendência 1080×1920). A letra se ajusta e o texto nunca é cortado. Só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
 
 ## Código
 
-* API: `GET/POST /api/briefings/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Testes: `api/test_briefing.py`.
-* Banco: `core/0050_briefing_tendencia` (tabelas novas `Briefing` e `Tendencia`), depois de `0049_item_plantao_instagram`.
-* Front: `lib/briefing.ts` (textos), `components/producao/{Briefing,Tendencia}.tsx`, `BarraProduto.tsx`, `useProduto.ts`; artes em `BriefingArte.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
+* API: `/api/panoramas/`, `/api/briefings/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py`.
+* Banco: `core/0050_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0049_item_plantao_instagram`.
+* Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto
 
-* Numeração automática (o painel sugerir ou preencher o próximo número).
 * Aprovação das artes e do texto.
+* Revisão da tendência.
+* Numeração automática.
+* Limitar a validação de cada área ao seu profissional, quando os perfis de acesso estiverem prontos.

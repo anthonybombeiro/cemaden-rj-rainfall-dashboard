@@ -1,0 +1,179 @@
+"use client";
+
+import { Check, Clipboard, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { OrigemChecklist } from "@/components/producao/Plantao";
+import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
+import { dataBr, hhmm, paraInputLocal } from "@/lib/producaoMet";
+
+/** Panorama meteorológico: a previsão de curto prazo (nowcasting) do meteorologista, com cenário atual e cenário futuro. Horários fixos às 06 h e às
+ * 18 h, que o briefing copia, e outro horário quando precisar. Abre preenchido com os dados do painel; validar grava com nome e hora. */
+const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm";
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+type Periodo = { inicio: string; fim: string };
+const mesmoInstante = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
+
+export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
+  const [dia, setDia] = useState(() => (origem ? diaDoBriefing(origem.data, origem.codigo === "briefing_dia" ? "dia" : "noite") : hoje()));
+  const [periodo, setPeriodo] = useState<Periodo>(() => horarioFixo(dia, origem ? origem.codigo === "briefing_dia" : new Date().getHours() < 12));
+  const [outro, setOutro] = useState<Periodo | null>(null); // formulário de outro horário
+  const [r, setR] = useState<PanoramaResposta | null>(null);
+  const [form, setForm] = useState<ConteudoPanorama | null>(null);
+  const [sujo, setSujo] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setR(null);
+    fetchPanorama(periodo.inicio, periodo.fim)
+      .then((x) => {
+        if (!vivo) return;
+        setR(x);
+        setForm(x.registro?.conteudo ?? x.sugestao?.conteudo ?? null);
+        setSujo(false);
+        setErro(null);
+      })
+      .catch((e) => vivo && setErro(e instanceof Error ? e.message : "Falha ao carregar."));
+    return () => {
+      vivo = false;
+    };
+  }, [periodo]);
+
+  const ir = (p: Periodo) => {
+    if (sujo && !window.confirm("Há alterações não validadas. Sair assim mesmo?")) return;
+    setOutro(null);
+    setPeriodo(p);
+  };
+  const irDia = (n: number) => {
+    const d = somarDias(dia, n);
+    setDia(d);
+    ir(horarioFixo(d, new Date(periodo.inicio).getHours() < 12));
+  };
+  const validar = async () => {
+    if (!r || !form) return;
+    setOcupado(true);
+    try {
+      const x = await validarPanorama({ inicio: r.inicio, fim: r.fim, conteudo: form });
+      setR({ ...x, sugestao: r.sugestao });
+      setForm(x.registro?.conteudo ?? form);
+      setSujo(false);
+      setErro(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao validar.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const texto = r && form ? textoPanorama(r.inicio, r.fim, form) : "";
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      /* sem permissão para a área de transferência */
+    }
+  };
+  const ext = r ? extremosDoPeriodo(r.inicio, r.fim) : { atual: "", futuro: "" };
+  const mudar = (campo: CampoPanorama, v: string) => {
+    if (!form) return;
+    setForm({ ...form, [campo]: v });
+    setSujo(true);
+  };
+  const curto = (campo: CampoPanorama, rotulo: string, max = 80) => (
+    <label className="block text-xs">{rotulo}<input value={form?.[campo] ?? ""} maxLength={max} onChange={(e) => mudar(campo, e.target.value)} className={CAMPO} /></label>
+  );
+  const longo = (campo: CampoPanorama, max: number) => (
+    <label className="block text-xs">Texto<textarea value={form?.[campo] ?? ""} rows={5} maxLength={max} onChange={(e) => mudar(campo, e.target.value)} className={`${CAMPO} leading-snug`} /></label>
+  );
+  const fixos = [horarioFixo(dia, true), horarioFixo(dia, false)];
+  const aba = (ativo: boolean) => `rounded border px-3 py-1 font-semibold ${ativo ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`;
+  const ehFixo = fixos.some((f) => mesmoInstante(f.inicio, periodo.inicio));
+  const extras = (r?.recentes ?? []).filter((x) => ![6, 18].includes(new Date(x.inicio).getHours()) || new Date(x.inicio).getMinutes());
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-3">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onClick={() => irDia(-1)} className="rounded border px-2 py-1 hover:bg-gray-50">Dia anterior</button>
+        <b>{dataBr(`${dia}T12:00:00`)}</b>
+        <button type="button" disabled={dia >= somarDias(hoje(), 1)} onClick={() => irDia(1)} className="rounded border px-2 py-1 hover:bg-gray-50 disabled:opacity-50">Próximo dia</button>
+        <span className="mx-1 h-4 border-l" />
+        {fixos.map((f) => <button key={f.inicio} type="button" onClick={() => ir(f)} className={aba(!outro && mesmoInstante(f.inicio, periodo.inicio))}>{faixaHoras(f.inicio, f.fim)}</button>)}
+        {extras.map((x) => <button key={x.inicio} type="button" onClick={() => ir(x)} className={aba(!outro && mesmoInstante(x.inicio, periodo.inicio))}>{dataBr(x.inicio).slice(0, 5)} {faixaHoras(x.inicio, x.fim)}</button>)}
+        {!ehFixo && !extras.some((x) => mesmoInstante(x.inicio, periodo.inicio)) && <span className={aba(true)}>{faixaHoras(periodo.inicio, periodo.fim)}</span>}
+        <button
+          type="button" className={aba(!!outro)}
+          onClick={() => {
+            const inicio = new Date();
+            inicio.setMinutes(0, 0, 0);
+            setOutro({ inicio: paraInputLocal(inicio.toISOString()), fim: paraInputLocal(new Date(inicio.getTime() + 6 * 3_600_000).toISOString()) });
+          }}
+        >
+          Outro horário
+        </button>
+      </div>
+      {outro && (
+        <form
+          className="flex flex-wrap items-end gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs"
+          onSubmit={(e) => { e.preventDefault(); ir({ inicio: new Date(outro.inicio).toISOString(), fim: new Date(outro.fim).toISOString() }); }}
+        >
+          <label>Começa em<input type="datetime-local" required value={outro.inicio} onChange={(e) => setOutro({ ...outro, inicio: e.target.value })} className={CAMPO} /></label>
+          <label>Vale até<input type="datetime-local" required value={outro.fim} onChange={(e) => setOutro({ ...outro, fim: e.target.value })} className={CAMPO} /></label>
+          <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white hover:bg-blue-700">Abrir</button>
+          <button type="button" onClick={() => setOutro(null)} className="rounded border bg-white px-3 py-1.5 hover:bg-gray-100">Cancelar</button>
+        </form>
+      )}
+      {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
+      {!r && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
+      {r && form && (
+        <>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white p-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold">Panorama meteorológico · {dataBr(r.inicio)}, {faixaHoras(r.inicio, r.fim)}</h2>
+              <p className="text-xs text-gray-600">
+                {r.registro ? <b className="text-emerald-700">Validado por {r.registro.por} às {hhmm(r.registro.em)}.</b> : <b className="text-amber-700">Ainda não validado: são os dados do painel.</b>}
+                {ehFixo && " O briefing deste horário usa este texto."}
+                {!r.registro && !!r.sugestao?.faltas.length && <> O painel não tem: {r.sugestao.faltas.join("; ")}.</>}
+                {sujo && <b className="ml-1 text-amber-700">Alterações não validadas.</b>}
+              </p>
+            </div>
+            <button type="button" onClick={() => r.sugestao && window.confirm("Trocar todo o texto pelos dados do painel?") && (setForm(r.sugestao.conteudo), setSujo(true))} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">
+              <RefreshCw size={13} /> Dados do painel
+            </button>
+            <button type="button" onClick={copiar} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">
+              {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
+            </button>
+            <button type="button" onClick={validar} disabled={ocupado || (!!r.registro && !sujo)} className="inline-flex items-center gap-1 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+              <Check size={13} /> {r.registro ? "Validar correção" : "Validar"}
+            </button>
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3">
+              <legend className="px-1 text-xs font-bold">Cenário atual <span className="font-normal text-gray-500">(agora e o que acabou de acontecer)</span></legend>
+              {longo("atual_texto", 600)}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {curto("atual_temperatura", `Temperatura ${ext.atual} registrada`, 60)}
+                {curto("atual_ventos", "Ventos")}
+                {curto("atual_umidade_max", "Umidade máxima", 10)}
+                {curto("atual_umidade_min", "Umidade mínima", 10)}
+              </div>
+            </fieldset>
+            <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3">
+              <legend className="px-1 text-xs font-bold">Cenário futuro <span className="font-normal text-gray-500">({faixaHoras(r.inicio, r.fim)})</span></legend>
+              {longo("futuro_texto", 800)}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {curto("futuro_temperatura", `Temperatura ${ext.futuro} prevista`, 60)}
+                {curto("futuro_ventos", "Ventos")}
+              </div>
+              {curto("futuro_chuvas", "Chuvas", 100)}
+            </fieldset>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

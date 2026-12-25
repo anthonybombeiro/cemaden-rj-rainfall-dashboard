@@ -7,12 +7,12 @@ import { dataLonga, Produto } from "@/lib/briefing";
 import { hhmm } from "@/lib/producaoMet";
 
 type Props = {
-  titulo: string; resposta: Produto<unknown, unknown>; numero: string; texto: string; ocupado: boolean; sujo: boolean;
+  titulo: string; resposta: Produto<unknown, unknown>; numero: string; texto: string; ocupado: boolean; sujo: boolean; rotuloSalvar?: string;
   onNumero: (n: string) => void; onSalvar: () => void; onEnviar: () => void; onDesfazer: () => void;
 };
 
 /** Cabeçalho de briefing e tendência: número digitado pelo técnico (com o último usado ao lado), copiar, salvar e marcar como enviado. */
-export default function BarraProduto({ titulo, resposta, numero, texto, ocupado, sujo, onNumero, onSalvar, onEnviar, onDesfazer }: Props) {
+export default function BarraProduto({ titulo, resposta, numero, texto, ocupado, sujo, rotuloSalvar = "Salvar", onNumero, onSalvar, onEnviar, onDesfazer }: Props) {
   const [copiado, setCopiado] = useState(false);
   const { registro, no_checklist, numeracao, ano } = resposta;
   const enviado = registro ? registro.enviado_em && { em: registro.enviado_em, por: registro.enviado_por } : no_checklist;
@@ -42,7 +42,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
           <button type="button" onClick={copiar} className={`${botao} border hover:bg-gray-50`}>
             {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
           </button>
-          <button type="button" onClick={onSalvar} disabled={ocupado} className={`${botao} ${enviado ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-blue-600 text-blue-700 hover:bg-blue-50"}`}>Salvar</button>
+          <button type="button" onClick={onSalvar} disabled={ocupado} className={`${botao} ${enviado ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-blue-600 text-blue-700 hover:bg-blue-50"}`}>{rotuloSalvar}</button>
           {!enviado && (
             <button type="button" onClick={onEnviar} disabled={ocupado || !numero} title={numero ? undefined : "Digite o número primeiro"} className={`${botao} bg-blue-600 text-white hover:bg-blue-700`}>
               <Send size={13} /> Marcar como enviado
