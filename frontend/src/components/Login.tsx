@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import InstalarApp from "@/components/InstalarApp";
 import { AuthUser, login } from "@/lib/api";
 
 /** Visual copiado do SIGPLAN-SEDEC (pedido do usuário, 2026-09-23,
@@ -30,7 +31,7 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => 
   };
 
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-6 bg-gray-900 px-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gray-900 px-4 py-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-14 w-auto" />
         <div>
@@ -47,7 +48,7 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => 
         <p className="mb-4 mt-1 text-xs text-gray-500">Acesso restrito, uso interno da Defesa Civil.</p>
 
         <label className="block text-xs font-medium text-gray-600" htmlFor="login-username">
-          Usuário
+          Usuário ou e-mail
         </label>
         <input
           id="login-username"
@@ -83,6 +84,7 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => 
           {loading ? "Entrando…" : "Entrar"}
         </button>
       </form>
+      <InstalarApp />
     </div>
   );
 }
