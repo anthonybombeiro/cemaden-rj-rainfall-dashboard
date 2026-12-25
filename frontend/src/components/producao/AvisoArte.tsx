@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { ReactNode, useMemo, useState } from "react";
 
-import { Cabecalho, COR, Folha, juntar, Negrito, QuadroArte, Rodape } from "@/components/producao/ArteComum";
+import { Cabecalho, COR, Folha, juntar, Negrito, PERFIS, QuadroArte, Rodape } from "@/components/producao/ArteComum";
 import { REDECS } from "@/lib/api";
 import { AvisoMet, IconeAviso, LEGENDA_CHUVA_AVISO, nomeRegiao, numeroAviso, ResumoAviso, resumoPassouDoLimite } from "@/lib/producaoMet";
 
@@ -141,6 +141,7 @@ export function ArteAviso({ aviso, resumo, nomeSistema, legenda }: { aviso: Avis
             </div>
           ))}
         </div>
+        <div style={{ fontSize: 18, marginTop: 4, whiteSpace: "nowrap" }}>Siga: <b>{PERFIS.join("  ·  ")}</b></div>
       </Rodape>
     </Folha>
   );
