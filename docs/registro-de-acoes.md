@@ -1146,8 +1146,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
 - **Aprovação:** o usuário confirmou o segundo modelo e autorizou a publicação em 24/12 às 23h20.
 - **Publicação (24/12):** servidor primeiro, por SFTP (`ingestion/seirhi.py`, `config/settings.py`, `api/admin_views.py`; os dois últimos estavam iguais aos do GitHub e receberam só as linhas deste PR). O servidor alcança `seirhi.inea.rj.gov.br`: leitura das 23h30 sem erros, com 229 praias classificadas, 70 sem classificação e 315 pontos interiores. Depois o site (141 arquivos), sem a arte e o Suporte da Meteorologia, no ar às 23h32; páginas públicas respondendo 200.
-- **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
-- **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
+- **Conferido em produção (24/12, painel logado):** as três fontes de Mapa → Hidrologia (299 praias, 315 pontos de águas interiores, 190 estações nas bacias) e a aba Rios, lagoas e reservatórios (315 pontos; 250 sem os atrasados). Em 25/12, às 06h28, o usuário testou e confirmou que tudo funciona.
+- **Modelo aprovado:** `docs/modelo-hidrologia-24-12/01` a `06` (praias e águas com dados reais, águas só em parte; estações da imagem de bacias fictícias).
+- **Fora desta publicação:** o trabalho local em perfis e usuários (publicado depois, em 25/12).
+- **Para desfazer:** desde 25/12 há publicações mais novas por cima. Reverter o commit `ec1a9b5` na `main` e publicar de novo; não voltar pelas cópias antigas (`backup-pr12`; `deploy-2112\out` já foi substituída), que apagariam o que veio depois.
 - **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.
 
 ## 24/12/2026 — Artes novas de acumulados e aviso, e registro de dado tirado da publicação (publicado em 24/12)
@@ -1173,3 +1175,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas públicas em 200, abas do painel sem erro, leituras chegando e nenhum erro novo no servidor. Não foi feito lançamento de teste em produção.
 - **Para os PRs 13, 14 e 17:** a primeira migração precisa depender da `0052_telegram_e_perfis`, e toda rota nova de gravação precisa ser classificada em `api/permissoes.py`, senão a gravação é recusada (403).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-acessos` e site em `C:\Users\antho\tmp-build\deploy-pr16\frontend\out`. A pasta `deploy-2112\out`, citada como volta do PR 12, foi substituída por esta versão.
+
+## 25/12/2026 — Documentação do mapa da Hidrologia conferida e completada
+
+- **Por quê:** o usuário perguntou se a regra de registrar tudo na documentação foi seguida na publicação de 24/12.
+- **O que já estava, no próprio PR 12:** este diário, `balneabilidade-inea.md` e `fontes-de-dados.md`.
+- **O que faltava e entrou agora:** a carona do SEIRHI em `operacao-cron-e-producao.md`, a linha no índice (`docs/README.md`), as imagens do modelo aprovado, a conferência final em produção e a forma certa de desfazer.
+- **Verificado:** só documentação; nenhum código, servidor ou site foi alterado.
