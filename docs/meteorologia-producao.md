@@ -10,8 +10,8 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 2 | Aviso da previsão de amanhã às **16 h** (era 15 h 30) | faixa âmbar (`PrevisaoAmanhaBanner`) | publicado |
 | 3 | Alertas de limiar | faixa no Resumo 24 h e em Produção → Meteorologia → Plantão | publicado |
 | 4 | Suporte de Meteorologia (Idap, Cell Broadcast, severidade) | Produção → Meteorologia → Suporte | **só local** (ver `docs/suporte-meteorologia-proposta.md`) |
-| 5 | Arte dos 10 maiores acumulados em 24 h (base 06 h) | Produção → Meteorologia → Acumulados | tabela/texto publicados; **arte nova aprovada em 24/12/2026, falta publicar** |
-| 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; **arte nova aprovada em 24/12/2026, falta publicar** |
+| 5 | Arte dos 10 maiores acumulados em 24 h (base 06 h) | Produção → Meteorologia → Acumulados | tabela/texto publicados; arte nova publicada em 24/12/2026 |
+| 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
 
