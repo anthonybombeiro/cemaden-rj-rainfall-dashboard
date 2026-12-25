@@ -44,4 +44,4 @@ O histórico fica no Admin, em "Pontualidade da previsão".
 
 ## Publicação
 1. Enviar o backend e aplicar a migração `0060_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
-2. Preencher os destinatários. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min) e `ingest inea` (15 min).
+2. Preencher os destinatários. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min, tempo limite de 120 s).

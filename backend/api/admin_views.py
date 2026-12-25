@@ -172,7 +172,7 @@ class AdminOpsView(APIView):
                     nm = nm_automatico.sincronizar_se_vencido(10)
                     if nm is not None:
                         saida.write(f"\n  nm automático: {nm}")
-                if source in ("cemaden_mctic", "inea"):  # carona (cron de 5 e de 15 min): previsão atrasada e fechamento do plantão
+                if source == "cemaden_mctic":  # carona (cron de 5 min, 120 s; o do INEA tem só 25 s, pouco para enviar e-mail): previsão atrasada e fechamento do plantão
                     from core import fechamento_plantao, pontualidade_previsao
 
                     for nome, robo in (("previsão", pontualidade_previsao), ("fechamento do plantão", fechamento_plantao)):

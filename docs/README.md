@@ -12,6 +12,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `redes-sensiveis-plugfield-macae-wunderground.md` | Levantamento, correção de Macaé, validação e inventário das redes sensíveis |
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
+| `robo-de-avisos.md` | Robô de avisos por e-mail: previsão atrasada (com o motivo) e fechamento do plantão (livro de ocorrências e checklist) |
 | `floodhub.md` | Google Flood Hub: chave, dados, aba/mapa/detalhe, validação e alerta informativo |
 | `resumo-24h.md` | Aba Resumo 24h: acontecimentos, Top 10, previsão × observado e cidades com chuva/rajada |
 | `mapa-modos-de-visualizacao.md` | Mapa: botão Estações e modos (sirenes, chuva 1 h/24 h, vento); tabelas CEMADEN-RJ e Paracambi |
