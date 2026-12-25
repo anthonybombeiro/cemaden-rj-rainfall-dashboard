@@ -1173,3 +1173,20 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas públicas em 200, abas do painel sem erro, leituras chegando e nenhum erro novo no servidor. Não foi feito lançamento de teste em produção.
 - **Para os PRs 13, 14 e 17:** a primeira migração precisa depender da `0052_telegram_e_perfis`, e toda rota nova de gravação precisa ser classificada em `api/permissoes.py`, senão a gravação é recusada (403).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-acessos` e site em `C:\Users\antho\tmp-build\deploy-pr16\frontend\out`. A pasta `deploy-2112\out`, citada como volta do PR 12, foi substituída por esta versão.
+
+## 25/12/2026 — Símbolos oficiais novos nas artes da Meteorologia (publicado de madrugada, PR 18; registrado depois)
+
+- **O quê:** `public/arte/orgaos.png` refeito com os arquivos enviados pelo usuário (Corpo de Bombeiros, Defesa Civil e Governo do Estado, cerca de 110 px cada, ampliados 3× com fundo transparente). Vale para as artes de acumulados e de aviso. Sem mudança de código nem de banco.
+- **Aprovação:** o usuário enviou os arquivos e pediu a troca em 25/12 às 02h16.
+- **Publicação:** só esse arquivo foi trocado no servidor; PR mesclado às 02h27 (`0bd3410`).
+- **Conferido em produção:** o arquivo do site é idêntico ao do GitHub, inclusive depois da publicação das 02h41, e o usuário gerou uma arte com os símbolos novos.
+- **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
+- **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
+
+## 25/12/2026 — Arte dos acumulados: município da lista sem marca no mapa (corrigido no código, publicação pendente)
+
+- **Problema:** na arte de 25/12 (24 h até as 6h), Laje do Muriaé era o 1º lugar, com 51,4 mm, e não aparecia no mapa. Achado pelo usuário.
+- **Causa:** a arte comparava os nomes direto. A lista do painel escreve "Laje de Muriaé" e "Cachoeira de Macacu"; o mapa, "Laje do Muriaé" e "Cachoeiras de Macacu". Só esses dois municípios eram afetados. Lista, valores e texto estavam certos, e os outros mapas que ligam municípios pelo nome já usavam a chave comum.
+- **Correção:** `AcumuladosArte.tsx` passou a usar `normalizeMunicipioName`, como os outros mapas.
+- **Verificado:** os 92 municípios da lista encontram o seu lugar no mapa; arte gerada no navegador com os valores do dia 25/12 (Laje do Muriaé com o número 1) e outra com Cachoeiras de Macacu; tsc e ESLint sem erro.
+- **Pendências:** publicar o site; decidir se a grafia dos dois nomes muda no painel todo para a oficial do IBGE ("Laje do Muriaé" e "Cachoeiras de Macacu").
