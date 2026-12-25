@@ -20,7 +20,8 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * Precisa do usuário: lista de e-mails dos municípios e o texto-padrão.
 
 ## Pendências de outras entregas
-* Arte dos acumulados, arte do aviso e Suporte de Meteorologia: só locais, aguardam o OK do modelo visual.
+* Arte dos acumulados e arte do aviso: modelo aprovado em 24/12/2026, falta publicar. Suporte de Meteorologia: só local, aguarda o OK.
+* Símbolos do Corpo de Bombeiros, da Defesa Civil e do Governo em boa resolução, para trocar `public/arte/orgaos.png`.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Item "Revisar e enviar a previsão" do checklist: 15h30 ou 16h?
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.

@@ -23,6 +23,8 @@ export default function SuspenderEstacaoModal({
     nome: string;
     municipio?: string;
     variavel?: VariavelSuspensao;
+    /** Início sugerido (ex.: o começo da janela dos acumulados), já marcado em "Desde quando". */
+    inicio?: { iso: string; rotulo: string };
   };
   onFechar: () => void;
   onSalvo: () => void;
@@ -31,7 +33,7 @@ export default function SuspenderEstacaoModal({
     alvo.variavel ?? "todas",
   ]);
   const [duracao, setDuracao] = useState<number | null>(24);
-  const [recuoH, setRecuoH] = useState(0);
+  const [recuoH, setRecuoH] = useState(alvo.inicio ? -1 : 0); // -1 = início sugerido
   const [motivo, setMotivo] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,7 +54,11 @@ export default function SuspenderEstacaoModal({
     setErro(null);
     try {
       const inicio =
-        recuoH > 0 ? new Date(Date.now() - recuoH * 3_600_000) : null;
+        recuoH < 0 && alvo.inicio
+          ? new Date(alvo.inicio.iso)
+          : recuoH > 0
+            ? new Date(Date.now() - recuoH * 3_600_000)
+            : null;
       await criarSuspensao({
         station_id: alvo.id,
         variaveis,
@@ -142,6 +148,7 @@ export default function SuspenderEstacaoModal({
             <div className="mb-1.5 font-medium text-gray-800">Desde quando</div>
             <div className="flex flex-wrap gap-1.5">
               {[
+                ...(alvo.inicio ? [[-1, alvo.inicio.rotulo]] : []),
                 [0, "Agora"],
                 [1, "1 h atrás"],
                 [3, "3 h atrás"],

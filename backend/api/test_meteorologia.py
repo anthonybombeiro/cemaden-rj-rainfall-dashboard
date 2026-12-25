@@ -53,7 +53,7 @@ class AcumuladosTest(Base):
         itens = r.data["itens"]
         self.assertEqual([(i["municipio"], i["valor"]) for i in itens], [("Piraí", 67.8), ("Mangaratiba", 31.4)])
         self.assertEqual(itens[0]["regiao_nome"], "Sul II")
-        self.assertEqual(itens[0]["fonte_rotulo"], "CEMADEN/MCTI")
+        self.assertEqual(itens[0]["fonte_rotulo"], "CEMADEN/MCTIC")
         self.assertEqual(itens[1]["fonte_rotulo"], "DC Mangaratiba")
         self.assertEqual(itens[0]["posicao"], 1)
 
@@ -64,6 +64,48 @@ class AcumuladosTest(Base):
         r = self.client.get("/api/meteorologia/acumulados/", {"ref": "2026-11-03T06:00"})
         self.assertEqual(r.data["estacoes_acima_limiar"], 3)
         self.assertTrue(r.data["tabela_recomendada"])
+
+    def _acumulados(self):
+        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt})
+        self.assertEqual(r.status_code, 200, r.data)
+        return r.data
+
+    def test_suspender_dado_suspeito_puxa_o_proximo_e_mantem_dez(self):
+        agora = timezone.now().replace(second=0, microsecond=0)
+        self.ref_txt = timezone.localtime(agora).strftime("%Y-%m-%dT%H:%M")
+        dentro = agora - dt.timedelta(hours=5)
+        for i in range(11):
+            RiskAlert.objects.create(tipo="meteorologico", redec="NORTE", municipio=f"Município {i:02d}", risco="baixo")
+            self.chuva(self.estacao("inmet", f"E{i:02d}", f"Município {i:02d}"), dentro, 50 - i)
+        suspeita = self.estacao("inea", "Suspeita", "Piraí")
+        vizinha = self.estacao("inmet", "Vizinha", "Piraí")
+        self.chuva(suspeita, dentro, 190.0)
+        self.chuva(vizinha, dentro, 45.5)
+        d = self._acumulados()
+        self.assertEqual((d["itens"][0]["station_id"], d["itens"][0]["valor"], len(d["itens"])), (suspeita.id, 190.0, 10))
+        self.assertEqual(d["suspensas"], [])
+
+        def suspender(est):
+            r = self.client.post("/api/suspensoes/", {"station_id": est.id, "variaveis": ["chuva"], "duracao_h": 24, "motivo": "Dado espúrio", "inicio": d["inicio"]}, format="json")
+            self.assertEqual(r.status_code, 201, r.data)
+            return r.data["itens"][0]["id"]
+
+        # sai a suspeita: entra a outra estação do mesmo município
+        sid = suspender(suspeita)
+        d2 = self._acumulados()
+        self.assertEqual(len(d2["itens"]), 10)
+        self.assertEqual([i["valor"] for i in d2["itens"] if i["municipio"] == "Piraí"], [45.5])
+        self.assertEqual([(s["estacao"], s["valor"], s["suspensao_id"]) for s in d2["suspensas"]], [("Suspeita", 190.0, sid)])
+        # sai também a vizinha: Piraí deixa a lista e entra o próximo município
+        suspender(vizinha)
+        d3 = self._acumulados()
+        self.assertEqual([i["municipio"] for i in d3["itens"]], [f"Município {i:02d}" for i in range(10)])
+        self.assertEqual([i["posicao"] for i in d3["itens"]], list(range(1, 11)))
+        # devolver ao ranking (dados reais) desfaz
+        self.assertEqual(self.client.post(f"/api/suspensoes/{sid}/reativar/", {"dados_reais": True}, format="json").status_code, 200)
+        d4 = self._acumulados()
+        self.assertEqual(d4["itens"][0]["estacao"], "Suspeita")
+        self.assertEqual([s["estacao"] for s in d4["suspensas"]], ["Vizinha"])
 
     def test_ref_invalida(self):
         self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": "ontem"}).status_code, 400)
@@ -131,6 +173,25 @@ class AvisoTest(Base):
         r = self.client.post("/api/avisos-meteorologicos/", {"texto": "Chuva **forte** no estado.", "icones": ["chuva"], **extra}, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         return r.data
+
+    def test_resumo_da_arte(self):
+        a = self.novo(icones=["calor"])
+        self.assertEqual((a["resumo"], a["icones"]), ({}, ["calor"]))
+        url = f"/api/avisos-meteorologicos/{a['id']}/"
+        resumo = {
+            "titulo": "Calor extremo", "linha": "Pode chegar a 40 °C.", "fazer": [{"icone": "agua", "texto": "Beba água"}],
+            "esperar": [{"icone": "calor", "titulo": "Temperatura", "texto": "**" + "x" * 170 + "**"}],
+        }
+        r = self.client.patch(url, {"resumo": resumo}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["resumo"], resumo)
+        # acima do limite é recusado, nunca cortado
+        for ruim in ({"titulo": "x" * 41}, {"esperar": [{"texto": "x" * 171}]}, {"esperar": [{}] * 5}, {"fazer": [{}] * 4}, {"fazer": ["x"]}, "x"):
+            self.assertEqual(self.client.patch(url, {"resumo": ruim}, format="json").status_code, 400, ruim)
+        # depois de emitido, o resumo da arte ainda muda; o texto oficial não
+        self.client.post(url + "emitir/")
+        r = self.client.patch(url, {"texto": "outro", "resumo": {**resumo, "titulo": "Calor"}}, format="json")
+        self.assertEqual((r.data["resumo"]["titulo"], r.data["texto"]), ("Calor", "Chuva **forte** no estado."))
 
     def test_numeracao_por_ano_e_fluxo(self):
         a = self.novo()

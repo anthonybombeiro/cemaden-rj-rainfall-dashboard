@@ -157,6 +157,7 @@ type Ctx = {
     nome: string;
     municipio?: string;
     variavel?: VariavelSuspensao;
+    inicio?: { iso: string; rotulo: string };
   }) => void;
   /** false fora do painel (ex.: página avulsa /estacao): sem formulário de suspensão. */
   disponivel: boolean;

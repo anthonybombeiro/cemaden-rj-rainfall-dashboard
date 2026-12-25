@@ -185,11 +185,13 @@ const TITULO_TOOLTIP =
 
 type PropsDashboard = { user: AuthUser; onLogout: () => void; onUserUpdated: (user: AuthUser) => void };
 
+type AlvoSuspensao = { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao; inicio?: { iso: string; rotulo: string } };
+
 /** Suspensão de estações (02/12/2026): o provider guarda as suspensões ativas para tabelas, mapa e histórico; o modal é aberto de qualquer
  * lugar por `abrirSuspender`. */
 export default function Dashboard(props: PropsDashboard) {
-  const [alvo, setAlvo] = useState<{ id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao } | null>(null);
-  const abrirSuspender = useCallback((a: { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao }) => setAlvo(a), []);
+  const [alvo, setAlvo] = useState<AlvoSuspensao | null>(null);
+  const abrirSuspender = useCallback((a: AlvoSuspensao) => setAlvo(a), []);
   return (
     <SuspensoesProvider abrirSuspender={abrirSuspender}>
       <DashboardPainel {...props} />
@@ -198,7 +200,7 @@ export default function Dashboard(props: PropsDashboard) {
   );
 }
 
-function ModalSuspender({ alvo, onFechar }: { alvo: { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao }; onFechar: () => void }) {
+function ModalSuspender({ alvo, onFechar }: { alvo: AlvoSuspensao; onFechar: () => void }) {
   const { recarregar } = useSuspensoes();
   return <SuspenderEstacaoModal alvo={alvo} onFechar={onFechar} onSalvo={recarregar} />;
 }

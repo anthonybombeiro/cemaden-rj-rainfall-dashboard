@@ -31,6 +31,7 @@ from core.models import (
     Reading,
     RiskAlert,
     Station,
+    SuspensaoEstacao,
 )
 from core.municipios import _chave, canonico_ou_original
 from core.sistemas_atuantes import IDS as SISTEMAS_IDS
@@ -47,7 +48,7 @@ CACHE_LIMIARES_S = 120
 FONTES_FORA_DA_ARTE = {"wunderground", "rio_chuva_bairro"}
 ROTULO_FONTE_ARTE = {
     "inmet": "INMET", "ana": "ANA", "inea": "INEA", "alerta_rio": "Alerta Rio", "redemet": "REDEMET",
-    "cemaden_mctic": "CEMADEN/MCTI", "cemaden_nacional": "CEMADEN/MCTI", "cemaden_rj": "CEMADEN-RJ", "cemaden_rj_sirenes": "CEMADEN-RJ",
+    "cemaden_mctic": "CEMADEN/MCTIC", "cemaden_nacional": "CEMADEN/MCTIC", "cemaden_rj": "CEMADEN-RJ", "cemaden_rj_sirenes": "CEMADEN-RJ",
     "niteroi": "DC Niterói", "ecowitt_paracambi": "DC Paracambi", "macae_ufrj": "DC Macaé",
 }
 
@@ -122,10 +123,41 @@ def _janela_24h(ref_txt: str | None):
     return fim - dt.timedelta(hours=24), fim, timezone.localtime(ref)
 
 
+def _suspensas_na_janela(estacoes, ini, fim) -> list[dict]:
+    """Estações fora do ranking por suspensão de chuva (ou da estação inteira) que toca a janela, com o total que elas teriam. Só as que
+    registraram chuva: servem para conferir (e desfazer) o que foi tirado da arte."""
+    suspensas = [
+        s
+        for s in SuspensaoEstacao.objects.filter(
+            dados_reais=False, variavel__in=[SuspensaoEstacao.Variavel.TODAS, SuspensaoEstacao.Variavel.CHUVA], station_id__in=list(estacoes), inicio__lte=fim
+        ).exclude(station__source__slug__in=FONTES_FORA_DA_ARTE)
+        if s.fim_efetivo is None or s.fim_efetivo > max(ini, s.inicio)
+    ]
+    if not suspensas:
+        return []
+    brutos = {
+        r["station_id"]: r["total"]
+        for r in Reading.objects.filter(
+            station_id__in={s.station_id for s in suspensas}, reading_type=Reading.ReadingType.CHUVA_MM, value__gte=0, value__lte=CHUVA_BALDE_MAX_MM,
+            timestamp__gt=ini, timestamp__lte=fim,
+        ).exclude(qualidade__qualidade="invalido").values("station_id").annotate(total=Sum("value"))
+    }
+    out = [
+        {
+            "suspensao_id": s.id, "station_id": s.station_id, "estacao": estacoes[s.station_id]["estacao"], "municipio": estacoes[s.station_id]["municipio"],
+            "valor": round(brutos[s.station_id], 1), "variavel": s.variavel, "motivo": s.motivo, "criado_por": s.criado_por,
+        }
+        for s in suspensas
+        if brutos.get(s.station_id)
+    ]
+    return sorted(out, key=lambda x: (-x["valor"], x["estacao"]))
+
+
 class AcumuladosView(APIView):
     """`GET /api/meteorologia/acumulados/?ref=AAAA-MM-DDTHH:MM&n=10`: os maiores acumulados em 24 h até `ref` (padrão: a última 06 h), UM por
     município (a estação de maior valor), no modelo da arte de 19/10/2026. Soma das leituras de chuva da janela (início exclusivo, fim inclusive:
-    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública)."""
+    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública). Estação com chuva suspensa sai da conta: entra a
+    próxima do mesmo município ou o próximo município, e ela aparece em `suspensas`."""
 
     def get(self, request):
         try:
@@ -151,7 +183,7 @@ class AcumuladosView(APIView):
         ordenados = sorted(por_municipio.values(), key=lambda x: (-x["valor"], x["municipio"]))
         itens = [
             {
-                "posicao": i, "regiao": x["regiao"], "regiao_nome": nome_regiao(x["regiao"]), "municipio": x["municipio"], "estacao": x["estacao"],
+                "posicao": i, "station_id": x["id"], "regiao": x["regiao"], "regiao_nome": nome_regiao(x["regiao"]), "municipio": x["municipio"], "estacao": x["estacao"],
                 "valor": x["valor"], "fonte": x["fonte"], "fonte_rotulo": rotulo_fonte(x["fonte"], x["municipio"]),
             }
             for i, x in enumerate(ordenados[:n], 1)
@@ -160,6 +192,7 @@ class AcumuladosView(APIView):
         return Response(
             {
                 "ref": ref.isoformat(), "inicio": _local(ini), "fim": _local(fim), "janela_h": 24, "itens": itens,
+                "suspensas": _suspensas_na_janela(estacoes, ini, fim),
                 "municipios_com_chuva": sum(1 for x in ordenados if x["valor"] > 0),
                 "estacoes_acima_limiar": ge, "limiar_mm": LIMIAR_ESTACOES_24H_MM, "tabela_recomendada": ge >= LIMIAR_ESTACOES_24H_N,
                 "legenda": "Os maiores acumulados em 24h no estado do Rio de Janeiro.",
@@ -282,7 +315,8 @@ class LimiaresView(APIView):
 def _aviso_dict(a: AvisoMeteorologico) -> dict:
     return {
         "id": a.id, "numero": a.numero, "ano": a.ano, "estado": a.estado, "vigencia_inicio": _local(a.vigencia_inicio), "vigencia_fim": _local(a.vigencia_fim),
-        "regioes": a.regioes, "sistemas": a.sistemas, "icones": a.icones, "texto": a.texto, "sms_texto": a.sms_texto, "tv_texto": a.tv_texto,
+        "regioes": a.regioes, "sistemas": a.sistemas, "icones": a.icones, "texto": a.texto, "resumo": a.resumo,
+        "sms_texto": a.sms_texto, "tv_texto": a.tv_texto,
         "idap_enviado": a.idap_enviado, "idap_municipios": a.idap_municipios, "idap_protocolo": a.idap_protocolo, "idap_enviado_em": _local(a.idap_enviado_em),
         "motivo_cancelamento": a.motivo_cancelamento, "criado_por": a.criado_por, "criado_em": _local(a.criado_em), "emitido_por": a.emitido_por,
         "emitido_em": _local(a.emitido_em), "historico": a.historico,
@@ -298,6 +332,49 @@ def _data(valor, nome: str) -> dt.datetime:
     if d is None:
         raise ValueError(f"{nome} deve ser uma data e hora (AAAA-MM-DDTHH:MM)")
     return timezone.make_aware(d) if timezone.is_naive(d) else d
+
+
+# Resumo da arte do aviso (modelo aprovado em 24/12/2026): limites para o texto caber na imagem.
+ICONES_AVISO = ("chuva", "vento", "calor")
+RESUMO_TITULO_MAX, RESUMO_LINHA_MAX = 40, 70
+RESUMO_ESPERAR_N, RESUMO_ESPERAR_TITULO_MAX, RESUMO_ESPERAR_TEXTO_MAX = 4, 45, 170
+RESUMO_FAZER_N, RESUMO_FAZER_TEXTO_MAX = 3, 60
+
+
+def _resumo_aviso(dados) -> dict:
+    """Valida o resumo da arte. Texto acima do limite é recusado (nunca cortado): a imagem não pode perder um pedaço do aviso."""
+    if not isinstance(dados, dict):
+        raise ValueError("O resumo da arte está em formato inválido.")
+
+    def texto(valor, limite, nome):
+        t = str(valor or "").strip()
+        if len(t.replace("**", "")) > limite:
+            raise ValueError(f"{nome} do resumo passa de {limite} caracteres.")
+        return t
+
+    def lista(chave, maximo, nome):
+        itens = dados.get(chave) or []
+        if not isinstance(itens, list) or any(not isinstance(i, dict) for i in itens):
+            raise ValueError("O resumo da arte está em formato inválido.")
+        if len(itens) > maximo:
+            raise ValueError(f'"{nome}" aceita no máximo {maximo} itens.')
+        return itens
+
+    return {
+        "titulo": texto(dados.get("titulo"), RESUMO_TITULO_MAX, "O título"),
+        "linha": texto(dados.get("linha"), RESUMO_LINHA_MAX, "A frase abaixo do título"),
+        "esperar": [
+            {
+                "icone": str(i.get("icone") or "")[:20], "titulo": texto(i.get("titulo"), RESUMO_ESPERAR_TITULO_MAX, 'Um título de "O que esperar"'),
+                "texto": texto(i.get("texto"), RESUMO_ESPERAR_TEXTO_MAX, 'Um texto de "O que esperar"'),
+            }
+            for i in lista("esperar", RESUMO_ESPERAR_N, "O que esperar")
+        ],
+        "fazer": [
+            {"icone": str(i.get("icone") or "")[:20], "texto": texto(i.get("texto"), RESUMO_FAZER_TEXTO_MAX, 'Um item de "O que fazer"')}
+            for i in lista("fazer", RESUMO_FAZER_N, "O que fazer")
+        ],
+    }
 
 
 def _aplicar_aviso(a: AvisoMeteorologico, dados: dict, so_idap: bool = False):
@@ -320,11 +397,13 @@ def _aplicar_aviso(a: AvisoMeteorologico, dados: dict, so_idap: bool = False):
                 raise ValueError(f"Sistema atuante desconhecido: {', '.join(map(str, ruins))}")
             a.sistemas = list(dados["sistemas"])
         if "icones" in dados:
-            if any(i not in ("chuva", "vento") for i in dados["icones"]):
-                raise ValueError('Ícones aceitos: "chuva" e "vento".')
+            if any(i not in ICONES_AVISO for i in dados["icones"]):
+                raise ValueError('Ícones aceitos: "chuva", "vento" e "calor".')
             a.icones = list(dados["icones"])
         if "texto" in dados:
             a.texto = str(dados["texto"] or "")[:4000]
+    if "resumo" in dados:  # também depois de emitido: é só o resumo da arte; o texto oficial continua travado
+        a.resumo = _resumo_aviso(dados["resumo"])
     if "sms_texto" in dados:
         if len(dados["sms_texto"] or "") > 146:
             raise ValueError("O SMS do Idap aceita no máximo 146 caracteres.")
@@ -382,7 +461,7 @@ class AvisosMeteorologicosView(APIView):
 
 
 class AvisoMeteorologicoDetalheView(APIView):
-    """`GET`/`PATCH /api/avisos-meteorologicos/<id>/`. Rascunho edita tudo; emitido só os dados do Idap; cancelado não muda."""
+    """`GET`/`PATCH /api/avisos-meteorologicos/<id>/`. Rascunho edita tudo; emitido só o resumo da arte e os dados do Idap; cancelado não muda."""
 
     def get(self, request, pk):
         a = AvisoMeteorologico.objects.filter(pk=pk).first()

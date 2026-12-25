@@ -1,136 +1,194 @@
 "use client";
 
-import { toPng } from "html-to-image";
-import { CloudRain, Download, Wind } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import {
+  CalendarClock, CalendarDays, CloudLightning, CloudRain, CloudRainWind, Droplets, GlassWater, House, LucideIcon, MapPin, Mountain, Satellite, Shirt, Sun, Thermometer,
+  Trees, TriangleAlert, Umbrella, Waves, Wind,
+} from "lucide-react";
+import { ReactNode, useMemo, useState } from "react";
 
-import { AvisoMet, LEGENDA_CHUVA_AVISO, numeroAviso, vigenciaAviso } from "@/lib/producaoMet";
+import { Cabecalho, COR, Folha, juntar, Negrito, QuadroArte, Rodape } from "@/components/producao/ArteComum";
+import { REDECS } from "@/lib/api";
+import { AvisoMet, IconeAviso, LEGENDA_CHUVA_AVISO, nomeRegiao, numeroAviso, ResumoAviso, resumoPassouDoLimite } from "@/lib/producaoMet";
 
-/** Arte do aviso meteorológico, 1024×1280 (4:5), no desenho do aviso nº 013/2025 do protocolo: faixa laranja com título, ícones (chuva e/ou vento),
- * nº, vigência e região; cartão branco com o texto (trechos entre ** em negrito), sistema atuante, fonte e rodapé institucional. O tamanho do texto
- * se ajusta ao comprimento. `legenda` acrescenta a escala de chuva do protocolo. */
-const LARGURA = 1024;
-const ALTURA = 1280;
-const AZUL = "#1b4b7a";
+/** Arte do aviso meteorológico em leitura rápida (modelo aprovado em 24/12/2026), 1080×1350: perigo no título, validade, região e sistema, "O que
+ * esperar" e "O que fazer". A imagem é um RESUMO: a publicação leva sempre, na legenda, o texto original do aviso (`textoAviso`). */
+export const ICONES_ARTE: Record<string, { rotulo: string; Icone: LucideIcon }> = {
+  chuva: { rotulo: "Chuva", Icone: CloudRainWind }, garoa: { rotulo: "Chuva fraca", Icone: CloudRain }, raio: { rotulo: "Raio", Icone: CloudLightning },
+  vento: { rotulo: "Vento", Icone: Wind }, calor: { rotulo: "Sol", Icone: Sun }, temperatura: { rotulo: "Temperatura", Icone: Thermometer },
+  umidade: { rotulo: "Umidade", Icone: Droplets }, encosta: { rotulo: "Encosta", Icone: Mountain }, mar: { rotulo: "Mar", Icone: Waves },
+  data: { rotulo: "Data", Icone: CalendarDays }, alerta: { rotulo: "Atenção", Icone: TriangleAlert }, casa: { rotulo: "Abrigo", Icone: House },
+  arvore: { rotulo: "Árvores", Icone: Trees }, agua: { rotulo: "Beber água", Icone: GlassWater }, roupa: { rotulo: "Roupa", Icone: Shirt },
+  sombra: { rotulo: "Sombra", Icone: Umbrella },
+};
+const Icone = ({ nome, size, color, w }: { nome: string; size: number; color: string; w: number }) => {
+  const I = (ICONES_ARTE[nome] ?? ICONES_ARTE.alerta).Icone;
+  return <I size={size} color={color} strokeWidth={w} style={{ flex: "none" }} />;
+};
+const DO_AVISO: Record<IconeAviso, string> = { chuva: "chuva", vento: "vento", calor: "calor" };
 
-const tamanhoTexto = (n: number, legenda: boolean) => {
-  const base = n <= 380 ? 40 : n <= 520 ? 36 : n <= 700 ? 32 : n <= 900 ? 28 : 25;
-  return legenda ? base - 2 : base;
+/** Regiões do aviso; pares I/II são juntados ("Sul I/II") para caber. Nenhuma ou todas = todo o estado. */
+export function regioesDaArte(regioes: string[]): string {
+  if (!regioes.length || regioes.length === REDECS.length) return "Todo o estado do Rio de Janeiro";
+  const out: string[] = [];
+  for (const r of regioes) {
+    if (r.endsWith(" II") && regioes.includes(r.slice(0, -1))) continue;
+    out.push(r.endsWith(" I") && regioes.includes(`${r}I`) ? `${nomeRegiao(r)}/II` : nomeRegiao(r));
+  }
+  return juntar(out);
+}
+/** "Frente fria, convergência de umidade e ZCAS": só a primeira em maiúscula, sem mexer em siglas. */
+const minuscula = (s: string) => (s.length > 1 && s[1] === s[1].toUpperCase() ? s : s.charAt(0).toLowerCase() + s.slice(1));
+const sistemasDaArte = (nomes: string[]) => juntar(nomes.map((n, i) => (i ? minuscula(n) : n)));
+const quando = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}, ${d.getHours()}h${d.getMinutes() ? p(d.getMinutes()) : ""}`;
 };
 
-function Negrito({ texto }: { texto: string }) {
+function Quadro({ Ic, titulo, flex, primeiro, children }: { Ic: LucideIcon; titulo: string; flex: number; primeiro?: boolean; children: ReactNode }) {
   return (
-    <>
-      {texto.split("**").map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <Fragment key={i}>{p}</Fragment>))}
-    </>
-  );
-}
-
-const Pontos = ({ style }: { style: React.CSSProperties }) => (
-  <div style={{ position: "absolute", backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.85) 3px, transparent 3.5px)", backgroundSize: "34px 34px", ...style }} />
-);
-
-export function ArteAviso({ aviso, nomeSistema, legenda }: { aviso: AvisoMet; nomeSistema: (id: string) => string; legenda: boolean }) {
-  const regiao = aviso.regioes.length ? aviso.regioes.map((r) => r.charAt(0) + r.slice(1).toLowerCase()).join(", ") : "Todas as regiões do Estado.";
-  const sistemas = aviso.sistemas.map(nomeSistema).join(" e ");
-  const paragrafos = aviso.texto.split(/\n{2,}/);
-  const fonte = tamanhoTexto(aviso.texto.length, legenda);
-  const [pref, ...posf] = vigenciaAviso(aviso).split(" ATÉ ");
-  return (
-    <div style={{ position: "relative", width: LARGURA, height: ALTURA, overflow: "hidden", fontFamily: "Arial, Helvetica, sans-serif", background: "linear-gradient(160deg,#0c4fa6 0%,#0a3a8a 45%,#0a1f5e 100%)" }}>
-      <Pontos style={{ left: 355, top: 62, width: 310, height: 6 }} />
-      <Pontos style={{ left: 355, top: 1236, width: 310, height: 34 }} />
-      <div style={{ position: "absolute", left: 68, top: 325, width: 888, height: 750, background: "#fff", borderRadius: 56, boxSizing: "border-box", padding: "70px 36px 24px", color: AZUL, display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, minHeight: 0, overflow: "hidden", fontSize: fonte, lineHeight: 1.18, textAlign: "justify" }}>
-          {paragrafos.map((p, i) => (
-            <p key={i} style={{ margin: "0 0 0.7em" }}>
-              <Negrito texto={p} />
-            </p>
-          ))}
-        </div>
-        {legenda && (
-          <div style={{ marginTop: 6, fontSize: 19, lineHeight: "24px", color: "#fff", background: "#0a2a68", borderRadius: 10, padding: "6px 14px" }}>
-            {LEGENDA_CHUVA_AVISO.map((l) => (
-              <div key={l.faixa}>
-                {l.faixa} — {l.nome.toLowerCase()}
-              </div>
-            ))}
-          </div>
-        )}
-        {sistemas && <div style={{ textAlign: "center", fontSize: 34, marginTop: 10 }}>Sistema{aviso.sistemas.length > 1 ? "s" : ""}: {sistemas}.</div>}
-        <div style={{ textAlign: "center", fontSize: 26, letterSpacing: 2, marginTop: 14 }}>FONTE: SEDEC-RJ/CEMADEN-RJ</div>
+    <div style={{ flex, minWidth: 0, padding: "0 22px", borderLeft: primeiro ? undefined : `2px solid ${COR.linha}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 9, color: COR.laranjaTexto, fontWeight: 700, fontSize: 20 }}>
+        <Ic size={26} color={COR.laranja} strokeWidth={2.2} /> {titulo}
       </div>
-
-      <div style={{ position: "absolute", left: 165, top: 57, width: 725, height: 318, background: "#ff5a00", borderRadius: "170px 0 150px 150px" }} />
-      {aviso.icones.includes("chuva") && <CloudRain size={170} color="#fff" strokeWidth={1.4} style={{ position: "absolute", left: 10, top: 150 }} />}
-      {aviso.icones.includes("vento") && <Wind size={150} color="#fff" strokeWidth={1.4} style={{ position: "absolute", left: 862, top: 130 }} />}
-      <div style={{ position: "absolute", left: 165, width: 725, top: 88, textAlign: "center", color: "#fff", fontWeight: 800, fontSize: 52, lineHeight: "66px", letterSpacing: 4 }}>
-        AVISO
-        <br />
-        METEOROLÓGICO
-      </div>
-      <div style={{ position: "absolute", left: 165, width: 725, top: 236, textAlign: "center", color: "#fff", fontSize: 21, lineHeight: "29px", letterSpacing: 2 }}>
-        Nº{numeroAviso(aviso)}
-        <br />
-        {pref}
-        <br />
-        {posf.length ? `ATÉ ${posf.join(" ATÉ ")}` : ""}
-        <br />
-        REGIÃO: {regiao}
-      </div>
-
-      <div style={{ position: "absolute", left: 322, top: 1055, width: 396, height: 168, background: "#001453", borderRadius: "60px 60px 60px 60px", display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "0 12px" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/arte/logo-bombeiros.png" alt="" style={{ height: 94 }} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/arte/logo-sedec.png" alt="" style={{ height: 94 }} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/arte/logo-govrj.png" alt="" style={{ height: 94 }} />
-      </div>
+      <div style={{ height: 92, marginTop: 5, overflow: "hidden" }}>{children}</div>
     </div>
   );
 }
 
-/** Pré-visualização reduzida da arte do aviso e botão que baixa o PNG em tamanho cheio (2×). */
-export default function AvisoArte({ aviso, nomeSistema }: { aviso: AvisoMet; nomeSistema: (id: string) => string }) {
-  const alvo = useRef<HTMLDivElement>(null);
-  const [legenda, setLegenda] = useState(false);
-  const [gerando, setGerando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const escala = 0.5;
+export function ArteAviso({ aviso, resumo, nomeSistema, legenda }: { aviso: AvisoMet; resumo: ResumoAviso; nomeSistema: (id: string) => string; legenda: boolean }) {
+  const [i1, i2] = aviso.icones.slice(0, 2);
+  const valor = { fontWeight: 600, lineHeight: 1.3 } as const;
+  return (
+    <Folha>
+      <Cabecalho altura={150}>
+        <div style={{ fontWeight: 600, fontSize: 25, letterSpacing: 1 }}>Aviso meteorológico</div>
+        <div style={{ fontWeight: 800, fontSize: 42, lineHeight: "46px" }}>Nº {numeroAviso(aviso)}</div>
+      </Cabecalho>
+      <div style={{ flex: "none", position: "relative", background: "linear-gradient(100deg,#fa5300,#ff6a14)", color: "#fff", padding: "28px 52px 72px", display: "flex", alignItems: "center", gap: 28 }}>
+        <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 264, opacity: 0.22, backgroundImage: "radial-gradient(circle,#fff 2.8px,transparent 3.4px)", backgroundSize: "33px 32px" }} />
+        <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+          <div data-linha="82,30" style={{ whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1.1, letterSpacing: -0.5 }}>{resumo.titulo}</div>
+          {resumo.linha && <div data-celula="29,24" style={{ fontWeight: 500, lineHeight: 1.18, marginTop: 10 }}>{resumo.linha}</div>}
+        </div>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
+          {i1 && <Icone nome={DO_AVISO[i1]} size={i2 ? 118 : 160} color="#fff" w={1.4} />}
+          {i2 && <Icone nome={DO_AVISO[i2]} size={100} color="#fff" w={1.4} />}
+        </div>
+      </div>
+      <div style={{ flex: "none", position: "relative", margin: "-48px 52px 0", background: "#fff", borderRadius: 24, boxShadow: "0 8px 28px rgba(10,30,80,.2)", display: "flex", padding: "16px 0 12px" }}>
+        <Quadro Ic={CalendarClock} titulo="Validade" flex={1} primeiro>
+          <div style={{ ...valor, fontSize: 22 }}>
+            {quando(aviso.vigencia_inicio)}
+            <br />
+            até {quando(aviso.vigencia_fim)}
+          </div>
+        </Quadro>
+        <Quadro Ic={MapPin} titulo="Região" flex={1.12}>
+          <div data-ajuste="22,15" style={{ ...valor, height: "100%" }}><div>{regioesDaArte(aviso.regioes)}</div></div>
+        </Quadro>
+        <Quadro Ic={Satellite} titulo={aviso.sistemas.length > 1 ? "Sistemas" : "Sistema"} flex={1.12}>
+          <div data-ajuste="22,15" style={{ ...valor, height: "100%" }}><div>{aviso.sistemas.length ? sistemasDaArte(aviso.sistemas.map(nomeSistema)) : "Não informado"}</div></div>
+        </Quadro>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, padding: "18px 52px 0", display: "flex", flexDirection: "column" }}>
+        <div style={{ fontWeight: 700, fontSize: 30 }}>O que esperar</div>
+        <div data-ajuste="28,18" style={{ flex: 1, minHeight: 0, overflow: "hidden", lineHeight: 1.36, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
+          {resumo.esperar.map((e, i) => (
+            <div key={i} style={{ flex: "none", display: "flex", gap: 20, alignItems: "flex-start" }}>
+              <div style={{ width: 62, height: 62, borderRadius: 18, background: COR.claro, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+                <Icone nome={e.icone} size={38} color={COR.texto} w={2} />
+              </div>
+              <div>
+                <b style={{ display: "block", fontWeight: 700 }}>{e.titulo}</b>
+                <Negrito texto={e.texto} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {legenda && (
+        <div style={{ flex: "none", margin: "8px 52px 0", display: "flex", justifyContent: "space-between", fontSize: 17, borderTop: `2px solid ${COR.linha}`, paddingTop: 10, whiteSpace: "nowrap" }}>
+          {LEGENDA_CHUVA_AVISO.map((l) => (
+            <div key={l.curta} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+              <span style={{ width: 16, height: 16, borderRadius: "50%", background: l.cor }} />
+              <span><b>{l.curta}</b> {l.nomeCurto}</span>
+            </div>
+          ))}
+          <span>mm/h</span>
+        </div>
+      )}
+      {resumo.fazer.length > 0 ? (
+        <div style={{ flex: "none", margin: "14px 52px 20px", background: COR.claro, borderRadius: 24, padding: "16px 24px 18px" }}>
+          <div style={{ fontWeight: 700, fontSize: 26, marginBottom: 8 }}>O que fazer</div>
+          <div style={{ display: "flex", gap: 22 }}>
+            {resumo.fazer.map((f, i) => (
+              <div key={i} style={{ flex: 1, minWidth: 0, display: "flex", gap: 12, alignItems: "center", fontWeight: 500, fontSize: 21, lineHeight: "27px" }}>
+                <Icone nome={f.icone} size={46} color={COR.laranja} w={2} />
+                <span style={{ minWidth: 0 }}>{f.texto}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : <div style={{ flex: "none", height: 18 }} />}
+      <Rodape altura={158} fonte>
+        <div style={{ fontSize: 19, fontWeight: 500 }}>Emergência, ligue:</div>
+        <div style={{ display: "flex", gap: 26, marginTop: 2 }}>
+          {[["193", "Bombeiros"], ["199", "Defesa Civil"]].map(([n, q]) => (
+            <div key={n}>
+              <div style={{ fontWeight: 800, fontSize: 46, lineHeight: "48px", color: "#ff8a4a" }}>{n}</div>
+              <div style={{ fontSize: 18 }}>{q}</div>
+            </div>
+          ))}
+        </div>
+      </Rodape>
+    </Folha>
+  );
+}
 
-  const baixar = async () => {
-    if (!alvo.current) return;
-    setGerando(true);
-    setErro(null);
+/** Arte com a legenda da publicação ao lado: o botão baixa a imagem E copia a legenda, para as duas saírem sempre juntas. */
+export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema }: { aviso: AvisoMet; resumo: ResumoAviso; legendaTexto: string; nomeSistema: (id: string) => string }) {
+  const [escala, setEscala] = useState<boolean | null>(null);
+  const [copiada, setCopiada] = useState<"sim" | "falhou" | null>(null);
+  const comEscala = escala ?? aviso.icones.includes("chuva");
+  const arte = useMemo(() => <ArteAviso aviso={aviso} resumo={resumo} nomeSistema={nomeSistema} legenda={comEscala} />, [aviso, resumo, nomeSistema, comEscala]);
+  const bloqueio = !aviso.texto.trim()
+    ? "Escreva o texto original do aviso: ele vai na legenda da publicação."
+    : !resumo.titulo.trim() || !resumo.esperar.some((e) => e.texto.trim())
+      ? "Preencha o resumo da arte (título e pelo menos um item de “O que esperar”)."
+      : resumoPassouDoLimite(resumo)
+        ? "Há texto acima do limite no resumo (contador em vermelho). Encurte para liberar a imagem."
+        : null;
+  const copiar = async () => {
     try {
-      const url = await toPng(alvo.current, { width: LARGURA, height: ALTURA, pixelRatio: 2, cacheBust: true, style: { transform: "none", margin: "0" } });
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `aviso-meteorologico-${aviso.numero}-${aviso.ano}.png`;
-      a.click();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível gerar a imagem.");
-    } finally {
-      setGerando(false);
+      await navigator.clipboard.writeText(legendaTexto);
+      setCopiada("sim");
+    } catch {
+      setCopiada("falhou");
     }
   };
-
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={baixar} disabled={gerando} className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
-          <Download size={14} /> {gerando ? "Gerando…" : "Baixar PNG"}
-        </button>
-        <label className="inline-flex items-center gap-1.5 text-xs">
-          <input type="checkbox" checked={legenda} onChange={(e) => setLegenda(e.target.checked)} /> Legenda de chuva
+    <div className="flex flex-wrap items-start gap-4">
+      <QuadroArte
+        arquivo={`aviso-meteorologico-${aviso.numero}-${aviso.ano}.png`} rotulo="Baixar imagem e copiar legenda" bloqueio={bloqueio} aoBaixar={copiar}
+        avisoEstouro="O resumo não coube na imagem. Encurte os textos de “O que esperar” ou tire um item."
+      >
+        {arte}
+      </QuadroArte>
+      <div className="min-w-[280px] flex-1 space-y-2 text-xs">
+        <label className="inline-flex items-center gap-1.5">
+          <input type="checkbox" checked={comEscala} onChange={(e) => setEscala(e.target.checked)} /> Mostrar a escala de chuva na imagem
         </label>
-      </div>
-      {erro && <p className="text-xs text-red-600">{erro}</p>}
-      <div style={{ width: LARGURA * escala, height: ALTURA * escala }} className="overflow-hidden rounded border border-gray-300">
-        <div ref={alvo} style={{ width: LARGURA, height: ALTURA, transform: `scale(${escala})`, transformOrigin: "top left" }}>
-          <ArteAviso aviso={aviso} nomeSistema={nomeSistema} legenda={legenda} />
+        <div className="flex items-center justify-between">
+          <span className="font-semibold">Legenda da publicação <span className="font-normal text-gray-500">(texto original do aviso)</span></span>
+          <button type="button" onClick={copiar} className="rounded border px-2 py-0.5 font-semibold hover:bg-gray-50">Copiar legenda</button>
         </div>
+        {copiada === "sim" && <p className="text-emerald-700">Legenda copiada. Cole na publicação junto com a imagem.</p>}
+        {copiada === "falhou" && <p className="text-red-600">O navegador não deixou copiar. Selecione o texto abaixo e copie.</p>}
+        <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed text-gray-800">{legendaTexto}</pre>
+        <p className={legendaTexto.length > 2200 ? "font-semibold text-red-600" : "text-gray-500"}>
+          {legendaTexto.length} caracteres (o Instagram aceita até 2.200){legendaTexto.length > 2200 ? ": passou do limite" : ""}
+        </p>
       </div>
     </div>
   );
