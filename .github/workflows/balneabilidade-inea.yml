@@ -6,9 +6,9 @@ name: Balneabilidade INEA
 # Se nenhum ponto for lido (boletim mudou de formato), o job falha e o GitHub avisa por e-mail; o painel continua com o
 # último boletim publicado, sem inventar dado.
 
+# RESERVA, só à mão (24/12/2026): o painel passou a usar o portal SEIRHI do INEA (backend/ingestion/seirhi.py), e os servidores
+# do GitHub não conseguem conectar ao site do INEA (6 falhas em 6 execuções).
 on:
-  schedule:
-    - cron: "15 11,21 * * *"
   workflow_dispatch:
     inputs:
       forcar:
