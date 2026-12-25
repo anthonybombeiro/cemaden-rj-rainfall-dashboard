@@ -98,10 +98,13 @@ export default function Aviso() {
   };
   const vista = useMemo(() => (aviso ? ({ ...aviso, ...form } as AvisoMet) : null), [aviso, form]);
   const resumo = useMemo<ResumoAviso>(() => ({ ...RESUMO_VAZIO, ...vista?.resumo }), [vista]);
+  const editor = aviso && vista && (
+    <ResumoEditor resumo={resumo} onChange={(r) => set("resumo", r)} onSugerir={() => set("resumo", sugerirResumo(vista))} onSalvar={salvar} disabled={ocupado || aviso.estado === "cancelado"} />
+  );
   const campo = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[260px_1fr]">
+    <div className="mx-auto grid max-w-[1400px] gap-4 lg:grid-cols-[220px_1fr]">
       <aside className="space-y-2">
         <button type="button" onClick={novo} disabled={ocupado} className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
           <Plus size={14} /> Novo aviso
@@ -172,7 +175,9 @@ export default function Aviso() {
             </div>
 
             <Suspense fallback={null}>
-              <ResumoEditor resumo={resumo} onChange={(r) => set("resumo", r)} onSugerir={() => set("resumo", sugerirResumo(vista))} disabled={aviso.estado === "cancelado"} />
+              {aviso.estado === "cancelado" ? editor : (
+                <AvisoArte key={aviso.id} aviso={vista} resumo={resumo} legendaTexto={textoAviso(vista, nomeSistema)} nomeSistema={nomeSistema}>{editor}</AvisoArte>
+              )}
             </Suspense>
 
             <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3">
@@ -210,11 +215,6 @@ export default function Aviso() {
               {erro && <span className="self-center font-semibold text-red-700">{erro}</span>}
               {aviso.emitido_em && <span className="self-center text-gray-500">emitido por {aviso.emitido_por} às {hhmm(aviso.emitido_em)}</span>}
             </div>
-            {aviso.estado !== "cancelado" && (
-              <Suspense fallback={null}>
-                <AvisoArte aviso={vista} resumo={resumo} legendaTexto={textoAviso(vista, nomeSistema)} nomeSistema={nomeSistema} />
-              </Suspense>
-            )}
           </>
         )}
       </section>

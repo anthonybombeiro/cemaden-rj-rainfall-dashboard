@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from core import plantao
-from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station
+from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station, SuspensaoEstacao
 
 
 def local(ano, mes, dia, h=0, m=0):
@@ -65,12 +65,12 @@ class AcumuladosTest(Base):
         self.assertEqual(r.data["estacoes_acima_limiar"], 3)
         self.assertTrue(r.data["tabela_recomendada"])
 
-    def _acumulados(self):
-        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt})
+    def _acumulados(self, *fora):
+        r = self.client.get("/api/meteorologia/acumulados/", {"ref": self.ref_txt, "fora": ",".join(str(e.id) for e in fora)})
         self.assertEqual(r.status_code, 200, r.data)
         return r.data
 
-    def test_suspender_dado_suspeito_puxa_o_proximo_e_mantem_dez(self):
+    def test_tirar_da_publicacao_puxa_o_proximo_e_nao_suspende(self):
         agora = timezone.now().replace(second=0, microsecond=0)
         self.ref_txt = timezone.localtime(agora).strftime("%Y-%m-%dT%H:%M")
         dentro = agora - dt.timedelta(hours=5)
@@ -82,30 +82,22 @@ class AcumuladosTest(Base):
         self.chuva(suspeita, dentro, 190.0)
         self.chuva(vizinha, dentro, 45.5)
         d = self._acumulados()
-        self.assertEqual((d["itens"][0]["station_id"], d["itens"][0]["valor"], len(d["itens"])), (suspeita.id, 190.0, 10))
-        self.assertEqual(d["suspensas"], [])
-
-        def suspender(est):
-            r = self.client.post("/api/suspensoes/", {"station_id": est.id, "variaveis": ["chuva"], "duracao_h": 24, "motivo": "Dado espúrio", "inicio": d["inicio"]}, format="json")
-            self.assertEqual(r.status_code, 201, r.data)
-            return r.data["itens"][0]["id"]
-
+        self.assertEqual((d["itens"][0]["station_id"], d["itens"][0]["valor"], len(d["itens"]), d["fora"]), (suspeita.id, 190.0, 10, []))
         # sai a suspeita: entra a outra estação do mesmo município
-        sid = suspender(suspeita)
-        d2 = self._acumulados()
+        d2 = self._acumulados(suspeita)
         self.assertEqual(len(d2["itens"]), 10)
         self.assertEqual([i["valor"] for i in d2["itens"] if i["municipio"] == "Piraí"], [45.5])
-        self.assertEqual([(s["estacao"], s["valor"], s["suspensao_id"]) for s in d2["suspensas"]], [("Suspeita", 190.0, sid)])
+        self.assertEqual([(s["station_id"], s["estacao"], s["valor"]) for s in d2["fora"]], [(suspeita.id, "Suspeita", 190.0)])
         # sai também a vizinha: Piraí deixa a lista e entra o próximo município
-        suspender(vizinha)
-        d3 = self._acumulados()
+        d3 = self._acumulados(suspeita, vizinha)
         self.assertEqual([i["municipio"] for i in d3["itens"]], [f"Município {i:02d}" for i in range(10)])
         self.assertEqual([i["posicao"] for i in d3["itens"]], list(range(1, 11)))
-        # devolver ao ranking (dados reais) desfaz
-        self.assertEqual(self.client.post(f"/api/suspensoes/{sid}/reativar/", {"dados_reais": True}, format="json").status_code, 200)
-        d4 = self._acumulados()
-        self.assertEqual(d4["itens"][0]["estacao"], "Suspeita")
-        self.assertEqual([s["estacao"] for s in d4["suspensas"]], ["Vizinha"])
+        # nada foi gravado: não há suspensão e, sem o pedido, o dado continua valendo
+        self.assertFalse(SuspensaoEstacao.objects.exists())
+        self.assertEqual(self._acumulados()["itens"][0]["estacao"], "Suspeita")
+        limiares = self.client.get("/api/meteorologia/limiares/").data
+        self.assertIn("Suspeita", str(limiares))
+        self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"fora": "abc"}).status_code, 400)
 
     def test_ref_invalida(self):
         self.assertEqual(self.client.get("/api/meteorologia/acumulados/", {"ref": "ontem"}).status_code, 400)

@@ -38,13 +38,34 @@ export const paraInputLocal = (iso: string | null | undefined) => {
 
 // ---------------------------------------------------------------- acumulados 24 h
 export type ItemAcumulado = { posicao: number; station_id: number; regiao: string; regiao_nome: string; municipio: string; estacao: string; valor: number; fonte: string; fonte_rotulo: string };
-/** Estação tirada do ranking por suspensão de chuva, com o total que ela teria na janela. */
-export type SuspensaAcumulado = { suspensao_id: number; station_id: number; estacao: string; municipio: string; valor: number; variavel: string; motivo: string; criado_por: string };
+/** Estação tirada só desta publicação (dado suspeito), com o total que ela teria. Não é suspensão: o painel continua usando o dado. */
+export type ForaAcumulado = { station_id: number; estacao: string; municipio: string; valor: number };
 export type Acumulados = {
-  ref: string; inicio: string; fim: string; janela_h: number; itens: ItemAcumulado[]; suspensas: SuspensaAcumulado[]; municipios_com_chuva: number;
+  ref: string; inicio: string; fim: string; janela_h: number; itens: ItemAcumulado[]; fora: ForaAcumulado[]; municipios_com_chuva: number;
   estacoes_acima_limiar: number; limiar_mm: number; tabela_recomendada: boolean; legenda: string;
 };
-export const fetchAcumulados = (ref?: string, n = 10) => getJson<Acumulados>(`/meteorologia/acumulados/?n=${n}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`);
+export const fetchAcumulados = (ref?: string, fora: number[] = [], n = 10) =>
+  getJson<Acumulados>(`/meteorologia/acumulados/?n=${n}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}${fora.length ? `&fora=${fora.join(",")}` : ""}`);
+
+/** Estações tiradas da publicação, por janela ("AAAA-MM-DDTHH:MM"), só neste navegador: cada publicação começa sem nada tirado. */
+const CHAVE_FORA = "acumulados-fora-da-publicacao";
+const JANELAS_GUARDADAS = 7;
+function lerFora(): Record<string, number[]> {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_FORA) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+export const foraDaPublicacao = (janela: string): number[] => lerFora()[janela] ?? [];
+export function guardarForaDaPublicacao(janela: string, ids: number[]) {
+  const outras = Object.entries(lerFora()).filter(([j]) => j !== janela).sort(([a], [b]) => a.localeCompare(b)).slice(1 - JANELAS_GUARDADAS);
+  try {
+    localStorage.setItem(CHAVE_FORA, JSON.stringify(Object.fromEntries(ids.length ? [...outras, [janela, ids]] : outras)));
+  } catch {
+    /* sem armazenamento: vale só enquanto a tela estiver aberta */
+  }
+}
 
 export const fmtMm = (v: number) => v.toFixed(1).replace(".", ",");
 /** "03/11/2026 | 06H00" — título da arte. */

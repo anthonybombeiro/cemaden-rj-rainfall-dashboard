@@ -53,7 +53,7 @@ export function sugerirResumo(a: AvisoMet): ResumoAviso {
       const t = limpo(p);
       const texto = frases(p).reduce((s, f) => (!s ? f : limpo(`${s} ${f}`).length <= L.esperarTexto ? `${s} ${f}` : s), "");
       return {
-        icone: icone(t),
+        icone: icone(limpo(texto)),
         titulo: tituloItem(t),
         // negrito aberto e não fechado (frase recortada no meio de um trecho) vira texto comum
         texto: (texto.split("**").length - 1) % 2 ? limpo(texto) : texto,

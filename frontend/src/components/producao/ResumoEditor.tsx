@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Sparkles, X } from "lucide-react";
+import { Plus, Save, Sparkles, X } from "lucide-react";
 
 import { ICONES_ARTE } from "@/components/producao/AvisoArte";
 import { LIMITES_RESUMO, ResumoAviso, tamanhoResumo as conta } from "@/lib/producaoMet";
@@ -15,7 +15,7 @@ const EscolhaIcone = ({ valor, onChange, disabled }: { valor: string; onChange: 
   </select>
 );
 
-export default function ResumoEditor({ resumo, onChange, onSugerir, disabled }: { resumo: ResumoAviso; onChange: (r: ResumoAviso) => void; onSugerir: () => void; disabled: boolean }) {
+export default function ResumoEditor({ resumo, onChange, onSugerir, onSalvar, disabled }: { resumo: ResumoAviso; onChange: (r: ResumoAviso) => void; onSugerir: () => void; onSalvar: () => void; disabled: boolean }) {
   const L = LIMITES_RESUMO;
   const troca = <K extends "esperar" | "fazer">(k: K, i: number, v: Partial<ResumoAviso[K][number]>) => onChange({ ...resumo, [k]: resumo[k].map((x, j) => (j === i ? { ...x, ...v } : x)) });
   const tira = (k: "esperar" | "fazer", i: number) => onChange({ ...resumo, [k]: (resumo[k] as unknown[]).filter((_, j) => j !== i) } as ResumoAviso);
@@ -24,11 +24,12 @@ export default function ResumoEditor({ resumo, onChange, onSugerir, disabled }: 
   );
   const mais = "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-60";
   return (
-    <fieldset className="space-y-3 rounded-lg border border-gray-200 p-3 text-xs">
-      <legend className="px-1 font-semibold">Resumo para a imagem</legend>
+    <fieldset className="min-w-0 space-y-3 rounded-lg border-2 border-blue-300 p-3 text-xs">
+      <legend className="px-1 text-sm font-bold text-blue-900">Editar o resumo da imagem</legend>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={disabled} onClick={onSugerir} className={mais}><Sparkles size={12} /> Sugerir a partir do texto</button>
-        <span className="text-gray-500">A sugestão é um rascunho: confira e ajuste antes de usar. O texto original vai na legenda.</span>
+        <button type="button" disabled={disabled} onClick={onSalvar} className={mais}><Save size={12} /> Salvar</button>
+        <span className="w-full text-gray-500">A sugestão é um rascunho: edite os campos abaixo e a imagem muda na hora. O texto original não é alterado e vai na legenda.</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block"><span className="flex justify-between">Título (o perigo) <Contador t={resumo.titulo} max={L.titulo} /></span>

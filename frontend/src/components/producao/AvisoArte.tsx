@@ -146,8 +146,9 @@ export function ArteAviso({ aviso, resumo, nomeSistema, legenda }: { aviso: Avis
   );
 }
 
-/** Arte com a legenda da publicação ao lado: o botão baixa a imagem E copia a legenda, para as duas saírem sempre juntas. */
-export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema }: { aviso: AvisoMet; resumo: ResumoAviso; legendaTexto: string; nomeSistema: (id: string) => string }) {
+/** Editor do resumo (`children`) ao lado da imagem, que muda enquanto se digita, e a legenda embaixo. O botão baixa a imagem E copia a legenda, para as
+ * duas saírem sempre juntas. */
+export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema, children }: { aviso: AvisoMet; resumo: ResumoAviso; legendaTexto: string; nomeSistema: (id: string) => string; children: ReactNode }) {
   const [escala, setEscala] = useState<boolean | null>(null);
   const [copiada, setCopiada] = useState<"sim" | "falhou" | null>(null);
   const comEscala = escala ?? aviso.icones.includes("chuva");
@@ -155,7 +156,7 @@ export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema }: 
   const bloqueio = !aviso.texto.trim()
     ? "Escreva o texto original do aviso: ele vai na legenda da publicação."
     : !resumo.titulo.trim() || !resumo.esperar.some((e) => e.texto.trim())
-      ? "Preencha o resumo da arte (título e pelo menos um item de “O que esperar”)."
+      ? "Preencha ao lado o resumo da imagem (título e pelo menos um item de “O que esperar”)."
       : resumoPassouDoLimite(resumo)
         ? "Há texto acima do limite no resumo (contador em vermelho). Encurte para liberar a imagem."
         : null;
@@ -169,14 +170,15 @@ export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema }: 
   };
   return (
     <div className="flex flex-wrap items-start gap-4">
+      <div className="min-w-[300px] flex-1 basis-[420px]">{children}</div>
       <QuadroArte
         arquivo={`aviso-meteorologico-${aviso.numero}-${aviso.ano}.png`} rotulo="Baixar imagem e copiar legenda" bloqueio={bloqueio} aoBaixar={copiar}
         avisoEstouro="O resumo não coube na imagem. Encurte os textos de “O que esperar” ou tire um item."
       >
         {arte}
       </QuadroArte>
-      <div className="min-w-[280px] flex-1 space-y-2 text-xs">
-        <label className="inline-flex items-center gap-1.5">
+      <div className="w-full space-y-2 text-xs">
+        <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={comEscala} onChange={(e) => setEscala(e.target.checked)} /> Mostrar a escala de chuva na imagem
         </label>
         <div className="flex items-center justify-between">
@@ -185,7 +187,7 @@ export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema }: 
         </div>
         {copiada === "sim" && <p className="text-emerald-700">Legenda copiada. Cole na publicação junto com a imagem.</p>}
         {copiada === "falhou" && <p className="text-red-600">O navegador não deixou copiar. Selecione o texto abaixo e copie.</p>}
-        <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed text-gray-800">{legendaTexto}</pre>
+        <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap rounded border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed text-gray-800">{legendaTexto}</pre>
         <p className={legendaTexto.length > 2200 ? "font-semibold text-red-600" : "text-gray-500"}>
           {legendaTexto.length} caracteres (o Instagram aceita até 2.200){legendaTexto.length > 2200 ? ": passou do limite" : ""}
         </p>

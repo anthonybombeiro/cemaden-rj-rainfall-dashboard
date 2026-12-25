@@ -31,7 +31,6 @@ from core.models import (
     Reading,
     RiskAlert,
     Station,
-    SuspensaoEstacao,
 )
 from core.municipios import _chave, canonico_ou_original
 from core.sistemas_atuantes import IDS as SISTEMAS_IDS
@@ -123,46 +122,18 @@ def _janela_24h(ref_txt: str | None):
     return fim - dt.timedelta(hours=24), fim, timezone.localtime(ref)
 
 
-def _suspensas_na_janela(estacoes, ini, fim) -> list[dict]:
-    """Estações fora do ranking por suspensão de chuva (ou da estação inteira) que toca a janela, com o total que elas teriam. Só as que
-    registraram chuva: servem para conferir (e desfazer) o que foi tirado da arte."""
-    suspensas = [
-        s
-        for s in SuspensaoEstacao.objects.filter(
-            dados_reais=False, variavel__in=[SuspensaoEstacao.Variavel.TODAS, SuspensaoEstacao.Variavel.CHUVA], station_id__in=list(estacoes), inicio__lte=fim
-        ).exclude(station__source__slug__in=FONTES_FORA_DA_ARTE)
-        if s.fim_efetivo is None or s.fim_efetivo > max(ini, s.inicio)
-    ]
-    if not suspensas:
-        return []
-    brutos = {
-        r["station_id"]: r["total"]
-        for r in Reading.objects.filter(
-            station_id__in={s.station_id for s in suspensas}, reading_type=Reading.ReadingType.CHUVA_MM, value__gte=0, value__lte=CHUVA_BALDE_MAX_MM,
-            timestamp__gt=ini, timestamp__lte=fim,
-        ).exclude(qualidade__qualidade="invalido").values("station_id").annotate(total=Sum("value"))
-    }
-    out = [
-        {
-            "suspensao_id": s.id, "station_id": s.station_id, "estacao": estacoes[s.station_id]["estacao"], "municipio": estacoes[s.station_id]["municipio"],
-            "valor": round(brutos[s.station_id], 1), "variavel": s.variavel, "motivo": s.motivo, "criado_por": s.criado_por,
-        }
-        for s in suspensas
-        if brutos.get(s.station_id)
-    ]
-    return sorted(out, key=lambda x: (-x["valor"], x["estacao"]))
-
-
 class AcumuladosView(APIView):
     """`GET /api/meteorologia/acumulados/?ref=AAAA-MM-DDTHH:MM&n=10`: os maiores acumulados em 24 h até `ref` (padrão: a última 06 h), UM por
     município (a estação de maior valor), no modelo da arte de 19/10/2026. Soma das leituras de chuva da janela (início exclusivo, fim inclusive:
-    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública). Estação com chuva suspensa sai da conta: entra a
-    próxima do mesmo município ou o próximo município, e ela aparece em `suspensas`."""
+    a leitura carimbada às 06 h fecha o período). Weather Underground fica de fora (arte é pública). `fora=12,34`: estações
+    tiradas só desta publicação (dado suspeito): entra a próxima do mesmo município ou o próximo município, e elas voltam em `fora` com o total que
+    teriam. Nada é gravado: não é uma suspensão e o resto do painel continua usando o dado."""
 
     def get(self, request):
         try:
             ini, fim, ref = _janela_24h(request.query_params.get("ref"))
             n = max(1, min(50, int(request.query_params.get("n") or 10)))
+            fora = {int(x) for x in (request.query_params.get("fora") or "").split(",") if x.strip()}
         except ValueError as e:
             return Response({"detail": str(e)}, status=400)
         estacoes = _estacoes_rj()
@@ -174,6 +145,10 @@ class AcumuladosView(APIView):
             .annotate(total=Sum("value"))
             if r["station_id"] in estacoes
         }
+        tiradas = [
+            {"station_id": sid, "estacao": estacoes[sid]["estacao"], "municipio": estacoes[sid]["municipio"], "valor": round(totais.pop(sid), 1)}
+            for sid in sorted(fora & totais.keys())
+        ]
         por_municipio: dict[str, dict] = {}
         for sid, total in totais.items():
             e = estacoes[sid]
@@ -192,7 +167,7 @@ class AcumuladosView(APIView):
         return Response(
             {
                 "ref": ref.isoformat(), "inicio": _local(ini), "fim": _local(fim), "janela_h": 24, "itens": itens,
-                "suspensas": _suspensas_na_janela(estacoes, ini, fim),
+                "fora": sorted(tiradas, key=lambda x: (-x["valor"], x["estacao"])),
                 "municipios_com_chuva": sum(1 for x in ordenados if x["valor"] > 0),
                 "estacoes_acima_limiar": ge, "limiar_mm": LIMIAR_ESTACOES_24H_MM, "tabela_recomendada": ge >= LIMIAR_ESTACOES_24H_N,
                 "legenda": "Os maiores acumulados em 24h no estado do Rio de Janeiro.",
