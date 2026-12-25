@@ -17,6 +17,7 @@ import {
   registrarNotaHidrologica,
 } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
+import { SePode } from "@/lib/permissoes";
 
 // Aba Hidrologia > "Nowcasting" (22/11/2026; refeita em 22/12/2026 a pedido do usuário):
 // - Informes por município no modelo "SEDEC-RJ / CEMADEN-RJ / NOWCASTING HIDROLÓGICO – REDEC n" (município de MG aparece como "MG"),
@@ -149,7 +150,7 @@ function Nota({ negrito }: { negrito: boolean }) {
           <button type="button" onClick={gerar} className={botaoBorda}><FileText size={12} /> Gerar rascunho</button>
           <span className="ml-auto flex gap-2">
             <button type="button" disabled={!texto} onClick={() => copiar("n", texto)} className={botaoBorda}><Copy size={12} /> {copiado ? "Copiado!" : "Copiar"}</button>
-            <button type="button" disabled={!texto.trim() || salvando} onClick={registrar} className={botaoAzul}>{salvando ? "Registrando…" : info ? `Registrar nº ${String(info.numero).padStart(2, "0")}/${info.ano}${info.atualizacao ? ` · atualização ${String(info.atualizacao).padStart(2, "0")}` : ""}` : "Registrar"}</button>
+            <SePode area="hidrologia"><button type="button" disabled={!texto.trim() || salvando} onClick={registrar} className={botaoAzul}>{salvando ? "Registrando…" : info ? `Registrar nº ${String(info.numero).padStart(2, "0")}/${info.ano}${info.atualizacao ? ` · atualização ${String(info.atualizacao).padStart(2, "0")}` : ""}` : "Registrar"}</button></SePode>
           </span>
         </header>
         {estado && <p className="border-b border-gray-100 bg-blue-50 px-3 py-1 text-[11px] text-blue-800">{estado}</p>}

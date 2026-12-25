@@ -3,11 +3,11 @@ import json
 import tempfile
 from pathlib import Path
 
-from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core import importacao_informativos as imp
 from core import informativo_apoio as apoio
 from core.models import InformativoMeteorologico, InformativoRegiao, LeituraQualidade, Previsao, Reading, Source, Station
@@ -146,7 +146,7 @@ class VerificacaoTest(APITestCase):
 class ApiApoioTest(APITestCase):
     def setUp(self):
         cache.clear()
-        self.client.force_authenticate(get_user_model().objects.create_user("ana", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
 
     def test_apoio_sugere_matriz_a_partir_de_estacoes_e_previsao(self):
         agora = timezone.now()
@@ -184,7 +184,7 @@ class ApiApoioTest(APITestCase):
 
 class FilaDeRevisaoTest(APITestCase):
     def setUp(self):
-        self.client.force_authenticate(get_user_model().objects.create_user("ana", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
         pasta = Path(tempfile.mkdtemp())
         self.arq = pasta / "i.json"
         self.arq.write_text(json.dumps({"informativos": [], "revisao": [], "pendentes": [{"ano": 2022, "numero": 14, "linhas": [{"regiao": "NORTE", "chuva_prevista": "moderada", "vento_previsto": "", "sms_enviado": False}], "datas_texto": ["04/10/2022"], "horas": ["10:00"]}]}), encoding="utf-8")
@@ -211,7 +211,7 @@ class RadarImagemTest(APITestCase):
     OK = "https://radartool.inea.rj.gov.br/radar-tool/img/img-radar-mosaic-zh/INEA-1.png"
 
     def setUp(self):
-        self.client.force_authenticate(get_user_model().objects.create_user("ana", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
 
     def test_so_aceita_png_do_radar_tool_do_inea(self):
         for ruim in ("", "http://localhost/x.png", "https://radartool.inea.rj.gov.br/outra/x.png", self.OK + "?a=1", self.OK.replace("INEA-1", "../INEA-1"), self.OK[:-4] + ".gif", "https://radartool.inea.rj.gov.br.evil.com/radar-tool/img/x.png"):
@@ -248,7 +248,7 @@ class RadarImagemTest(APITestCase):
 class ResumoComInformativosTest(APITestCase):
     def test_resumo_24h_lista_os_informativos_do_periodo(self):
         cache.clear()
-        self.client.force_authenticate(get_user_model().objects.create_user("ana", password="x"))
+        self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
         i = InformativoMeteorologico.objects.create(numero=7, ano=2026, estado="enviado", emitido_em=timezone.now() - dt.timedelta(hours=2), enviado_em=timezone.now())
         InformativoRegiao.objects.create(informativo=i, regiao="SUL I", chuva_prevista="moderada_forte")
         InformativoMeteorologico.objects.create(numero=8, ano=2026, estado="cancelado", emitido_em=timezone.now() - dt.timedelta(hours=1))

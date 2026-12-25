@@ -37,11 +37,11 @@ O histórico fica no Admin, em "Fechamentos do plantão". Livro enviado por fora
 
 ## Configuração (Django Admin → Configuração dos avisos do robô)
 * **Destinatários:** um e-mail por linha. Vazio = só grava o histórico.
-* **Equipe:** meteorologistas e técnicos em meteorologia. Vazio = todos os usuários ativos que não são administradores.
+* **Equipe:** não se configura aqui. São as contas ativas do tipo Meteorologista e Técnico em Meteorologia (Produção → Usuários). Só o adiamento de quem edita a Meteorologia é registrado.
 * **Ativo** desliga tudo; **Avisar previsão** e **Avisar plantão** desligam um só.
 
 O histórico fica no Admin, em "Pontualidade da previsão".
 
 ## Publicação
-1. Enviar o backend e aplicar a migração `0050_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
-2. Preencher destinatários e equipe. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min) e `ingest inea` (15 min).
+1. Enviar o backend e aplicar a migração `0060_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
+2. Preencher os destinatários. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min) e `ingest inea` (15 min).

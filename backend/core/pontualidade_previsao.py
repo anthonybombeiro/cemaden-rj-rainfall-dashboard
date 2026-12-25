@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from core.avisos_robo import enviar_uma_vez
 from core.models import (
-    ConfiguracaoPontualidade, ItemPlantao, PresencaPainel, Previsao, PrevisaoAdiamento, PrevisaoDia, PrevisaoPontualidade,
+    ConfiguracaoPontualidade, ItemPlantao, PerfilUsuario, PresencaPainel, Previsao, PrevisaoAdiamento, PrevisaoDia, PrevisaoPontualidade,
 )
 
 logger = logging.getLogger(__name__)
@@ -24,6 +24,7 @@ PRAZO = dt.time(16, 0)  # manter igual a HORA_AVISO em frontend/src/components/P
 AVISO = dt.time(16, 30)
 REFORCO = dt.time(18, 0)
 ADIAR_MIN = 30  # manter igual a ADIAR_MS no mesmo arquivo
+TIPOS_RESPONSAVEIS = (PerfilUsuario.Tipo.METEOROLOGISTA, PerfilUsuario.Tipo.TECNICO)
 INTERVALO_PRESENCA = dt.timedelta(minutes=4)  # não grava a cada consulta do painel
 
 Situacao, Motivo = PrevisaoPontualidade.Situacao, PrevisaoPontualidade.Motivo
@@ -78,16 +79,18 @@ def situacao_do_dia(data: dt.date) -> dict:
     }
 
 
-def _equipe(config: ConfiguracaoPontualidade) -> list:
-    escolhidos = list(config.equipe.filter(is_active=True).order_by("username"))
-    return escolhidos or list(get_user_model().objects.filter(is_active=True, is_superuser=False).order_by("username"))
+def _equipe() -> list:
+    """Quem responde pela previsão, pelo tipo de acesso (Produção → Usuários): meteorologistas e técnicos em meteorologia ativos."""
+    return list(
+        get_user_model().objects.filter(is_active=True, is_superuser=False, perfil__tipo__in=TIPOS_RESPONSAVEIS).select_related("perfil").order_by("username")
+    )
 
 
-def analisar(data_previsao: dt.date, sit: dict, config: ConfiguracaoPontualidade) -> tuple[str, str]:
+def analisar(data_previsao: dt.date, sit: dict) -> tuple[str, str]:
     """(motivo, explicação em texto) do atraso da previsão de `data_previsao`, que devia ter saído na véspera."""
     dia = data_previsao - dt.timedelta(days=1)
     prazo = _no_dia(dia, PRAZO)
-    equipe = _equipe(config)
+    equipe = _equipe()
     presencas = {p.usuario_id: p for p in PresencaPainel.objects.filter(data=dia, usuario__in=equipe)}
     adiamentos = list(PrevisaoAdiamento.objects.filter(data_previsao=data_previsao).order_by("criado_em"))
     depois_do_prazo = [u for u in equipe if u.pk in presencas and presencas[u.pk].ultimo_em >= prazo]
@@ -108,7 +111,9 @@ def analisar(data_previsao: dt.date, sit: dict, config: ConfiguracaoPontualidade
     linhas = [frase, "", "Acessos da equipe no dia:"]
     for u in equipe:
         p = presencas.get(u.pk)
-        linhas.append(f"- {_nome(u)}: " + (f"primeiro às {_hora(p.primeiro_em)}, último às {_hora(p.ultimo_em)}" if p else "não entrou"))
+        linhas.append(f"- {_nome(u)} ({u.perfil.get_tipo_display()}): " + (f"primeiro às {_hora(p.primeiro_em)}, último às {_hora(p.ultimo_em)}" if p else "não entrou"))
+    if not equipe:
+        linhas.append("- nenhuma conta ativa está classificada como meteorologista ou técnico em meteorologia (Produção → Usuários)")
     marca = ItemPlantao.objects.filter(data=dia, codigo="previsao_enviar").first()
     linhas += ["", "Checklist, item \"Revisar e enviar a previsão\": " + (f"marcado por {marca.feito_por} às {_hora(marca.feito_em)}." if marca else "não marcado.")]
     return motivo, "\n".join(linhas)
@@ -127,14 +132,14 @@ def _o_que_falta(sit: dict) -> str:
 
 # ------------------------------------------------------------------ rotina do cron
 
-def _concluir(p: PrevisaoPontualidade, sit: dict, agora: dt.datetime, config: ConfiguracaoPontualidade) -> str:
+def _concluir(p: PrevisaoPontualidade, sit: dict, agora: dt.datetime) -> str:
     concluida = sit["concluida_em"]
     if p.aviso_em and concluida < p.aviso_em:  # ex.: o texto foi salvo vazio antes e preenchido só agora
         concluida = agora
     p.concluida_em = concluida
     p.situacao = Situacao.ATRASADA if concluida > p.prazo else Situacao.NO_PRAZO
     if p.situacao == Situacao.ATRASADA and not p.motivo:
-        p.motivo, p.detalhe = analisar(p.data_previsao, sit, config)
+        p.motivo, p.detalhe = analisar(p.data_previsao, sit)
     p.save(update_fields=["concluida_em", "situacao", "motivo", "detalhe"])
     return p.situacao
 
@@ -161,7 +166,7 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
     for p in PrevisaoPontualidade.objects.filter(situacao=Situacao.PENDENTE, data_previsao__lte=hoje):
         sit = situacao_do_dia(p.data_previsao)
         if sit["completa"]:
-            feitos.append(f"{p.data_previsao}: {_concluir(p, sit, agora, config)}")
+            feitos.append(f"{p.data_previsao}: {_concluir(p, sit, agora)}")
         elif p.data_previsao < hoje:
             p.situacao = Situacao.NAO_FEITA
             p.save(update_fields=["situacao"])
@@ -172,9 +177,9 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
         if p.situacao == Situacao.PENDENTE:
             sit = situacao_do_dia(amanha)
             if sit["completa"]:
-                feitos.append(f"{amanha}: {_concluir(p, sit, agora, config)}")
+                feitos.append(f"{amanha}: {_concluir(p, sit, agora)}")
             elif local.time() >= AVISO:
-                p.motivo, p.detalhe = analisar(amanha, sit, config)
+                p.motivo, p.detalhe = analisar(amanha, sit)
                 p.save(update_fields=["motivo", "detalhe"])
                 campo = None
                 if local.time() >= REFORCO and not p.reforco_em:

@@ -1,3 +1,4 @@
+import type { Area } from "@/lib/permissoes";
 import { canonicoOuOriginal, normalizarParaMunicipioCanonico } from "@/lib/municipios-canonical";
 
 export const API_BASE_URL =
@@ -7,7 +8,11 @@ export const API_BASE_URL =
  * cookie do Django, não token em localStorage (ver backend/api/auth_views.py
  * pro porquê). `credentials: "include"` é o que faz esse cookie viajar em
  * toda chamada; sem isso, toda a API responde 403 mesmo já logado. */
-export type AuthUser = { username: string; role: "admin" | "operador"; first_name: string; email: string };
+export type AuthUser = { username: string; role: "admin" | "operador"; first_name: string; email: string; trocar_senha?: boolean;
+  /** Tipo de acesso que vale agora (o administrador pode estar agindo como outro), nome dele e áreas que edita. */
+  tipo: string; perfil: string; pode: Area[]; ve_edicao: boolean;
+  /** A conta é de administrador, mesmo agindo como outro tipo. */
+  admin_real: boolean };
 
 function getCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
@@ -32,6 +37,9 @@ export async function postComCsrf<T>(path: string, body: unknown, method: "POST"
   if (!res.ok) throw new Error((data as { detail?: string }).detail || `Falha na requisição: HTTP ${res.status}`);
   return data as T;
 }
+
+/** Administrador: usar o painel com as permissões de outro tipo ("" volta a administrador). */
+export const agirComo = (tipo: string) => postComCsrf<AuthUser>("/auth/agir-como/", { tipo });
 
 export async function updateProfile(firstName: string): Promise<AuthUser> {
   return postComCsrf<AuthUser>("/auth/profile/", { first_name: firstName }, "PATCH");

@@ -42,10 +42,12 @@ import StationHistoryPanel from "@/components/StationHistoryPanel";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import { ShareData } from "@/lib/shareExport";
 import VentosTable from "@/components/VentosTable";
+import { AreaEdicao, PermissoesProvider, usePode } from "@/lib/permissoes";
 import SuspenderEstacaoModal from "@/components/SuspenderEstacaoModal";
 import SuspensoesPanel from "@/components/SuspensoesPanel";
 import { SuspensoesProvider, useSuspensoes, VariavelSuspensao } from "@/lib/suspensoes";
 import {
+  agirComo,
   AlertEvent,
   AuthUser,
   fetchActiveAlertEvents,
@@ -195,10 +197,12 @@ export default function Dashboard(props: PropsDashboard) {
   const [alvo, setAlvo] = useState<{ id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao } | null>(null);
   const abrirSuspender = useCallback((a: { id: number; nome: string; municipio?: string; variavel?: VariavelSuspensao }) => setAlvo(a), []);
   return (
-    <SuspensoesProvider abrirSuspender={abrirSuspender}>
-      <DashboardPainel {...props} />
-      {alvo && <ModalSuspender alvo={alvo} onFechar={() => setAlvo(null)} />}
-    </SuspensoesProvider>
+    <PermissoesProvider user={props.user}>
+      <SuspensoesProvider abrirSuspender={abrirSuspender}>
+        <DashboardPainel {...props} />
+        {alvo && <ModalSuspender alvo={alvo} onFechar={() => setAlvo(null)} />}
+      </SuspensoesProvider>
+    </PermissoesProvider>
   );
 }
 
@@ -209,7 +213,9 @@ function ModalSuspender({ alvo, onFechar }: { alvo: { id: number; nome: string; 
 
 function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   const { suspensaoDe, ativas: suspensasAtivas } = useSuspensoes();
-  const [showProfile, setShowProfile] = useState(false);
+  const editaNivel = usePode("nivel");
+  const editaMeteorologia = usePode("meteorologia");
+  const [showProfile, setShowProfile] = useState(!!user.trocar_senha); // senha provisória: abre direto na troca
   const [showManual, setShowManual] = useState(false);
 
   // Refs pra chamar "exportar()" de dentro de cada tabela a partir do
@@ -1078,8 +1084,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             >
               <User size={16} />
               <span className="hidden sm:inline">{user.first_name || user.username}</span>
-              <span className="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] capitalize text-white">
-                {user.role}
+              <span className="hidden max-w-[11rem] truncate rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] text-white sm:inline">
+                {user.perfil}
               </span>
             </button>
             <button type="button" onClick={onLogout} title="Sair" className="text-gray-300 hover:text-white">
@@ -1087,6 +1093,12 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             </button>
           </div>
         </div>
+        {user.admin_real && user.role !== "admin" && (
+          <div role="status" className="flex flex-wrap items-center gap-2 bg-blue-700 px-3 py-1 text-xs font-semibold text-white sm:px-4">
+            Você está agindo como {user.perfil}.
+            <button type="button" onClick={() => agirComo("").then(onUserUpdated).catch(() => {})} className="rounded bg-white px-2 py-0.5 text-blue-800 hover:bg-blue-50">Voltar a administrador</button>
+          </div>
+        )}
         {(sirenesStatusErro || sirenesStatus?.obsoleto) && (
           // Aviso de segurança: pode ser fechado, mas volta em 15 min se o problema continuar.
           <FaixaFechavel id="sirenes-desatualizadas" chave="desatualizado" voltaEmMin={15} className="bg-amber-500 px-3 py-1 text-[11px] font-bold leading-tight text-black sm:px-4 sm:py-1.5 sm:text-sm">
@@ -1102,7 +1114,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
         <AvisosRecolhiveis recolher={viewMode === "mapa"}>
         <SaudeFontesBanner />
         <FaixaInformativo />
-        <PrevisaoAmanhaBanner onCadastrar={abrirCadastroPrevisao} onPendente={setPrevisaoAmanhaPendente} />
+        {editaMeteorologia && <PrevisaoAmanhaBanner onCadastrar={abrirCadastroPrevisao} onPendente={setPrevisaoAmanhaPendente} />}
         </AvisosRecolhiveis>
         {activeAlertEvents.length > 0 && (
           // Fechar vale enquanto o conjunto de sirenes tocando for o mesmo; se mudar (ou em 30 min), a faixa volta.
@@ -1481,12 +1493,12 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           {viewMode === "geologia" && geoSub === "cadastro" && (
             <div className="h-full overflow-auto bg-gray-50 p-2 sm:p-3">
               <GatilhosEmAndamento onUsar={abrirRecomendacao} recarregar={recargaRec} />
-              <RecomendacaoForm key={recPreVersao} preenchimento={recPre} responsavelPadrao={user.first_name || user.username} onSalvo={() => setRecargaRec((n) => n + 1)} />
+              <AreaEdicao area="geologia"><RecomendacaoForm key={recPreVersao} preenchimento={recPre} responsavelPadrao={user.first_name || user.username} onSalvo={() => setRecargaRec((n) => n + 1)} /></AreaEdicao>
             </div>
           )}
           {viewMode === "meteorologia" && <MeteorologiaPanel key={cadastroPrevisao?.versao ?? 0} abrirCadastro={cadastroPrevisao?.data ?? null} />}
-          {viewMode === "alertas" && <AlertsPanel onLancar={abrirProducao} />}
-          {viewMode === "producao" && <ProducaoHub key={selecaoNmVersao} selecaoInicial={selecaoNm} />}
+          {viewMode === "alertas" && <AlertsPanel onLancar={editaNivel ? abrirProducao : undefined} />}
+          {viewMode === "producao" && <ProducaoHub key={selecaoNmVersao} selecaoInicial={selecaoNm} onUserUpdated={onUserUpdated} />}
           {viewMode === "resumo" && <ResumoPanel onOpenStation={(id) => setPainelEstacaoId(id)} />}
 
           {/* Painel de histórico de estação IN-APP — por cima do conteúdo da

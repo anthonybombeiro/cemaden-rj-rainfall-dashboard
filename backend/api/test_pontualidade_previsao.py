@@ -6,6 +6,7 @@ from django.core import mail
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from api.apoio_testes import criar_usuario
 from core import pontualidade_previsao as robo
 from core.models import ConfiguracaoPontualidade, PresencaPainel, Previsao, PrevisaoAdiamento, PrevisaoDia, PrevisaoPontualidade
 
@@ -29,8 +30,8 @@ def lancar(em, regioes=None, texto=True):
 class RoboDaPrevisaoTest(APITestCase):
     def setUp(self):
         U = get_user_model().objects
-        self.met = U.create_user("met", password="x", first_name="Meteorologista")
-        self.tec = U.create_user("tec", password="x", first_name="Técnico")
+        self.met = criar_usuario("meteorologista", "met", password="x", first_name="Meteorologista")
+        self.tec = criar_usuario("tecnico", "tec", password="x", first_name="Técnico")
         U.create_superuser("chefe", password="x", first_name="Chefe")
         c = ConfiguracaoPontualidade.obter()
         c.destinatarios = "chefe@example.com\n"
@@ -56,7 +57,7 @@ class RoboDaPrevisaoTest(APITestCase):
         robo.verificar(as_(16, 33))
         self.assertEqual(self.linha().motivo, "nao_entrou")
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Técnico: não entrou", mail.outbox[0].body)
+        self.assertIn("Técnico (Técnico em Meteorologia): não entrou", mail.outbox[0].body)
         self.assertNotIn("Chefe", mail.outbox[0].body)  # administrador não é cobrado
 
     def test_avisos_nao_se_repetem(self):
@@ -127,11 +128,19 @@ class RoboDaPrevisaoTest(APITestCase):
         self.assertIsNone(robo.verificar(as_(18, 3)))
         self.assertEqual(mail.outbox, [])
 
-    def test_equipe_escolhida_limita_a_analise(self):
-        ConfiguracaoPontualidade.obter().equipe.set([self.met])
-        robo.registrar_presenca(self.tec, as_(16, 10))
+    def test_so_a_meteorologia_conta(self):
+        geo = criar_usuario("geologo", "geo", password="x", first_name="Geólogo")
+        robo.registrar_presenca(geo, as_(16, 10))
+        self.client.force_authenticate(geo)
+        self.assertEqual(self.client.post("/api/previsoes/adiar/", {"data": AMANHA.isoformat()}, format="json").status_code, 403)
         robo.verificar(as_(16, 33))
         self.assertEqual(self.linha().motivo, "nao_entrou")
+        self.assertNotIn("Geólogo", self.linha().detalhe)
+
+    def test_sem_ninguem_classificado_o_aviso_diz(self):
+        get_user_model().objects.filter(is_superuser=False).update(is_active=False)
+        robo.verificar(as_(16, 33))
+        self.assertIn("nenhuma conta ativa está classificada", self.linha().detalhe)
 
     def test_login_e_consultas_registram_presenca_sem_duplicar(self):
         self.client.post("/api/auth/login/", {"username": "tec", "password": "x"}, format="json")

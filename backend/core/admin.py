@@ -383,8 +383,6 @@ class PresencaPainelAdmin(SomenteLeituraAdmin):
 
 @admin.register(ConfiguracaoPontualidade)
 class ConfiguracaoPontualidadeAdmin(admin.ModelAdmin):
-    filter_horizontal = ("equipe",)
-
     def has_add_permission(self, request):
         return not ConfiguracaoPontualidade.objects.exists()
 
