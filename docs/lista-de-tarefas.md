@@ -1,4 +1,4 @@
-# Lista de tarefas a fazer (atualizada em 04/11/2026)
+# Lista de tarefas a fazer (atualizada em 24/12/2026)
 
 Itens combinados com o usuário para investigar e detalhar depois.
 
@@ -6,12 +6,11 @@ Itens combinados com o usuário para investigar e detalhar depois.
 
 ### 1. Livro de ocorrências alinhado aos e-mails reais
 Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
-* Formulário em duas seções (07–19 h e 19–07 h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno.
-* Linhas geradas a partir das marcas do checklist (previsão, panorama, resumo 06h30, Tmax/Tmin, acumulados) e dos informativos.
-* Número de briefing e de tendência no item do checklist (sequencial por ano).
-* Registro de envios Idap-SMS, Idap-SMS+TV e Cell Broadcast; lista de municípios autônomos; escala dos técnicos.
-* Pendências técnicas (internet, VPN) com histórico até serem resolvidas.
-* Decisões em aberto: regra real da tendência (segunda e quinta?), se o L.O. do painel substitui o e-mail, escala, municípios autônomos, vocabulário Idap, turnos de 17/10, 21/10 e 27/10 sem e-mail.
+* **Etapa 1 feita no código (24/12/2026, migração 0046; publicação pendente):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
+* Etapa 2 (decidir item por item): número de briefing e de tendência (sequencial por ano); hora de postagem no Instagram; avisos antes do envio (falta previsão, Tmax/Tmin ou resumo; número repetido).
+* Etapa 3 (decidir item por item): envio avulso de Idap (SMS), Idap (SMS+TV) e Cell Broadcast; frase "municípios não autônomos"; pendências técnicas (internet, VPN) com histórico até serem resolvidas; escala dos técnicos.
+* Já decididos: tendência na segunda e na quinta (28/10); municípios autônomos na Idap e no Cell Broadcast: Angra dos Reis, Petrópolis e Rio de Janeiro (27/10).
+* Em aberto: se o L.O. do painel substitui o e-mail do técnico.
 
 ### 2. E-mail automático ao gerar uma recomendação de alarme
 * Hoje não há e-mail de município em nenhum modelo.

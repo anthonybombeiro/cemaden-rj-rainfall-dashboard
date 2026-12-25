@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from core import plantao
-from core.models import ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station
+from core.models import AvisoMeteorologico, ConfiguracaoPlantao, InformativoMeteorologico, ItemPlantao, Reading, RiskAlert, Source, Station
 
 
 def local(ano, mes, dia, h=0, m=0):
@@ -434,3 +434,96 @@ class PublicoAvisosTest(Base):
         self.assertEqual(av[0]["sistemas"], ["Frente fria"])
         self.assertNotIn("historico", av[0])
         self.assertNotIn("idap_protocolo", av[0])
+
+
+class LivroLinhasTest(Base):
+    """Linhas automáticas do L.O. no formato dos e-mails reais (core/livro.py)."""
+
+    DATA = dt.date(2026, 11, 3)
+
+    def linhas(self):
+        r = self.client.get("/api/plantao/livro/", {"data": self.DATA.isoformat()})
+        self.assertEqual(r.status_code, 200, r.data)
+        return r.data["linhas"]
+
+    def informativo(self, numero, quando, **regioes):
+        i = InformativoMeteorologico.objects.create(numero=numero, ano=2026, estado="enviado", emitido_em=quando, enviado_em=quando)
+        for regiao, chuva in regioes.items():
+            i.regioes.create(regiao=regiao.replace("_", " "), chuva_prevista=chuva)
+        return i
+
+    def marca(self, codigo, quando):
+        ItemPlantao.objects.create(data=self.DATA, codigo=codigo, feito_por="Técnico", feito_em=quando)
+
+    def test_ordem_de_hora_blocos_e_limites_do_turno(self):
+        self.marca("resumo_plantao", local(2026, 11, 4, 6, 59))
+        self.marca("maxmin_obs", local(2026, 11, 4, 0, 20))
+        self.marca("previsao_enviar", local(2026, 11, 3, 15, 30))
+        self.marca("verif_obs", local(2026, 11, 3, 23, 0))  # não é linha dos e-mails
+        self.informativo(206, local(2026, 11, 3, 18, 59), SUL_II="moderada", SERRANA_I="moderada")
+        self.informativo(207, local(2026, 11, 3, 19, 0), SUL_II="moderada")
+        self.informativo(208, local(2026, 11, 4, 7, 0), SUL_II="moderada")  # turno seguinte
+        self.assertEqual(
+            [(x["bloco"], x["hora"], x["mostra_hora"], x["texto"]) for x in self.linhas()],
+            [
+                ("dia", "15:30", True, "Previsão para o dia seguinte enviada"),
+                ("dia", "18:59", True, "Informativo meteorológico n°206/2026 sobre chuva moderada nas regiões Sul II e Serrana I, enviado"),
+                ("noite", "19:00", True, "Informativo meteorológico n°207/2026 sobre chuva moderada na região Sul II, enviado"),
+                ("noite", "00:20", False, "Coletados os dados de temperatura (Tmax/Tmin)"),
+                ("noite", "06:59", True, "Resumo das condições observadas enviado"),
+            ],
+        )
+
+    def test_intensidades_diferentes_dizem_que_e_a_maxima(self):
+        self.informativo(206, local(2026, 11, 3, 13), SUL_II="fraca", SERRANA_I="moderada_forte")
+        self.assertIn("sobre chuva (intensidade máxima: moderada a forte) nas regiões Sul II e Serrana I", self.linhas()[0]["texto"])
+
+    def test_marca_fora_do_turno_pede_a_hora(self):
+        self.marca("resumo_plantao", local(2026, 11, 4, 7, 5))
+        x = self.linhas()[0]
+        self.assertEqual((x["bloco"], x["hora"]), ("noite", ""))
+        self.assertIn("confira", x["nota"])
+
+    def test_sms_marcado_por_regiao_entra_uma_vez(self):
+        i = self.informativo(206, local(2026, 11, 3, 13), SUL_II="forte", SERRANA_I="forte", NORTE="forte")
+        i.regioes.filter(regiao="SUL II").update(sms_enviado=True, sms_enviado_em=local(2026, 11, 3, 13, 10))
+        i.regioes.filter(regiao="SERRANA I").update(sms_enviado=True, sms_enviado_em=local(2026, 11, 3, 13, 11))
+        sms = [x for x in self.linhas() if x["chave"].startswith("sms:")]
+        self.assertEqual([(x["hora"], x["texto"]) for x in sms], [("13:10", "Idap (SMS) do informativo n°206/2026 para as regiões Sul II e Serrana I, enviado")])
+        # o mesmo SMS também registrado em "Validar envio pela Idap": fica só a linha da validação
+        for n, canal in enumerate(("SMS", "TV por assinatura", "DCA")):
+            i.envios.create(tipo="idap", canal=canal, regioes=["SUL II", "SERRANA I"], enviado_em=local(2026, 11, 3, 13, 12) + dt.timedelta(seconds=n), validado_em=timezone.now())
+        idap = [x for x in self.linhas() if not x["chave"].startswith("informativo:")]
+        self.assertEqual([x["texto"] for x in idap], ["Idap (SMS+TV) e Cell Broadcast do informativo n°206/2026 para as regiões Sul II e Serrana I, enviado"])
+        self.assertEqual(idap[0]["nota"], "")
+
+    def test_sms_do_aviso_conta_no_turno_do_envio(self):
+        base = {"ano": 2026, "vigencia_inicio": local(2026, 11, 2, 9), "vigencia_fim": local(2026, 11, 5, 9), "estado": "emitido"}
+        AvisoMeteorologico.objects.create(numero=13, emitido_em=local(2026, 11, 2, 9), idap_enviado=True, idap_enviado_em=local(2026, 11, 3, 8), idap_municipios=["Piraí"], **base)
+        AvisoMeteorologico.objects.create(numero=14, emitido_em=local(2026, 11, 3, 9), **base)
+        self.assertEqual([x["texto"] for x in self.linhas()], ["Idap (SMS+TV) do aviso n°13/2026 para o município Piraí, enviado", "Aviso meteorológico n°14/2026 para todo o estado, enviado"])
+
+    def test_salvar_guarda_so_correcoes_e_linhas_novas_continuam_entrando(self):
+        self.marca("previsao_enviar", local(2026, 11, 3, 16, 5))
+        corpo = {
+            "data": "2026-11-03", "formato": 2, "operador": "A", "operador_noite": "B", "observacao": " Internet instável ", "texto": "t",
+            "ajustes": {"item:previsao_enviar": {"hora": "15:30", "lixo": 1}, "x": {"hora": "25:00"}, "y": "z"},
+            "ocorrencias": [{"tipo": "outra", "texto": "Radar fora", "hora": "20:10", "bloco": "noite"}, {"tipo": "outra", "texto": "Outra", "hora": "9h", "bloco": "tarde"}],
+        }
+        r = self.client.post("/api/plantao/livro/", corpo, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        reg = r.data["registro"]
+        self.assertEqual((reg["formato"], reg["operador_noite"], reg["observacao"]), (2, "B", "Internet instável"))
+        self.assertEqual(reg["ajustes"], {"item:previsao_enviar": {"hora": "15:30"}})
+        self.assertEqual([(o["hora"], o["bloco"]) for o in reg["ocorrencias"]], [("20:10", "noite"), ("", "")])
+        self.informativo(207, local(2026, 11, 4, 2), SUL_II="moderada")
+        self.assertEqual([x["chave"].split(":")[0] for x in self.linhas()], ["item", "informativo"])
+
+    def test_assinatura_e_texto_enviado(self):
+        c = ConfiguracaoPlantao.obter()
+        c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "CEMADEN-RJ\nTel.\n"
+        c.save()
+        self.client.post("/api/plantao/livro/enviar/", {"data": "2026-11-03", "assunto": "x", "texto": "enviado"}, format="json")
+        r = self.client.get("/api/plantao/livro/", {"data": "2026-11-03"})
+        self.assertEqual(r.data["assinatura"], "CEMADEN-RJ\nTel.")
+        self.assertEqual(r.data["registro"]["texto_enviado"], "enviado")
