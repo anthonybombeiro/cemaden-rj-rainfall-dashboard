@@ -2,7 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
-from .usuarios_views import UsuarioSenhaView, UsuariosView, UsuarioView
+from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
     AdminOpsView,
@@ -22,7 +22,7 @@ from .admin_views import (
     SetRiscoSireneSuperuserView,
     SyncAvisosMauTempoSuperuserView,
 )
-from .auth_views import AgirComoView, ChangePasswordView, CsrfView, LoginView, LogoutView, MeView, ProfileUpdateView
+from .auth_views import AgirComoView, ChangePasswordView, ConfirmarCadastroView, CsrfView, LoginView, LogoutView, MeView, ProfileUpdateView
 from .inea_radar_views import INEARadarImageryView
 from .radar_petropolis_views import RadarPetropolisImagemView, RadarPetropolisView
 from .ingest_views import IngestStatusView, RemoteReadingsIngestView
@@ -123,6 +123,7 @@ urlpatterns = [
     path("admin/run/", AdminOpsView.as_view(), name="admin-run"),
     path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
     path("auth/login/", LoginView.as_view(), name="auth-login"),
+    path("auth/confirmar/", ConfirmarCadastroView.as_view(), name="auth-confirmar"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/me/", MeView.as_view(), name="auth-me"),
     path("auth/agir-como/", AgirComoView.as_view(), name="auth-agir-como"),
@@ -147,6 +148,7 @@ urlpatterns = [
     path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
     path("usuarios/", UsuariosView.as_view(), name="usuarios"),
     path("usuarios/<int:pk>/", UsuarioView.as_view(), name="usuario"),
+    path("usuarios/<int:pk>/convite/", UsuarioConviteView.as_view(), name="usuario-convite"),
     path("usuarios/<int:pk>/redefinir-senha/", UsuarioSenhaView.as_view(), name="usuario-senha"),
     path("avisos-risco/telegram/", TelegramCanaisView.as_view(), name="avisos-risco-telegram"),
     path("avisos-risco/telegram/<int:pk>/", TelegramCanalView.as_view(), name="avisos-risco-telegram-canal"),
