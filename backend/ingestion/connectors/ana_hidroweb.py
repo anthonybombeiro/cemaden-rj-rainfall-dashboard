@@ -231,6 +231,7 @@ class ClienteAna:
 def estacao_de_inventario(item: dict) -> dict | None:
     """Item do inventário → estação normalizada (ver `BaseConnector`); None se não serve (sem coordenada, não opera etc.)."""
     from core.municipios import canonico_ou_original, municipio_por_coordenada
+    from core.rios_monitoramento import municipio_bonito  # "Patrocínio Do Muriaé" -> "Patrocínio do Muriaé"
 
     lat, lon = _num(item.get("Latitude")), _num(item.get("Longitude"))
     codigo = str(item.get("codigoestacao") or "").strip()
@@ -250,10 +251,10 @@ def estacao_de_inventario(item: dict) -> dict | None:
         tipo_estacao = Station.StationType.PLUVIOMETRICA
     else:
         return None
-    municipio = municipio_por_coordenada(lat, lon) or canonico_ou_original(str(item.get("Municipio_Nome") or "").title())
+    municipio = municipio_por_coordenada(lat, lon) or canonico_ou_original(municipio_bonito(str(item.get("Municipio_Nome") or "").title()))
     return {
         "external_id": codigo,
-        "name": str(item.get("Estacao_Nome") or codigo).title(),
+        "name": municipio_bonito(str(item.get("Estacao_Nome") or codigo).title()),
         "municipality": municipio,
         "station_type": tipo_estacao,
         "status": Station.Status.ATIVA,

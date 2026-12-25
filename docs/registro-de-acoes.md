@@ -1197,4 +1197,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Linhas trocadas (contagem da simulação):** NivelMonitoramentoRegistro 264, Station 21, RecomendacaoAlarme 14, FloodHubGauge 7, RiskAlert 6, NivelMonitoramento 3, GatilhoPluviometrico 1, MunicipioComSirene 1. Em Station e RiskAlert a gravação contou 19 das 27; o mais provável é que a sincronização automática, que usa a mesma correção, tenha trocado as outras 8 no intervalo (não confirmado em log). A simulação repetida não achou mais nada.
 - **Conferido em produção:** chuva pública, acumulados, avisos, riscos e estações em 200 e sem grafia antiga; Laje do Muriaé com o número 1 no mapa da arte do dia; mapas de contatos, de risco e de nível de monitoramento sem município em branco.
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr20` e site em `C:\Users\antho\tmp-build\deploy-2112\out`. Os nomes no banco não têm cópia: voltar exigiria a troca inversa.
-- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); erro antigo, não alterado.
+- **Pendência:** há estações com município "Campo Dos Goytacazes" (o certo é Campos dos Goytacazes) e "Jacarepaguá" (bairro do Rio de Janeiro); corrigido na entrada seguinte.
+
+## 25/12/2026 — Últimos nomes de município fora do padrão do IBGE
+
+- **Pedido:** o usuário pediu, em 25/12 às 07h10, todos os nomes conforme o IBGE.
+- **Levantamento em produção:** 1.130 estações e 228 alertas conferidos. A lista dos 92 municípios do RJ está igual à da API do IBGE. Sobravam 5 estações: 1591 "Campo Dos Goytacazes" → Campos dos Goytacazes; 1519 (aeroporto SBJR) "Jacarepaguá" → Rio de Janeiro; 1698 "Juiz De Fora" → Juiz de Fora; 1688 "Patrocínio Do Muriaé" → Patrocínio do Muriaé; 114 "Passa-Vinte" → Passa Vinte. Outras 19, de MG, SP e ES, já estavam certas.
+- **Causa:** a ANA e a REDEMET mandam o nome em maiúsculas e o painel devolvia "De" e "Do"; "Campo" vem errado da ANA e a coordenada cai cerca de 40 m fora do polígono de Campos; Jacarepaguá é a "cidade" que a REDEMET informa.
+- **Correção na entrada, para a coleta não gravar errado de novo:** apelidos em `core/municipios.py` e `municipios-canonical.ts`; `canonico_ou_original` reconhece também os municípios de outros estados de `core/outros_estados.py`; o conector da ANA deixa as preposições em minúsculas (vale também para o nome da estação); nomes das estações do Wunderground "Barra Do Piraí", "Rio De Janeiro", "São José Do Barreiro", "São Pedro Da Serra" e "Passa-Vinte" acertados.
+- **Dados já gravados:** os 5 nomes entraram em `RENOMEADOS` (`core/municipios_fix.py`), pela mesma rota de administrador. Sem migração.
+- **Verificado antes:** 322 testes do servidor, `makemigrations --check`, tsc e ESLint.
+- **Publicação:** pendente.

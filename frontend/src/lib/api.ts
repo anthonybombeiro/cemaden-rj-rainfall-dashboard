@@ -1006,7 +1006,7 @@ export const MUNICIPIOS_OUTROS_ESTADOS: Record<string, (typeof OUTROS_ESTADOS)[n
   "São José do Barreiro": OUTROS_ESTADOS[0],
   "Bocaina de Minas": OUTROS_ESTADOS[1],
   "Pequeri": OUTROS_ESTADOS[1],
-  "Passa-Vinte": OUTROS_ESTADOS[1],
+  "Passa Vinte": OUTROS_ESTADOS[1],
   "Mimoso do Sul": OUTROS_ESTADOS[2],
   "Matias Barbosa": OUTROS_ESTADOS[1], // 12/12/2026: Belmiro Braga era mostrada como Sul I por engano — as três cidades do Paraibuna são de MG (o Monitoramento dos rios segue com a REDEC do backend)
   "Belmiro Braga": OUTROS_ESTADOS[1],
