@@ -126,6 +126,8 @@ const ALIASES: Record<string, MunicipioCanonico> = {
   "bom jesus de itabapoana": "Bom Jesus do Itabapoana",
   "sao joao do meriti": "São João de Meriti",
   campos: "Campos dos Goytacazes",
+  "campo dos goytacazes": "Campos dos Goytacazes",
+  jacarepagua: "Rio de Janeiro",
   "pico do couto": "Petrópolis",
 };
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { Cabecalho, COR, Folha, QuadroArte, Rodape } from "@/components/producao/ArteComum";
+import { Cabecalho, COR, Folha, PERFIS, QuadroArte, Rodape } from "@/components/producao/ArteComum";
 import { normalizeMunicipioName } from "@/lib/api";
 import { Acumulados, fmtMm, ItemAcumulado } from "@/lib/producaoMet";
 
@@ -144,7 +144,7 @@ export function ArteAcumulados({ dados }: { dados: Acumulados }) {
       <div style={{ flex: "none", textAlign: "center", fontSize: 16, paddingBottom: 10 }}>Valores em milímetros (mm). Um município por linha, com a estação de maior valor.</div>
       <Rodape altura={140}>
         <div style={{ fontSize: 19, lineHeight: "28px" }}>Siga nossas redes</div>
-        <div style={{ fontSize: 25, fontWeight: 700, lineHeight: "32px" }}>@defesacivil_rj</div>
+        {PERFIS.map((p) => <div key={p} style={{ fontSize: 25, fontWeight: 700, lineHeight: "32px" }}>{p}</div>)}
       </Rodape>
     </Folha>
   );
