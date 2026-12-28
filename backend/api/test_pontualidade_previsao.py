@@ -3,6 +3,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -149,3 +150,13 @@ class RoboDaPrevisaoTest(APITestCase):
         self.assertEqual(PresencaPainel.objects.filter(usuario=self.tec).count(), 1)
         with mock.patch("core.pontualidade_previsao.PresencaPainel.objects.get_or_create", side_effect=RuntimeError):
             self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
+    @override_settings(AVISOS_TELEGRAM_BOT_TOKEN="t", TELEGRAM_ROBO_CHAT_ID="-1")
+    def test_telegram_diz_o_motivo_sem_nomes(self):
+        robo.registrar_adiamento(self.tec, AMANHA, as_(16, 5))
+        with mock.patch("core.telegram.enviar_texto") as enviar:
+            robo.verificar(as_(16, 33))
+        texto = enviar.call_args.args[1]
+        self.assertIn("Motivo: Pediu para lembrar depois.", texto)
+        self.assertNotIn("Técnico", texto)
+        self.assertIn("Técnico, às 16h05", mail.outbox[0].body)

@@ -1,11 +1,12 @@
 import datetime as dt
+from unittest import mock
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from core import fechamento_plantao as robo
-from core import plantao
+from core import plantao, telegram
 from core.models import ConfiguracaoPontualidade, FechamentoPlantao, ItemPlantao, OcorrenciaPlantao
 
 TURNO = dt.date(2026, 12, 28)  # segunda-feira
@@ -62,7 +63,7 @@ class FechamentoPlantaoTest(TestCase):
         robo.verificar(as_(7, 33))
         self.assertEqual(mail.outbox[0].subject, "Plantão de 28/12: 1 item do checklist sem marcar, 1 com atraso")
         self.assertIn("Panorama Diário CEMADEN-RJ (10h00)", mail.outbox[0].body)
-        self.assertIn("Revisar e enviar a previsão (15h30): Técnico, em 28/12 às 16h15", mail.outbox[0].body)
+        self.assertIn("Revisar e enviar a previsão (16h00): Técnico, em 28/12 às 16h45", mail.outbox[0].body)
         self.assertNotIn("Tabela de acumulados", mail.outbox[0].body)  # condicional não conta
         robo.verificar(as_(8, 0))
         self.assertEqual(len(mail.outbox), 1)  # livro no prazo: sem encerramento
@@ -71,3 +72,32 @@ class FechamentoPlantaoTest(TestCase):
         ConfiguracaoPontualidade.objects.update(avisar_plantao=False)
         self.assertIsNone(robo.verificar(as_(7, 33)))
         self.assertEqual(mail.outbox, [])
+
+    @override_settings(AVISOS_TELEGRAM_BOT_TOKEN="t", TELEGRAM_ROBO_CHAT_ID="-1")
+    def test_telegram_recebe_resumo_sem_nomes(self):
+        self.marcar(menos=("panorama",), atraso={"previsao_enviar": 45})
+        with mock.patch("core.telegram.enviar_texto") as enviar:
+            robo.verificar(as_(7, 33))
+            robo.verificar(as_(7, 38))
+        enviar.assert_called_once()
+        destino, texto = enviar.call_args.args
+        self.assertEqual(destino, "-1")
+        self.assertIn("Panorama Diário CEMADEN-RJ (10h00)", texto)
+        self.assertIn("livro de ocorrências não foi enviado", texto)
+        self.assertNotIn("Técnico", texto)
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(AVISOS_TELEGRAM_BOT_TOKEN="t", TELEGRAM_ROBO_CHAT_ID="-1")
+    def test_falha_no_telegram_nao_repete_o_email(self):
+        with mock.patch("core.telegram.enviar_texto", side_effect=telegram.FalhaTelegram("fora")):
+            robo.verificar(as_(7, 33))
+            robo.verificar(as_(7, 38))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("pode não ter chegado ao grupo do Telegram. fora", mail.outbox[0].body)
+
+    @override_settings(AVISOS_TELEGRAM_BOT_TOKEN="t", TELEGRAM_ROBO_CHAT_ID="")
+    def test_sem_grupo_so_email(self):
+        with mock.patch("core.telegram.enviar_texto") as enviar:
+            robo.verificar(as_(7, 33))
+        enviar.assert_not_called()
+        self.assertEqual(len(mail.outbox), 1)

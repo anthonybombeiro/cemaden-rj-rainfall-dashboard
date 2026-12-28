@@ -59,6 +59,18 @@ def _texto(data: dt.date, livro: OcorrenciaPlantao | None, faltam: list[str], ta
     return "\n".join(linhas)
 
 
+def _resumo(f: FechamentoPlantao) -> str:
+    """Versão para o grupo do Telegram, sem nomes."""
+    partes = []
+    if not f.livro_enviado_em:
+        partes.append("O livro de ocorrências não foi enviado pelo painel.")
+    if f.nao_marcados:
+        partes.append("\n".join(["Itens do checklist sem marcar:", *(f"- {x}" for x in f.nao_marcados)]))
+    if f.marcados_tarde:
+        partes.append(f"Itens marcados com mais de 30 minutos de atraso: {len(f.marcados_tarde)}.")
+    return "\n\n".join(partes)
+
+
 def verificar(agora: dt.datetime | None = None) -> str | None:
     """Uma passada do robô. Devolve um resumo do que fez, ou None se não havia nada a fazer."""
     agora = agora or timezone.now()
@@ -85,7 +97,7 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
         problemas = (["livro de ocorrências não enviado"] if not f.livro_enviado_em else []) + (
             [f"{len(f.nao_marcados)} {'item' if len(f.nao_marcados) == 1 else 'itens'} do checklist sem marcar"] if f.nao_marcados else []
         ) + ([f"{len(f.marcados_tarde)} com atraso"] if f.marcados_tarde else [])
-        if problemas and not f.aviso_em and enviar_uma_vez(f, "aviso_em", agora, config, f"Plantão de {data:%d/%m}: " + ", ".join(problemas), f.detalhe):
+        if problemas and not f.aviso_em and enviar_uma_vez(f, "aviso_em", agora, config, f"Plantão de {data:%d/%m}: " + ", ".join(problemas), f.detalhe, _resumo(f)):
             feitos.append(f"{data}: aviso")
 
     # L.O. que saiu depois da conferência.
@@ -101,6 +113,6 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
         if f.aviso_em and f.livro_enviado_em > f.conferido_em:
             quando = timezone.localtime(f.livro_enviado_em)
             texto = f"O livro de ocorrências do plantão de {f.data:%d/%m} foi enviado pelo painel em {quando:%d/%m às %Hh%M}."
-            if enviar_uma_vez(f, "encerramento_em", agora, config, f"Livro de ocorrências de {f.data:%d/%m} enviado", texto):
+            if enviar_uma_vez(f, "encerramento_em", agora, config, f"Livro de ocorrências de {f.data:%d/%m} enviado", texto, texto):
                 feitos.append(f"{f.data}: encerramento")
     return "; ".join(feitos) or None

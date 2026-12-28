@@ -148,8 +148,8 @@ def _encerrar(p: PrevisaoPontualidade, agora: dt.datetime, config: ConfiguracaoP
     minutos = int((p.concluida_em - p.prazo).total_seconds() // 60)
     atraso = f"{minutos // 60} h {minutos % 60:02d} min" if minutos >= 60 else f"{minutos} min"
     dia = p.data_previsao.strftime("%d/%m")
-    texto = f"A previsão de {dia} foi concluída no painel às {_hora(p.concluida_em)}, com {atraso} de atraso.\n\nMotivo registrado: {p.get_motivo_display()}."
-    return enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída, com {atraso} de atraso", texto)
+    texto = f"A previsão de {dia} foi concluída no painel às {_hora(p.concluida_em)}.\n\nMotivo registrado: {p.get_motivo_display()}."
+    return enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída, com {atraso} de atraso", texto, texto)
 
 
 def verificar(agora: dt.datetime | None = None) -> str | None:
@@ -189,8 +189,8 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
                 if campo:
                     dia = amanha.strftime("%d/%m")
                     titulo = f"Previsão de {dia} atrasada" + (" (segundo aviso)" if p.aviso_em else "")
-                    texto = f"Até as {_hora(agora)}, a previsão de {dia} não foi concluída no painel. O prazo era 16h.\n\nFalta: {_o_que_falta(sit)}.\n\nMotivo: {p.detalhe}"
-                    if enviar_uma_vez(p, campo, agora, config, titulo, texto):
+                    inicio = f"Até as {_hora(agora)}, a previsão de {dia} não foi concluída no painel. O prazo era 16h.\n\nFalta: {_o_que_falta(sit)}.\n\nMotivo: "
+                    if enviar_uma_vez(p, campo, agora, config, titulo, inicio + p.detalhe, f"{inicio}{p.get_motivo_display()}."):
                         feitos.append(f"{amanha}: {campo}")
 
     # Encerramento (refeito na próxima passada se o e-mail falhar), só para quem recebeu um aviso.
