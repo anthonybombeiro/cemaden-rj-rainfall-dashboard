@@ -103,7 +103,7 @@ Regra do usuário: **nada se tira do Compor informativo** (texto livre guiado, S
 - **Rodapé:** removidas "Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais." e "Sigam o perfil @defesacivil_rj para informações atualizadas." (padrão do modelo e do rodapé configurado, e dos textos já gravados). Migração 0032 também devolveu aos nº 193, 194 e 195 o texto exatamente como foi enviado (colado pelo usuário).
 - **Informativo antigo sem texto** (importado da planilha, que só tem a matriz): a API devolve o texto gerado pela matriz (sem gravar); antes o compositor abria em branco. A prévia do compositor também não sobrescreve mais o texto de um informativo salvo enquanto a matriz não mudar.
 
-## Botão "Enviar ao Telegram" (25/12/2026) — PR 15, NÃO publicado
+## Botão "Enviar ao Telegram" (25/12/2026) — PR 15, publicado em 28/12/2026
 - Fica no compositor e só aparece com o token do robô e o número do grupo no `.env`. Configuração e regras em `envio-telegram.md`.
 - Grava o envio no `historico` do informativo (ação `telegram`); sem migração. A mesma versão não sai duas vezes; **Reabrir para edição** libera o envio da correção.
 - Quem pode: tipos de acesso que editam Meteorologia (rota `informativos-acao` em `api/permissoes.py`).

@@ -1249,7 +1249,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido:** as 14 aparecem como "aguardando confirmação do e-mail", e o servidor de e-mail aceitou os 14 envios. A chegada à caixa de cada pessoa não dá para confirmar daqui. Os links vencem em 01/01/2027; depois disso, usar "Reenviar convite".
 - Nomes e e-mails não ficam aqui: o repositório é público.
 
-## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, NÃO publicado)
+## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, publicado em 28/12/2026 às 11h15)
 
 - **Pedido do usuário:** ao terminar o informativo, apertar um botão e a mensagem ir sozinha para o grupo do Telegram; se possível, também para um canal do WhatsApp.
 - **O quê:** ação `telegram` em `api/informativo_views.py`, envio em `core/telegram.py`, botão com confirmação no `InformativoPanel.tsx`. Sem migração. Muda a regra antiga "o painel não envia nada", só para o Telegram e só quando alguém aperta o botão.
@@ -1257,4 +1257,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **WhatsApp:** não há conexão oficial para publicar em canais; a de grupos aceita até 8 participantes. Nada foi feito; sugestão registrada na lista de tarefas.
 - **Junção:** `main` f67beae trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
 - **Verificado:** depois da junção, a suíte completa do servidor (334 testes) passa, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
-- **Pendências:** criar o robô e o grupo de teste, testar o envio real e a saída da HostGator para `api.telegram.org`.
+- **Aprovação:** o usuário criou o robô e o grupo de teste e aprovou a publicação em 28/12 às 10h57.
+- **Publicação (28/12):** código do commit 3337395. 11h13, 3 arquivos do servidor (`core/telegram.py` novo, `config/settings.py` e `api/informativo_views.py`; os dois existentes foram conferidos antes, iguais à `main` f67beae). 11h14 a 11h15, site (162 arquivos, stub só no Suporte). Sem migração. As duas variáveis já estavam no `.env`, com formato correto.
+- **Conferido em produção:** páginas públicas e API em 200, nenhum erro 500 e o texto do botão presente no site. A área com login não foi aberta.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr15` (devolver os dois arquivos e depois retirar `core/telegram.py`) e site em `C:\Users\antho\tmp-build\backup-pr15-site`.
+- **Pendências:** primeiro envio real, para o grupo de teste (mostra se o token vale e se a HostGator alcança `api.telegram.org`); depois, trocar o número pelo do grupo oficial.
