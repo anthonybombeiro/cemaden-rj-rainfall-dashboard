@@ -8,7 +8,6 @@ import AlertsPanel from "@/components/AlertsPanel";
 import ProducaoHub from "@/components/ProducaoHub";
 import DataTable, { METEOROLOGICAL_READING_TYPES } from "@/components/DataTable";
 import FilterToggleBar from "@/components/FilterToggleBar";
-import ContatosMap from "@/components/ContatosMap";
 import AcionamentosMunicipioPanel from "@/components/AcionamentosMunicipioPanel";
 import PrevisaoMapa from "@/components/PrevisaoMapa";
 import GatilhosEmAndamento from "@/components/GatilhosEmAndamento";
@@ -85,6 +84,10 @@ const BaciasRios = dynamic(() => import("@/components/BaciasRios"), {
 const AguasPanel = dynamic(() => import("@/components/AguasPanel"), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center text-sm text-gray-400">Carregando rios e lagoas…</div>,
+});
+const MapaContatos = dynamic(() => import("@/components/mapa/MapaContatos"), {
+  ssr: false,
+  loading: () => <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div>,
 });
 const MapaHidrologia = dynamic(() => import("@/components/mapa/MapaHidrologia"), {
   ssr: false,
@@ -291,8 +294,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   // por um botão que funcione em mouse (desktop) e touch (celular/tablet).
   // "Hidrologia" (24/12/2026, antes "Mar") reúne praias, rios e lagoas e bacias; link direto de ficha (?ficha=agua:...) abre nela.
   // Sub-abas da aba Mapa (pedido do usuário, 2026-09-24): "Estações" (mapa
-  // antigo) e "Contatos" (mapa de REDECs com contatos de prefeitos/gestores).
-  const [mapaSub, setMapaSub] = useState<"estacoes" | "hidrologia" | "contatos" | "previsao">(() => (/^(boia|praia|bal|agua|rio):/.test(typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("ficha") ?? "")) ? "hidrologia" : "estacoes"));
+  // antigo) e "Contatos" (mapa de REDECs com contatos de prefeitos/gestores; link direto ?ficha=contato:...).
+  const [mapaSub, setMapaSub] = useState<"estacoes" | "hidrologia" | "contatos" | "previsao">(() => (/^(boia|praia|bal|agua|rio):/.test(typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("ficha") ?? "")) ? "hidrologia" : typeof window !== "undefined" && new URLSearchParams(window.location.search).get("ficha")?.startsWith("contato:") ? "contatos" : "estacoes"));
   // Praia escolhida no mapa da Hidrologia: abre Hidrologia → Praias e mar já nela (21/12/2026).
   const [praiaAberta, setPraiaAberta] = useState<Praia | null>(null);
   // Visualização das bolinhas do mapa (botão "Estações", 08/10/2026): por rede (padrão), sirenes,
@@ -1328,7 +1331,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                 </div>
               ) : mapaSub === "contatos" ? (
                 <div className="min-h-0 flex-1">
-                  <ContatosMap />
+                  <MapaContatos />
                 </div>
               ) : mapaSub === "previsao" ? (
                 <div className="min-h-0 flex-1">

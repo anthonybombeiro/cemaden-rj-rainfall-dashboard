@@ -1303,10 +1303,31 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
 
+## 28/12/2026 — Contas dos técnicos em meteorologia
+
+- **O quê:** 5 contas novas de Técnico em Meteorologia, com convite enviado, e reenvio do convite a uma técnica cadastrada em 25/12 que ainda não tinha confirmado. Lista e envio pedidos pelo usuário.
+- **Conferido:** o servidor de e-mail aceitou os 6 envios. Os links vencem em 04/01/2027.
+- **Situação dos 14 convites de 25/12, antes do reenvio:** 10 confirmados e 4 aguardando; os links desses vencem em 01/01/2027.
+- **Pendência:** desativar a conta compartilhada `tecnico` quando todos os técnicos tiverem confirmado (decisão do usuário).
+
+## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (PR 25, publicado às 13h49)
+
+- **Pedido:** contatos no banco, criptografados, com uma aba na Produção para atualizar por regional a cada 3 meses, a autonomia de SMS e de Cell Broadcast editável, e o mapa de Contatos igual aos outros (zoom, ficha lateral no computador e embaixo no celular).
+- **O quê:** `contatosData.ts` e `ContatosMap.tsx` retirados; tabelas novas (migração 0061), API, Produção → Contatos e Mapa → Contatos. Regras e passos em `contatos-defesas-civis.md`.
+- **Decisões do usuário (28/12, 13h34):** editam Administrador, Técnico em Meteorologia e Operador CEMADEN-RJ; todas as contas com login consultam. Rio de Janeiro, Angra dos Reis e Petrópolis são autônomos nos dois canais; os demais não são autônomos no Cell Broadcast. No SMS continua a lista que já existia, de 44 municípios.
+- **Verificado:** suíte do servidor (382 testes, 11 novos) em Python 3.9 com SQLite; build do site conferido; telas no navegador com dados fictícios, em computador e celular; importação dos dados reais ensaiada num banco local descartado.
+- **Aprovação:** o usuário aprovou a publicação em 28/12 às 13h34.
+- **Publicação (28/12):** código do commit cdb7473. Os arquivos do servidor foram conferidos antes, iguais à `main` e1998d9. 13h45, `CONTATOS_CHAVE` no `.env`; 13h46 a 13h47, 12 arquivos do servidor e migração 0061; 13h47, carga de 92 municípios e 11 REDECs; 13h48 a 13h49, site (163 arquivos, stub só no Suporte); 13h56, arquivos do site de versões anteriores retirados do servidor. O service worker passou a v4, para os aparelhos descartarem o site anterior.
+- **Biblioteca:** nada foi instalado; o servidor já tinha a `cryptography` 36.0.1.
+- **Falha passageira:** às 13h46 uma chamada à API deu erro durante a troca de `core/models.py`; não se repetiu.
+- **Conferido em produção:** páginas e API pública respondendo; lista, registro e ficha de contatos recusados sem login (403).
+- **Não conferido:** abrir, editar e conferir ficha com login, e o mapa de Contatos com login.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr25`: `api/urls.py` primeiro, `municipio_redec.json` junto com `monitoramento_views.py` e `livro.py`, `core/models.py` por último. Não devolver o site anterior. As tabelas podem ficar.
+
 ## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (NÃO publicado)
 
 - **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
 - **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
 - **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
-- **Verificado:** suíte completa do servidor (373 testes, já com a `main` dbcbe8f) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Verificado:** suíte completa do servidor (384 testes, já com a `main` 28cc77b) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
 - **Pendências:** publicar e fazer o primeiro envio real.
