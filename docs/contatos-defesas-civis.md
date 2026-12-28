@@ -1,4 +1,4 @@
-# Contatos das Defesas Civis (28/12/2026)
+# Contatos das Defesas Civis (no ar desde 28/12/2026)
 
 Contatos de prefeitos, gestores municipais e coordenadores das REDECs, com a autonomia de envio de cada município.
 
@@ -27,9 +27,7 @@ Os contatos saíram do código e passaram para o banco, cifrados e abertos só c
 - **Autonomia:** SMS (Idap) e Cell Broadcast são marcados em separado. A do Cell Broadcast saiu de `municipio_redec.json` e vale também no Nível de Monitoramento e no Livro de ocorrências.
 
 ## Publicação
-1. **Biblioteca de cifra (sem pip no servidor):** baixar os pacotes para Python 3.9 e enviar o conteúdo por SFTP a `~/.local/lib/python3.9/site-packages`:
-   `pip download --no-deps --python-version 3.9 --platform manylinux2014_x86_64 --only-binary=:all: cryptography==43.0.3 cffi==1.17.1 pycparser==2.22`
-   Conferir antes se o servidor já os tem.
+1. **Biblioteca de cifra:** o servidor já tem a `cryptography` 36.0.1 (conferido em 28/12/2026); nada a instalar.
 2. **Chave:** gerar com o comando do `.env.example`, gravar em `CONTATOS_CHAVE` e entregar a cópia ao responsável. Não mostrar na conversa.
 3. **Código:** `core/models.py`, `core/contatos.py` e a migração 0061; `migrate`; depois `config/settings.py`, `core/livro.py`, `core/niveis_monitoramento.py`, `core/data/municipio_redec.json`, `api/permissoes.py`, `api/contatos_views.py`, `api/monitoramento_views.py`, `api/admin_views.py` e, por último, `api/urls.py`.
 4. **Dados:** `POST /api/admin/run/` com `{"action": "importar_contatos", "dados": {...}}` (formato em `core/contatos.py`). Simula por padrão; conferir 92 municípios e 11 REDECs e repetir com `"simular": false`. O arquivo de origem fica fora do repositório e é apagado depois.

@@ -1310,9 +1310,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Situação dos 14 convites de 25/12, antes do reenvio:** 10 confirmados e 4 aguardando; os links desses vencem em 01/01/2027.
 - **Pendência:** desativar a conta compartilhada `tecnico` quando todos os técnicos tiverem confirmado (decisão do usuário).
 
-## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (não publicado)
+## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (PR 25, publicado às 13h49)
 
 - **Pedido:** contatos no banco, criptografados, com uma aba na Produção para atualizar por regional a cada 3 meses, a autonomia de SMS e de Cell Broadcast editável, e o mapa de Contatos igual aos outros (zoom, ficha lateral no computador e embaixo no celular).
 - **O quê:** `contatosData.ts` e `ContatosMap.tsx` retirados; tabelas novas (migração 0061), API, Produção → Contatos e Mapa → Contatos. Regras e passos em `contatos-defesas-civis.md`.
 - **Decisões do usuário (28/12, 13h34):** editam Administrador, Técnico em Meteorologia e Operador CEMADEN-RJ; todas as contas com login consultam. Rio de Janeiro, Angra dos Reis e Petrópolis são autônomos nos dois canais; os demais não são autônomos no Cell Broadcast. No SMS continua a lista que já existia, de 44 municípios.
-- **Verificado:** suíte do servidor (382 testes, 11 novos) em Python 3.9 com SQLite; build do site conferido; telas no navegador com dados fictícios, em computador e celular; importação dos dados reais ensaiada num banco local descartado. Não testado: MySQL, a biblioteca de cifra na HostGator e o mapa de fundo, que o ambiente de teste não alcança.
+- **Verificado:** suíte do servidor (382 testes, 11 novos) em Python 3.9 com SQLite; build do site conferido; telas no navegador com dados fictícios, em computador e celular; importação dos dados reais ensaiada num banco local descartado.
+- **Aprovação:** o usuário aprovou a publicação em 28/12 às 13h34.
+- **Publicação (28/12):** código do commit cdb7473. Os arquivos do servidor foram conferidos antes, iguais à `main` e1998d9. 13h45, `CONTATOS_CHAVE` no `.env`; 13h46 a 13h47, 12 arquivos do servidor e migração 0061; 13h47, carga de 92 municípios e 11 REDECs; 13h48 a 13h49, site (163 arquivos, stub só no Suporte); 13h56, arquivos do site de versões anteriores retirados do servidor. O service worker passou a v4, para os aparelhos descartarem o site anterior.
+- **Biblioteca:** nada foi instalado; o servidor já tinha a `cryptography` 36.0.1.
+- **Falha passageira:** às 13h46 uma chamada à API deu erro durante a troca de `core/models.py`; não se repetiu.
+- **Conferido em produção:** páginas e API pública respondendo; lista, registro e ficha de contatos recusados sem login (403).
+- **Não conferido:** abrir, editar e conferir ficha com login, e o mapa de Contatos com login.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr25`: `api/urls.py` primeiro, `municipio_redec.json` junto com `monitoramento_views.py` e `livro.py`, `core/models.py` por último. Não devolver o site anterior. As tabelas podem ficar.
