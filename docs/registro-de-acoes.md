@@ -1335,3 +1335,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas públicas e API em 200, os 163 arquivos do site iguais aos compilados, texto "Reenviar ao Telegram" presente, `sw.js` em v4, nenhum dado de contatos nos arquivos e nenhum erro novo no servidor. A área com login não foi aberta.
 - **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr23b` e site em `C:\Users\antho\tmp-build\backup-pr23b-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade). **Não usar** `deploy-pr23` nem `backup-pr23-site`: são de antes do PR 25 e contêm os contatos.
 - **Pendência:** primeiro envio real, pelo usuário, no grupo PainelIntegradoCemadenRJ.
+
+## 28/12/2026 — Histórico do repositório reescrito
+
+- **O quê:** `git filter-repo` retirou um arquivo de dados do histórico de 12 branches. Pedido do usuário em 28/12 às 13h34.
+- **Efeito:** o número dos commits mudou. Os citados neste diário antes desta entrada valem para o histórico antigo; a tabela de equivalência (antigo e novo) está nos arquivos do projeto. O conteúdo atual de cada branch é o mesmo, fora o arquivo retirado.
+- **Regra:** não fazer push de clones anteriores a 28/12/2026, 14h20. Clonar de novo, ou `git fetch` e `git reset --hard origin/<branch>` depois de guardar o que não foi enviado.
+- **Conferido:** clone novo sem o arquivo em nenhum branch; quantidade de commits igual, antes e depois, em cada um.
+- **Para desfazer:** cópia completa de antes da mudança no computador do usuário (`tmp-build\backup-git-antes-da-limpeza.git`).
