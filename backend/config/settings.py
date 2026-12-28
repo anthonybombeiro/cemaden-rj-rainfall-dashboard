@@ -263,6 +263,8 @@ FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
 AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
 # Grupo que recebe o informativo meteorológico. Sem ele ou sem o token, o botão de envio não aparece.
 TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
+# Grupo que recebe os avisos do robô (core/avisos_robo.py: previsão atrasada, livro e checklist). Vazio = o robô avisa só por e-mail.
+TELEGRAM_ROBO_CHAT_ID = os.environ.get("TELEGRAM_ROBO_CHAT_ID", "")
 
 # Radar meteorológico de Petrópolis (radar-morin, CEMADEN-RJ): o equipamento envia por FTP um PNG transparente (máximo de refletividade) a cada 5 min
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.

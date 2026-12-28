@@ -29,7 +29,6 @@ Pedido do usuário em 24/12/2026. Hoje os dois são feitos fora do painel, com n
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
-* Item "Revisar e enviar a previsão" do checklist: 15h30 ou 16h?
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
 * Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Falta fazer o primeiro envio real e trocar para o grupo oficial. Depois, levar o botão para previsão, avisos e acumulados.
 * WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).

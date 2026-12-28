@@ -1291,10 +1291,22 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não conferido:** o aviso de previsão atrasada, que só pode sair a partir das 16h30, e o botão "Lembrar em 30 min" com login, para não gravar dado fictício.
 - **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr14`: devolver `api/admin_views.py` primeiro e `core/models.py` por último, depois retirar os três módulos novos de `core`; as tabelas novas podem ficar. Site em `C:\Users\antho\tmp-build\backup-pr14-site`, sem enviar o `htaccess.copia`. Para só parar os avisos, desmarcar "Ativo" em Admin → Configuração dos avisos do robô.
 
+## 28/12/2026 — Previsão às 16h no checklist e avisos do robô no grupo do Telegram (PR 24, publicado às 12h10)
+
+- **Pedido:** o usuário decidiu, em 28/12 às 12h05, mudar o item do checklist para 16h, como o robô, e mandar os avisos também para o grupo do Telegram do painel.
+- **O quê:** em `core/plantao.py`, "Revisar e enviar a previsão" passa de 15h30 para 16h, e "Salvar a previsão no documento" de 15h40 para 16h10, para vir depois (escolha nossa, avisada ao usuário). `core/avisos_robo.py` manda também ao grupo de `TELEGRAM_ROBO_CHAT_ID` (`.env` do servidor), com a função `core.telegram.enviar_texto` do PR 15.
+- **Sem nomes no grupo (escolha nossa, avisada ao usuário):** quem adiou, quem entrou e quem marcou vão só no e-mail.
+- **Verificado antes:** testes do servidor com o Telegram simulado. Sem migração e sem mudança no site.
+- **Publicação (28/12):** código do commit e86d383. Os 5 arquivos do servidor foram conferidos antes, iguais à `main` cedaa84. 12h10, `config/settings.py`, `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py` e `core/plantao.py`; em seguida, a linha `TELEGRAM_ROBO_CHAT_ID` no `.env`.
+- **Grupo:** PainelIntegradoCemadenRJ, hoje o mesmo de `TELEGRAM_INFORMATIVO_CHAT_ID`. O robô é membro e o grupo deixa os membros escreverem.
+- **Conferido em produção:** API em 200, arquivos do servidor iguais ao commit e o checklist com 16h00 e 16h10.
+- **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
+
 ## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (NÃO publicado)
 
 - **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
 - **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
 - **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
-- **Verificado:** suíte completa do servidor (369 testes, já com a `main` cedaa84) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Verificado:** suíte completa do servidor (373 testes, já com a `main` dbcbe8f) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
 - **Pendências:** publicar e fazer o primeiro envio real.
