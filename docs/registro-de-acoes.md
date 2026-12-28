@@ -1277,3 +1277,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção, só por leitura:** páginas e API pública em 200; as rotas do livro e das pendências sem login recusam com 403; Plantão e Livro abertos com login no turno atual, em 25/12 (sem registro) e em 21/12 (formato antigo, texto preservado). **Não testado em produção:** salvar, marcar checklist, registrar envio ou pendência e enviar e-mail, para não gravar dado fictício.
 - **Pendências:** cadastrar a assinatura em Admin → Configuração do plantão (o e-mail está saindo sem ela); preencher o nome completo dos usuários (sem ele aparece o login, como "anthony"); num turno passado sem registro, conferir o nome sugerido, que é o de quem abriu a tela; decidir se o e-mail do painel substitui o do técnico.
 - **Para desfazer:** site em `C:\Users\antho\tmp-build\backup-pr13-site` (sem enviar o `htaccess.copia`) e servidor em `C:\Users\antho\tmp-build\backup-pr13`: devolver `api/urls.py` primeiro e `core/models.py` por último, depois retirar `core/livro.py`. As colunas novas não aceitam vazio e o código antigo não as preenche: ao voltar o código, salvar um livro ou marcar o checklist pode falhar enquanto as migrações não forem desfeitas também.
+
+## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (NÃO publicado)
+
+- **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
+- **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
+- **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
+- **Verificado:** suíte completa do servidor (350 testes) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Pendências:** publicar e fazer o primeiro envio real.
