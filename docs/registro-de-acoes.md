@@ -1146,8 +1146,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
 - **Aprovação:** o usuário confirmou o segundo modelo e autorizou a publicação em 24/12 às 23h20.
 - **Publicação (24/12):** servidor primeiro, por SFTP (`ingestion/seirhi.py`, `config/settings.py`, `api/admin_views.py`; os dois últimos estavam iguais aos do GitHub e receberam só as linhas deste PR). O servidor alcança `seirhi.inea.rj.gov.br`: leitura das 23h30 sem erros, com 229 praias classificadas, 70 sem classificação e 315 pontos interiores. Depois o site (141 arquivos), sem a arte e o Suporte da Meteorologia, no ar às 23h32; páginas públicas respondendo 200.
-- **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
-- **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
+- **Conferido em produção (24/12, painel logado):** as três fontes de Mapa → Hidrologia (299 praias, 315 pontos de águas interiores, 190 estações nas bacias) e a aba Rios, lagoas e reservatórios (315 pontos; 250 sem os atrasados). Em 25/12, às 06h28, o usuário testou e confirmou que tudo funciona.
+- **Modelo aprovado:** `docs/modelo-hidrologia-24-12/01` a `06` (praias e águas com dados reais, águas só em parte; estações da imagem de bacias fictícias).
+- **Fora desta publicação:** o trabalho local em perfis e usuários (publicado depois, em 25/12).
+- **Para desfazer:** desde 25/12 há publicações mais novas por cima. Reverter o commit `ec1a9b5` na `main` e publicar de novo; não voltar pelas cópias antigas (`backup-pr12`; `deploy-2112\out` já foi substituída), que apagariam o que veio depois.
 - **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.
 
 ## 24/12/2026 — Artes novas de acumulados e aviso, e registro de dado tirado da publicação (publicado em 24/12)
@@ -1182,6 +1184,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** o arquivo do site é idêntico ao do GitHub, inclusive depois da publicação das 02h41, e o usuário gerou uma arte com os símbolos novos.
 - **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
 - **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
+
+## 25/12/2026 — Documentação do mapa da Hidrologia conferida e completada
+
+- **Por quê:** o usuário perguntou se a regra de registrar tudo na documentação foi seguida na publicação de 24/12.
+- **O que já estava, no próprio PR 12:** este diário, `balneabilidade-inea.md` e `fontes-de-dados.md`.
+- **O que faltava e entrou agora:** a carona do SEIRHI em `operacao-cron-e-producao.md`, a linha no índice (`docs/README.md`), as imagens do modelo aprovado, a conferência final em produção e a forma certa de desfazer.
+- **Verificado:** só documentação; nenhum código, servidor ou site foi alterado.
 
 ## 25/12/2026 — Laje do Muriaé fora do mapa dos acumulados e nomes oficiais dos municípios no painel inteiro (PR 20)
 
@@ -1239,6 +1248,20 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Ficaram de fora:** duas contas genéricas ativas do painel antigo (uma parece sobra de teste de segurança, com perfil de administrador) e a conta repetida.
 - **Conferido:** as 14 aparecem como "aguardando confirmação do e-mail", e o servidor de e-mail aceitou os 14 envios. A chegada à caixa de cada pessoa não dá para confirmar daqui. Os links vencem em 01/01/2027; depois disso, usar "Reenviar convite".
 - Nomes e e-mails não ficam aqui: o repositório é público.
+
+## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, publicado em 28/12/2026 às 11h15)
+
+- **Pedido do usuário:** ao terminar o informativo, apertar um botão e a mensagem ir sozinha para o grupo do Telegram; se possível, também para um canal do WhatsApp.
+- **O quê:** ação `telegram` em `api/informativo_views.py`, envio em `core/telegram.py`, botão com confirmação no `InformativoPanel.tsx`. Sem migração. Muda a regra antiga "o painel não envia nada", só para o Telegram e só quando alguém aperta o botão.
+- **Configuração:** `AVISOS_TELEGRAM_BOT_TOKEN` (o mesmo dos avisos de risco) e `TELEGRAM_INFORMATIVO_CHAT_ID` no `.env`. Sem os dois, o botão não aparece. Passo a passo em `envio-telegram.md`.
+- **WhatsApp:** não há conexão oficial para publicar em canais; a de grupos aceita até 8 participantes. Nada foi feito; sugestão registrada na lista de tarefas.
+- **Junção:** `main` f67beae trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
+- **Verificado:** depois da junção, a suíte completa do servidor (334 testes) passa, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
+- **Aprovação:** o usuário criou o robô e o grupo de teste e aprovou a publicação em 28/12 às 10h57.
+- **Publicação (28/12):** código do commit 3337395. 11h13, 3 arquivos do servidor (`core/telegram.py` novo, `config/settings.py` e `api/informativo_views.py`; os dois existentes foram conferidos antes, iguais à `main` f67beae). 11h14 a 11h15, site (162 arquivos, stub só no Suporte). Sem migração. As duas variáveis já estavam no `.env`, com formato correto.
+- **Conferido em produção:** páginas públicas e API em 200, nenhum erro 500 e o texto do botão presente no site. A área com login não foi aberta.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr15` (devolver os dois arquivos e depois retirar `core/telegram.py`) e site em `C:\Users\antho\tmp-build\backup-pr15-site`.
+- **Pendências:** primeiro envio real, para o grupo de teste (mostra se o token vale e se a HostGator alcança `api.telegram.org`); depois, trocar o número pelo do grupo oficial.
 
 ## 24 e 25/12/2026 — Livro de ocorrências em duas seções, no formato dos e-mails da equipe (no PR 13, NÃO publicado)
 
