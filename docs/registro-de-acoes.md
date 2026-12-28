@@ -1278,10 +1278,23 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** cadastrar a assinatura em Admin → Configuração do plantão (o e-mail está saindo sem ela); preencher o nome completo dos usuários (sem ele aparece o login, como "anthony"); num turno passado sem registro, conferir o nome sugerido, que é o de quem abriu a tela; decidir se o e-mail do painel substitui o do técnico.
 - **Para desfazer:** site em `C:\Users\antho\tmp-build\backup-pr13-site` (sem enviar o `htaccess.copia`) e servidor em `C:\Users\antho\tmp-build\backup-pr13`: devolver `api/urls.py` primeiro e `core/models.py` por último, depois retirar `core/livro.py`. As colunas novas não aceitam vazio e o código antigo não as preenche: ao voltar o código, salvar um livro ou marcar o checklist pode falhar enquanto as migrações não forem desfeitas também.
 
+## 28/12/2026 — Robô de avisos: previsão atrasada, livro de ocorrências e checklist (PR 14, feito em 24 e 25/12, publicado em 28/12 às 11h41)
+
+- **Por quê:** o usuário pediu, em 24/12, um robô que avise quando a previsão do tempo atrasar e diga por quê (adiada no painel ou esquecida) e, depois, que acompanhe também o envio do livro de ocorrências e o checklist.
+- **O quê:** `core/pontualidade_previsao.py` avisa às 16h30 e às 18h e quando a previsão atrasada é concluída; `core/fechamento_plantao.py` confere às 07h30 o plantão que terminou e manda um e-mail só se houver pendência; `core/avisos_robo.py` faz o envio. O clique em "Lembrar em 30 min" e o primeiro e o último acesso de cada usuário no dia passam a ser gravados. Regras em `robo-de-avisos.md`.
+- **Decisões do usuário:** aviso por e-mail agora, Telegram depois. **Ainda a confirmar:** prazo de 16h (o checklist diz 15h30), um só aviso por plantão e tolerância de 30 minutos.
+- **Equipe da previsão:** contas ativas dos tipos Meteorologista e Técnico em Meteorologia. A rota nova `previsao-adiar` está na área Meteorologia de `api/permissoes.py`.
+- **Verificado antes:** 367 testes do servidor e build do site, já com os PRs 13 e 15. Banco de teste SQLite.
+- **Aprovação:** o usuário autorizou a publicação em 28/12 às 11h17 e definiu um único destinatário, por enquanto. O e-mail fica só no Admin: o repositório é público.
+- **Publicação (28/12):** código do commit 79da10c. Os 6 arquivos existentes no servidor foram conferidos antes, iguais à `main` 415a2a9. 11h39, `core/models.py` e migração `0060_robo_avisos` (depende da `0056_pendencia_tecnica`), aplicada pela sessão de administrador; em seguida `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py`, `api/permissoes.py`, `core/admin.py`, `api/views.py`, `api/auth_views.py` e `api/admin_views.py`; 11h40 a 11h41, site (162 arquivos, stub só no Suporte); 11h41, configuração criada no Admin. Crontab e `.env` não mudaram.
+- **Conferido em produção:** páginas e API públicas em 200; adiar sem login recusado com 403; painel abrindo e gravando a presença; primeira rodada do robô às 11h43, com o fechamento de 27/12 gravado (livro não enviado pelo painel e 19 itens do checklist sem marca) e o e-mail aceito pelo servidor.
+- **Não conferido:** o aviso de previsão atrasada, que só pode sair a partir das 16h30, e o botão "Lembrar em 30 min" com login, para não gravar dado fictício.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr14`: devolver `api/admin_views.py` primeiro e `core/models.py` por último, depois retirar os três módulos novos de `core`; as tabelas novas podem ficar. Site em `C:\Users\antho\tmp-build\backup-pr14-site`, sem enviar o `htaccess.copia`. Para só parar os avisos, desmarcar "Ativo" em Admin → Configuração dos avisos do robô.
+
 ## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (NÃO publicado)
 
 - **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
 - **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
 - **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
-- **Verificado:** suíte completa do servidor (350 testes) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Verificado:** suíte completa do servidor (369 testes, já com a `main` cedaa84) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
 - **Pendências:** publicar e fazer o primeiro envio real.

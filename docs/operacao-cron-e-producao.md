@@ -261,3 +261,7 @@ quando o aviso do navegador (push) está ativado. Medido no navegador local: 0 r
 * **Como conferir:** `https://cemadenrj.preserve.rio.br/seirhi-estado.json` deve ter `erros` vazio e `tentado_em` de menos de 3 h e pouco. O painel avisa quando a última leitura tem mais de 2 dias.
 * **Cuidado ao publicar o site:** esses três arquivos são gerados no servidor. Não apagar nem enviar cópias por cima.
 * O robô do GitHub que lia o PDF (`balneabilidade-inea.yml`) ficou só manual. Detalhes em `balneabilidade-inea.md`.
+
+## Robô de avisos de carona no cron (PR 14, no ar desde 28/12/2026)
+* `ingest cemaden_mctic` (`3-59/5`, 120 s) também roda `core.pontualidade_previsao.verificar` e `core.fechamento_plantao.verificar`. Nenhuma linha nova no crontab. Escolhido pelo tempo limite longo: o envio de e-mail pode levar até 25 s, o mesmo limite do cron do INEA.
+* Se essa linha do cron parar, os avisos param. Falha de e-mail é tentada de novo na passada seguinte e nunca derruba a ingestão. Regras e configuração em `robo-de-avisos.md`.
