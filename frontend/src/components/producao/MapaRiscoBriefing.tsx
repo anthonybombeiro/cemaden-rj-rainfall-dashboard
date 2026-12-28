@@ -11,15 +11,17 @@ const ALTURA = 520;
 const SEM_NIVEL = "#cbd5e1";
 type Desenho = { municipios: { chave: string; d: string }[]; redecs: string[] };
 let pronto: Promise<Desenho> | null = null;
+let guardado: Desenho | null = null; // já carregado: o mapa nasce desenhado, senão a arte seria medida com o espaço vazio no lugar dele
 
 function carregar(): Promise<Desenho> {
   pronto ??= Promise.all(["/rj_municipios.geojson", "/redecs.geojson"].map((u) => fetch(u).then((r) => r.json() as Promise<GeoJsonFeatureCollection>)))
     .then(([mun, redecs]) => {
       const proj = makeProjector(computeBBox(mun), LARGURA, ALTURA, 8);
-      return {
+      guardado = {
         municipios: mun.features.map((f) => ({ chave: f.properties.nomeNormalizado, d: geometryToPath(f.geometry, proj) })),
         redecs: redecs.features.map((f) => geometryToPath(f.geometry, proj)),
       };
+      return guardado;
     })
     .catch((e) => {
       pronto = null; // tenta de novo na próxima vez
@@ -30,7 +32,7 @@ function carregar(): Promise<Desenho> {
 
 /** Contornos dos municípios e das REDECs, carregados uma vez. null = ainda carregando (ou falhou). */
 export function useDesenhoRj(): Desenho | null {
-  const [desenho, setDesenho] = useState<Desenho | null>(null);
+  const [desenho, setDesenho] = useState<Desenho | null>(guardado);
   useEffect(() => {
     let vivo = true;
     carregar().then((d) => vivo && setDesenho(d)).catch(() => undefined);
