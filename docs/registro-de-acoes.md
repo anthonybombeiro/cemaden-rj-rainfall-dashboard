@@ -1351,3 +1351,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** Produção → Usuários (banco de produção). Sem mudança de código. Nomes e e-mails não são anotados aqui, porque o repositório é público.
 - **Como foi verificado:** antes, a lista de contas foi lida para não repetir ninguém; depois, a lista tinha 34 contas, com os tipos pedidos. O servidor de e-mail aceitou os 12 convites; a chegada à caixa de entrada não pode ser vista daqui.
 - **Pendências:** os links dos convites valem 7 dias (até 04/01/2027). Quem não confirmar precisa de "Reenviar convite".
+
+## 28/12/2026 — Informativo: enviar a imagem ao Telegram (não publicado)
+
+- **Pedido do usuário (28/12, 18h47):** o envio pelo botão funcionou, mas saiu o texto, e o que a equipe manda nos grupos é a imagem. Enviar a imagem na composição, na tela Compartilhar e no reenvio.
+- **O quê:** os botões do Telegram abrem a arte, e o envio sai de lá com a imagem mostrada, no computador e no celular. No celular, "Compartilhar imagem" continua, para o WhatsApp. A ação `telegram` aceita `imagem` (PNG ou JPEG, até 10 MB) e usa `sendPhoto`. Sem migração.
+- **Decisões nossas:** o primeiro envio sai sem legenda; o reenvio leva o aviso na legenda; informativo vencido abre em "só texto", porque o radar da arte é o de agora.
+- **Onde:** `core/telegram.py`, `api/informativo_views.py`, `ShareModal.tsx`, `PublicarInformativo.tsx`, `InformativoPanel.tsx`, `lib/informativo.ts`, `lib/shareExport.ts`.
+- **Verificado:** testes do servidor e tela no navegador (computador e celular), com o Telegram e o radar simulados: envio, recusa, clique repetido, reenvio e informativo vencido.
+- **Pendências:** aprovação e publicação (servidor primeiro, depois o site); envio real da imagem; grupo oficial.
