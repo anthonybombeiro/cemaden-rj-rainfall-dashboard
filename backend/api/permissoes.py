@@ -49,11 +49,11 @@ ROTAS = {
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "avisos-risco-avisos": "aviso_*", "avisos-risco-atualizar": "aviso_*", "avisos-risco-boletins": "aviso_*",
 }
-SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "avisos-risco-telegram", "avisos-risco-telegram-canal"}
+SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "usuario-convite", "avisos-risco-telegram", "avisos-risco-telegram-canal"}
 # Não gravam dado do painel (coleta, prévia de texto), são da própria conta ou têm chave própria.
 LIVRES = {
     "informativos-previa", "refresh-now", "refresh-redemet", "refresh-sirenes", "ingest-readings", "admin-run",
-    "auth-login", "auth-logout", "auth-profile", "auth-change-password", "auth-agir-como",
+    "auth-login", "auth-logout", "auth-confirmar", "auth-profile", "auth-change-password", "auth-agir-como",
 }
 
 
