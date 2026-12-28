@@ -12,7 +12,7 @@
  * "esqueleto" do app (HTML/JS/CSS/ícones) é cacheado, nunca dado.
  */
 
-const CACHE_VERSION = "cemadenrj-v3";
+const CACHE_VERSION = "cemadenrj-v4"; // v4 (28/12/2026): apaga dos aparelhos os arquivos do site anterior
 const APP_SHELL = ["/", "/manifest.json", "/favicon.ico", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

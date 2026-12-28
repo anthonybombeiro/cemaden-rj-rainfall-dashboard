@@ -93,6 +93,7 @@ ACOES_PERMITIDAS = {
     "auditoria_precip",
     "floodhub_validacao",
     "macae_portal",
+    "importar_contatos",
 }
 
 
@@ -704,6 +705,13 @@ class AdminOpsView(APIView):
                 dias = str((request.data or {}).get("dias") or 14)
                 resp = FloodHubValidacaoView().get(SimpleNamespace(query_params={"dias": dias}))
                 saida.write(json_module.dumps(resp.data, ensure_ascii=False, default=str))
+            elif action == "importar_contatos":  # carga inicial dos contatos cifrados; simula por padrão e nunca devolve os dados
+                import json as json_module
+
+                from core.contatos import importar
+
+                b = request.data
+                saida.write(json_module.dumps(importar(b.get("dados") or {}, "importação", simular=b.get("simular") is not False, substituir=b.get("substituir") is True)))
             elif action == "create_user":
                 from django.contrib.auth import get_user_model
 

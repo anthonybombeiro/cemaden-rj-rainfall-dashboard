@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from core import informativos as inf
 from core import plantao
+from core.contatos import autonomos
 from core.niveis_monitoramento import municipios_redec
 from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
 
@@ -53,8 +54,8 @@ CANAIS_ENVIO = ("Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast")  # iguais aos d
 
 
 def municipios_autonomos() -> list[str]:
-    """Municípios que enviam pela própria conta na Idap e no Cell Broadcast (decisão de 27/10/2026, em municipio_redec.json)."""
-    return sorted(m for m, d in municipios_redec().items() if d.get("autonomo_dca"))
+    """Municípios que enviam pela própria conta na Idap e no Cell Broadcast (decisão de 27/10/2026). Editável em Produção → Contatos."""
+    return sorted(autonomos("autonomo_dca"))
 
 
 def nomes_dos_tecnicos() -> list[str]:

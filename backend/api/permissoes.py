@@ -20,11 +20,12 @@ AREAS = {
     "aviso_meteorologico": "Severidade meteorológica",
     "aviso_incendio": "Incêndio florestal",
     "estacoes": "Suspender e reativar estações",
+    "contatos": "Contatos das Defesas Civis e autonomia de envio",
     "administracao": "Usuários, Telegram e manutenção",
 }
 TIPOS: dict[str, list[str]] = {
     ADMIN: list(AREAS),
-    OPERADOR: ["nivel", "estacoes"],
+    OPERADOR: ["nivel", "estacoes", "contatos"],
     "geologo": ["nivel", "geologia", "aviso_geologico", "estacoes"],
     "hidrologo": ["nivel", "hidrologia", "aviso_hidrologico", "estacoes"],
     "meteorologista": ["nivel", "meteorologia", "aviso_meteorologico", "aviso_incendio", "estacoes"],
@@ -48,6 +49,7 @@ ROTAS = {
     "recomendacao-list": "geologia", "recomendacao-detail": "geologia", "acionamento-municipio-list": "geologia", "acionamento-municipio-detail": "geologia",
     "notas-hidrologicas": "hidrologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
+    "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "avisos-risco-avisos": "aviso_*", "avisos-risco-atualizar": "aviso_*", "avisos-risco-boletins": "aviso_*",
 }
 SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "usuario-convite", "avisos-risco-telegram", "avisos-risco-telegram-canal"}

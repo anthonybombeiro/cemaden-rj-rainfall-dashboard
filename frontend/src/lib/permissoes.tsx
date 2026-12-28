@@ -7,7 +7,7 @@ import type { AuthUser } from "@/lib/api";
 /** Áreas que um tipo de acesso pode editar. A tabela é a do servidor (backend/api/permissoes.py), que recusa a gravação de qualquer forma;
  * aqui só se decide o que mostrar. */
 export type Area =
-  | "nivel" | "meteorologia" | "geologia" | "hidrologia" | "estacoes" | "administracao"
+  | "nivel" | "meteorologia" | "geologia" | "hidrologia" | "estacoes" | "contatos" | "administracao"
   | "aviso_hidrologico" | "aviso_geologico" | "aviso_meteorologico" | "aviso_incendio";
 
 type Permissoes = { pode: (area: Area) => boolean; veEdicao: boolean };

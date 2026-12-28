@@ -1,6 +1,6 @@
 /**
  * Lista canônica de 92 municípios do Estado do Rio de Janeiro (IBGE).
- * Fonte: MUNICIPIOS_CONTATOS em contatosData.ts (verificado contra GeoJSON).
+ * Fonte: core/data/municipio_redec.json (verificado contra GeoJSON).
  *
  * Esta é a "fonte da verdade" para nomes de municípios em todo o painel.
  * Todos os componentes devem normalizar entradas para este conjunto.
