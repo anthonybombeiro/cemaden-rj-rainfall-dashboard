@@ -1,6 +1,8 @@
 # Robô de avisos
 
-Dois avisos por e-mail: **previsão atrasada** e **fechamento do plantão** (livro de ocorrências e checklist).
+Dois avisos, por e-mail e no grupo do Telegram: **previsão atrasada** e **fechamento do plantão** (livro de ocorrências e checklist).
+
+**E-mail × Telegram:** o e-mail leva tudo, inclusive nomes e acessos de cada pessoa. O grupo recebe um resumo **sem nomes**: o que falta e o motivo. Se só um dos dois sair, o aviso conta como dado e não é repetido; quando o Telegram falha, o e-mail diz o motivo; se nenhum sair, o robô tenta de novo em 5 minutos.
 
 # 1. Previsão atrasada
 
@@ -36,7 +38,8 @@ O histórico fica no Admin, em "Fechamentos do plantão". Livro enviado por fora
 # 3. Configuração e publicação
 
 ## Configuração (Django Admin → Configuração dos avisos do robô)
-* **Destinatários:** um e-mail por linha. Vazio = só grava o histórico.
+* **Destinatários:** um e-mail por linha. Vazio = não manda e-mail.
+* **Grupo do Telegram:** `TELEGRAM_ROBO_CHAT_ID` no `.env` do servidor, com o mesmo robô do informativo (`envio-telegram.md`). Vazio = não manda ao Telegram. É separado do grupo do informativo, mesmo que o número seja igual.
 * **Equipe:** não se configura aqui. São as contas ativas do tipo Meteorologista e Técnico em Meteorologia (Produção → Usuários). Só o adiamento de quem edita a Meteorologia é registrado.
 * **Ativo** desliga tudo; **Avisar previsão** e **Avisar plantão** desligam um só.
 
