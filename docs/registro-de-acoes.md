@@ -1232,12 +1232,20 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
 - **Aprovação e publicação:** o usuário confirmou o @cemadenrj às 07h55; no ar às 08h03, com o PR 21. Conferido em produção nas duas artes.
 
+## 25/12/2026 — Contas do painel antigo criadas no painel novo, com convite por e-mail
+
+- **O quê:** 14 contas criadas em Produção → Usuários, cada uma com o convite enviado. Tipos: 4 geólogos, 4 hidrólogos, 4 meteorologistas, 1 técnico em meteorologia e 1 usuário avançado.
+- **Aprovação:** o usuário conferiu a lista no chat, corrigiu três tipos de acesso e qual das duas contas de uma pessoa repetida usar, e autorizou o envio.
+- **Ficaram de fora:** duas contas genéricas ativas do painel antigo (uma parece sobra de teste de segurança, com perfil de administrador) e a conta repetida.
+- **Conferido:** as 14 aparecem como "aguardando confirmação do e-mail", e o servidor de e-mail aceitou os 14 envios. A chegada à caixa de cada pessoa não dá para confirmar daqui. Os links vencem em 01/01/2027; depois disso, usar "Reenviar convite".
+- Nomes e e-mails não ficam aqui: o repositório é público.
+
 ## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, NÃO publicado)
 
 - **Pedido do usuário:** ao terminar o informativo, apertar um botão e a mensagem ir sozinha para o grupo do Telegram; se possível, também para um canal do WhatsApp.
 - **O quê:** ação `telegram` em `api/informativo_views.py`, envio em `core/telegram.py`, botão com confirmação no `InformativoPanel.tsx`. Sem migração. Muda a regra antiga "o painel não envia nada", só para o Telegram e só quando alguém aperta o botão.
 - **Configuração:** `AVISOS_TELEGRAM_BOT_TOKEN` (o mesmo dos avisos de risco) e `TELEGRAM_INFORMATIVO_CHAT_ID` no `.env`. Sem os dois, o botão não aparece. Passo a passo em `envio-telegram.md`.
 - **WhatsApp:** não há conexão oficial para publicar em canais; a de grupos aceita até 8 participantes. Nada foi feito; sugestão registrada na lista de tarefas.
-- **Junção:** `main` 42e7953 trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
+- **Junção:** `main` f67beae trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
 - **Verificado:** depois da junção, a suíte completa do servidor (334 testes) passa, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
 - **Pendências:** criar o robô e o grupo de teste, testar o envio real e a saída da HostGator para `api.telegram.org`.

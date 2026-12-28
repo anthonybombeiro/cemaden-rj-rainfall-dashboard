@@ -7,7 +7,9 @@ Ele só aparece quando o servidor tem o robô e o grupo configurados.
 
 1. No Telegram, abrir o @BotFather, enviar `/newbot` e escolher o nome. Ele devolve o **token**.
 2. Criar um **grupo de teste**, colocar o robô nele e escrever no grupo `/start@nome_do_robo`.
-3. No próprio navegador, abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` e copiar o número de `"chat":{"id":…}`. O de grupo é negativo.
+3. No próprio navegador, abrir `https://api.telegram.org/bot123456789:AAExemplo/getUpdates`, trocando `123456789:AAExemplo` pelo token (colado na palavra `bot`, sem espaço e
+   sem `<` `>`), e copiar o número de `"chat":{"id":…}`. O de grupo é negativo.
+   Erro 404: token incompleto ou endereço montado errado. `"result":[]`: o robô ainda não recebeu mensagem; escrever de novo no grupo e atualizar a página.
 4. No `.env` do servidor, preencher:
    ```
    AVISOS_TELEGRAM_BOT_TOKEN=<token>
