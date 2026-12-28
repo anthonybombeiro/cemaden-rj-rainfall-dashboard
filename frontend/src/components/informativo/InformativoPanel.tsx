@@ -63,7 +63,7 @@ const ESTADO: Record<Resumo["estado"], { rotulo: string; cor: string }> = {
 };
 
 /** Aba Produção → Meteorologia: compõe o informativo (texto no modelo do grupo de operadores), acompanha a vigência de 6 h e o relógio do radar, e guarda o
- * histórico. O painel NÃO envia nada (SMS/WhatsApp/Telegram): registra o que a equipe enviou. */
+ * histórico. O painel só envia ao grupo do Telegram, pelo botão; nos outros canais registra o que a equipe enviou. */
 export default function InformativoPanel() {
   const [sub, setSub] = useState<Sub>("compor");
   const [abertoId, setAbertoId] = useState<number | null>(null);
@@ -274,6 +274,18 @@ function Compor({ id, onSalvo, onFechar, onPublicar }: { id: number | null; onSa
       return det ? salvarInformativo(det.id, corpo) : criarInformativo({ itens: preenchidos }).then((d) => salvarInformativo(d.id, corpo));
     }, "Rascunho salvo.");
   const acao = (a: "revisar" | "enviar") => () => executa(async () => { const base = det ?? (await criarInformativo({ itens: preenchidos })); if (!det || a === "enviar") await salvarInformativo(base.id, { itens: preenchidos, aproximacao_regioes: aprox.regioes, aproximacao_por: aprox.por, aproximacao_intensidade: aprox.intensidade, ...(manual || frases.length ? { texto } : { regenerar_texto: true }) }); return acaoInformativo(base.id, a); }, a === "enviar" ? "Envio registrado. Lembre: o painel não envia — copie o texto e envie nos canais." : "Marcado como revisado.");
+  // publica no grupo do Telegram e registra o envio. Se o Telegram falhar, o informativo recém-criado continua aberto como rascunho (sem criar outro na nova tentativa)
+  const enviarTelegram = () => {
+    if (!window.confirm("Enviar este informativo agora ao grupo do Telegram? A mensagem sai na hora para todos do grupo.")) return;
+    void executa(async () => {
+      if (det?.estado === "enviado") return acaoInformativo(det.id, "telegram");
+      const base = det ?? (await criarInformativo({ itens: preenchidos }));
+      if (!det) setDet(base);
+      await salvarInformativo(base.id, { itens: preenchidos, aproximacao_regioes: aprox.regioes, aproximacao_por: aprox.por, aproximacao_intensidade: aprox.intensidade, ...(manual || frases.length ? { texto } : { regenerar_texto: true }) });
+      return acaoInformativo(base.id, "telegram");
+    }, "Informativo enviado ao grupo do Telegram.");
+  };
+  const telegramLigado = det?.telegram_configurado ?? previa?.telegram_configurado ?? false;
   // "Registrar envio" só registra; "Registrar e Publicar" registra e já abre a arte do informativo (e o texto) para publicar
   const enviarEGerar = async () => { if ((await acao("enviar")()) && ultimo.current) onPublicar(ultimo.current); };
   const cancelar = () => {
@@ -390,10 +402,15 @@ function Compor({ id, onSalvo, onFechar, onPublicar }: { id: number | null; onSa
           <div className="flex flex-wrap gap-2 text-xs">
             <button type="button" disabled={ocupado} onClick={salvar} className="rounded border border-gray-300 bg-white px-3 py-2 font-medium hover:bg-gray-50 disabled:opacity-50">Salvar rascunho</button>
             {det?.estado !== "revisado" && <button type="button" disabled={ocupado || preenchidos.length === 0} onClick={acao("revisar")} className="rounded border border-sky-300 bg-sky-50 px-3 py-2 font-medium text-sky-900 hover:bg-sky-100 disabled:opacity-50">Marcar revisado</button>}
+            {telegramLigado && <button type="button" disabled={ocupado || preenchidos.length === 0} onClick={enviarTelegram} className="rounded bg-sky-700 px-3 py-2 font-medium text-white hover:bg-sky-600 disabled:opacity-50">{ocupado ? "Aguarde…" : "Enviar ao Telegram"}</button>}
             <button type="button" disabled={ocupado || preenchidos.length === 0} onClick={acao("enviar")} className="rounded bg-emerald-700 px-3 py-2 font-medium text-white hover:bg-emerald-600 disabled:opacity-50">Registrar envio</button>
             <button type="button" disabled={ocupado || preenchidos.length === 0} onClick={enviarEGerar} className="rounded border border-emerald-700 bg-white px-3 py-2 font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Registrar e Publicar</button>
             {det && <button type="button" disabled={ocupado} onClick={cancelar} className="rounded border border-red-300 bg-white px-3 py-2 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">Cancelar</button>}
           </div>
+        )}
+        {det?.telegram_enviado && <p className="text-xs text-sky-800">Enviado ao Telegram em {fmtDataHora(det.telegram_enviado.em)} por {det.telegram_enviado.por}.</p>}
+        {det?.estado === "enviado" && telegramLigado && !det.telegram_enviado && !!det.vigente_ate && new Date(det.vigente_ate) > new Date() && (
+          <button type="button" disabled={ocupado} onClick={enviarTelegram} className="mr-2 rounded bg-sky-700 px-3 py-2 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50">Enviar ao Telegram</button>
         )}
         {det?.estado === "enviado" && (
           <button type="button" disabled={ocupado} onClick={() => { if (window.confirm("Reabrir este informativo para edição? Ele deixa de ser o vigente até você registrar o envio de novo.")) { void executa(() => acaoInformativo(det.id, "reabrir"), "Informativo reaberto: edite e registre o envio de novo para torná-lo o vigente."); } }} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50 disabled:opacity-50">Reabrir para edição</button>
