@@ -12,6 +12,8 @@ import {
   fetchAcompanhamento,
   fetchEstatisticas,
   fetchInformativo,
+  ehReenvio,
+  enviarAoTelegram,
   fetchInformativos,
   INTENSIDADES,
   ItemRegiao,
@@ -276,9 +278,13 @@ function Compor({ id, onSalvo, onFechar, onPublicar }: { id: number | null; onSa
   const acao = (a: "revisar" | "enviar") => () => executa(async () => { const base = det ?? (await criarInformativo({ itens: preenchidos })); if (!det || a === "enviar") await salvarInformativo(base.id, { itens: preenchidos, aproximacao_regioes: aprox.regioes, aproximacao_por: aprox.por, aproximacao_intensidade: aprox.intensidade, ...(manual || frases.length ? { texto } : { regenerar_texto: true }) }); return acaoInformativo(base.id, a); }, a === "enviar" ? "Envio registrado. Lembre: o painel não envia — copie o texto e envie nos canais." : "Marcado como revisado.");
   // publica no grupo do Telegram e registra o envio. Se o Telegram falhar, o informativo recém-criado continua aberto como rascunho (sem criar outro na nova tentativa)
   const enviarTelegram = () => {
+    if (det?.estado === "enviado") {
+      const envio = enviarAoTelegram(det);
+      if (envio) void executa(() => envio, "Informativo enviado ao grupo do Telegram.");
+      return;
+    }
     if (!window.confirm("Enviar este informativo agora ao grupo do Telegram? A mensagem sai na hora para todos do grupo.")) return;
     void executa(async () => {
-      if (det?.estado === "enviado") return acaoInformativo(det.id, "telegram");
       const base = det ?? (await criarInformativo({ itens: preenchidos }));
       if (!det) setDet(base);
       await salvarInformativo(base.id, { itens: preenchidos, aproximacao_regioes: aprox.regioes, aproximacao_por: aprox.por, aproximacao_intensidade: aprox.intensidade, ...(manual || frases.length ? { texto } : { regenerar_texto: true }) });
@@ -409,8 +415,8 @@ function Compor({ id, onSalvo, onFechar, onPublicar }: { id: number | null; onSa
           </div>
         )}
         {det?.telegram_enviado && <p className="text-xs text-sky-800">Enviado ao Telegram em {fmtDataHora(det.telegram_enviado.em)} por {det.telegram_enviado.por}.</p>}
-        {det?.estado === "enviado" && telegramLigado && !det.telegram_enviado && !!det.vigente_ate && new Date(det.vigente_ate) > new Date() && (
-          <button type="button" disabled={ocupado} onClick={enviarTelegram} className="mr-2 rounded bg-sky-700 px-3 py-2 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50">Enviar ao Telegram</button>
+        {det?.estado === "enviado" && telegramLigado && (
+          <button type="button" disabled={ocupado} onClick={enviarTelegram} className="mr-2 rounded bg-sky-700 px-3 py-2 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50">{ehReenvio(det) ? "Reenviar ao Telegram" : "Enviar ao Telegram"}</button>
         )}
         {det?.estado === "enviado" && (
           <button type="button" disabled={ocupado} onClick={() => { if (window.confirm("Reabrir este informativo para edição? Ele deixa de ser o vigente até você registrar o envio de novo.")) { void executa(() => acaoInformativo(det.id, "reabrir"), "Informativo reaberto: edite e registre o envio de novo para torná-lo o vigente."); } }} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50 disabled:opacity-50">Reabrir para edição</button>
@@ -441,6 +447,8 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
   const [est, setEst] = useState<Estatisticas | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
+  const [enviando, setEnviando] = useState(false);
+  const [ok, setOk] = useState<string | null>(null);
   useEffect(() => {
     const q: Record<string, string> = { ano: String(ano), limite: "300" };
     if (estado) q.estado = estado;
@@ -451,6 +459,22 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
   const cancelar = (i: Resumo) => {
     const motivo = window.prompt(`Motivo do cancelamento do informativo nº ${i.numero}/${i.ano} (ele não é apagado):`);
     if (motivo) acaoInformativo(i.id, "cancelar", { motivo }).then(() => setRecarga((n) => n + 1)).catch((e) => setErro(e instanceof Error ? e.message : "Falha ao cancelar."));
+  };
+  const telegram = async (i: Resumo) => {
+    const envio = enviarAoTelegram(i);
+    if (!envio) return;
+    setEnviando(true);
+    setErro(null);
+    setOk(null);
+    try {
+      await envio;
+      setOk(`Informativo nº ${i.numero}/${i.ano} enviado ao grupo do Telegram.`);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setErro(`Informativo nº ${i.numero}/${i.ano}: ${e instanceof Error ? e.message : "falha ao enviar ao Telegram."}`);
+    } finally {
+      setEnviando(false);
+    }
   };
   const duplicar = async (id: number) => {
     try {
@@ -476,7 +500,13 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
         <a href={urlExportar(ano)} className="rounded border border-gray-300 bg-white px-3 py-1.5 font-medium hover:bg-gray-50">Exportar CSV</a>
       </div>
       {est && <p className="text-xs text-gray-600">{est.total} informativo(s) em {est.ano} (sem cancelados){Object.keys(est.por_regiao).length ? " · mais citadas: " + Object.entries(est.por_regiao).sort((a, b) => b[1].informativos - a[1].informativos).slice(0, 3).map(([r, v]) => `${nomeRegiao(r)} (${v.informativos})`).join(", ") : ""}</p>}
-      {erro && <p className="text-red-700">{erro}</p>}
+      {/* fixo na tela: a tabela é longa e o botão pode estar longe do topo */}
+      {(erro || ok) && (
+        <p role={erro ? "alert" : "status"} className={`fixed bottom-20 left-1/2 z-50 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-md border bg-white px-4 py-2.5 shadow-lg ${erro ? "border-red-300 text-red-700" : "border-emerald-300 text-emerald-800"}`}>
+          {erro ?? ok}
+          <button type="button" onClick={() => { setErro(null); setOk(null); }} className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50">Fechar</button>
+        </p>
+      )}
       {!lista ? <p className="text-gray-500">Carregando…</p> : lista.length === 0 ? <p className="text-gray-500">Nenhum informativo com esses filtros.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-left text-xs">
@@ -491,6 +521,7 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
                   <td className="pr-2">{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="whitespace-nowrap text-right">
                     <button type="button" onClick={() => onAbrir(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Abrir</button>
+                    {i.telegram_configurado && i.estado === "enviado" && <SePode area="meteorologia"><button type="button" disabled={enviando} onClick={() => telegram(i)} title={i.telegram_enviado ? `Último envio ao Telegram: ${fmtDataHora(i.telegram_enviado.em)}, por ${i.telegram_enviado.por}` : "Enviar o texto ao grupo do Telegram"} className="mr-1 rounded border border-sky-300 px-2 py-1 text-sky-800 hover:bg-sky-50 disabled:opacity-50">{ehReenvio(i) ? "Reenviar ao Telegram" : "Enviar ao Telegram"}</button></SePode>}
                     <SePode area="meteorologia"><button type="button" onClick={() => duplicar(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Duplicar</button></SePode>
                     <SePode area="meteorologia">{i.estado !== "cancelado" && <button type="button" onClick={() => cancelar(i)} title="Cancelar o informativo (não apaga; fica no histórico)" className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50">Cancelar</button>}</SePode>
                   </td>

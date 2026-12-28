@@ -79,6 +79,19 @@ def _no_telegram(i: InformativoMeteorologico) -> dict | None:
     return None
 
 
+def _vencido(i: InformativoMeteorologico, agora: dt.datetime) -> bool:
+    ate = _vigente_ate(i)
+    return ate is None or ate < agora
+
+
+def _cabecalho_reenvio(i: InformativoMeteorologico, vencido: bool) -> str:
+    """Primeira linha do reenvio: quem lê no grupo não pode tomar um informativo antigo pelo atual."""
+    emitido = i.emitido_em or i.enviado_em
+    if not vencido or not emitido:
+        return "🔁 REENVIO"
+    return f"🔁 REENVIO: informativo FORA DA VALIDADE, emitido em {timezone.localtime(emitido):%d/%m/%Y às %H:%M}"
+
+
 def _envio(e: InformativoEnvio) -> dict:
     return {
         "id": e.id, "tipo": e.tipo, "canal": e.canal, "detalhe": e.detalhe, "quadro_em": e.quadro_em, "regioes": e.regioes, "protocolo": e.protocolo,
@@ -104,6 +117,8 @@ def _serializa(i: InformativoMeteorologico, detalhe: bool = True) -> dict:
         "enviado_em": i.enviado_em,
         "enviado_por": i.enviado_por,
         "criado_por": i.criado_por,
+        "telegram_configurado": telegram.informativo_configurado(),
+        "telegram_enviado": _no_telegram(i),
     }
     if detalhe:
         g, raios = inf.maior_gravidade(itens)
@@ -120,8 +135,6 @@ def _serializa(i: InformativoMeteorologico, detalhe: bool = True) -> dict:
             revisado_por=i.revisado_por,
             revisado_em=i.revisado_em,
             historico=i.historico,
-            telegram_configurado=telegram.informativo_configurado(),
-            telegram_enviado=_no_telegram(i),
             envios=[_envio(e) for e in i.envios.all()],
             nm_sugerido=[{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]],
             sms=inf.texto_sms(itens),
@@ -391,10 +404,14 @@ class InformativoPreviaView(APIView):
         return Response({"telegram_configurado": telegram.informativo_configurado(), "texto": texto, "sms": inf.texto_sms(itens), "maior_gravidade": g, "caracteres": len(texto), "nm_sugerido": [{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]]})
 
 
+INTERVALO_REENVIO = dt.timedelta(minutes=1)  # segura o clique repetido no reenvio
+
+
 class InformativoAcaoView(APIView):
     """POST `<id>/<acao>/`: `revisar` (outra pessoa que não quem criou — recomendado, não obrigatório), `enviar` (registra o envio manual), `cancelar`
     (exige `motivo`; nunca apaga), `sms` (marca por REDEC o SMS enviado via IDAP: `regioes` e `enviado` true/false) e `telegram` (publica o texto no
-    grupo e, se der certo, registra o envio; se falhar, o informativo não muda de estado)."""
+    grupo e, se der certo, registra o envio; se falhar, o informativo não muda de estado. Já enviado ou vencido: exige `reenviar: true` e sai com o
+    cabeçalho de reenvio)."""
 
     def post(self, request, pk, acao):
         usuario = _usuario(request)
@@ -413,7 +430,7 @@ class InformativoAcaoView(APIView):
                 i.save(update_fields=["historico", "atualizado_em"])
                 return Response(_serializa(i))
             if acao == "telegram":
-                return self._telegram(i, usuario, agora)
+                return self._telegram(i, usuario, agora, d.get("reenviar") is True)
             if acao not in ACOES:
                 return Response({"detail": "Ação inválida."}, status=404)
             if i.estado == "cancelado":
@@ -442,19 +459,24 @@ class InformativoAcaoView(APIView):
             i.save()
         return Response(_serializa(i))
 
-    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime) -> Response:
+    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime, reenviar: bool) -> Response:
         """Roda com a linha do informativo travada: dois cliques simultâneos não publicam duas vezes."""
         if not telegram.informativo_configurado():
             return Response({"detail": "O envio ao Telegram ainda não foi configurado no servidor."}, status=503)
         if i.estado == "cancelado":
             return Response({"detail": "Informativo cancelado não pode ser enviado."}, status=409)
-        if _no_telegram(i):
-            return Response({"detail": "Este informativo já foi enviado ao Telegram. Para enviar uma correção, reabra para edição."}, status=409)
-        if i.estado == "enviado" and _vigente_ate(i) < agora:
-            return Response({"detail": "Este informativo já venceu e não pode mais ser enviado ao Telegram."}, status=409)
+        ultimo = _no_telegram(i)
+        if ultimo and agora - dt.datetime.fromisoformat(ultimo["em"]) < INTERVALO_REENVIO:
+            return Response({"detail": "Este informativo acabou de ser enviado ao Telegram. Espere um minuto para reenviar."}, status=409)
+        vencido = i.estado == "enviado" and _vencido(i, agora)
+        reenvio = bool(ultimo) or vencido
+        if reenvio and not reenviar:
+            return Response({"detail": "Este informativo já foi enviado ao Telegram ou já venceu. Use o botão de reenvio."}, status=409)
         texto = _texto_ou_gerado(i).strip()
         if not texto or (not i.regioes.exclude(chuva_atual="", chuva_prevista="").exists() and not i.texto_livre):
             return Response({"detail": "Preencha ao menos uma região com chuva atual ou prevista antes de enviar."}, status=400)
+        if reenvio:
+            texto = f"{_cabecalho_reenvio(i, vencido)}\n\n{texto}"
         if telegram.tamanho(texto) > telegram.LIMITE_CARACTERES:
             return Response({"detail": f"O texto passa do limite do Telegram ({telegram.LIMITE_CARACTERES} caracteres). Encurte e tente de novo."}, status=400)
         try:
@@ -463,7 +485,7 @@ class InformativoAcaoView(APIView):
             return Response({"detail": str(exc)}, status=502)
         if i.estado != "enviado":
             i.estado, i.enviado_por, i.enviado_em = "enviado", usuario, agora
-        _registra(i, usuario, "telegram", "enviado ao grupo")
+        _registra(i, usuario, "telegram", "reenviado ao grupo" if reenvio else "enviado ao grupo")
         i.save()
         return Response(_serializa(i))
 

@@ -61,6 +61,8 @@ export type Resumo = {
   enviado_em: string | null;
   enviado_por: string;
   criado_por: string;
+  telegram_configurado: boolean;
+  telegram_enviado: { em: string; por: string } | null;
 };
 export type Envio = {
   id: number;
@@ -92,8 +94,6 @@ export type Detalhe = Resumo & {
   revisado_por: string;
   revisado_em: string | null;
   historico: { em: string; por: string; acao: string; detalhe: string }[];
-  telegram_configurado: boolean;
-  telegram_enviado: { em: string; por: string } | null;
   nm_sugerido: { regiao: string; nm: number; so_a_pedido: boolean }[];
   sms: { aplicavel: boolean; regioes: string[]; sms: string; tv: string; sms_cabe: boolean; tv_cabe: boolean; aviso?: string };
   livro_ocorrencias: string;
@@ -179,6 +179,16 @@ export const criarInformativo = (corpo: { itens?: ItemRegiao[]; duplicar_de?: nu
 export const salvarInformativo = (id: number, corpo: Record<string, unknown>) => enviar<Detalhe>("PATCH", `/informativos/${id}/`, corpo);
 export const previaInformativo = (corpo: { itens: ItemRegiao[]; aproximacao?: Detalhe["aproximacao"]; emitido_em?: string; numero?: number; ano?: number }) => enviar<Previa>("POST", "/informativos/previa/", corpo);
 export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancelar" | "sms" | "reabrir" | "telegram", corpo: Record<string, unknown> = {}) => enviar<Detalhe>("POST", `/informativos/${id}/${acao}/`, corpo);
+/** Já foi ao Telegram ou passou da validade: o servidor exige `reenviar` e põe o aviso de reenvio na primeira linha. */
+export const ehReenvio = (i: Resumo) => !!i.telegram_enviado || (i.estado === "enviado" && !(i.vigente_ate && new Date(i.vigente_ate) > new Date()));
+/** Pergunta antes de publicar no grupo; devolve null se a pessoa desistir. */
+export function enviarAoTelegram(i: Resumo): Promise<Detalhe> | null {
+  const reenviar = ehReenvio(i);
+  const pergunta = reenviar
+    ? `Reenviar o informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? A mensagem sai na hora, com o aviso de REENVIO na primeira linha.`
+    : `Enviar o informativo nº ${i.numero}/${i.ano} agora ao grupo do Telegram? A mensagem sai na hora para todos do grupo.`;
+  return window.confirm(pergunta) ? acaoInformativo(i.id, "telegram", { reenviar }) : null;
+}
 export const urlExportar = (ano: number) => `${API_BASE_URL}/informativos/exportar/?ano=${ano}`;
 export const fetchApoio = () => getJson<Apoio>("/informativos/apoio/");
 export const fetchVerificacao = (dias: number) => getJson<Verificacao>(`/informativos/verificacao/?dias=${dias}`);

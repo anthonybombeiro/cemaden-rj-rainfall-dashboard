@@ -1323,3 +1323,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas e API pública respondendo; lista, registro e ficha de contatos recusados sem login (403).
 - **Não conferido:** abrir, editar e conferir ficha com login, e o mapa de Contatos com login.
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr25`: `api/urls.py` primeiro, `municipio_redec.json` junto com `monitoramento_views.py` e `livro.py`, `core/models.py` por último. Não devolver o site anterior. As tabelas podem ficar.
+
+## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (PR 23, publicado às 14h15)
+
+- **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
+- **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
+- **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
+- **Verificado:** suíte completa do servidor (384 testes, já com a `main` 28cc77b) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Aprovação:** o usuário aprovou a publicação às 11h44 e confirmou por escrito às 13h37.
+- **Publicação (28/12):** código do commit b00fad0, em clone novo, depois do PR 25. 14h14, `api/informativo_views.py` (antes, conferido igual à `main` 28cc77b); 14h14 a 14h15, site (163 arquivos, stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas públicas e API em 200, os 163 arquivos do site iguais aos compilados, texto "Reenviar ao Telegram" presente, `sw.js` em v4, nenhum dado de contatos nos arquivos e nenhum erro novo no servidor. A área com login não foi aberta.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr23b` e site em `C:\Users\antho\tmp-build\backup-pr23b-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade). **Não usar** `deploy-pr23` nem `backup-pr23-site`: são de antes do PR 25 e contêm os contatos.
+- **Pendência:** primeiro envio real, pelo usuário, no grupo PainelIntegradoCemadenRJ.
