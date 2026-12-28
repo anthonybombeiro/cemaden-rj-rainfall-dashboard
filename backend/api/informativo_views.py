@@ -1,13 +1,15 @@
 """Informativo meteorológico (nº/AAAA): API interna do compositor, do acompanhamento e do histórico + endpoint público somente leitura.
 
-O texto é gerado por `core/informativos.py` a partir da matriz por REDEC (`InformativoRegiao`). O painel NÃO envia nada (SMS, WhatsApp, Telegram):
-registra o que a equipe enviou. Documentação: docs/informativo-meteorologico.md."""
+O texto é gerado por `core/informativos.py` a partir da matriz por REDEC (`InformativoRegiao`). O painel só envia ao grupo do Telegram,
+e quando alguém aperta o botão (ação `telegram`); nos outros canais (SMS, WhatsApp) registra o que a equipe enviou.
+Documentação: docs/informativo-meteorologico.md e docs/envio-telegram.md."""
 
 from __future__ import annotations
 
 import csv
 import datetime as dt
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.http import HttpResponse
@@ -20,6 +22,7 @@ from rest_framework.views import APIView
 from core import informativo_apoio as apoio
 from core import informativos as inf
 from core import informativo_envios as envios_regras
+from core import telegram
 from core.models import ConfiguracaoInformativo, InformativoEnvio, InformativoMeteorologico, InformativoRegiao
 
 CAMPOS_REGIAO = ("chuva_atual", "raios_atual", "chuva_prevista", "vento_previsto", "raios", "granizo", "isolada")
@@ -66,6 +69,16 @@ def _registra(i: InformativoMeteorologico, usuario: str, acao: str, detalhe: str
     i.historico = [*i.historico, {"em": timezone.now().isoformat(), "por": usuario, "acao": acao, "detalhe": detalhe}]
 
 
+def _no_telegram(i: InformativoMeteorologico) -> dict | None:
+    """Último envio ao Telegram da versão atual do texto: reabrir para edição libera um novo envio."""
+    for h in reversed(i.historico):
+        if h["acao"] == "reabrir":
+            return None
+        if h["acao"] == "telegram":
+            return {"em": h["em"], "por": h["por"]}
+    return None
+
+
 def _envio(e: InformativoEnvio) -> dict:
     return {
         "id": e.id, "tipo": e.tipo, "canal": e.canal, "detalhe": e.detalhe, "quadro_em": e.quadro_em, "regioes": e.regioes, "protocolo": e.protocolo,
@@ -107,6 +120,8 @@ def _serializa(i: InformativoMeteorologico, detalhe: bool = True) -> dict:
             revisado_por=i.revisado_por,
             revisado_em=i.revisado_em,
             historico=i.historico,
+            telegram_configurado=telegram.informativo_configurado(),
+            telegram_enviado=_no_telegram(i),
             envios=[_envio(e) for e in i.envios.all()],
             nm_sugerido=[{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]],
             sms=inf.texto_sms(itens),
@@ -373,12 +388,13 @@ class InformativoPreviaView(APIView):
             aprox = {"regioes": [r for x in aprox.get("regioes", []) for r in inf.normalizar_regiao(str(x))], "intensidade": aprox.get("intensidade", ""), "por": aprox.get("por", "")}
         texto = inf.montar_texto(int(d.get("numero") or prox["numero"]), int(d.get("ano") or prox["ano"]), emitido, itens, aprox, ConfiguracaoInformativo.obter().rodape)
         g, raios = inf.maior_gravidade(itens)
-        return Response({"texto": texto, "sms": inf.texto_sms(itens), "maior_gravidade": g, "caracteres": len(texto), "nm_sugerido": [{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]]})
+        return Response({"telegram_configurado": telegram.informativo_configurado(), "texto": texto, "sms": inf.texto_sms(itens), "maior_gravidade": g, "caracteres": len(texto), "nm_sugerido": [{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]]})
 
 
 class InformativoAcaoView(APIView):
     """POST `<id>/<acao>/`: `revisar` (outra pessoa que não quem criou — recomendado, não obrigatório), `enviar` (registra o envio manual), `cancelar`
-    (exige `motivo`; nunca apaga) e `sms` (marca por REDEC o SMS enviado via IDAP: `regioes` e `enviado` true/false)."""
+    (exige `motivo`; nunca apaga), `sms` (marca por REDEC o SMS enviado via IDAP: `regioes` e `enviado` true/false) e `telegram` (publica o texto no
+    grupo e, se der certo, registra o envio; se falhar, o informativo não muda de estado)."""
 
     def post(self, request, pk, acao):
         usuario = _usuario(request)
@@ -396,6 +412,8 @@ class InformativoAcaoView(APIView):
                 _registra(i, usuario, "sms", f"{'enviado' if enviado else 'desmarcado'}: {', '.join(regs)}")
                 i.save(update_fields=["historico", "atualizado_em"])
                 return Response(_serializa(i))
+            if acao == "telegram":
+                return self._telegram(i, usuario, agora)
             if acao not in ACOES:
                 return Response({"detail": "Ação inválida."}, status=404)
             if i.estado == "cancelado":
@@ -422,6 +440,31 @@ class InformativoAcaoView(APIView):
                 i.estado, i.motivo_cancelamento = "cancelado", motivo[:300]
             _registra(i, usuario, acao, str(d.get("motivo") or ""))
             i.save()
+        return Response(_serializa(i))
+
+    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime) -> Response:
+        """Roda com a linha do informativo travada: dois cliques simultâneos não publicam duas vezes."""
+        if not telegram.informativo_configurado():
+            return Response({"detail": "O envio ao Telegram ainda não foi configurado no servidor."}, status=503)
+        if i.estado == "cancelado":
+            return Response({"detail": "Informativo cancelado não pode ser enviado."}, status=409)
+        if _no_telegram(i):
+            return Response({"detail": "Este informativo já foi enviado ao Telegram. Para enviar uma correção, reabra para edição."}, status=409)
+        if i.estado == "enviado" and _vigente_ate(i) < agora:
+            return Response({"detail": "Este informativo já venceu e não pode mais ser enviado ao Telegram."}, status=409)
+        texto = _texto_ou_gerado(i).strip()
+        if not texto or (not i.regioes.exclude(chuva_atual="", chuva_prevista="").exists() and not i.texto_livre):
+            return Response({"detail": "Preencha ao menos uma região com chuva atual ou prevista antes de enviar."}, status=400)
+        if telegram.tamanho(texto) > telegram.LIMITE_CARACTERES:
+            return Response({"detail": f"O texto passa do limite do Telegram ({telegram.LIMITE_CARACTERES} caracteres). Encurte e tente de novo."}, status=400)
+        try:
+            telegram.enviar_texto(settings.TELEGRAM_INFORMATIVO_CHAT_ID, texto)
+        except telegram.FalhaTelegram as exc:
+            return Response({"detail": str(exc)}, status=502)
+        if i.estado != "enviado":
+            i.estado, i.enviado_por, i.enviado_em = "enviado", usuario, agora
+        _registra(i, usuario, "telegram", "enviado ao grupo")
+        i.save()
         return Response(_serializa(i))
 
 

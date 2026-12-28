@@ -1146,8 +1146,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes `api` e `ingestion` em Python 3.9; telas no navegador com dados lidos do portal em 24/12 (299 praias e 100 dos pontos interiores); estações de rio com valores fictícios.
 - **Aprovação:** o usuário confirmou o segundo modelo e autorizou a publicação em 24/12 às 23h20.
 - **Publicação (24/12):** servidor primeiro, por SFTP (`ingestion/seirhi.py`, `config/settings.py`, `api/admin_views.py`; os dois últimos estavam iguais aos do GitHub e receberam só as linhas deste PR). O servidor alcança `seirhi.inea.rj.gov.br`: leitura das 23h30 sem erros, com 229 praias classificadas, 70 sem classificação e 315 pontos interiores. Depois o site (141 arquivos), sem a arte e o Suporte da Meteorologia, no ar às 23h32; páginas públicas respondendo 200.
-- **Fora desta publicação:** o trabalho local em perfis e usuários, que continua só na pasta local.
-- **Para desfazer:** arquivos anteriores em `C:\Users\antho\tmp-build\backup-pr12` (servidor) e `C:\Users\antho\tmp-build\deploy-2112\out` (site).
+- **Conferido em produção (24/12, painel logado):** as três fontes de Mapa → Hidrologia (299 praias, 315 pontos de águas interiores, 190 estações nas bacias) e a aba Rios, lagoas e reservatórios (315 pontos; 250 sem os atrasados). Em 25/12, às 06h28, o usuário testou e confirmou que tudo funciona.
+- **Modelo aprovado:** `docs/modelo-hidrologia-24-12/01` a `06` (praias e águas com dados reais, águas só em parte; estações da imagem de bacias fictícias).
+- **Fora desta publicação:** o trabalho local em perfis e usuários (publicado depois, em 25/12).
+- **Para desfazer:** desde 25/12 há publicações mais novas por cima. Reverter o commit `ec1a9b5` na `main` e publicar de novo; não voltar pelas cópias antigas (`backup-pr12`; `deploy-2112\out` já foi substituída), que apagariam o que veio depois.
 - **Observações:** a lista pública de chuva levou cerca de 11 s para responder, sem medida anterior para comparar; no navegador de teste o registro do `sw.js` falhou, causa não descoberta.
 
 ## 24/12/2026 — Artes novas de acumulados e aviso, e registro de dado tirado da publicação (publicado em 24/12)
@@ -1182,6 +1184,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** o arquivo do site é idêntico ao do GitHub, inclusive depois da publicação das 02h41, e o usuário gerou uma arte com os símbolos novos.
 - **Falha de registro:** esta entrada não foi feita na hora; incluída no mesmo dia, depois da cobrança do usuário.
 - **Para desfazer:** `C:\Users\antho\tmp-build\simbolos\orgaos-anterior.png`.
+
+## 25/12/2026 — Documentação do mapa da Hidrologia conferida e completada
+
+- **Por quê:** o usuário perguntou se a regra de registrar tudo na documentação foi seguida na publicação de 24/12.
+- **O que já estava, no próprio PR 12:** este diário, `balneabilidade-inea.md` e `fontes-de-dados.md`.
+- **O que faltava e entrou agora:** a carona do SEIRHI em `operacao-cron-e-producao.md`, a linha no índice (`docs/README.md`), as imagens do modelo aprovado, a conferência final em produção e a forma certa de desfazer.
+- **Verificado:** só documentação; nenhum código, servidor ou site foi alterado.
 
 ## 25/12/2026 — Laje do Muriaé fora do mapa dos acumulados e nomes oficiais dos municípios no painel inteiro (PR 20)
 
@@ -1240,16 +1249,34 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido:** as 14 aparecem como "aguardando confirmação do e-mail", e o servidor de e-mail aceitou os 14 envios. A chegada à caixa de cada pessoa não dá para confirmar daqui. Os links vencem em 01/01/2027; depois disso, usar "Reenviar convite".
 - Nomes e e-mails não ficam aqui: o repositório é público.
 
-## 24 e 25/12/2026 — Livro de ocorrências em duas seções, no formato dos e-mails da equipe (no PR 13, NÃO publicado)
+## 25/12/2026 — Informativo: botão "Enviar ao Telegram" (PR 15, publicado em 28/12/2026 às 11h15)
+
+- **Pedido do usuário:** ao terminar o informativo, apertar um botão e a mensagem ir sozinha para o grupo do Telegram; se possível, também para um canal do WhatsApp.
+- **O quê:** ação `telegram` em `api/informativo_views.py`, envio em `core/telegram.py`, botão com confirmação no `InformativoPanel.tsx`. Sem migração. Muda a regra antiga "o painel não envia nada", só para o Telegram e só quando alguém aperta o botão.
+- **Configuração:** `AVISOS_TELEGRAM_BOT_TOKEN` (o mesmo dos avisos de risco) e `TELEGRAM_INFORMATIVO_CHAT_ID` no `.env`. Sem os dois, o botão não aparece. Passo a passo em `envio-telegram.md`.
+- **WhatsApp:** não há conexão oficial para publicar em canais; a de grupos aceita até 8 participantes. Nada foi feito; sugestão registrada na lista de tarefas.
+- **Junção:** `main` f67beae trazida para o branch; nos conflitos (`config/settings.py`, `.env.example` e este registro) os dois lados foram mantidos.
+- **Verificado:** depois da junção, a suíte completa do servidor (334 testes) passa, com o Telegram simulado. Tela conferida no navegador (recusa, nova tentativa e envio) antes da junção.
+- **Aprovação:** o usuário criou o robô e o grupo de teste e aprovou a publicação em 28/12 às 10h57.
+- **Publicação (28/12):** código do commit 3337395. 11h13, 3 arquivos do servidor (`core/telegram.py` novo, `config/settings.py` e `api/informativo_views.py`; os dois existentes foram conferidos antes, iguais à `main` f67beae). 11h14 a 11h15, site (162 arquivos, stub só no Suporte). Sem migração. As duas variáveis já estavam no `.env`, com formato correto.
+- **Conferido em produção:** páginas públicas e API em 200, nenhum erro 500 e o texto do botão presente no site. A área com login não foi aberta.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr15` (devolver os dois arquivos e depois retirar `core/telegram.py`) e site em `C:\Users\antho\tmp-build\backup-pr15-site`.
+- **Pendências:** primeiro envio real, para o grupo de teste (mostra se o token vale e se a HostGator alcança `api.telegram.org`); depois, trocar o número pelo do grupo oficial.
+
+## 28/12/2026 — Livro de ocorrências em duas seções, no formato dos e-mails da equipe (PR 13, feito em 24 e 25/12, publicado em 28/12 às 11h31)
 
 - **O quê:** o livro passa a gerar o e-mail como a equipe escreve: seções 07h-19h e 19h-07h, assunto com a data do turno, linhas em ordem de hora, Obs. e assinatura. Informativos, avisos, Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo. Regras em `meteorologia-producao.md`.
 - **Por quê:** o livro publicado em 03/11 não usava os e-mails reais (`livro-ocorrencias-base-conhecimento.md`). Na leitura do código apareceram quatro problemas: o texto parava de receber ocorrências depois de salvo; o assunto saía com a data do envio; o "SMS enviado" marcado por região não entrava; as linhas saíam agrupadas por tipo.
 - **Decisões do usuário:** Etapa 1 autorizada em 24/12 e os demais itens decididos um a um: número do briefing e da tendência digitado pelo técnico (a numeração já existe; os dois produtos serão feitos no painel, PR 17); hora do Instagram opcional; aviso do que falta antes do envio, sem bloquear; registro de envio de SMS, SMS+TV e Cell Broadcast sem informativo; pendências técnicas com histórico; no lugar da escala, o nome padrão é o do usuário logado, editável, porque o login compartilhado do técnico vai acabar.
 - **Onde:** servidor em `core/livro.py` (novo), `core/plantao.py`, `core/models.py`, `core/admin.py`, `api/meteorologia_views.py`, `api/urls.py` e `api/permissoes.py`; telas em `producao/Livro.tsx`, `producao/Plantao.tsx`, `producao/RegistrarEnvio.tsx` e `producao/PendenciasTecnicas.tsx` (novas) e `lib/producaoMet.ts`. Migrações 0053 a 0056.
 - **Junção com a `main`:** as migrações nasceram como 0046 a 0048 e foram renumeradas duas vezes, porque a `0046_artes_meteorologia` e as 0051 e 0052 foram publicadas antes. As rotas de pendências entraram na área Meteorologia de `api/permissoes.py`.
-- **Verificado:** 342 testes do servidor (14 novos), build do site e as telas no navegador com dados fictícios, inclusive na largura de celular; o e-mail do teste ficou só no terminal. **Não testado** com o MySQL nem em produção.
-- **Pendências:** autorização do usuário para publicar; aplicar as migrações 0053 a 0056 antes do código; cadastrar a assinatura em Admin → Configuração do plantão; dar a cada técnico o próprio usuário, com nome completo; decidir se o e-mail do painel substitui o do técnico.
+- **Verificado antes:** 348 testes do servidor (14 novos), build do site e as telas no navegador com dados fictícios, inclusive na largura de celular; o e-mail do teste ficou só no terminal. As migrações e os testes da Meteorologia também rodaram em um MariaDB local, com um livro antigo no banco: o texto antigo ficou intacto.
 - **Nome do campo (pedido do usuário, 25/12 às 07h58):** "Operador" virou "Técnico em Meteorologia" na tela, no texto do e-mail, no aviso do que falta e no Admin, para não confundir com o tipo de acesso Operador CEMADEN-RJ. No banco as colunas continuam `operador` e `operador_noite`; e-mails já salvos no formato antigo não mudam.
+- **Aprovação:** "publicar agora", do usuário, em 28/12 às 11h03.
+- **Publicação (28/12):** código do commit e25dc5d, já com o botão do Telegram (PR 15). Os 6 arquivos existentes no servidor foram conferidos antes, iguais à `main` 0fd7144. 11h29, migrações 0053 a 0056 aplicadas pela sessão de administrador; em seguida 7 arquivos do servidor (`core/models.py`, `core/plantao.py`, `core/livro.py`, `core/admin.py`, `api/permissoes.py`, `api/meteorologia_views.py`, `api/urls.py`); 11h30 a 11h31, site (162 arquivos, stub só no Suporte).
+- **Conferido em produção, só por leitura:** páginas e API pública em 200; as rotas do livro e das pendências sem login recusam com 403; Plantão e Livro abertos com login no turno atual, em 25/12 (sem registro) e em 21/12 (formato antigo, texto preservado). **Não testado em produção:** salvar, marcar checklist, registrar envio ou pendência e enviar e-mail, para não gravar dado fictício.
+- **Pendências:** cadastrar a assinatura em Admin → Configuração do plantão (o e-mail está saindo sem ela); preencher o nome completo dos usuários (sem ele aparece o login, como "anthony"); num turno passado sem registro, conferir o nome sugerido, que é o de quem abriu a tela; decidir se o e-mail do painel substitui o do técnico.
+- **Para desfazer:** site em `C:\Users\antho\tmp-build\backup-pr13-site` (sem enviar o `htaccess.copia`) e servidor em `C:\Users\antho\tmp-build\backup-pr13`: devolver `api/urls.py` primeiro e `core/models.py` por último, depois retirar `core/livro.py`. As colunas novas não aceitam vazio e o código antigo não as preenche: ao voltar o código, salvar um livro ou marcar o checklist pode falhar enquanto as migrações não forem desfeitas também.
 
 ## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
@@ -1261,7 +1288,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Ajustes pedidos pelo usuário (25/12, 07h14):** com dois briefings recentes como modelo, a capa deixou de ter sol ou lua fixos e a lista do conteúdo. Agora leva uma chamada e a imagem do tempo do cenário futuro. O panorama ganhou a escolha da imagem de cada cenário, a chamada e as chuvas do cenário atual. O perfil do CEMADEN-RJ entrou ao lado do da Defesa Civil, nas artes e nos textos.
 - **Muitos municípios e limite do Instagram (pedidos do usuário em 25/12, 07h42 e 07h54):** o texto trocava listas de mais de 12 municípios por "N municípios nas regiões…", e o campo cortava em 700 letras. Agora todos os nomes entram (campo de 2.000 letras). Cerca de 50 nomes cabem no card do mapa; acima disso, um só card a mais. O carrossel nunca passa de 16 cards, e o aplicativo aceita 20. Testado no navegador com 24, 30, 40, 50, 55 e 92 municípios, três níveis no mesmo dia, 44 rios em transbordo e tudo isso junto: nenhum nome cortado.
 - **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0057_briefing_tendencia` (só tabelas novas, depois da 0056 do PR 13), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
-- **Verificado:** suíte do servidor inteira (370 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
+- **Verificado:** suíte do servidor inteira (376 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
 - **Aprovação das artes do briefing:** pelo usuário em 28/12/2026, às 11h08; deixaram de ficar escondidas. Imagens em `docs/modelo-briefing-28-12/`. A publicação ainda não foi autorizada: antes, ele vai testar no computador dele.
 - **Defeito achado no teste local (28/12):** ao voltar para o Briefing, "Baixar as artes" travava com "Há texto que não cabe na arte". A arte era medida antes de o mapa aparecer. `MapaRiscoBriefing.tsx` agora nasce com o mapa já carregado; repetido no navegador, travava em 5 de 5 aberturas e passou a funcionar em 5 de 5.
-- **Pendências:** teste do usuário e autorização para publicar; revisão da tendência; mesclar depois do PR 13. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.
+- **Pendências:** teste do usuário e autorização para publicar; revisão da tendência. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.
