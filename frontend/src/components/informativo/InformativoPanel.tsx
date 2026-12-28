@@ -500,8 +500,13 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
         <a href={urlExportar(ano)} className="rounded border border-gray-300 bg-white px-3 py-1.5 font-medium hover:bg-gray-50">Exportar CSV</a>
       </div>
       {est && <p className="text-xs text-gray-600">{est.total} informativo(s) em {est.ano} (sem cancelados){Object.keys(est.por_regiao).length ? " · mais citadas: " + Object.entries(est.por_regiao).sort((a, b) => b[1].informativos - a[1].informativos).slice(0, 3).map(([r, v]) => `${nomeRegiao(r)} (${v.informativos})`).join(", ") : ""}</p>}
-      {erro && <p role="alert" className="text-red-700">{erro}</p>}
-      {ok && <p role="status" className="text-emerald-700">{ok}</p>}
+      {/* fixo na tela: a tabela é longa e o botão pode estar longe do topo */}
+      {(erro || ok) && (
+        <p role={erro ? "alert" : "status"} className={`fixed bottom-20 left-1/2 z-50 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-md border bg-white px-4 py-2.5 shadow-lg ${erro ? "border-red-300 text-red-700" : "border-emerald-300 text-emerald-800"}`}>
+          {erro ?? ok}
+          <button type="button" onClick={() => { setErro(null); setOk(null); }} className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50">Fechar</button>
+        </p>
+      )}
       {!lista ? <p className="text-gray-500">Carregando…</p> : lista.length === 0 ? <p className="text-gray-500">Nenhum informativo com esses filtros.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-left text-xs">
