@@ -26,7 +26,8 @@ export type Aviso = { id: number; tipo: TipoAviso; numero: number; redec: string
 export type EnvioTelegram = { id: number; redec: string; tipo: string; texto: string; situacao: "simulado" | "enviado" | "falhou" | "sem_canal"; detalhe: string; criado_em: string };
 export type CanalTelegram = { id: number; redec: string; chat_id: string; link: string; ativo: boolean; atualizado_por: string; atualizado_em: string };
 export type TelegramConfig = { modo: string; token_configurado: boolean; canais: CanalTelegram[]; envios: EnvioTelegram[] };
-export type Usuario = { id: number; username: string; nome: string; email: string; tipo: string; ativo: boolean; ultimo_acesso: string | null; trocar_senha: boolean };
+export type Usuario = { id: number; username: string; nome: string; email: string; tipo: string; ativo: boolean; ultimo_acesso: string | null; trocar_senha: boolean; aguardando_confirmacao: boolean };
+export type EnvioConvite = { enviado: boolean; erro: string; email: string };
 export type UsuariosResposta = {
   eu: number;
   tipos: Record<string, string>;
@@ -66,6 +67,7 @@ export const salvarCanal = (id: number, d: { chat_id: string; link: string; ativ
 
 /** Contas do painel (só administrador; backend: api/usuarios_views.py). */
 export const fetchUsuarios = () => pedir<UsuariosResposta>("", undefined, "GET", "/usuarios/");
-export const criarUsuario = (d: DadosUsuario & { username: string }) => pedir<Usuario & { senha_provisoria: string }>("", d, "POST", "/usuarios/");
+export const criarUsuario = (d: DadosUsuario & { username: string }) => pedir<Usuario & { senha_provisoria?: string; convite?: EnvioConvite }>("", d, "POST", "/usuarios/");
+export const reenviarConvite = (id: number) => pedir<{ convite: EnvioConvite }>(`${id}/convite/`, {}, "POST", "/usuarios/");
 export const editarUsuario = (id: number, d: DadosUsuario) => pedir<Usuario>(`${id}/`, d, "PATCH", "/usuarios/");
 export const redefinirSenha = (id: number) => pedir<{ senha_provisoria: string }>(`${id}/redefinir-senha/`, {}, "POST", "/usuarios/");
