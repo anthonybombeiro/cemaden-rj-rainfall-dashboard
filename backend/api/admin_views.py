@@ -93,6 +93,7 @@ ACOES_PERMITIDAS = {
     "auditoria_precip",
     "floodhub_validacao",
     "macae_portal",
+    "importar_contatos",
 }
 
 
@@ -172,6 +173,17 @@ class AdminOpsView(APIView):
                     nm = nm_automatico.sincronizar_se_vencido(10)
                     if nm is not None:
                         saida.write(f"\n  nm automático: {nm}")
+                if source == "cemaden_mctic":  # carona (cron de 5 min, 120 s; o do INEA tem só 25 s, pouco para enviar e-mail): previsão atrasada e fechamento do plantão
+                    from core import fechamento_plantao, pontualidade_previsao
+
+                    for nome, robo in (("previsão", pontualidade_previsao), ("fechamento do plantão", fechamento_plantao)):
+                        try:
+                            feito = robo.verificar()
+                            if feito is not None:
+                                saida.write(f"\n  {nome}: {feito}")
+                        except Exception as exc:  # noqa: BLE001 - a carona nunca derruba a ingestão
+                            logger.exception("Falha na carona do robô: %s", nome)
+                            saida.write(f"\n  {nome} (carona): falhou ({exc.__class__.__name__})")
                 if source == "redemet":  # carona (cron de 15 min): grava a verificação Previsto × Observado de ontem (depois das 00h20 e de novo depois das 06h)
                     try:
                         from core import verificacao
@@ -693,6 +705,13 @@ class AdminOpsView(APIView):
                 dias = str((request.data or {}).get("dias") or 14)
                 resp = FloodHubValidacaoView().get(SimpleNamespace(query_params={"dias": dias}))
                 saida.write(json_module.dumps(resp.data, ensure_ascii=False, default=str))
+            elif action == "importar_contatos":  # carga inicial dos contatos cifrados; simula por padrão e nunca devolve os dados
+                import json as json_module
+
+                from core.contatos import importar
+
+                b = request.data
+                saida.write(json_module.dumps(importar(b.get("dados") or {}, "importação", simular=b.get("simular") is not False, substituir=b.get("substituir") is True)))
             elif action == "create_user":
                 from django.contrib.auth import get_user_model
 

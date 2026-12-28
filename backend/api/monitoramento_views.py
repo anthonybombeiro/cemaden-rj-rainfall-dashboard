@@ -15,6 +15,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.contatos import autonomos
 from core.models import ConfiguracaoNm, NivelMonitoramento, NivelMonitoramentoRegistro, RecomendacaoAlarme, RiskAlert
 from core import nm_automatico
 from core.municipios import MUNICIPIOS_CANONICOS, normalizar_para_canonico
@@ -38,6 +39,7 @@ def _niveis_vigentes() -> list[dict]:
     agora = timezone.now()
     por_mun = {n.municipio: n for n in NivelMonitoramento.objects.all()}
     redec = municipios_redec()
+    dca = autonomos("autonomo_dca")
     out = []
     for m in MUNICIPIOS_CANONICOS:
         n = por_mun.get(m)
@@ -48,7 +50,7 @@ def _niveis_vigentes() -> list[dict]:
                 "municipio": m,
                 "redec": r.get("redec"),
                 "regiao": r.get("regiao", ""),
-                "autonomo_dca": bool(r.get("autonomo_dca")),
+                "autonomo_dca": m in dca,
                 "nivel": nivel,
                 "vigencia_ate": n.vigencia_ate if n else None,
                 "vencida": bool(n and nivel >= 2 and n.vigencia_ate and n.vigencia_ate < agora),

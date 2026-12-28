@@ -1278,6 +1278,72 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** cadastrar a assinatura em Admin → Configuração do plantão (o e-mail está saindo sem ela); preencher o nome completo dos usuários (sem ele aparece o login, como "anthony"); num turno passado sem registro, conferir o nome sugerido, que é o de quem abriu a tela; decidir se o e-mail do painel substitui o do técnico.
 - **Para desfazer:** site em `C:\Users\antho\tmp-build\backup-pr13-site` (sem enviar o `htaccess.copia`) e servidor em `C:\Users\antho\tmp-build\backup-pr13`: devolver `api/urls.py` primeiro e `core/models.py` por último, depois retirar `core/livro.py`. As colunas novas não aceitam vazio e o código antigo não as preenche: ao voltar o código, salvar um livro ou marcar o checklist pode falhar enquanto as migrações não forem desfeitas também.
 
+## 28/12/2026 — Robô de avisos: previsão atrasada, livro de ocorrências e checklist (PR 14, feito em 24 e 25/12, publicado em 28/12 às 11h41)
+
+- **Por quê:** o usuário pediu, em 24/12, um robô que avise quando a previsão do tempo atrasar e diga por quê (adiada no painel ou esquecida) e, depois, que acompanhe também o envio do livro de ocorrências e o checklist.
+- **O quê:** `core/pontualidade_previsao.py` avisa às 16h30 e às 18h e quando a previsão atrasada é concluída; `core/fechamento_plantao.py` confere às 07h30 o plantão que terminou e manda um e-mail só se houver pendência; `core/avisos_robo.py` faz o envio. O clique em "Lembrar em 30 min" e o primeiro e o último acesso de cada usuário no dia passam a ser gravados. Regras em `robo-de-avisos.md`.
+- **Decisões do usuário:** aviso por e-mail agora, Telegram depois. **Ainda a confirmar:** prazo de 16h (o checklist diz 15h30), um só aviso por plantão e tolerância de 30 minutos.
+- **Equipe da previsão:** contas ativas dos tipos Meteorologista e Técnico em Meteorologia. A rota nova `previsao-adiar` está na área Meteorologia de `api/permissoes.py`.
+- **Verificado antes:** 367 testes do servidor e build do site, já com os PRs 13 e 15. Banco de teste SQLite.
+- **Aprovação:** o usuário autorizou a publicação em 28/12 às 11h17 e definiu um único destinatário, por enquanto. O e-mail fica só no Admin: o repositório é público.
+- **Publicação (28/12):** código do commit 79da10c. Os 6 arquivos existentes no servidor foram conferidos antes, iguais à `main` 415a2a9. 11h39, `core/models.py` e migração `0060_robo_avisos` (depende da `0056_pendencia_tecnica`), aplicada pela sessão de administrador; em seguida `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py`, `api/permissoes.py`, `core/admin.py`, `api/views.py`, `api/auth_views.py` e `api/admin_views.py`; 11h40 a 11h41, site (162 arquivos, stub só no Suporte); 11h41, configuração criada no Admin. Crontab e `.env` não mudaram.
+- **Conferido em produção:** páginas e API públicas em 200; adiar sem login recusado com 403; painel abrindo e gravando a presença; primeira rodada do robô às 11h43, com o fechamento de 27/12 gravado (livro não enviado pelo painel e 19 itens do checklist sem marca) e o e-mail aceito pelo servidor.
+- **Não conferido:** o aviso de previsão atrasada, que só pode sair a partir das 16h30, e o botão "Lembrar em 30 min" com login, para não gravar dado fictício.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr14`: devolver `api/admin_views.py` primeiro e `core/models.py` por último, depois retirar os três módulos novos de `core`; as tabelas novas podem ficar. Site em `C:\Users\antho\tmp-build\backup-pr14-site`, sem enviar o `htaccess.copia`. Para só parar os avisos, desmarcar "Ativo" em Admin → Configuração dos avisos do robô.
+
+## 28/12/2026 — Previsão às 16h no checklist e avisos do robô no grupo do Telegram (PR 24, publicado às 12h10)
+
+- **Pedido:** o usuário decidiu, em 28/12 às 12h05, mudar o item do checklist para 16h, como o robô, e mandar os avisos também para o grupo do Telegram do painel.
+- **O quê:** em `core/plantao.py`, "Revisar e enviar a previsão" passa de 15h30 para 16h, e "Salvar a previsão no documento" de 15h40 para 16h10, para vir depois (escolha nossa, avisada ao usuário). `core/avisos_robo.py` manda também ao grupo de `TELEGRAM_ROBO_CHAT_ID` (`.env` do servidor), com a função `core.telegram.enviar_texto` do PR 15.
+- **Sem nomes no grupo (escolha nossa, avisada ao usuário):** quem adiou, quem entrou e quem marcou vão só no e-mail.
+- **Verificado antes:** testes do servidor com o Telegram simulado. Sem migração e sem mudança no site.
+- **Publicação (28/12):** código do commit e86d383. Os 5 arquivos do servidor foram conferidos antes, iguais à `main` cedaa84. 12h10, `config/settings.py`, `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py` e `core/plantao.py`; em seguida, a linha `TELEGRAM_ROBO_CHAT_ID` no `.env`.
+- **Grupo:** PainelIntegradoCemadenRJ, hoje o mesmo de `TELEGRAM_INFORMATIVO_CHAT_ID`. O robô é membro e o grupo deixa os membros escreverem.
+- **Conferido em produção:** API em 200, arquivos do servidor iguais ao commit e o checklist com 16h00 e 16h10.
+- **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
+
+## 28/12/2026 — Contas dos técnicos em meteorologia
+
+- **O quê:** 5 contas novas de Técnico em Meteorologia, com convite enviado, e reenvio do convite a uma técnica cadastrada em 25/12 que ainda não tinha confirmado. Lista e envio pedidos pelo usuário.
+- **Conferido:** o servidor de e-mail aceitou os 6 envios. Os links vencem em 04/01/2027.
+- **Situação dos 14 convites de 25/12, antes do reenvio:** 10 confirmados e 4 aguardando; os links desses vencem em 01/01/2027.
+- **Pendência:** desativar a conta compartilhada `tecnico` quando todos os técnicos tiverem confirmado (decisão do usuário).
+
+## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (PR 25, publicado às 13h49)
+
+- **Pedido:** contatos no banco, criptografados, com uma aba na Produção para atualizar por regional a cada 3 meses, a autonomia de SMS e de Cell Broadcast editável, e o mapa de Contatos igual aos outros (zoom, ficha lateral no computador e embaixo no celular).
+- **O quê:** `contatosData.ts` e `ContatosMap.tsx` retirados; tabelas novas (migração 0061), API, Produção → Contatos e Mapa → Contatos. Regras e passos em `contatos-defesas-civis.md`.
+- **Decisões do usuário (28/12, 13h34):** editam Administrador, Técnico em Meteorologia e Operador CEMADEN-RJ; todas as contas com login consultam. Rio de Janeiro, Angra dos Reis e Petrópolis são autônomos nos dois canais; os demais não são autônomos no Cell Broadcast. No SMS continua a lista que já existia, de 44 municípios.
+- **Verificado:** suíte do servidor (382 testes, 11 novos) em Python 3.9 com SQLite; build do site conferido; telas no navegador com dados fictícios, em computador e celular; importação dos dados reais ensaiada num banco local descartado.
+- **Aprovação:** o usuário aprovou a publicação em 28/12 às 13h34.
+- **Publicação (28/12):** código do commit cdb7473. Os arquivos do servidor foram conferidos antes, iguais à `main` e1998d9. 13h45, `CONTATOS_CHAVE` no `.env`; 13h46 a 13h47, 12 arquivos do servidor e migração 0061; 13h47, carga de 92 municípios e 11 REDECs; 13h48 a 13h49, site (163 arquivos, stub só no Suporte); 13h56, arquivos do site de versões anteriores retirados do servidor. O service worker passou a v4, para os aparelhos descartarem o site anterior.
+- **Biblioteca:** nada foi instalado; o servidor já tinha a `cryptography` 36.0.1.
+- **Falha passageira:** às 13h46 uma chamada à API deu erro durante a troca de `core/models.py`; não se repetiu.
+- **Conferido em produção:** páginas e API pública respondendo; lista, registro e ficha de contatos recusados sem login (403).
+- **Não conferido:** abrir, editar e conferir ficha com login, e o mapa de Contatos com login.
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr25`: `api/urls.py` primeiro, `municipio_redec.json` junto com `monitoramento_views.py` e `livro.py`, `core/models.py` por último. Não devolver o site anterior. As tabelas podem ficar.
+
+## 28/12/2026 — Informativo: reenviar informativos passados ao Telegram (PR 23, publicado às 14h15)
+
+- **Pedido do usuário (28/12, 11h34):** botão de envio ao Telegram também nos informativos passados, para reenvio e para não esperar um informativo novo para testar.
+- **O quê:** botão no Histórico e no informativo aberto. A ação `telegram` aceita `reenviar: true` para o que já foi enviado ou venceu. Sem migração.
+- **Decisão nossa, avisada ao usuário:** o reenvio sai com "🔁 REENVIO" na primeira linha e, se vencido, "FORA DA VALIDADE" e a data de emissão, para ninguém no grupo tomar um informativo antigo pelo atual. A data de envio não muda, então ele não volta a ser o vigente nem à página pública. Há espera de 1 minuto contra clique repetido.
+- **Verificado:** suíte completa do servidor (384 testes, já com a `main` 28cc77b) e tela conferida no navegador, com o Telegram simulado: envio, reenvio, informativo vencido e clique repetido.
+- **Aprovação:** o usuário aprovou a publicação às 11h44 e confirmou por escrito às 13h37.
+- **Publicação (28/12):** código do commit b00fad0, em clone novo, depois do PR 25. 14h14, `api/informativo_views.py` (antes, conferido igual à `main` 28cc77b); 14h14 a 14h15, site (163 arquivos, stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas públicas e API em 200, os 163 arquivos do site iguais aos compilados, texto "Reenviar ao Telegram" presente, `sw.js` em v4, nenhum dado de contatos nos arquivos e nenhum erro novo no servidor. A área com login não foi aberta.
+- **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr23b` e site em `C:\Users\antho\tmp-build\backup-pr23b-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade). **Não usar** `deploy-pr23` nem `backup-pr23-site`: são de antes do PR 25 e contêm os contatos.
+- **Pendência:** primeiro envio real, pelo usuário, no grupo PainelIntegradoCemadenRJ.
+
+## 28/12/2026 — Histórico do repositório reescrito
+
+- **O quê:** `git filter-repo` retirou um arquivo de dados do histórico de 12 branches. Pedido do usuário em 28/12 às 13h34.
+- **Efeito:** o número dos commits mudou. Os citados neste diário antes desta entrada valem para o histórico antigo; a tabela de equivalência (antigo e novo) está nos arquivos do projeto. O conteúdo atual de cada branch é o mesmo, fora o arquivo retirado.
+- **Regra:** não fazer push de clones anteriores a 28/12/2026, 14h20. Clonar de novo, ou `git fetch` e `git reset --hard origin/<branch>` depois de guardar o que não foi enviado.
+- **Conferido:** clone novo sem o arquivo em nenhum branch; quantidade de commits igual, antes e depois, em cada um.
+- **Para desfazer:** cópia completa de antes da mudança no computador do usuário (`tmp-build\backup-git-antes-da-limpeza.git`).
+
 ## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
 - **Por quê:** pedido do usuário em 24/12. Em 25/12 ele definiu a estrutura do briefing e pediu artes mais leves, iguais às do aviso e dos acumulados, com a das 06 h diferente da das 18 h.
@@ -1287,8 +1353,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e noite com faixa azul. A da tendência continua no desenho antigo.
 - **Ajustes pedidos pelo usuário (25/12, 07h14):** com dois briefings recentes como modelo, a capa deixou de ter sol ou lua fixos e a lista do conteúdo. Agora leva uma chamada e a imagem do tempo do cenário futuro. O panorama ganhou a escolha da imagem de cada cenário, a chamada e as chuvas do cenário atual. O perfil do CEMADEN-RJ entrou ao lado do da Defesa Civil, nas artes e nos textos.
 - **Muitos municípios e limite do Instagram (pedidos do usuário em 25/12, 07h42 e 07h54):** o texto trocava listas de mais de 12 municípios por "N municípios nas regiões…", e o campo cortava em 700 letras. Agora todos os nomes entram (campo de 2.000 letras). Cerca de 50 nomes cabem no card do mapa; acima disso, um só card a mais. O carrossel nunca passa de 16 cards, e o aplicativo aceita 20. Testado no navegador com 24, 30, 40, 50, 55 e 92 municípios, três níveis no mesmo dia, 44 rios em transbordo e tudo isso junto: nenhum nome cortado.
-- **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0057_briefing_tendencia` (só tabelas novas, depois da 0056 do PR 13), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
-- **Verificado:** suíte do servidor inteira (376 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
+- **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0062_briefing_tendencia` (só tabelas novas, depois da `0061_contatos_defesas_civis`), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
+- **Verificado:** suíte do servidor inteira (412 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
 - **Aprovação das artes do briefing:** pelo usuário em 28/12/2026, às 11h08; deixaram de ficar escondidas. Imagens em `docs/modelo-briefing-28-12/`. A publicação ainda não foi autorizada: antes, ele vai testar no computador dele.
 - **Defeito achado no teste local (28/12):** ao voltar para o Briefing, "Baixar as artes" travava com "Há texto que não cabe na arte". A arte era medida antes de o mapa aparecer. `MapaRiscoBriefing.tsx` agora nasce com o mapa já carregado; repetido no navegador, travava em 5 de 5 aberturas e passou a funcionar em 5 de 5.
 - **Pendências:** teste do usuário e autorização para publicar; revisão da tendência. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.

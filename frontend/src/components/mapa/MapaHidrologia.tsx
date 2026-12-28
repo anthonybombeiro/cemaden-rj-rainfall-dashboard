@@ -11,6 +11,7 @@ import CamadaAguas, { AnelSelecao } from "@/components/mapa/CamadaAguas";
 import CamadaFundo, { SeletorFundo } from "@/components/mapa/CamadaFundo";
 import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
 import DetalheAgua from "@/components/mapa/DetalheAgua";
+import EtiquetaFonte from "@/components/mapa/EtiquetaFonte";
 import FichaBoia, { cabecalhoBoia } from "@/components/mapa/FichaBoia";
 import FichaLayout, { AjusteMapaFicha, fichaDoEndereco } from "@/components/mapa/FichaLayout";
 import { num, SecaoFicha, Valores, vu } from "@/components/mapa/GraficosFicha";
@@ -88,27 +89,6 @@ function EnquadraModo({ modo }: { modo: Modo }) {
     map.fitBounds(LIMITES[modo], { padding: [8, 8] });
   }, [map, modo]);
   return null;
-}
-
-/** Etiqueta no alto do mapa com a fonte atual; o toque abre a escolha (mesmo padrão do mapa de estações). */
-function EtiquetaFonte({ texto, onAbrir }: { texto: string; onAbrir: () => void }) {
-  const ref = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (ref.current) L.DomEvent.disableClickPropagation(ref.current);
-  }, []);
-  return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onAbrir}
-      title="Trocar o que o mapa mostra"
-      className="absolute z-[1000] flex max-w-[calc(100%-7.5rem)] items-center gap-1.5 rounded-full border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow hover:bg-white"
-      style={{ left: 54, top: 10 }}
-    >
-      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />
-      <span className="truncate">{texto}</span>
-    </button>
-  );
 }
 
 function Opcao({ rotulo, cor, valor, onMudar }: { rotulo: string; cor?: string; valor: boolean; onMudar: (v: boolean) => void }) {

@@ -40,7 +40,7 @@ export type UsuariosResposta = {
 type DadosUsuario = { nome: string; email: string; tipo: string; ativo: boolean };
 export type Pagina<T> = { total: number; pagina: number; por_pagina: number; resultados: T[] };
 
-async function pedir<T>(caminho: string, corpo?: unknown, metodo = "POST", raiz = "/avisos-risco/"): Promise<T> {
+export async function pedir<T>(caminho: string, corpo?: unknown, metodo = "POST", raiz = "/avisos-risco/"): Promise<T> {
   const token = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/)?.[1];
   const res = await fetch(`${API_BASE_URL}${raiz}${caminho}`, {
     credentials: "include",

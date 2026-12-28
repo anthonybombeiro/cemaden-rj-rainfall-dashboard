@@ -30,7 +30,8 @@ FERRAMENTAS = ["Google Alertas", "Telegram", "WhatsApp", "SMS", "TV por assinatu
 
 @lru_cache(maxsize=1)
 def municipios_redec() -> dict[str, dict]:
-    """{município canônico: {redec, regiao, lat, lon, autonomo_dca}} dos 92 municípios (core/data/municipio_redec.json)."""
+    """{município canônico: {redec, regiao, lat, lon}} dos 92 municípios (core/data/municipio_redec.json).
+    A autonomia de envio fica no banco (core/contatos.py)."""
     return json.loads((Path(__file__).resolve().parent / "data" / "municipio_redec.json").read_text(encoding="utf-8"))
 
 

@@ -26,8 +26,11 @@ class InformativoTelegramTest(APITestCase):
         self.client.force_authenticate(get_user_model().objects.create_superuser("ana", password="x"))
         self.i = self.client.post(U, {"itens": [{"regiao": "SUL I", "chuva_prevista": "moderada"}]}, format="json").data
 
-    def envia(self):
-        return self.client.post(f"{U}{self.i['id']}/telegram/")
+    def envia(self, **corpo):
+        return self.client.post(f"{U}{self.i['id']}/telegram/", corpo, format="json")
+
+    def muda(self, **campos):
+        InformativoMeteorologico.objects.filter(pk=self.i["id"]).update(**campos)
 
     def test_envia_o_texto_e_registra(self):
         with mock.patch(POST, return_value=resposta()) as post:
@@ -75,6 +78,27 @@ class InformativoTelegramTest(APITestCase):
             InformativoMeteorologico.objects.filter(pk=self.i["id"]).update(estado="cancelado")
             self.assertEqual(self.envia().status_code, 409)
             post.assert_not_called()
+
+    def test_reenvio_de_vigente(self):
+        with mock.patch(POST, return_value=resposta()) as post:
+            enviado_em = self.envia().data["enviado_em"]
+            self.assertEqual(self.envia(reenviar=True).status_code, 409)  # clique repetido
+            h = InformativoMeteorologico.objects.get(pk=self.i["id"]).historico
+            h[-1]["em"] = (timezone.now() - dt.timedelta(minutes=5)).isoformat()
+            self.muda(historico=h)
+            r = self.envia(reenviar=True)
+        self.assertEqual((r.status_code, r.data["enviado_em"], r.data["historico"][-1]["detalhe"]), (200, enviado_em, "reenviado ao grupo"))
+        self.assertTrue(post.call_args.kwargs["json"]["text"].startswith("🔁 REENVIO\n\nCEMADEN-RJ"))
+
+    def test_reenvio_de_informativo_antigo_avisa_que_venceu(self):
+        antigo = dt.datetime(2026, 11, 3, 13, 5, tzinfo=dt.timezone.utc)
+        self.muda(estado="enviado", emitido_em=antigo, enviado_em=antigo, importado=True)
+        with mock.patch(POST, return_value=resposta()) as post:
+            r = self.envia(reenviar=True)
+        self.assertEqual((r.status_code, r.data["enviado_em"]), (200, antigo))  # continua vencido: não volta a ser o vigente
+        self.assertIn("FORA DA VALIDADE, emitido em 03/11/2026 às 10:05\n\n", post.call_args.kwargs["json"]["text"])
+        lista = self.client.get(U).data["informativos"]
+        self.assertEqual(lista[0]["telegram_enviado"]["por"], "ana")
 
     def test_sem_configuracao(self):
         with override_settings(TELEGRAM_INFORMATIVO_CHAT_ID=""), mock.patch(POST) as post:

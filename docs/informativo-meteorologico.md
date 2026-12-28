@@ -21,7 +21,7 @@ Reproduz os informativos reais nº 168–193/2026 (19 testes em `api/test_inform
 | `GET/PATCH /api/informativos/<id>/` | detalhe / edita. O texto só é regerado se não foi ajustado à mão (ou `regenerar_texto`). Enviado/cancelado: só `observacao` e `publico` |
 | `POST /api/informativos/previa/` | texto ao vivo sem salvar |
 | `POST /api/informativos/<id>/revisar|enviar|cancelar|sms/` | fluxo; cancelar exige motivo; `sms` marca por REDEC |
-| `POST /api/informativos/<id>/telegram/` | publica o texto no grupo do Telegram e registra o envio (503 sem configuração, 409 repetido/vencido/cancelado, 502 se o Telegram falhar, sem mudar o estado) |
+| `POST /api/informativos/<id>/telegram/` | publica o texto no grupo do Telegram e registra o envio (503 sem configuração, 409 cancelado, repetido ou vencido sem `reenviar: true`, 502 se o Telegram falhar, sem mudar o estado) |
 | `GET /api/informativos/acompanhamento/` | vigente, tempo restante, relógio do radar (atrasado?), SMS pendentes, REDECs sem informação, lacunas, próximo número |
 | `GET /api/informativos/estatisticas/?ano=` e `/exportar/?ano=` | números por mês/REDEC; CSV no formato da planilha |
 | `GET /api/publico/informativo/` | **sem login**: último informativo enviado, marcado público e dentro das 6 h (sem nomes de usuários) |
@@ -105,6 +105,6 @@ Regra do usuário: **nada se tira do Compor informativo** (texto livre guiado, S
 
 ## Botão "Enviar ao Telegram" (25/12/2026) — PR 15, publicado em 28/12/2026
 - Fica no compositor e só aparece com o token do robô e o número do grupo no `.env`. Configuração e regras em `envio-telegram.md`.
-- Grava o envio no `historico` do informativo (ação `telegram`); sem migração. A mesma versão não sai duas vezes; **Reabrir para edição** libera o envio da correção.
+- Grava o envio no `historico` do informativo (ação `telegram`); sem migração. Já enviado ou vencido só sai pelo **Reenviar ao Telegram** (Histórico ou informativo aberto), com o aviso de reenvio na primeira linha; **Reabrir para edição** libera o envio da correção.
 - Quem pode: tipos de acesso que editam Meteorologia (rota `informativos-acao` em `api/permissoes.py`).
-- Testes: `api/test_informativo_telegram.py` (6), com o Telegram simulado. Falta o envio real.
+- Testes: `api/test_informativo_telegram.py` (8), com o Telegram simulado. Falta o envio real.

@@ -20,11 +20,12 @@ AREAS = {
     "aviso_meteorologico": "Severidade meteorológica",
     "aviso_incendio": "Incêndio florestal",
     "estacoes": "Suspender e reativar estações",
+    "contatos": "Contatos das Defesas Civis e autonomia de envio",
     "administracao": "Usuários, Telegram e manutenção",
 }
 TIPOS: dict[str, list[str]] = {
     ADMIN: list(AREAS),
-    OPERADOR: ["nivel", "estacoes"],
+    OPERADOR: ["nivel", "estacoes", "contatos"],
     "geologo": ["nivel", "geologia", "aviso_geologico", "estacoes"],
     "hidrologo": ["nivel", "hidrologia", "aviso_hidrologico", "estacoes"],
     "meteorologista": ["nivel", "meteorologia", "aviso_meteorologico", "aviso_incendio", "estacoes"],
@@ -38,7 +39,7 @@ VE_EDICAO = {OPERADOR}  # abre as telas de edição em modo de consulta
 # Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual.
 ROTAS = {
     "monitoramento-registrar": "nivel", "monitoramento-automatico": "nivel",
-    "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "sistemas-atuantes": "meteorologia",
+    "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "previsao-adiar": "meteorologia", "sistemas-atuantes": "meteorologia",
     "meteorologia-acumulados-retiradas": "meteorologia", "meteorologia-acumulados-devolver": "meteorologia",
     "avisos-meteorologicos": "meteorologia", "avisos-meteorologicos-detalhe": "meteorologia", "avisos-meteorologicos-acao": "meteorologia",
     "plantao-checklist": "meteorologia", "plantao-livro": "meteorologia", "plantao-livro-enviar": "meteorologia",
@@ -51,6 +52,7 @@ ROTAS = {
     "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
     "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
+    "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "avisos-risco-avisos": "aviso_*", "avisos-risco-atualizar": "aviso_*", "avisos-risco-boletins": "aviso_*",
 }
 SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "usuario-convite", "avisos-risco-telegram", "avisos-risco-telegram-canal"}

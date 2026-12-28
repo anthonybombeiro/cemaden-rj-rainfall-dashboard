@@ -74,7 +74,7 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 ## Código
 
 * API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py`.
-* Banco: `core/0057_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0056_pendencia_tecnica`.
+* Banco: `core/0062_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0061_contatos_defesas_civis`.
 * Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto

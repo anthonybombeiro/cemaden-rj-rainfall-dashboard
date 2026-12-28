@@ -205,6 +205,9 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 25
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"CEMADEN-RJ <{EMAIL_HOST_USER}>")
 
+# Chave que cifra os contatos das Defesas Civis no banco (core/contatos.py). Só no .env; sem ela os contatos não abrem nem são gravados.
+CONTATOS_CHAVE = os.environ.get("CONTATOS_CHAVE", "")
+
 # Convite de usuário novo (core/convite_usuario.py): endereço usado no link, validade do link e senha padrão da confirmação.
 # A senha padrão fica só no .env (repositório público); vazia = convite desligado, e o cadastro mostra uma senha provisória sorteada.
 SITE_URL = os.environ.get("SITE_URL", "https://cemadenrj.preserve.rio.br").rstrip("/")
@@ -263,6 +266,8 @@ FLOODHUB_API_KEY = os.environ.get("FLOODHUB_API_KEY", "")
 AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
 # Grupo que recebe o informativo meteorológico. Sem ele ou sem o token, o botão de envio não aparece.
 TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
+# Grupo que recebe os avisos do robô (core/avisos_robo.py: previsão atrasada, livro e checklist). Vazio = o robô avisa só por e-mail.
+TELEGRAM_ROBO_CHAT_ID = os.environ.get("TELEGRAM_ROBO_CHAT_ID", "")
 
 # Radar meteorológico de Petrópolis (radar-morin, CEMADEN-RJ): o equipamento envia por FTP um PNG transparente (máximo de refletividade) a cada 5 min
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.

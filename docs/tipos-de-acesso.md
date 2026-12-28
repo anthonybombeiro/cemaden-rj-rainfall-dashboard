@@ -5,11 +5,11 @@ Regras definidas pelo usuário. Valem para o sistema inteiro. **Publicado em 25/
 | Tipo | Edita |
 |---|---|
 | Administrador | Tudo, inclusive Usuários e Telegram. Pode "agir como" qualquer outro tipo |
-| Operador CEMADEN-RJ | Nível de Monitoramento e suspender/reativar estações. Vê tudo, com os formulários das outras áreas travados. Contas antigas sem tipo entram aqui |
+| Operador CEMADEN-RJ | Nível de Monitoramento, suspender/reativar estações e contatos das Defesas Civis (28/12/2026). Vê tudo, com os formulários das outras áreas travados. Contas antigas sem tipo entram aqui |
 | Especialista - Geólogo | Geologia, aviso geológico, Nível de Monitoramento |
 | Especialista - Hidrólogo | Hidrologia, aviso hidrológico, Nível de Monitoramento |
 | Especialista - Meteorologista | Aba Meteorologia, Produção → Meteorologia (informativos, checklist, Livro de Ocorrências, aviso), severidade, incêndio, Nível de Monitoramento |
-| Técnico em Meteorologia | Tudo que é dos especialistas, inclusive lançar os quatro tipos de aviso e alerta, mais informativos, checklist, Livro de Ocorrências e Nível de Monitoramento. Não mexe em Usuários nem Telegram |
+| Técnico em Meteorologia | Tudo que é dos especialistas, inclusive lançar os quatro tipos de aviso e alerta, mais informativos, checklist, Livro de Ocorrências e Nível de Monitoramento. Também atualiza os contatos das Defesas Civis (28/12/2026). Não mexe em Usuários nem Telegram |
 | Usuário avançado | Nada: vê todas as abas; no lugar dos formulários aparece "Somente consulta" |
 | Oficial de ligação | Igual ao usuário avançado. No futuro lança relatórios próprios |
 

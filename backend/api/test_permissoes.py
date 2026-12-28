@@ -26,6 +26,7 @@ GRAVA = {
     "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],
     "hidrologia": [("post", "/api/notas-hidrologicas/"), ("post", "/api/briefings/hidro/")],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
+    "contatos": [("patch", "/api/contatos/municipios/99999/"), ("post", "/api/contatos/redecs/99/")],
     "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("post", "/api/admin/migrate/")],
 }
 AVISOS = {"aviso_hidrologico": ("avisos", "hidrologico"), "aviso_geologico": ("avisos", "geologico"), "aviso_meteorologico": ("boletins", "meteorologico"), "aviso_incendio": ("boletins", "incendio")}
@@ -84,7 +85,7 @@ class PermissoesTest(APITestCase):
         t = pm.TIPOS
         for especialista in ("geologo", "hidrologo", "meteorologista"):
             self.assertIn("nivel", t[especialista])
-        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], [], ["nivel", "estacoes"]))
+        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], [], ["nivel", "estacoes", "contatos"]))
         self.assertEqual({"geologia", "aviso_geologico"} - set(t["geologo"]), set())
         self.assertEqual({"hidrologia", "aviso_hidrologico"} - set(t["hidrologo"]), set())
         self.assertEqual({"meteorologia", "aviso_meteorologico", "aviso_incendio"} - set(t["meteorologista"]), set())

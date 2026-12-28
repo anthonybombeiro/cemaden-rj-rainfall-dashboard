@@ -23,8 +23,10 @@ Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
 ## Regras
 
 - Se o Telegram recusar ou não responder, o informativo **não** é marcado como enviado e a tela mostra o motivo.
-- O mesmo informativo não sai duas vezes. Para enviar uma correção: **Reabrir para edição** e enviar de novo (sai uma nova mensagem; a anterior continua no grupo).
-- Informativo vencido ou cancelado não é enviado.
+- **Reenvio:** informativos já enviados têm o botão **Reenviar ao Telegram**, no Histórico e ao abrir o informativo. A mensagem sai com "🔁 REENVIO" na primeira linha e, se
+  a validade já passou, com "FORA DA VALIDADE" e a data de emissão. Reenviar não muda a data nem torna o informativo vigente de novo. Entre dois envios do mesmo, espera de 1 minuto.
+- Para enviar uma correção: **Reabrir para edição** e enviar de novo (sai uma nova mensagem; a anterior continua no grupo).
+- Informativo cancelado não é enviado.
 - Limite de 4.096 caracteres por mensagem.
 - Cancelar o informativo no painel não apaga a mensagem do grupo.
 
