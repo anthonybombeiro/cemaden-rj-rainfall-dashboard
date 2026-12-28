@@ -69,7 +69,7 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * **Cenário atual:** de manhã mostra chuvas; à noite, umidade. É como estão os dois briefings que o usuário enviou como modelo em 25/12/2026 (nº 709, de 20/12, 18 h, e nº 718, de 25/12, 06 h).
 * **Perfis nas artes e nos textos:** @cemadenrj e @defesacivil_rj (`PERFIS`, em `ArteComum.tsx`). Endereço do CEMADEN-RJ confirmado pelo usuário em 25/12/2026.
 * **Arte da tendência:** 1080×1920, ainda no desenho antigo; será refeita na revisão da tendência.
-* A letra se ajusta e o texto nunca é cortado. As artes só aparecem com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até serem aprovadas.
+* A letra se ajusta e o texto nunca é cortado. As artes do briefing foram aprovadas pelo usuário em 28/12/2026 (`docs/modelo-briefing-28-12/`). A da tendência só aparece com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até ser aprovada.
 
 ## Código
 
@@ -79,6 +79,6 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 ## Em aberto
 
-* Aprovação das artes e do texto.
+* Teste do usuário e autorização para publicar.
 * Revisão da tendência.
 * Numeração automática.

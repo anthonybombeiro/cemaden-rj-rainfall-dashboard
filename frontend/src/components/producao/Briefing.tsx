@@ -15,10 +15,8 @@ import { Area as AreaDeAcesso, usePermissoes } from "@/lib/permissoes";
 import { hhmm } from "@/lib/producaoMet";
 
 /** Briefing das 06 h e das 18 h: reúne o panorama do meteorologista e o que está valendo nas 12 h seguintes (ressaca, avisos, riscos de moderado para
- * cima, rios em transbordo). Cada área confere e valida a sua parte; as outras não são tocadas. Enquanto ninguém valida, a parte acompanha o painel.
- * As artes esperam a aprovação do modelo (`NEXT_PUBLIC_MET_EXPERIMENTAL=1`). */
-const ARTE_LIBERADA = process.env.NEXT_PUBLIC_MET_EXPERIMENTAL === "1";
-const BriefingArte = ARTE_LIBERADA ? lazy(() => import("@/components/producao/BriefingArte")) : null;
+ * cima, rios em transbordo). Cada área confere e valida a sua parte; as outras não são tocadas. Enquanto ninguém valida, a parte acompanha o painel. */
+const BriefingArte = lazy(() => import("@/components/producao/BriefingArte"));
 /** Área do briefing → área do tipo de acesso (a mesma regra do servidor, api/permissoes.py). */
 const ACESSO: Record<Area, AreaDeAcesso> = { met: "meteorologia", hidro: "hidrologia", geo: "geologia" };
 const SEM_PARTE: Parte = { conteudo: {}, mapas: {} };
@@ -183,11 +181,9 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
               })}
             </div>
             <div className="space-y-3">
-              {BriefingArte && (
-                <Suspense fallback={<p className="text-xs text-gray-500">Carregando as artes…</p>}>
-                  <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} />
-                </Suspense>
-              )}
+              <Suspense fallback={<p className="text-xs text-gray-500">Carregando as artes…</p>}>
+                <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} />
+              </Suspense>
               <div>
                 <h3 className="mb-1 text-xs font-bold">Como o texto vai ficar</h3>
                 <pre className="whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed">{texto}</pre>
