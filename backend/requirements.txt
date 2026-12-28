@@ -37,3 +37,7 @@ h3==4.1.2
 # sem esse padrão.
 beautifulsoup4==4.12.3
 soupsieve==2.5
+
+# Cifra dos contatos das Defesas Civis (core/contatos.py). 43.x é compatível com Python 3.9. No HostGator não há pip: enviar por SFTP os pacotes
+# prontos (cryptography, cffi e pycparser); passo a passo em docs/contatos-defesas-civis.md.
+cryptography==43.0.3

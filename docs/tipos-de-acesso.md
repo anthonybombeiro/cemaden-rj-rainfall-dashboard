@@ -9,7 +9,7 @@ Regras definidas pelo usuário. Valem para o sistema inteiro. **Publicado em 25/
 | Especialista - Geólogo | Geologia, aviso geológico, Nível de Monitoramento |
 | Especialista - Hidrólogo | Hidrologia, aviso hidrológico, Nível de Monitoramento |
 | Especialista - Meteorologista | Aba Meteorologia, Produção → Meteorologia (informativos, checklist, Livro de Ocorrências, aviso), severidade, incêndio, Nível de Monitoramento |
-| Técnico em Meteorologia | Tudo que é dos especialistas, inclusive lançar os quatro tipos de aviso e alerta, mais informativos, checklist, Livro de Ocorrências e Nível de Monitoramento. Não mexe em Usuários nem Telegram |
+| Técnico em Meteorologia | Tudo que é dos especialistas, inclusive lançar os quatro tipos de aviso e alerta, mais informativos, checklist, Livro de Ocorrências e Nível de Monitoramento. Também atualiza os contatos das Defesas Civis (28/12/2026). Não mexe em Usuários nem Telegram |
 | Usuário avançado | Nada: vê todas as abas; no lugar dos formulários aparece "Somente consulta" |
 | Oficial de ligação | Igual ao usuário avançado. No futuro lança relatórios próprios |
 

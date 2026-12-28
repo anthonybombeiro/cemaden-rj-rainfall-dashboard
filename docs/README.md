@@ -13,6 +13,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `envio-telegram.md` | Botão "Enviar ao Telegram" do informativo: robô, grupo, configuração no servidor, regras e WhatsApp |
+| `contatos-defesas-civis.md` | Contatos das Defesas Civis: cifra, quem lê e edita, conferência trimestral, autonomia no SMS e no Cell Broadcast, publicação |
 | `robo-de-avisos.md` | Robô de avisos por e-mail e Telegram: previsão atrasada (com o motivo) e fechamento do plantão (livro de ocorrências e checklist) |
 | `floodhub.md` | Google Flood Hub: chave, dados, aba/mapa/detalhe, validação e alerta informativo |
 | `meteorologia-producao.md` | Produção da Meteorologia: plantão, checklist, livro de ocorrências, aviso, acumulados; migrações e testes |

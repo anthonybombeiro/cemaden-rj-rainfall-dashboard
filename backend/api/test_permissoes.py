@@ -24,6 +24,7 @@ GRAVA = {
     "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/")],
     "hidrologia": [("post", "/api/notas-hidrologicas/")],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
+    "contatos": [("patch", "/api/contatos/municipios/99999/"), ("post", "/api/contatos/redecs/99/")],
     "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("post", "/api/admin/migrate/")],
 }
 AVISOS = {"aviso_hidrologico": ("avisos", "hidrologico"), "aviso_geologico": ("avisos", "geologico"), "aviso_meteorologico": ("boletins", "meteorologico"), "aviso_incendio": ("boletins", "incendio")}

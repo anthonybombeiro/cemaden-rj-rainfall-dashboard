@@ -1302,3 +1302,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** API em 200, arquivos do servidor iguais ao commit e o checklist com 16h00 e 16h10.
 - **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
+
+## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (não publicado)
+
+- **Pedido:** contatos no banco, criptografados, com uma aba na Produção para atualizar por regional a cada 3 meses, a autonomia de SMS e de Cell Broadcast editável, e o mapa de Contatos igual aos outros (zoom, ficha lateral no computador e embaixo no celular).
+- **O quê:** `contatosData.ts` e `ContatosMap.tsx` retirados; tabelas novas (migração 0061), API, Produção → Contatos e Mapa → Contatos. Regras e passos em `contatos-defesas-civis.md`.
+- **Decisões tomadas aqui, a confirmar com o usuário:** editam Administrador e Técnico em Meteorologia; leem todas as contas com login.
+- **Divergência a esclarecer:** o mapa antigo marcava 44 municípios como autônomos no SMS; o Livro de ocorrências usa só 3 (Rio de Janeiro, Angra dos Reis e Petrópolis), pela decisão de 27/10. As duas listas foram mantidas como estavam.
+- **Verificado:** suíte do servidor (382 testes, 11 novos) em Python 3.9 com SQLite; build do site conferido; telas no navegador com dados fictícios, em computador e celular; importação dos dados reais ensaiada num banco local descartado. Não testado: MySQL, a biblioteca de cifra na HostGator e o mapa de fundo, que o ambiente de teste não alcança.

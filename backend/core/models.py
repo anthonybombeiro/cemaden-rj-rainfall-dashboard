@@ -1722,3 +1722,57 @@ class ConfiguracaoPontualidade(models.Model):
 
     def __str__(self):
         return "Configuração dos avisos do robô"
+
+
+class ContatoMunicipio(models.Model):
+    """Contatos da Defesa Civil de um município e a autonomia de envio dele. Nomes, telefones, e-mails e endereços ficam só em `dados`, cifrado
+    (core/contatos.py, chave no .env): nunca gravar esses valores em outra coluna, no registro de alterações ou em log."""
+
+    municipio = models.CharField(max_length=60, unique=True)
+    autonomo_sms = models.BooleanField(default=False, help_text="Envia o próprio SMS pela Idap.")
+    autonomo_dca = models.BooleanField(default=False, help_text="Envia o próprio alerta por Cell Broadcast (Defesa Civil Alerta).")
+    dados = models.TextField(blank=True, editable=False)
+    conferido_em = models.DateTimeField(null=True, blank=True, help_text="Última vez que alguém salvou ou confirmou os contatos.")
+    conferido_por = models.CharField(max_length=150, blank=True)
+    versao = models.PositiveIntegerField(default=0, help_text="Sobe a cada gravação; impede que uma tela aberta há tempo apague a mudança de outra pessoa.")
+
+    class Meta:
+        ordering = ["municipio"]
+        verbose_name = "contato de município"
+        verbose_name_plural = "contatos de municípios"
+
+    def __str__(self):
+        return self.municipio
+
+
+class ContatoRedec(models.Model):
+    """Coordenador de cada REDEC (nome, posto, telefones, e-mails), também só em `dados` cifrado."""
+
+    redec = models.PositiveSmallIntegerField(unique=True)
+    dados = models.TextField(blank=True, editable=False)
+    conferido_em = models.DateTimeField(null=True, blank=True)
+    conferido_por = models.CharField(max_length=150, blank=True)
+    versao = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["redec"]
+        verbose_name = "contato de REDEC"
+        verbose_name_plural = "contatos de REDEC"
+
+    def __str__(self):
+        return f"REDEC {self.redec}"
+
+
+class ContatoLog(models.Model):
+    """Quem mexeu em qual contato e em que campos. Nunca guarda o valor dos campos."""
+
+    alvo = models.CharField(max_length=60)
+    acao = models.CharField(max_length=20)
+    campos = models.CharField(max_length=300, blank=True)
+    autor = models.CharField(max_length=150)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "registro de contatos"
+        verbose_name_plural = "registros de contatos"

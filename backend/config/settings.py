@@ -205,6 +205,9 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 25
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"CEMADEN-RJ <{EMAIL_HOST_USER}>")
 
+# Chave que cifra os contatos das Defesas Civis no banco (core/contatos.py). Só no .env; sem ela os contatos não abrem nem são gravados.
+CONTATOS_CHAVE = os.environ.get("CONTATOS_CHAVE", "")
+
 # Convite de usuário novo (core/convite_usuario.py): endereço usado no link, validade do link e senha padrão da confirmação.
 # A senha padrão fica só no .env (repositório público); vazia = convite desligado, e o cadastro mostra uma senha provisória sorteada.
 SITE_URL = os.environ.get("SITE_URL", "https://cemadenrj.preserve.rio.br").rstrip("/")
