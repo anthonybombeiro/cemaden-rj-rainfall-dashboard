@@ -1232,6 +1232,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado antes:** as duas artes geradas no navegador, sem corte de texto.
 - **Aprovação e publicação:** o usuário confirmou o @cemadenrj às 07h55; no ar às 08h03, com o PR 21. Conferido em produção nas duas artes.
 
+## 25/12/2026 — Contas do painel antigo criadas no painel novo, com convite por e-mail
+
+- **O quê:** 14 contas criadas em Produção → Usuários, cada uma com o convite enviado. Tipos: 4 geólogos, 4 hidrólogos, 4 meteorologistas, 1 técnico em meteorologia e 1 usuário avançado.
+- **Aprovação:** o usuário conferiu a lista no chat, corrigiu três tipos de acesso e qual das duas contas de uma pessoa repetida usar, e autorizou o envio.
+- **Ficaram de fora:** duas contas genéricas ativas do painel antigo (uma parece sobra de teste de segurança, com perfil de administrador) e a conta repetida.
+- **Conferido:** as 14 aparecem como "aguardando confirmação do e-mail", e o servidor de e-mail aceitou os 14 envios. A chegada à caixa de cada pessoa não dá para confirmar daqui. Os links vencem em 01/01/2027; depois disso, usar "Reenviar convite".
+- Nomes e e-mails não ficam aqui: o repositório é público.
+
 ## 24 e 25/12/2026 — Livro de ocorrências em duas seções, no formato dos e-mails da equipe (no PR 13, NÃO publicado)
 
 - **O quê:** o livro passa a gerar o e-mail como a equipe escreve: seções 07h-19h e 19h-07h, assunto com a data do turno, linhas em ordem de hora, Obs. e assinatura. Informativos, avisos, Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo. Regras em `meteorologia-producao.md`.
