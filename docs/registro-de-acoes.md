@@ -1303,6 +1303,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
 
+## 28/12/2026 — Contas dos técnicos em meteorologia
+
+- **O quê:** 5 contas novas de Técnico em Meteorologia, com convite enviado, e reenvio do convite a uma técnica cadastrada em 25/12 que ainda não tinha confirmado. Lista e envio pedidos pelo usuário.
+- **Conferido:** o servidor de e-mail aceitou os 6 envios. Os links vencem em 04/01/2027.
+- **Situação dos 14 convites de 25/12, antes do reenvio:** 10 confirmados e 4 aguardando; os links desses vencem em 01/01/2027.
+- **Pendência:** desativar a conta compartilhada `tecnico` quando todos os técnicos tiverem confirmado (decisão do usuário).
+
 ## 28/12/2026 — Contatos das Defesas Civis cifrados no banco, aba de atualização e mapa com zoom (não publicado)
 
 - **Pedido:** contatos no banco, criptografados, com uma aba na Produção para atualizar por regional a cada 3 meses, a autonomia de SMS e de Cell Broadcast editável, e o mapa de Contatos igual aos outros (zoom, ficha lateral no computador e embaixo no celular).
