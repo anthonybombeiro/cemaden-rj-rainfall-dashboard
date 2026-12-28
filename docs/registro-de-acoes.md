@@ -1290,3 +1290,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** páginas e API públicas em 200; adiar sem login recusado com 403; painel abrindo e gravando a presença; primeira rodada do robô às 11h43, com o fechamento de 27/12 gravado (livro não enviado pelo painel e 19 itens do checklist sem marca) e o e-mail aceito pelo servidor.
 - **Não conferido:** o aviso de previsão atrasada, que só pode sair a partir das 16h30, e o botão "Lembrar em 30 min" com login, para não gravar dado fictício.
 - **Para desfazer:** API em `C:\Users\antho\tmp-build\backup-pr14`: devolver `api/admin_views.py` primeiro e `core/models.py` por último, depois retirar os três módulos novos de `core`; as tabelas novas podem ficar. Site em `C:\Users\antho\tmp-build\backup-pr14-site`, sem enviar o `htaccess.copia`. Para só parar os avisos, desmarcar "Ativo" em Admin → Configuração dos avisos do robô.
+
+## 28/12/2026 — Previsão às 16h no checklist e avisos do robô no grupo do Telegram (em publicação)
+
+- **Pedido:** o usuário decidiu, em 28/12 às 12h05, mudar o item do checklist para 16h, como o robô, e mandar os avisos também para o grupo do Telegram do painel.
+- **O quê:** em `core/plantao.py`, "Revisar e enviar a previsão" passa de 15h30 para 16h, e "Salvar a previsão no documento" de 15h40 para 16h10, para vir depois (escolha nossa, avisada ao usuário). `core/avisos_robo.py` manda também ao grupo de `TELEGRAM_ROBO_CHAT_ID` (`.env` do servidor), com a função `core.telegram.enviar_texto` do PR 15.
+- **Sem nomes no grupo (escolha nossa, avisada ao usuário):** quem adiou, quem entrou e quem marcou vão só no e-mail.
+- **Verificado antes:** testes do servidor com o Telegram simulado. Sem migração e sem mudança no site.
