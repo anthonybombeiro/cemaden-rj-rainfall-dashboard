@@ -12,7 +12,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 4 | Suporte de Meteorologia (Idap, Cell Broadcast, severidade) | Produção → Meteorologia → Suporte | **só local** (ver `docs/suporte-meteorologia-proposta.md`) |
 | 5 | Arte dos 10 maiores acumulados em 24 h (base 06 h) | Produção → Meteorologia → Acumulados | tabela/texto publicados; arte nova publicada em 24/12/2026 |
 | 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
-| 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado; versão em duas seções no PR 13, **ainda não publicada** |
+| 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado; versão em duas seções no ar desde 28/12/2026 |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
 
 Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
@@ -45,7 +45,7 @@ Migração `core/0035_meteorologia_producao`: `AvisoMeteorologico`, `OcorrenciaP
 
 Migração `core/0046_artes_meteorologia` (24/12/2026): campo `resumo` em `AvisoMeteorologico` e tabela `RetiradaAcumulado`. Rodar **antes** de subir o código novo.
 
-Migrações do livro em duas seções (PR 13, 25/12/2026, **ainda não aplicadas em produção**), em cadeia depois da `0052_telegram_e_perfis` e a rodar antes do código:
+Migrações do livro em duas seções (PR 13, aplicadas em produção em 28/12/2026), em cadeia depois da `0052_telegram_e_perfis`:
 
 * `0053_livro_duas_secoes`: em `OcorrenciaPlantao`, `formato`, `operador_noite`, `ajustes`, `observacao` e `texto_enviado`; em `ConfiguracaoPlantao`, `assinatura_lo`. Os livros já salvos ficam com `formato` 1 e não mudam.
 * `0054_item_plantao_numero` e `0055_item_plantao_instagram`: `numero` e `instagram_hora` em `ItemPlantao`.
