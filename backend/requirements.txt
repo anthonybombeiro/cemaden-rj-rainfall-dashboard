@@ -37,3 +37,6 @@ h3==4.1.2
 # sem esse padrão.
 beautifulsoup4==4.12.3
 soupsieve==2.5
+
+# Cifra dos contatos das Defesas Civis (core/contatos.py). A HostGator já traz a 36.0.1, a versão em uso na produção.
+cryptography==36.0.1

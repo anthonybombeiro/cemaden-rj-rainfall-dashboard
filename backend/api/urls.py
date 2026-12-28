@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
+from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
@@ -148,6 +149,10 @@ urlpatterns = [
     path("avisos-risco/", AvisosRiscoSituacaoView.as_view(), name="avisos-risco"),
     path("avisos-risco/avisos/", AvisosRiscoView.as_view(), name="avisos-risco-avisos"),
     path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
+    path("contatos/", ContatosView.as_view(), name="contatos"),
+    path("contatos/registro/", ContatosLogView.as_view(), name="contatos-registro"),
+    path("contatos/municipios/<int:pk>/", ContatoMunicipioView.as_view(), name="contatos-municipio"),
+    path("contatos/redecs/<int:pk>/", ContatoRedecView.as_view(), name="contatos-redec"),
     path("usuarios/", UsuariosView.as_view(), name="usuarios"),
     path("usuarios/<int:pk>/", UsuarioView.as_view(), name="usuario"),
     path("usuarios/<int:pk>/convite/", UsuarioConviteView.as_view(), name="usuario-convite"),
