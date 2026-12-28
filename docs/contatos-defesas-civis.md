@@ -20,7 +20,7 @@ Os contatos saíram do código e passaram para o banco, cifrados e abertos só c
 - **Cifra:** os dados pessoais ficam numa só coluna, cifrada com Fernet (AES com autenticação). A chave, `CONTATOS_CHAVE`, fica só no `.env`. Sem ela, ou com a chave errada, o painel responde "indisponível": nunca grava em texto aberto.
 - **Sem a chave não há recuperação.** Guardar uma cópia fora do servidor. Para trocar, pôr a nova na frente da antiga, separada por vírgula.
 - **Leitura:** qualquer conta com login. A lista não traz dado pessoal; a ficha é decifrada uma por vez e não fica em cache.
-- **Edição:** área `contatos` de `api/permissoes.py`: Administrador e Técnico em Meteorologia.
+- **Edição:** área `contatos` de `api/permissoes.py`: Administrador, Técnico em Meteorologia e Operador CEMADEN-RJ (definido pelo usuário em 28/12/2026).
 - **Conferência:** salvar ou apertar "Conferi, está tudo certo" vale por 90 dias. Dado importado começa como "Nunca conferido".
 - **Registro:** guarda quem mudou, quando e quais campos, nunca os valores.
 - **Duas pessoas ao mesmo tempo:** quem salvar por último com a tela velha é avisado e nada é sobrescrito.

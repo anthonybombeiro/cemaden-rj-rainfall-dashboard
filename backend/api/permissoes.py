@@ -25,7 +25,7 @@ AREAS = {
 }
 TIPOS: dict[str, list[str]] = {
     ADMIN: list(AREAS),
-    OPERADOR: ["nivel", "estacoes"],
+    OPERADOR: ["nivel", "estacoes", "contatos"],
     "geologo": ["nivel", "geologia", "aviso_geologico", "estacoes"],
     "hidrologo": ["nivel", "hidrologia", "aviso_hidrologico", "estacoes"],
     "meteorologista": ["nivel", "meteorologia", "aviso_meteorologico", "aviso_incendio", "estacoes"],
