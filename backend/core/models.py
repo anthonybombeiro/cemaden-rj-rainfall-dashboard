@@ -1194,12 +1194,17 @@ class OcorrenciaPlantao(models.Model):
 
     data = models.DateField(unique=True, help_text="Data em que o turno começou (07 h).")
     plantao = models.CharField(max_length=60, blank=True)
-    operador = models.CharField(max_length=120, blank=True)
+    operador = models.CharField("Técnico em Meteorologia", max_length=120, blank=True)
     tecnico_encerra = models.CharField(max_length=120, blank=True)
     hora_encerra = models.CharField(max_length=5, blank=True)
     tecnico_inicia = models.CharField(max_length=120, blank=True)
     hora_inicia = models.CharField(max_length=5, blank=True)
-    ocorrencias = models.JSONField(default=list, blank=True, help_text="Linhas livres: [{tipo, texto}].")
+    ocorrencias = models.JSONField(default=list, blank=True, help_text="Linhas livres: [{tipo, texto, hora, bloco}].")
+    formato = models.PositiveSmallIntegerField(default=1, help_text="1 = texto único (até 12/2026); 2 = duas seções (07h-19h e 19h-07h), no formato dos e-mails.")
+    operador_noite = models.CharField("Técnico em Meteorologia (noite)", max_length=120, blank=True, help_text="Técnico em Meteorologia das 19h às 07h (vazio = o mesmo do dia, que fica em `operador`).")
+    ajustes = models.JSONField(default=dict, blank=True, help_text="Correções do técnico nas linhas automáticas: {chave: {hora, texto, oculta}}.")
+    observacao = TextFieldSeguro(blank=True, help_text="Obs. no fim do e-mail.")
+    texto_enviado = TextFieldSeguro(blank=True, help_text="Texto do último envio por e-mail.")
     texto = TextFieldSeguro(blank=True, help_text="Texto final do e-mail (gerado e/ou ajustado à mão).")
     criado_por = models.CharField(max_length=150, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
@@ -1226,6 +1231,8 @@ class ItemPlantao(models.Model):
     codigo = models.CharField(max_length=40)
     feito_por = models.CharField(max_length=150, blank=True)
     feito_em = models.DateTimeField(default=timezone.now)
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Nº do briefing ou da tendência, digitado pelo técnico (a numeração é da equipe).")
+    instagram_hora = models.CharField(max_length=5, blank=True, help_text="Hora (HH:MM) da postagem do briefing ou da tendência no Instagram, opcional.")
     observacao = models.CharField(max_length=300, blank=True)
 
     class Meta:
@@ -1238,11 +1245,43 @@ class ItemPlantao(models.Model):
         return f"{self.data} · {self.codigo}"
 
 
+class PendenciaTecnica(models.Model):
+    """Problema de infraestrutura do plantão (internet, VPN, equipamento) que passa de um turno para o outro no Livro de ocorrências até ser resolvido.
+    Nada é apagado: a pendência resolvida fica como histórico, com quem abriu e quem resolveu."""
+
+    class Categoria(models.TextChoices):
+        INTERNET = "internet", "Internet"
+        VPN = "vpn", "VPN"
+        COMPUTADOR = "computador", "Computador"
+        AR = "ar", "Ar-condicionado"
+        OUTRA = "outra", "Outra"
+
+    turno = models.DateField(db_index=True, help_text="Turno em que foi registrada: aparece no livro a partir dele.")
+    desde = models.DateField(help_text="Dia em que o problema começou (pode ser antes do registro).")
+    categoria = models.CharField(max_length=20, choices=Categoria.choices)
+    descricao = models.CharField(max_length=300)
+    criada_por = models.CharField(max_length=150, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    resolvida_em = models.DateTimeField(null=True, blank=True, db_index=True)
+    resolvida_por = models.CharField(max_length=150, blank=True)
+    solucao = models.CharField(max_length=300, blank=True)
+    historico = models.JSONField(default=list, blank=True, help_text="Quem abriu, resolveu e reabriu, e quando.")
+
+    class Meta:
+        ordering = ["-desde", "-id"]
+        verbose_name = "pendência técnica do plantão"
+        verbose_name_plural = "pendências técnicas do plantão"
+
+    def __str__(self):
+        return f"{self.get_categoria_display()}: {self.descricao[:60]}"
+
+
 class ConfiguracaoPlantao(models.Model):
     """Configuração do plantão da meteorologia (uma linha só, pk=1; Admin): destinatários do e-mail do L.O. (um por linha). Ficam aqui
     e não no código para não expor e-mails pessoais."""
 
     destinatarios_lo = models.TextField(blank=True, help_text="E-mails do L.O., um por linha.")
+    assinatura_lo = models.TextField(blank=True, help_text="Assinatura fixa no fim do e-mail do L.O. (endereço, e-mail institucional, telefone).")
     destinatario_teste = models.EmailField(blank=True, help_text="E-mail que recebe o botão \"Enviar teste\" do Livro (vazio = a própria conta remetente).")
 
     class Meta:

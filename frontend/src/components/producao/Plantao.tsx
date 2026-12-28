@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem } from "@/lib/producaoMet";
+import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem } from "@/lib/producaoMet";
 import { usePode } from "@/lib/permissoes";
 
 export type SubMet = "plantao" | "informativo" | "acumulados" | "aviso" | "livro" | "suporte";
@@ -43,6 +43,16 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
       setErro(e instanceof Error ? e.message : "Falha ao marcar.");
     } finally {
       setSalvando(null);
+    }
+  };
+  const completar = async (codigo: string, nome: "numero" | "instagram_hora", campo: HTMLInputElement, atual: string) => {
+    if (!dados || campo.value.trim() === atual) return;
+    try {
+      await completarItem(dados.data, codigo, { [nome]: campo.value.trim() });
+      await carregar();
+    } catch (e) {
+      campo.value = atual;
+      setErro(e instanceof Error ? e.message : "Falha ao gravar.");
     }
   };
   const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", passagem: "livro" };
@@ -89,7 +99,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
           const atual = dados.proximo === i.codigo;
           const cor = i.feito ? "border-emerald-200 bg-emerald-50" : atual ? "border-blue-500 bg-blue-50 ring-1 ring-blue-300" : i.atrasado ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white";
           return (
-            <li key={i.codigo} className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${cor}`}>
+            <li key={i.codigo} className={`flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2 sm:flex-nowrap ${cor}`}>
               <button type="button" disabled={!edita || salvando === i.codigo} onClick={() => alternar(i.codigo, !i.feito)} className="mt-0.5 shrink-0" aria-label={i.feito ? `Desmarcar: ${i.titulo}` : `Marcar como feito: ${i.titulo}`}>
                 {i.feito ? <Check size={18} className="rounded-full bg-emerald-600 p-0.5 text-white" /> : <Circle size={18} className={atual ? "text-blue-600" : "text-gray-400"} />}
               </button>
@@ -105,6 +115,23 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet) => void }
                 )}
                 {!i.feito && i.atrasado && <span className="block text-[11px] font-semibold text-amber-700">atrasado</span>}
               </span>
+              {i.numerado && i.feito && (
+                <span className="flex w-full shrink-0 items-center justify-end gap-2 text-xs text-gray-700 sm:w-auto">
+                <label className="flex items-center gap-1">nº
+                  <input
+                    key={i.feito.numero ?? ""} defaultValue={i.feito.numero ?? ""} disabled={!edita} inputMode="numeric" maxLength={5} aria-label={`Número: ${i.titulo}`}
+                    onBlur={(e) => completar(i.codigo, "numero", e.target, String(i.feito?.numero ?? ""))} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                    className={`w-16 rounded border bg-white px-1.5 py-0.5 text-sm ${i.feito.numero ? "border-gray-300" : "border-amber-500"}`}
+                  />
+                </label>
+                <label className="flex items-center gap-1" title="Hora da postagem no Instagram (opcional)">Instagram
+                  <input
+                    key={i.feito.instagram_hora} type="time" disabled={!edita} defaultValue={i.feito.instagram_hora} aria-label={`Hora no Instagram: ${i.titulo}`}
+                    onBlur={(e) => completar(i.codigo, "instagram_hora", e.target, i.feito?.instagram_hora ?? "")} className="w-28 rounded border border-gray-300 bg-white px-1 py-0.5 text-sm"
+                  />
+                </label>
+                </span>
+              )}
               {atalho[i.codigo] && onAbrir && (
                 <button type="button" onClick={() => onAbrir(atalho[i.codigo])} className="shrink-0 rounded border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-white">
                   Abrir
