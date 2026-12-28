@@ -79,10 +79,12 @@ class RoboDaPrevisaoTest(APITestCase):
         robo.registrar_presenca(self.met, as_(9))
         robo.verificar(as_(16, 33))
         self.assertEqual(self.linha().motivo, "saiu_antes")
+        PrevisaoPontualidade.objects.all().delete()  # outro cenário: o motivo não muda depois do aviso
         robo.registrar_presenca(self.met, as_(16, 35))
         robo.verificar(as_(16, 38))
         self.assertEqual(self.linha().motivo, "painel_aberto")
         self.assertIn("primeiro às 09h00, último às 16h35", self.linha().detalhe)
+        PrevisaoPontualidade.objects.all().delete()  # outro cenário: o motivo não muda depois do aviso
         lancar(as_(16, 40), regioes=["CAPITAL"], texto=False)
         robo.verificar(as_(16, 43))
         self.assertEqual(self.linha().motivo, "incompleta")
@@ -95,6 +97,22 @@ class RoboDaPrevisaoTest(APITestCase):
         self.assertEqual(self.linha().situacao, "atrasada")
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn("1 h 10 min de atraso", mail.outbox[1].subject)
+
+    def test_preencher_depois_do_aviso_nao_muda_o_motivo(self):
+        robo.registrar_presenca(self.met, as_(16, 20))
+        robo.verificar(as_(16, 33))
+        lancar(as_(16, 45), regioes=Previsao.REGIOES[:5], texto=False)
+        robo.verificar(as_(16, 48))
+        lancar(as_(16, 50), regioes=Previsao.REGIOES[5:])
+        robo.verificar(as_(16, 53))
+        self.assertEqual(self.linha().motivo, "painel_aberto")
+        self.assertIn("Motivo registrado: Painel aberto após o prazo, sem adiar.", mail.outbox[-1].body)
+
+    def test_adiar_depois_do_aviso_fica_registrado(self):
+        robo.verificar(as_(16, 33))
+        robo.registrar_adiamento(self.tec, AMANHA, as_(16, 40))
+        robo.verificar(as_(16, 43))
+        self.assertEqual(self.linha().motivo, "adiou")
 
     def test_pequeno_atraso_so_fica_no_historico(self):
         robo.verificar(as_(16, 3))

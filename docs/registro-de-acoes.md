@@ -1300,7 +1300,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (28/12):** código do commit e86d383. Os 5 arquivos do servidor foram conferidos antes, iguais à `main` cedaa84. 12h10, `config/settings.py`, `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py` e `core/plantao.py`; em seguida, a linha `TELEGRAM_ROBO_CHAT_ID` no `.env`.
 - **Grupo:** PainelIntegradoCemadenRJ, hoje o mesmo de `TELEGRAM_INFORMATIVO_CHAT_ID`. O robô é membro e o grupo deixa os membros escreverem.
 - **Conferido em produção:** API em 200, arquivos do servidor iguais ao commit e o checklist com 16h00 e 16h10.
-- **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
+- **Uso real (28/12):** avisos das 16h33 (atrasada) e das 16h53 (concluída) recebidos no grupo, confirmados pelo usuário com imagem. A HostGator alcança o Telegram.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
 
 ## 28/12/2026 — Contas dos técnicos em meteorologia
@@ -1351,3 +1351,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** Produção → Usuários (banco de produção). Sem mudança de código. Nomes e e-mails não são anotados aqui, porque o repositório é público.
 - **Como foi verificado:** antes, a lista de contas foi lida para não repetir ninguém; depois, a lista tinha 34 contas, com os tipos pedidos. O servidor de e-mail aceitou os 12 convites; a chegada à caixa de entrada não pode ser vista daqui.
 - **Pendências:** os links dos convites valem 7 dias (até 04/01/2027). Quem não confirmar precisa de "Reenviar convite".
+
+## 28/12/2026 — Robô de avisos: motivo do atraso não muda mais depois do aviso (NÃO publicado)
+
+- **Problema:** no primeiro uso real, o aviso das 16h33 disse "Painel aberto após o prazo, sem adiar" e a conclusão das 16h53 disse "Começou e não terminou", porque o motivo era recalculado enquanto a equipe preenchia.
+- **Correção:** em `core/pontualidade_previsao.py`, vale o motivo do momento do aviso; só um adiamento posterior ou o segundo aviso o atualiza. Dois testes novos. Sem migração e sem mudança no site.
+- **Histórico:** a linha de 29/12 em "Pontualidade da previsão" ficou com o motivo errado; não foi alterada.

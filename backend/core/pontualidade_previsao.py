@@ -179,13 +179,16 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
             if sit["completa"]:
                 feitos.append(f"{amanha}: {_concluir(p, sit, agora)}")
             elif local.time() >= AVISO:
-                p.motivo, p.detalhe = analisar(amanha, sit)
-                p.save(update_fields=["motivo", "detalhe"])
                 campo = None
                 if local.time() >= REFORCO and not p.reforco_em:
                     campo = "reforco_em"
                 elif local.time() < REFORCO and not p.aviso_em:
                     campo = "aviso_em"
+                motivo, detalhe = analisar(amanha, sit)
+                # Entre um aviso e outro vale o motivo já avisado: quem começa a preencher depois do aviso não muda por que ela atrasou.
+                if campo or motivo == Motivo.ADIOU:
+                    p.motivo, p.detalhe = motivo, detalhe
+                    p.save(update_fields=["motivo", "detalhe"])
                 if campo:
                     dia = amanha.strftime("%d/%m")
                     titulo = f"Previsão de {dia} atrasada" + (" (segundo aviso)" if p.aviso_em else "")
