@@ -255,6 +255,13 @@ quando o aviso do navegador (push) está ativado. Medido no navegador local: 0 r
   Escolhidos esses dois porque seus crons têm timeout longo (120 s e 280 s); o de Alerta Rio tem `-m 25` e não foi usado.
 * Segue valendo conferir o crontab de vez em quando (`fetchcron`, somente leitura) e o aviso vermelho do painel quando o status das sirenes passa de 5 min.
 
+## Leitura do SEIRHI/INEA de carona no cron de Niterói (24/12/2026)
+* **O que roda:** `ingestion/seirhi.py`, dentro de `ingest niteroi` (`0-59/5`, limite de 280 s). Lê praias e águas interiores a cada 3 h, ou 30 min depois de uma falha. Sem cron, senha ou migração novos; uma falha não derruba a ingestão de Niterói.
+* **Onde grava:** `balneabilidade-inea.json`, `aguas-interiores-inea.json` e `seirhi-estado.json`, na pasta pública do site (`SEIRHI_DIR` em `config/settings.py`).
+* **Como conferir:** `https://cemadenrj.preserve.rio.br/seirhi-estado.json` deve ter `erros` vazio e `tentado_em` de menos de 3 h e pouco. O painel avisa quando a última leitura tem mais de 2 dias.
+* **Cuidado ao publicar o site:** esses três arquivos são gerados no servidor. Não apagar nem enviar cópias por cima.
+* O robô do GitHub que lia o PDF (`balneabilidade-inea.yml`) ficou só manual. Detalhes em `balneabilidade-inea.md`.
+
 ## Robô de avisos de carona no cron (25/12/2026, PR 14, não publicado)
 * `ingest cemaden_mctic` (`3-59/5`, 120 s) também roda `core.pontualidade_previsao.verificar` e `core.fechamento_plantao.verificar`. Nenhuma linha nova no crontab. Escolhido pelo tempo limite longo: o envio de e-mail pode levar até 25 s, o mesmo limite do cron do INEA.
 * Se essa linha do cron parar, os avisos param. Falha de e-mail é tentada de novo na passada seguinte e nunca derruba a ingestão. Regras e configuração em `robo-de-avisos.md`.
