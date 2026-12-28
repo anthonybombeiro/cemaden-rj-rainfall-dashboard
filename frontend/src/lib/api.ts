@@ -1150,6 +1150,9 @@ export async function fetchCoberturaPrevisao(datas: string[]): Promise<Cobertura
   return getJson<CoberturaPrevisao[]>(`/previsoes/cobertura/?datas=${encodeURIComponent(datas.join(","))}`);
 }
 
+/** Registra no servidor o clique em "Lembrar em 30 min" (o robô da previsão usa para explicar o atraso). */
+export const registrarAdiamentoPrevisao = (data: string) => postComCsrf<{ data: string; ate: string }>("/previsoes/adiar/", { data });
+
 /** Avisos de mau tempo da Marinha (SMM/CHM, METAREA V — só os que tocam o
  * litoral do RJ, filtrados no backend). Ver backend/ingestion/connectors/marinha_avisos.py. */
 export type AvisoMauTempo = {

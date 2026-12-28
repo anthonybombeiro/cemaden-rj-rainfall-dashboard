@@ -1,0 +1,47 @@
+# Robô de avisos
+
+Dois avisos por e-mail: **previsão atrasada** e **fechamento do plantão** (livro de ocorrências e checklist).
+
+# 1. Previsão atrasada
+
+Avisa quando a previsão do tempo de amanhã não foi concluída no painel até as 16h e explica por quê. Código: `backend/core/pontualidade_previsao.py`.
+
+## Regra
+* **Concluída** = as 11 REDECs e o texto geral do estado (a mesma regra da faixa laranja do painel).
+* **Prazo:** 16h. **Primeiro aviso:** 16h30. **Segundo aviso:** 18h, se ainda faltar. **Encerramento:** quando a previsão sai, com o tempo de atraso, só se houve aviso.
+* Atraso menor que 30 minutos fica só no histórico.
+
+## Motivos
+| Motivo | Quando |
+|---|---|
+| Pediu para lembrar depois | alguém clicou em "Lembrar em 30 min" |
+| Começou e não terminou | há REDEC ou texto lançado, mas falta algo |
+| Painel aberto após o prazo, sem adiar | alguém da equipe usou o painel depois das 16h |
+| Entrou no dia, mas não após o prazo | acessou o painel, mas não quando a faixa aparece |
+| Ninguém da equipe entrou no dia | nenhum acesso |
+
+O e-mail lista também o primeiro e o último acesso de cada pessoa da equipe e a marca do item "Revisar e enviar a previsão" do checklist.
+O robô vê o painel, não o Telegram: uma previsão enviada só pelo Telegram conta como atrasada.
+
+# 2. Fechamento do plantão
+
+Código: `backend/core/fechamento_plantao.py`. Às **07h30**, confere o turno que terminou às 07h e manda **um** e-mail se:
+* o livro de ocorrências não foi enviado pelo painel (diz se foi salvo e por quem, ou se ninguém começou);
+* algum item do checklist ficou sem marca (itens condicionais não contam);
+* algum item foi marcado mais de 30 minutos depois do horário.
+
+Se estiver tudo certo, não manda nada. Quando um livro atrasado é enviado (até 3 dias depois), chega uma mensagem de encerramento.
+O histórico fica no Admin, em "Fechamentos do plantão". Livro enviado por fora do painel e item feito mas não marcado aparecem como pendentes.
+
+# 3. Configuração e publicação
+
+## Configuração (Django Admin → Configuração dos avisos do robô)
+* **Destinatários:** um e-mail por linha. Vazio = só grava o histórico.
+* **Equipe:** não se configura aqui. São as contas ativas do tipo Meteorologista e Técnico em Meteorologia (Produção → Usuários). Só o adiamento de quem edita a Meteorologia é registrado.
+* **Ativo** desliga tudo; **Avisar previsão** e **Avisar plantão** desligam um só.
+
+O histórico fica no Admin, em "Pontualidade da previsão".
+
+## Publicação
+1. Enviar o backend e aplicar a migração `0060_robo_avisos`; depois publicar o frontend (é ele que registra o adiamento).
+2. Preencher os destinatários. Não há cron novo: o robô pega carona em `ingest cemaden_mctic` (5 min, tempo limite de 120 s).

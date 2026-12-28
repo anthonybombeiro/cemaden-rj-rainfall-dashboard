@@ -35,6 +35,7 @@ from rest_framework.views import APIView
 from api import permissoes
 from core import convite_usuario as convite
 from core.models import PerfilUsuario, UsuarioLog
+from core.pontualidade_previsao import registrar_presenca
 
 
 def _user_payload(request, user=None) -> dict:
@@ -95,6 +96,7 @@ class LoginView(APIView):
         if user is None or not user.is_active:
             return Response({"detail": "Usuário ou senha inválidos."}, status=401)
         login(request, user)
+        registrar_presenca(user)
         return Response(_user_payload(request, user))
 
 
@@ -123,6 +125,7 @@ class ConfirmarCadastroView(APIView):
         PerfilUsuario.objects.filter(usuario=u).update(trocar_senha=False)
         UsuarioLog.objects.create(acao="Confirmar cadastro", usuario=u.username, autor=u.username)
         login(request, u)
+        registrar_presenca(u)
         return Response(_user_payload(request, type(u).objects.get(pk=u.pk)))
 
 
@@ -138,6 +141,7 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        registrar_presenca(request.user)
         return Response(_user_payload(request))
 
 
