@@ -38,7 +38,7 @@ VE_EDICAO = {OPERADOR}  # abre as telas de edição em modo de consulta
 # Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual.
 ROTAS = {
     "monitoramento-registrar": "nivel", "monitoramento-automatico": "nivel",
-    "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "sistemas-atuantes": "meteorologia",
+    "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "previsao-adiar": "meteorologia", "sistemas-atuantes": "meteorologia",
     "meteorologia-acumulados-retiradas": "meteorologia", "meteorologia-acumulados-devolver": "meteorologia",
     "avisos-meteorologicos": "meteorologia", "avisos-meteorologicos-detalhe": "meteorologia", "avisos-meteorologicos-acao": "meteorologia",
     "plantao-checklist": "meteorologia", "plantao-livro": "meteorologia", "plantao-livro-enviar": "meteorologia",
