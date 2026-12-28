@@ -18,6 +18,8 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.permissoes import pode
+from core import livro
 from core import plantao
 from core import suspensoes
 from core.models import (
@@ -27,6 +29,7 @@ from core.models import (
     InformativoMeteorologico,
     ItemPlantao,
     OcorrenciaPlantao,
+    PendenciaTecnica,
     Previsao,
     Reading,
     RetiradaAcumulado,
@@ -365,7 +368,7 @@ def _aviso_dict(a: AvisoMeteorologico) -> dict:
     }
 
 
-def _historico(a: AvisoMeteorologico, usuario: str, acao: str):
+def _historico(a: AvisoMeteorologico | PendenciaTecnica, usuario: str, acao: str):
     a.historico = [*a.historico, {"em": timezone.now().isoformat(), "por": usuario, "acao": acao}]
 
 
@@ -565,7 +568,9 @@ def _turno_param(request) -> dt.date:
 
 class PlantaoChecklistView(APIView):
     """`GET /api/plantao/checklist/?data=AAAA-MM-DD` (data em que o turno começou; padrão: o turno em andamento) e
-    `POST` {data, codigo, feito, observacao} para marcar/desmarcar. A marca é de todos os técnicos."""
+    `POST` {data, codigo, feito, observacao} para marcar/desmarcar. A marca é de todos os técnicos.
+    `POST` {data, codigo, numero e/ou instagram_hora} só grava o número e a hora do Instagram do briefing/tendência (vazio apaga) num item já
+    marcado, sem mudar quem marcou nem a hora da marca."""
 
     def get(self, request):
         try:
@@ -582,7 +587,8 @@ class PlantaoChecklistView(APIView):
                 {
                     **{k: i[k] for k in ("codigo", "hora", "titulo", "detalhe", "condicional")}, "prazo": _local(i["prazo"]),
                     "atrasado": bool(i["prazo"] and i["prazo"] < agora and not m and not i["condicional"]),
-                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao} if m else None,
+                    "numerado": i["codigo"] in plantao.NUMERADOS,
+                    "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora} if m else None,
                 }
             )
         anterior = data - dt.timedelta(days=1)
@@ -604,12 +610,30 @@ class PlantaoChecklistView(APIView):
         codigo = str(dados.get("codigo") or "")
         if codigo not in {i["codigo"] for i in plantao.itens_do_turno(data)}:
             return Response({"detail": "Item inexistente neste turno."}, status=400)
+        if "numero" in dados or "instagram_hora" in dados:
+            txt = "" if dados.get("numero") is None else str(dados["numero"]).strip()
+            hora = str(dados.get("instagram_hora") or "").strip()
+            if codigo not in plantao.NUMERADOS:
+                return Response({"detail": "Este item não tem número nem hora do Instagram."}, status=400)
+            if txt and not (txt.isascii() and txt.isdigit() and 0 < int(txt[:7]) <= 99999):
+                return Response({"detail": "Número inválido."}, status=400)
+            if hora and not livro.hora_valida(hora):
+                return Response({"detail": "A hora do Instagram deve ser HH:MM."}, status=400)
+            m = ItemPlantao.objects.filter(data=data, codigo=codigo).first()
+            if not m:
+                return Response({"detail": "Marque o item antes de informar o número ou a hora."}, status=409)
+            if "numero" in dados:
+                m.numero = int(txt) if txt else None
+            if "instagram_hora" in dados:
+                m.instagram_hora = hora
+            m.save(update_fields=["numero", "instagram_hora"])
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         if dados.get("feito", True):
             m, _ = ItemPlantao.objects.update_or_create(
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
-            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao}})
+            return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()
         return Response({"codigo": codigo, "feito": None})
 
@@ -622,13 +646,15 @@ def _registro_dict(o: OcorrenciaPlantao | None) -> dict | None:
     return {
         "plantao": o.plantao, "operador": o.operador, "tecnico_encerra": o.tecnico_encerra, "hora_encerra": o.hora_encerra,
         "tecnico_inicia": o.tecnico_inicia, "hora_inicia": o.hora_inicia, "ocorrencias": o.ocorrencias, "texto": o.texto,
+        "formato": o.formato, "operador_noite": o.operador_noite, "ajustes": o.ajustes, "observacao": o.observacao, "texto_enviado": o.texto_enviado,
         "atualizado_por": o.atualizado_por, "atualizado_em": _local(o.atualizado_em),
         "enviado_em": _local(o.enviado_em), "enviado_por": o.enviado_por, "enviado_para": [l for l in o.enviado_para.splitlines() if l.strip()],
     }
 
 
 def _automatico(inicio: dt.datetime, fim: dt.datetime) -> dict:
-    """O que o painel já sabe do turno: informativos e avisos enviados e os envios da Idap (para não digitar de novo)."""
+    """O que o painel já sabe do turno: informativos e avisos enviados e os envios da Idap. A tela atual usa `linhas` (`core/livro.py`); este bloco
+    continua na resposta para quem ainda estiver com a versão anterior da tela aberta."""
     informativos = [
         {
             "numero": i.numero, "ano": i.ano, "enviado_em": _local(i.enviado_em),
@@ -648,8 +674,8 @@ def _automatico(inicio: dt.datetime, fim: dt.datetime) -> dict:
 
 
 class PlantaoLivroView(APIView):
-    """`GET /api/plantao/livro/?data=AAAA-MM-DD`: o L.O. salvo do turno (ou None), o que o painel preencheu sozinho (informativos, avisos, Idap) e os
-    destinatários do e-mail (configuração, não código). `POST` salva/atualiza o registro do turno."""
+    """`GET /api/plantao/livro/?data=AAAA-MM-DD`: o L.O. salvo do turno (ou None), as linhas que o painel preenche sozinho (`linhas`, ver
+    `core/livro.py`) e os destinatários e a assinatura do e-mail (configuração, não código). `POST` salva/atualiza o registro do turno."""
 
     def get(self, request):
         try:
@@ -657,11 +683,18 @@ class PlantaoLivroView(APIView):
         except ValueError:
             return Response({"detail": "data deve ser AAAA-MM-DD"}, status=400)
         inicio, fim = plantao.janela_do_turno(data)
-        destinatarios = [l.strip() for l in ConfiguracaoPlantao.obter().destinatarios_lo.splitlines() if l.strip()]
+        config = ConfiguracaoPlantao.obter()
+        destinatarios = [l.strip() for l in config.destinatarios_lo.splitlines() if l.strip()]
         return Response(
             {
                 "data": data.isoformat(), "inicio": _local(inicio), "fim": _local(fim), "registro": _registro_dict(OcorrenciaPlantao.objects.filter(data=data).first()),
-                "automatico": _automatico(inicio, fim), "destinatarios": destinatarios,
+                "automatico": _automatico(inicio, fim), "linhas": livro.linhas_do_turno(data), "pendencias": livro.pendencias_do_turno(data),
+                "destinatarios": destinatarios,
+                "assinatura": config.assinatura_lo.strip(),
+                # Quem está preenchendo (nome de operador sugerido na tela); quem só consulta não é sugerido.
+                "usuario_atual": _usuario(request) if pode(request, "meteorologia") else "", "tecnicos": livro.nomes_dos_tecnicos(),
+                "autonomos": livro.municipios_autonomos(),
+                "pendencias_tecnicas": livro.pendencias_tecnicas(data), "categorias_pendencia": [{"id": k, "rotulo": v} for k, v in PendenciaTecnica.Categoria.choices],
             }
         )
 
@@ -672,20 +705,80 @@ class PlantaoLivroView(APIView):
         except ValueError:
             return Response({"detail": "data deve ser AAAA-MM-DD"}, status=400)
         linhas = [
-            {"tipo": str(l.get("tipo") or "")[:40], "texto": str(l.get("texto") or "")[:1000]}
+            {
+                "tipo": str(l.get("tipo") or "")[:40], "texto": str(l.get("texto") or "")[:1000], "hora": livro.hora_valida(l.get("hora")),
+                "bloco": l["bloco"] if l.get("bloco") in livro.BLOCOS else "", **({"envio": envio} if (envio := livro.limpar_envio(l.get("envio"))) else {}),
+            }
             for l in (dados.get("ocorrencias") or []) if isinstance(l, dict) and str(l.get("texto") or "").strip()
         ][:100]
         usuario = _usuario(request)
         o, criado = OcorrenciaPlantao.objects.get_or_create(data=data, defaults={"criado_por": usuario})
-        for campo, limite in (("plantao", 60), ("operador", 120), ("tecnico_encerra", 120), ("hora_encerra", 5), ("tecnico_inicia", 120), ("hora_inicia", 5)):
+        for campo, limite in (("plantao", 60), ("operador", 120), ("operador_noite", 120), ("tecnico_encerra", 120), ("hora_encerra", 5), ("tecnico_inicia", 120), ("hora_inicia", 5)):
             if campo in dados:
                 setattr(o, campo, str(dados[campo] or "")[:limite])
         o.ocorrencias = linhas
+        if dados.get("formato") in (1, 2):
+            o.formato = dados["formato"]
+        if "ajustes" in dados:
+            o.ajustes = livro.limpar_ajustes(dados["ajustes"])
+        if "observacao" in dados:
+            o.observacao = str(dados["observacao"] or "").strip()[:2000]
         if "texto" in dados:
             o.texto = str(dados["texto"] or "")[:20000]
         o.atualizado_por = usuario
         o.save()
         return Response({"registro": _registro_dict(o), "criado": criado})
+
+
+class PendenciasTecnicasView(APIView):
+    """`GET /api/plantao/pendencias/`: as 100 mais recentes, abertas e resolvidas. `POST` {data, categoria, descricao, desde?} abre uma pendência no
+    turno `data`; ela aparece no livro de todos os turnos seguintes até ser resolvida."""
+
+    def get(self, request):
+        return Response({"pendencias": [livro.pendencia_dict(p) for p in PendenciaTecnica.objects.all()[:100]]})
+
+    def post(self, request):
+        dados = request.data if isinstance(request.data, dict) else {}
+        try:
+            data = dt.date.fromisoformat(str(dados.get("data") or ""))
+            desde = dt.date.fromisoformat(str(dados.get("desde") or data.isoformat()))
+        except ValueError:
+            return Response({"detail": "data e desde devem ser AAAA-MM-DD"}, status=400)
+        descricao = " ".join(str(dados.get("descricao") or "").split())[:300]
+        if data > plantao.turno_de() or desde > data:
+            return Response({"detail": "A data não pode ser depois do turno."}, status=400)
+        if dados.get("categoria") not in PendenciaTecnica.Categoria.values or not descricao:
+            return Response({"detail": "Informe o tipo e a descrição da pendência."}, status=400)
+        p = PendenciaTecnica(turno=data, desde=desde, categoria=dados["categoria"], descricao=descricao, criada_por=_usuario(request))
+        _historico(p, _usuario(request), "abriu")
+        p.save()
+        return Response(livro.pendencia_dict(p), status=201)
+
+
+class PendenciaTecnicaAcaoView(APIView):
+    """`POST /api/plantao/pendencias/<id>/<resolver|reabrir>/` (`resolver` aceita `solucao`). O histórico guarda cada passo."""
+
+    def post(self, request, pk, acao):
+        usuario = _usuario(request)
+        with transaction.atomic():
+            p = PendenciaTecnica.objects.select_for_update().filter(pk=pk).first()
+            if not p:
+                return Response({"detail": "Pendência não encontrada."}, status=404)
+            if acao == "resolver":
+                if p.resolvida_em:
+                    return Response({"detail": f"Já foi resolvida por {p.resolvida_por}."}, status=409)
+                solucao = " ".join(str((request.data or {}).get("solucao") or "").split())[:300]
+                p.resolvida_em, p.resolvida_por, p.solucao = timezone.now(), usuario, solucao
+                _historico(p, usuario, f"resolveu: {solucao}" if solucao else "resolveu")
+            elif acao == "reabrir":
+                if not p.resolvida_em:
+                    return Response({"detail": "A pendência já está em aberto."}, status=409)
+                p.resolvida_em, p.resolvida_por, p.solucao = None, "", ""
+                _historico(p, usuario, "reabriu")
+            else:
+                return Response({"detail": "Ação desconhecida."}, status=404)
+            p.save()
+        return Response(livro.pendencia_dict(p))
 
 
 class PlantaoLivroEnviarView(APIView):
@@ -738,7 +831,8 @@ class PlantaoLivroEnviarView(APIView):
         if not teste:
             o, _ = OcorrenciaPlantao.objects.get_or_create(data=data, defaults={"criado_por": _usuario(request)})
             o.enviado_em, o.enviado_por, o.enviado_para = timezone.now(), _usuario(request), "\n".join(destinatarios)
-            o.save(update_fields=["enviado_em", "enviado_por", "enviado_para"])
+            o.texto_enviado = texto[:20000]
+            o.save(update_fields=["enviado_em", "enviado_por", "enviado_para", "texto_enviado"])
         return Response({"enviado_para": destinatarios, "teste": teste, "enviado_em": _local(o.enviado_em) if (o and not teste) else None})
 
 

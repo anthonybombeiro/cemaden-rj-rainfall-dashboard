@@ -1,4 +1,4 @@
-# Lista de tarefas a fazer (atualizada em 04/11/2026)
+# Lista de tarefas a fazer (atualizada em 28/12/2026)
 
 Itens combinados com o usuário para investigar e detalhar depois.
 
@@ -6,12 +6,14 @@ Itens combinados com o usuário para investigar e detalhar depois.
 
 ### 1. Livro de ocorrências alinhado aos e-mails reais
 Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
-* Formulário em duas seções (07–19 h e 19–07 h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno.
-* Linhas geradas a partir das marcas do checklist (previsão, panorama, resumo 06h30, Tmax/Tmin, acumulados) e dos informativos.
-* Número de briefing e de tendência no item do checklist (sequencial por ano).
-* Registro de envios Idap-SMS, Idap-SMS+TV e Cell Broadcast; lista de municípios autônomos; escala dos técnicos.
-* Pendências técnicas (internet, VPN) com histórico até serem resolvidas.
-* Decisões em aberto: regra real da tendência (segunda e quinta?), se o L.O. do painel substitui o e-mail, escala, municípios autônomos, vocabulário Idap, turnos de 17/10, 21/10 e 27/10 sem e-mail.
+* **Etapa 1 feita no código (24/12/2026, migração 0053; publicado em 28/12/2026):** duas seções, assunto com a data do turno, linhas dos informativos, avisos, Idap e checklist em ordem de hora, hora corrigível, Obs. e assinatura. Regras em `docs/meteorologia-producao.md`.
+* **Número e hora do Instagram do briefing e da tendência (24/12/2026, migrações 0054 e 0055; publicado em 28/12/2026):** a numeração já existe na equipe; por enquanto o técnico digita o número no item do checklist, com a hora da postagem (opcional), e os dois entram na linha do livro.
+* **Aviso antes do envio (24/12/2026; publicado em 28/12/2026):** lista o que falta (técnico, previsão, Tmax/Tmin, resumo, número vazio ou repetido, linha sem hora) sem bloquear. Etapa 2 concluída no código.
+* **Envio avulso (25/12/2026; publicado em 28/12/2026):** botão no livro registra canal, assunto, destino e hora de um envio sem informativo, com a frase "municípios não autônomos".
+* **Pendências técnicas (25/12/2026, migração 0056; publicado em 28/12/2026):** internet, VPN e equipamentos passam de um turno para o outro até serem marcados como resolvidos, com histórico.
+* **Técnico em Meteorologia, antes "Operador" (25/12/2026; publicado em 28/12/2026):** no lugar da escala, o livro abre com o nome do usuário logado, editável; o próximo técnico é escolhido na lista de usuários do tipo Técnico em Meteorologia. Depende de cada técnico ter o próprio login, com nome cadastrado. Etapa 3 concluída no código.
+* Já decididos: tendência na segunda e na quinta (28/10); municípios autônomos na Idap e no Cell Broadcast: Angra dos Reis, Petrópolis e Rio de Janeiro (27/10).
+* Em aberto: se o L.O. do painel substitui o e-mail do técnico.
 
 ### 2. E-mail automático ao gerar uma recomendação de alarme
 * Hoje não há e-mail de município em nenhum modelo.
@@ -19,8 +21,15 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * O painel não envia sozinho (regra do projeto); envio direto exigiria conta de e-mail com senha de aplicativo.
 * Precisa do usuário: lista de e-mails dos municípios e o texto-padrão.
 
+### 3. Briefing e tendência produzidos no painel
+Pedido do usuário em 24/12/2026. Hoje os dois são feitos fora do painel, com numeração própria da equipe.
+* Tendência: levantamento em `docs/protocolos-meteorologia-levantamento.md` (§4.4 e §5.4). Briefing: falta levantar o modelo.
+* Continuar a numeração existente (o usuário informa o último número de cada um); depois disso o painel preenche o número do checklist no lugar do técnico.
+
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Item "Revisar e enviar a previsão" do checklist: 15h30 ou 16h?
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
+* Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Falta fazer o primeiro envio real e trocar para o grupo oficial. Depois, levar o botão para previsão, avisos e acumulados.
+* WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).

@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("core", "0052_telegram_e_perfis"),
+        ("core", "0056_pendencia_tecnica"),
     ]
 
     operations = [
