@@ -1343,3 +1343,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Regra:** não fazer push de clones anteriores a 28/12/2026, 14h20. Clonar de novo, ou `git fetch` e `git reset --hard origin/<branch>` depois de guardar o que não foi enviado.
 - **Conferido:** clone novo sem o arquivo em nenhum branch; quantidade de commits igual, antes e depois, em cada um.
 - **Para desfazer:** cópia completa de antes da mudança no computador do usuário (`tmp-build\backup-git-antes-da-limpeza.git`).
+
+## 28/12/2026 — Contas dos oficiais e dos operadores
+
+- **O quê:** criadas em produção 12 contas pedidas pelo usuário: 4 de oficiais, como Usuário avançado, e 8 de praças, como Operador CEMADEN-RJ. Uma conta que já existia e estava confirmada passou de Usuário avançado para Administrador.
+- **Por quê:** cada pessoa entra com a própria conta, e o painel mostra quem fez cada lançamento.
+- **Onde:** Produção → Usuários (banco de produção). Sem mudança de código. Nomes e e-mails não são anotados aqui, porque o repositório é público.
+- **Como foi verificado:** antes, a lista de contas foi lida para não repetir ninguém; depois, a lista tinha 34 contas, com os tipos pedidos. O servidor de e-mail aceitou os 12 convites; a chegada à caixa de entrada não pode ser vista daqui.
+- **Pendências:** os links dos convites valem 7 dias (até 04/01/2027). Quem não confirmar precisa de "Reenviar convite".
