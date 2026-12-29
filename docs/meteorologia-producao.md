@@ -14,7 +14,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado; versão em duas seções no ar desde 28/12/2026 |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
-| 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | feito em 25/12/2026, **não publicado** (ver `docs/briefing-e-tendencia.md`) |
+| 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | no ar desde 29/12/2026 (ver `docs/briefing-e-tendencia.md`) |
 
 Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
