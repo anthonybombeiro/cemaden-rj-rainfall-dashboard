@@ -1398,3 +1398,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** `core/livro.py`, `api/meteorologia_views.py` (campo novo `autonomos_sms`), `RegistrarEnvio.tsx`, `Livro.tsx`, `lib/producaoMet.ts`. Sem migração. Registros já salvos não mudam.
 - **Verificado:** suíte do servidor em Python 3.9 (388 testes), build do site e tela no navegador, computador e celular: 44 municípios no SMS e no SMS+TV, 3 no Cell Broadcast.
 - **Pendência:** publicar, servidor primeiro e site depois.
+
+## 29/12/2026 — Cópias antigas de trabalho apagadas do computador do usuário
+
+- **O quê:** 24 pastas antigas de `C:\Users\antho\tmp-build`, a pedido do usuário (29/12, 3h41): cópias de publicação até o PR 25, os sites guardados `backup-pr13-site`, `backup-pr14-site`, `backup-pr15-site`, `backup-pr21-site`, `backup-pr23-site` e `backup-pr25-site`, e a cópia do histórico anterior a 28/12.
+- **Efeito:** as instruções "para desfazer" deste diário que citam essas pastas não valem mais. Para voltar o site a um desses pontos, gerar de novo a partir do commit correspondente da `main`, nunca anterior ao PR 25.
+- **Mantido:** os backups dos arquivos do servidor e os dos PRs 27, 28 e 29.
+- **Conferido antes:** o que diferia da `main` eram etapas já superadas, arquivos provisórios e registros de publicação.
+- **Pendência:** `tmp-build\cemaden-rj-painel`, em uso por outra sessão.
