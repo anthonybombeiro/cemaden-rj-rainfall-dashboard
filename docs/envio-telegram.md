@@ -47,6 +47,7 @@ Em Produção → Meteorologia → Briefing, **Enviar ao Telegram** manda todas 
 - Vai como foto, que o Telegram comprime. A opção **como arquivo** mantém a qualidade original.
 - Enviar ao Telegram **não** marca o briefing como enviado: essa marca é a da publicação.
 - Grupo: `TELEGRAM_BRIEFING_CHAT_ID` no `.env`. Em branco, usa o do informativo.
+  **Preencher antes de publicar:** pelo fluxo da equipe (usuário, 29/12/2026), o briefing vai primeiro ao grupo de revisão da direção e só depois de aprovado aos grupos de divulgação. O botão atende só a primeira etapa.
 - Envia quem edita Meteorologia.
 
 **Sem o Telegram:** com o painel aberto no celular, **Compartilhar do celular** prepara as artes e abre a tela de compartilhamento do aparelho, em grupos de até 10. Falta conferir em Android e iPhone reais se o Instagram recebe várias de uma vez.
