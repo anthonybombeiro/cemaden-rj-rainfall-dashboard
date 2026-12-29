@@ -24,10 +24,10 @@ export function Negrito({ texto }: { texto: string }) {
   );
 }
 
-/** Folha da arte (1080×1350, 4:5): empilha cabeçalho, corpo e rodapé. */
-export function Folha({ children }: { children: ReactNode }) {
+/** Folha da arte (1080×1350, 4:5, ou outra altura): empilha cabeçalho, corpo e rodapé. */
+export function Folha({ altura = ALTURA, children }: { altura?: number; children: ReactNode }) {
   return (
-    <div style={{ position: "relative", width: LARGURA, height: ALTURA, overflow: "hidden", display: "flex", flexDirection: "column", background: "#fff", color: COR.texto, fontFamily: poppins.style.fontFamily, fontVariantNumeric: "tabular-nums", lineHeight: 1.4 }}>
+    <div style={{ position: "relative", width: LARGURA, height: altura, overflow: "hidden", display: "flex", flexDirection: "column", background: "#fff", color: COR.texto, fontFamily: poppins.style.fontFamily, fontVariantNumeric: "tabular-nums", lineHeight: 1.4 }}>
       {children}
     </div>
   );

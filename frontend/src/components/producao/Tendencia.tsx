@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import BarraProduto from "@/components/producao/BarraProduto";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { useProduto } from "@/components/producao/useProduto";
-import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
+import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 
@@ -33,6 +33,10 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
   const mudarDia = (i: number, d: Partial<DiaTendencia>) => form && p.editar({ ...form, dias: form.dias.map((x, j) => (j === i ? { ...x, ...d } : x)) });
   const mover = (n: number) => form && p.editar({ ...form, dias: form.dias.map((d) => ({ ...d, data: somarDias(d.data, n) })) });
   const texto = r && form ? textoTendencia(r.ano, p.numero, form.resumo, form.dias) : "";
+  const vazios = form ? diasSemTexto(form.dias).map((d) => diaMes(d.data)).join(", ") : "";
+  const enviar = () => {
+    if (!vazios || window.confirm(`Sem texto: ${vazios}. Esses dias não entram na mensagem. Marcar como enviada assim mesmo?`)) p.enviar();
+  };
   const botao = "rounded border px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-50";
 
   return (
@@ -48,7 +52,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
       {!r && !p.erro && <p className="text-xs text-gray-500">Carregando…</p>}
       {r && form && (
         <>
-          <BarraProduto titulo="Tendência" resposta={r} numero={p.numero} texto={texto} ocupado={p.ocupado} sujo={p.sujo} onNumero={p.editarNumero} onSalvar={p.salvar} onEnviar={p.enviar} onDesfazer={p.desfazerEnvio} />
+          <BarraProduto titulo="Tendência" resposta={r} numero={p.numero} texto={texto} ocupado={p.ocupado} sujo={p.sujo} onNumero={p.editarNumero} onSalvar={p.salvar} onEnviar={enviar} onDesfazer={p.desfazerEnvio} />
           {!r.registro && !!r.sugestao?.sem_previsao.length && (
             <p className="rounded bg-blue-50 px-3 py-1.5 text-xs text-blue-900">
               Ainda não há previsão cadastrada no painel para <b>{r.sugestao.sem_previsao.map(diaMes).join(", ")}</b>: preencha esses dias à mão.
@@ -74,7 +78,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
               {form.dias.map((d, i) => (
                 <fieldset key={i} className="space-y-2 rounded-lg border border-gray-200 p-3">
                   <legend className="px-1 text-xs font-bold">{diaSemana(d.data)} ({diaMes(d.data)})</legend>
-                  <textarea value={d.texto} rows={3} maxLength={500} aria-label={`Texto de ${diaMes(d.data)}`} onChange={(e) => mudarDia(i, { texto: e.target.value })} className={`${CAMPO} leading-snug`} />
+                  <textarea value={d.texto} rows={3} maxLength={500} aria-label={`Texto de ${diaMes(d.data)}`} placeholder="Céu e chuva; umidade, se for o caso; ventos. As temperaturas entram sozinhas." onChange={(e) => mudarDia(i, { texto: e.target.value })} className={`${CAMPO} leading-snug`} />
                   <div className="grid grid-cols-[5rem_5rem_1fr] gap-2">
                     <label className="text-xs">Mín. °C<input type="number" min={-10} max={50} step={1} value={d.tmin ?? ""} onChange={(e) => mudarDia(i, { tmin: inteiro(e.target.value) })} className={CAMPO} /></label>
                     <label className="text-xs">Máx. °C<input type="number" min={-10} max={50} step={1} value={d.tmax ?? ""} onChange={(e) => mudarDia(i, { tmax: inteiro(e.target.value) })} className={CAMPO} /></label>
@@ -91,11 +95,12 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
             <div className="space-y-3">
               <div>
                 <h3 className="mb-1 text-xs font-bold">Como o texto vai ficar</h3>
+                {vazios && <p className="mb-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">Falta o texto de <b>{vazios}</b>. Sem ele, o dia não entra na mensagem.</p>}
                 <pre className="whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed">{texto}</pre>
               </div>
               {TendenciaArte && !!form.dias.length && (
                 <Suspense fallback={<p className="text-xs text-gray-500">Carregando a arte…</p>}>
-                  <TendenciaArte numero={p.numero} resumo={form.resumo} dias={form.dias} />
+                  <TendenciaArte numero={p.numero} ano={r.ano} resumo={form.resumo} dias={form.dias} />
                 </Suspense>
               )}
             </div>

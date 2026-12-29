@@ -58,17 +58,17 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 
 ## Tendência
 
-Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. **Será revista com o usuário depois do briefing.**
+Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. Dia sem texto não entra na mensagem, e a tela avisa.
 
 ## Modelos
 
 * **Texto do briefing:** cabeçalho e fechamento de um briefing de julho de 2025, na ordem definida em 25/12/2026.
-* **Texto da tendência:** `docs/protocolos-meteorologia-levantamento.md` §4.4. As frases finais são as do briefing (a confirmar).
+* **Texto da tendência:** o da nº 104/2026, enviada pelo usuário em 29/12/2026. A frase das temperaturas é montada pelo painel e entra antes da umidade e dos ventos; se o texto do dia já traz graus, ela não se repete. O fecho cita os dois perfis (o da nº 104 citava só o da Defesa Civil).
 * **Artes do briefing:** 1080×1350, carrossel, no modelo aprovado para o aviso e os acumulados (`ArteComum.tsx`), a pedido do usuário em 25/12/2026. Faixa do título laranja às 06 h e azul às 18 h. Nos mapas, cada nível vira etiqueta colorida; linha escrita fora do formato "Risco ALTO: …" sai como foi digitada.
 * **Capa:** precisa convidar a pessoa a ver o resto, não listar o conteúdo. Leva a chamada, a imagem e a temperatura do cenário futuro e até 4 destaques, do mais grave para o menos: risco muito alto e transbordo, avisos, riscos altos.
 * **Cenário atual:** de manhã mostra chuvas; à noite, umidade. É como estão os dois briefings que o usuário enviou como modelo em 25/12/2026 (nº 709, de 20/12, 18 h, e nº 718, de 25/12, 06 h).
 * **Perfis nas artes e nos textos:** @cemadenrj e @defesacivil_rj (`PERFIS`, em `ArteComum.tsx`). Endereço do CEMADEN-RJ confirmado pelo usuário em 25/12/2026.
-* **Arte da tendência:** 1080×1920, ainda no desenho antigo; será refeita na revisão da tendência.
+* **Arte da tendência:** imagem única de 1080×1920, como a da equipe, no visual do briefing. As temperaturas ficam só ao lado da imagem do tempo. Comparação com a divulgada em `docs/modelo-tendencia-29-12/`. Aguarda aprovação.
 * A letra se ajusta e o texto nunca é cortado. As artes do briefing foram aprovadas pelo usuário em 28/12/2026 (`docs/modelo-briefing-28-12/`). A da tendência só aparece com `NEXT_PUBLIC_MET_EXPERIMENTAL=1` até ser aprovada.
 
 ## Código
@@ -80,5 +80,6 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 ## Em aberto
 
 * Teste do usuário e autorização para publicar.
-* Revisão da tendência.
+* Aprovação da arte e do texto da tendência.
+* Ao publicar, registrar a tendência nº 104 no turno de 28/12/2026, para o painel mostrar o último número certo.
 * Numeração automática.

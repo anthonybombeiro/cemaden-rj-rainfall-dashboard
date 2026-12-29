@@ -1,53 +1,65 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- html-to-image precisa de <img> simples */
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays } from "lucide-react";
 
-import { COR, PERFIS } from "@/components/producao/ArteComum";
+import { Cabecalho, COR, Folha as Pagina, LARGURA, PERFIS, Rodape } from "@/components/producao/ArteComum";
 import Folhas from "@/components/producao/Folhas";
 import IconeTempo from "@/components/producao/IconeTempo";
 import { DiaTendencia, diaMes, diaSemana, intervaloDias } from "@/lib/briefing";
 
-/** Arte da tendência, 1080×1920 (9:16), no desenho que a equipe usa: faixa laranja com título e logo, resumo do período e um cartão por dia. */
-const LARGURA = 1080;
+/** Arte da tendência, 1080×1920 (9:16, o formato que a equipe usa), no modelo do briefing (ArteComum): resumo do período e um cartão por dia, com o
+ * texto, a imagem do tempo, a máxima e a mínima. A letra se ajusta ao texto; nunca se corta. */
 const ALTURA = 1920;
-const LARANJA = "#ff5a00";
-const AZUL = "#0a2a68";
+type Props = { numero: string; ano: number; resumo: string; dias: DiaTendencia[] };
 
-function Grau({ valor, sobe }: { valor: number; sobe: boolean }) {
+const Grau = ({ valor, sobe }: { valor: number; sobe: boolean }) => {
   const Seta = sobe ? ArrowUp : ArrowDown;
   return (
-    <div style={{ display: "flex", alignItems: "center", fontSize: 40, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>
-      <Seta size={40} color={sobe ? "#ff4a3d" : "#7fd0ff"} strokeWidth={3.4} /> {valor}°C
+    <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 40, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap", color: COR.marinho }}>
+      <Seta size={36} color={sobe ? "#d92b2b" : "#1a7fd0"} strokeWidth={3.2} style={{ flex: "none" }} /> {valor}°C
     </div>
   );
-}
+};
+const Paragrafos = ({ texto, letra }: { texto: string; letra: string }) => (
+  <div data-ajuste={letra} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, lineHeight: 1.32 }}>
+    {texto.split("\n").filter((l) => l.trim()).map((l, i) => <div key={i} style={{ flex: "none", overflowWrap: "anywhere" }}>{l}</div>)}
+  </div>
+);
 
-export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo: string; dias: DiaTendencia[] }) {
+export function ArteTendencia({ numero, ano, resumo, dias }: Props) {
+  const cheia = resumo.trim().length;
+  const [semana, feira] = [(d: string) => diaSemana(d).split("-")[0], (d: string) => (diaSemana(d).includes("-") ? "feira" : "")];
   return (
-    <div style={{ width: LARGURA, height: ALTURA, overflow: "hidden", fontFamily: "Arial, Helvetica, sans-serif", color: "#fff", background: "#eaf3fb", display: "flex", flexDirection: "column" }}>
-      <div style={{ height: 210, flexShrink: 0, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 44px" }}>
-        <div style={{ fontSize: 62, fontWeight: 800, lineHeight: 1.1 }}>TENDÊNCIA<br />METEOROLÓGICA</div>
-        <div style={{ background: AZUL, borderRadius: 24, padding: "16px 20px" }}><img src="/logo-cemadenrj.png" alt="" style={{ display: "block", width: 340, height: 85 }} /></div>
+    <Pagina altura={ALTURA}>
+      <Cabecalho altura={150}>
+        <div style={{ fontWeight: 800, fontSize: 34, lineHeight: "40px" }}>Tendência nº {numero.trim() || "___"}/{ano}</div>
+        <div style={{ fontSize: 22 }}>Próximos dias</div>
+      </Cabecalho>
+      <div style={{ flex: "none", position: "relative", background: "linear-gradient(100deg,#fa5300,#ff7a1c)", color: "#fff", padding: "30px 52px 32px" }}>
+        <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 300, opacity: 0.22, backgroundImage: "radial-gradient(circle,#fff 2.8px,transparent 3.4px)", backgroundSize: "33px 32px" }} />
+        <div data-linha="72,40" style={{ position: "relative", whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1.12, letterSpacing: -1 }}>Tendência meteorológica</div>
+        <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "center", gap: 14, fontWeight: 600 }}>
+          <CalendarDays size={36} color="#fff" strokeWidth={2.3} style={{ flex: "none" }} />
+          <div data-linha="32,22" style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap" }}>{intervaloDias(dias).toLowerCase()}</div>
+        </div>
       </div>
-      <div style={{ flexShrink: 0, margin: "28px 36px 0", background: AZUL, borderRadius: 32, padding: "24px 34px", textAlign: "center" }}>
-        <div style={{ fontSize: 34, fontWeight: 800 }}>{intervaloDias(dias)} N°{numero.trim() || "___"}</div>
-        {resumo.trim() && <div data-ajuste="31,18" style={{ marginTop: 12, maxHeight: 330, overflow: "hidden", lineHeight: 1.28 }}><div style={{ whiteSpace: "pre-wrap" }}>{resumo.trim()}</div></div>}
-      </div>
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 22, padding: "26px 36px" }}>
+      <div style={{ textRendering: "geometricPrecision", flex: 1, minHeight: 0, padding: "28px 44px", display: "flex", flexDirection: "column", gap: 20 }}>
+        {cheia > 0 && (
+          <div style={{ flex: "none", height: cheia > 900 ? (dias.length > 4 ? 350 : 460) : cheia > 450 ? (dias.length > 4 ? 310 : 360) : cheia > 200 ? 260 : 190, boxSizing: "border-box", background: COR.claro, borderRadius: 28, padding: "20px 34px", display: "flex", flexDirection: "column" }}>
+            <Paragrafos texto={resumo.trim()} letra="36,18" />
+          </div>
+        )}
         {dias.map((d) => (
-          <div key={d.data} style={{ flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 32, background: "linear-gradient(100deg,#0a3a8a,#1f7fd0)", display: "flex", alignItems: "center", gap: 24, padding: "0 30px" }}>
-            <div style={{ flex: 1, minWidth: 0, height: "100%", boxSizing: "border-box", padding: "14px 0", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-              <div style={{ flexShrink: 0, fontSize: 38, fontWeight: 800, lineHeight: 1.2, marginBottom: 8 }}>{diaSemana(d.data)} – {diaMes(d.data)}</div>
-              <div data-ajuste="31,18" style={{ flex: "0 1 auto", minHeight: 0, overflow: "hidden", lineHeight: 1.25 }}><div style={{ whiteSpace: "pre-wrap" }}>{d.texto.trim()}</div></div>
+          <div key={d.data} style={{ flex: 1, minHeight: 0, maxHeight: 330, overflow: "hidden", borderRadius: 28, border: `2px solid ${COR.linha}`, boxShadow: "0 6px 20px rgba(10,30,80,.1)", background: "#fff", display: "flex", alignItems: "stretch" }}>
+            <div style={{ flex: "none", width: 172, background: COR.marinho, color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.15 }}>
+              <div style={{ fontSize: 32, fontWeight: 800 }}>{semana(d.data)}</div>
+              {feira(d.data) && <div style={{ fontSize: 23 }}>{feira(d.data)}</div>}
+              <div style={{ marginTop: 10, background: COR.laranja, borderRadius: 12, padding: "4px 14px", fontSize: 29, fontWeight: 700 }}>{diaMes(d.data)}</div>
             </div>
-            {d.icone && (
-              <div style={{ flexShrink: 0, width: 170, height: 170, borderRadius: 85, background: "#0a2a68", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <IconeTempo nome={d.icone} tamanho={128} />
-              </div>
-            )}
-            {(d.tmax !== null || d.tmin !== null) && (
-              <div style={{ flexShrink: 0, width: 150, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ flex: 1, minWidth: 0, padding: "10px 22px", display: "flex", flexDirection: "column" }}><Paragrafos texto={d.texto.trim()} letra="34,17" /></div>
+            {(d.icone || d.tmax !== null || d.tmin !== null) && (
+              <div style={{ flex: "none", width: 176, background: "linear-gradient(180deg,#a9dcfb,#e3f4fe)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                {d.icone && <IconeTempo nome={d.icone} tamanho={dias.length > 4 ? 66 : 98} />}
                 {d.tmax !== null && <Grau valor={d.tmax} sobe />}
                 {d.tmin !== null && <Grau valor={d.tmin} sobe={false} />}
               </div>
@@ -55,14 +67,14 @@ export function ArteTendencia({ numero, resumo, dias }: { numero: string; resumo
           </div>
         ))}
       </div>
-      <div style={{ height: 170, flexShrink: 0, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 50px" }}>
-        <div style={{ background: COR.marinho, borderRadius: 24, padding: "10px 24px" }}><img src="/arte/orgaos.png" alt="" style={{ display: "block", width: 370, height: 118 }} /></div>
-        <div style={{ fontSize: 32, fontWeight: 800, textAlign: "right", lineHeight: 1.25 }}><div style={{ fontSize: 24, fontWeight: 400 }}>Siga nossas redes</div>{PERFIS.map((p) => <div key={p}>{p}</div>)}</div>
-      </div>
-    </div>
+      <Rodape altura={160}>
+        <div style={{ fontSize: 19, lineHeight: "28px" }}>Siga nossas redes</div>
+        {PERFIS.map((p) => <div key={p} style={{ fontSize: 26, fontWeight: 700, lineHeight: "33px" }}>{p}</div>)}
+      </Rodape>
+    </Pagina>
   );
 }
 
-export default function TendenciaArte(props: { numero: string; resumo: string; dias: DiaTendencia[] }) {
+export default function TendenciaArte(props: Props) {
   return <Folhas folhas={[{ nome: "tendencia", corpo: <ArteTendencia {...props} /> }]} largura={LARGURA} altura={ALTURA} escala={0.35} prefixo={`tendencia-${props.numero.trim() || "sem-numero"}`} />;
 }

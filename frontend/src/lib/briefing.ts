@@ -142,13 +142,31 @@ export function textoBriefing(r: Pick<BriefingResposta, "ano" | "inicio" | "fim"
 }
 
 const faixaTemperatura = (d: DiaTendencia) =>
-  d.tmin !== null && d.tmax !== null ? `As temperaturas irão variar de ${d.tmin} a ${d.tmax}°C.`
+  d.tmin !== null && d.tmax !== null ? `As temperaturas vão variar entre ${d.tmin} e ${d.tmax}°C.`
   : d.tmax !== null ? `Temperatura máxima de ${d.tmax}°C.` : d.tmin !== null ? `Temperatura mínima de ${d.tmin}°C.` : "";
+
+/** Como a equipe escreve: céu e chuva, temperaturas, umidade e ventos. A frase das temperaturas entra antes da umidade ou dos ventos; se quem digitou já
+ * escreveu as temperaturas em graus, não se repete. */
+function textoDoDia(d: DiaTendencia): string {
+  const texto = d.texto.trim(), faixa = faixaTemperatura(d);
+  if (!faixa || /\d ?°/.test(texto)) return texto;
+  const m = texto.match(/(?:^|[.;]\s+)(?=(?:A umidade|Umidade|Os ventos|Ventos?)\b)/);
+  if (!m) return [texto, faixa].filter(Boolean).join(" ");
+  const corte = m.index! + m[0].length;
+  return [texto.slice(0, corte).trim(), faixa, texto.slice(corte)].filter(Boolean).join(" ");
+}
+/** Dias ainda sem texto: não entram na mensagem e a tela avisa. */
+export const diasSemTexto = (dias: DiaTendencia[]) => dias.filter((d) => !d.texto.trim());
+// fechamento da tendência nº 104/2026, enviada pelo usuário como modelo em 29/12/2026, com os dois perfis
+const RODAPE_TENDENCIA = [
+  "Em caso de mudança de cenário, a Defesa Civil Estadual, por meio das equipes de monitoramento do CEMADEN-RJ, atualizará as informações e emitirá os alertas necessários.",
+  "", "Fiquem atentos aos informativos e alertas emitidos por nossas fontes oficiais.", "", "Sigam os perfis @cemadenrj e @defesacivil_rj (https://t.me/defesacivil_rj) para informações atualizadas.",
+];
 
 export function textoTendencia(ano: number, numero: string, resumo: string, dias: DiaTendencia[]): string {
   return [
-    `PREVISÃO E TENDÊNCIA METEOROLÓGICA PARA OS PRÓXIMOS DIAS N°${numeroAno(numero, ano)}`, "", ...(resumo.trim() ? [resumo.trim(), ""] : []),
-    ...dias.flatMap((d) => [`${diaSemana(d.data)} (${diaMes(d.data)}) – ${[d.texto.trim(), faixaTemperatura(d)].filter(Boolean).join(" ")}`, ""]), ...RODAPE,
+    "SEDEC-RJ", "CEMADEN-RJ", "", `PREVISÃO E TENDÊNCIA METEOROLÓGICA PARA OS PRÓXIMOS DIAS N°${numeroAno(numero, ano)}`, "", ...(resumo.trim() ? [resumo.trim(), ""] : []),
+    ...dias.filter((d) => d.texto.trim()).flatMap((d) => [`${diaSemana(d.data)} (${diaMes(d.data)}) – ${textoDoDia(d)}`, ""]), ...RODAPE_TENDENCIA,
   ].join("\n");
 }
 
