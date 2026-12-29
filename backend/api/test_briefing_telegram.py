@@ -1,4 +1,4 @@
-"""Botão "Enviar ao Telegram" do briefing. O Telegram é sempre simulado: nenhum teste sai para a rede."""
+"""Botão "Enviar ao Telegram" do briefing e da tendência. O Telegram é sempre simulado: nenhum teste sai para a rede."""
 
 import datetime as dt
 import json
@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 
 from api.test_meteorologia import Base
-from core.models import Briefing, ItemPlantao
+from core.models import Briefing, ItemPlantao, Tendencia
 
 POST = "core.telegram.requests.post"
 TOKEN = "123:segredo"
@@ -78,3 +78,27 @@ class BriefingTelegramTest(Base):
                 self.assertEqual(self.enviar().status_code, 503)
                 self.assertFalse(self.client.get("/api/briefings/", self.CHAVE).data["telegram_configurado"])
         post.assert_not_called()
+
+
+@override_settings(AVISOS_TELEGRAM_BOT_TOKEN=TOKEN, TELEGRAM_BRIEFING_CHAT_ID="-100", TELEGRAM_TENDENCIA_CHAT_ID="-200")
+class TendenciaTelegramTest(Base):
+    def enviar(self, n=1, **extra):
+        corpo = {"data": "2026-12-28", "lote": 1, "lotes": 1, "inicio": 1, "total": n, **extra}
+        corpo["imagens"] = [SimpleUploadedFile("t.jpg", JPG, "image/jpeg") for _ in range(n)]
+        return self.client.post("/api/tendencias/telegram/", corpo, format="multipart")
+
+    def test_uma_imagem_no_grupo_da_tendencia(self):
+        dia = {"texto": "Céu claro.", "tmax": 40, "tmin": 16, "icone": "ceuClaro"}
+        dias = [{"data": d, **dia} for d in ("2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01")]
+        with mock.patch(POST, return_value=mock.Mock(status_code=200)) as post:
+            self.assertEqual(self.enviar().status_code, 400)  # nada salvo
+            self.client.post("/api/tendencias/", {"data": "2026-12-28", "numero": "104", "resumo": "", "dias": dias}, format="json")
+            r = self.enviar()
+            self.assertEqual((r.status_code, r.data["registro"]["telegram"]["por"], r.data["registro"]["enviado_em"]), (200, "Técnico", None), r.data)
+            self.assertTrue(post.call_args[0][0].endswith("/sendPhoto"))
+            self.assertEqual(post.call_args[1]["data"], {"chat_id": "-200", "caption": "Tendência nº 104/2026 · 29/12/2026 a 01/01/2027"})
+            self.assertEqual(post.call_args[1]["files"]["photo"][0], "tendencia-01.jpg")
+            self.assertEqual((self.enviar().status_code, post.call_count), (409, 1))
+            Tendencia.objects.update(telegram_em=None)
+            self.enviar(como_arquivo="true")
+            self.assertTrue(post.call_args[0][0].endswith("/sendDocument"))

@@ -26,6 +26,10 @@ def briefing_configurado() -> bool:
     return bool(settings.AVISOS_TELEGRAM_BOT_TOKEN and settings.TELEGRAM_BRIEFING_CHAT_ID)
 
 
+def tendencia_configurada() -> bool:
+    return bool(settings.AVISOS_TELEGRAM_BOT_TOKEN and settings.TELEGRAM_TENDENCIA_CHAT_ID)
+
+
 def tamanho(texto: str) -> int:
     return len(texto.encode("utf-16-le")) // 2
 
@@ -44,8 +48,12 @@ def enviar_imagem(chat_id: str, imagem: bytes, legenda: str = "") -> None:
 
 
 def enviar_album(chat_id: str, imagens: list[tuple[str, bytes]], legenda: str = "", como_arquivo: bool = False) -> None:
-    """De 2 a 10 imagens (nome, conteúdo) em um só álbum, na ordem. `como_arquivo`: sem a compressão que o Telegram faz nas fotos."""
+    """Até 10 imagens (nome, conteúdo) em um só álbum, na ordem; uma sozinha vai como mensagem comum. `como_arquivo`: sem a compressão que o Telegram
+    faz nas fotos."""
     tipo = "document" if como_arquivo else "photo"
+    if len(imagens) == 1:
+        _chamar("sendDocument" if como_arquivo else "sendPhoto", timeout=(8, 60), data={"chat_id": chat_id, "caption": legenda}, files={tipo: imagens[0]})
+        return
     media = [{"type": tipo, "media": f"attach://i{k}"} for k in range(len(imagens))]
     media[-1 if como_arquivo else 0]["caption"] = legenda  # onde cada tipo de álbum mostra a legenda
     _chamar("sendMediaGroup", timeout=(8, 60), data={"chat_id": chat_id, "media": json.dumps(media)}, files={f"i{k}": x for k, x in enumerate(imagens)})

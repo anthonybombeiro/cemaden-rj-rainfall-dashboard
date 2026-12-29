@@ -1309,6 +1309,8 @@ class Tendencia(models.Model):
     dias = models.JSONField(default=list, blank=True, help_text="[{data, texto, tmax, tmin, icone}] em ordem de data.")
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
+    telegram_em = models.DateTimeField(null=True, blank=True, help_text="Último envio da arte ao grupo do Telegram.")
+    telegram_por = models.CharField(max_length=150, blank=True)
     criado_por = models.CharField(max_length=150, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_por = models.CharField(max_length=150, blank=True)

@@ -320,12 +320,12 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
   ];
 }
 
-export default function BriefingArte({ resposta, numero, textos, mapas, telegram }: Entrada & { telegram?: EnvioTelegram }) {
+export default function BriefingArte({ resposta, numero, textos, mapas, texto, telegram }: Entrada & { texto: string; telegram?: EnvioTelegram }) {
   const pronto = useDesenhoRj(); // sem o contorno do estado a arte sairia com o mapa em branco
   // só refaz as artes quando o conteúdo muda: a tela se atualiza sozinha a cada 2 min, e um envio pela metade ou as fotos já prontas não podem se perder
   const { data, periodo, inicio, fim, ano, panorama } = resposta;
   const conteudo = JSON.stringify({ resposta: { data, periodo, inicio, fim, ano, panorama }, numero, textos, mapas } satisfies Entrada);
   const folhas = useMemo(() => folhasBriefing(JSON.parse(conteudo)), [conteudo]);
   if (!pronto) return <p className="text-xs text-gray-500">Carregando o mapa das artes…</p>;
-  return <Folhas folhas={folhas} largura={LARGURA} altura={ALTURA} escala={0.24} telegram={telegram} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(resposta.data, resposta.periodo)}`} />;
+  return <Folhas folhas={folhas} largura={LARGURA} altura={ALTURA} escala={0.24} telegram={telegram} texto={texto} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(resposta.data, resposta.periodo)}`} />;
 }

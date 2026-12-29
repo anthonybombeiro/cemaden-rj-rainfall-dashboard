@@ -203,7 +203,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
             </div>
             <div className="space-y-3">
               <Suspense fallback={<p className="text-xs text-gray-500">Carregando as artes…</p>}>
-                <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} telegram={telegram} />
+                <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} texto={texto} telegram={telegram} />
               </Suspense>
               <div>
                 <h3 className="mb-1 text-xs font-bold">Como o texto vai ficar</h3>

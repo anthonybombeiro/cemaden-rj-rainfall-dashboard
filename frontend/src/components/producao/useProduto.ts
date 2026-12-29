@@ -55,6 +55,11 @@ export function useProduto<C, S, R extends Produto<C, S>, F>(acoes: Acoes<R, F>)
     salvar: () => executar((r, f) => acoes.salvar(r, numero, f)),
     enviar: () => executar(async (r, f) => acoes.marcar(await acoes.salvar(r, numero, f), true)),
     desfazerEnvio: () => executar((r) => acoes.marcar(r, false)),
+    /** Grava o que mudou antes de mandar a arte ao Telegram. A falha sobe para quem chamou. */
+    gravarAntes: async () => {
+      if (resposta && form && (sujo || !resposta.registro)) abrir({ ...(await acoes.salvar(resposta, numero, form)), sugestao: resposta.sugestao });
+    },
+    receber: (nova: R) => abrir({ ...nova, sugestao: resposta?.sugestao }),
     /** Antes de trocar de turno ou período. */
     podeSair: () => !sujo || window.confirm("Há alterações não salvas. Sair assim mesmo?"),
   };

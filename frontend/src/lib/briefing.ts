@@ -35,7 +35,7 @@ export type BriefingResposta = Produto<{ partes: Partial<Record<Area, ParteSalva
   telegram_configurado: boolean;
   periodo: Periodo; inicio: string; fim: string; panorama: { conteudo: ConteudoPanorama; validado: { por: string; em: string } | null };
 };
-export type TendenciaResposta = Produto<CorpoTendencia, CorpoTendencia & { sem_previsao: string[] }>;
+export type TendenciaResposta = Produto<CorpoTendencia & { telegram: { em: string; por: string } | null }, CorpoTendencia & { sem_previsao: string[] }> & { telegram_configurado: boolean };
 
 const consulta = (p: Record<string, string | undefined>) => new URLSearchParams(Object.entries(p).filter((x): x is [string, string] => !!x[1])).toString();
 export const fetchBriefing = (periodo: Periodo, data?: string) => getJson<BriefingResposta>(`/briefings/?${consulta({ periodo, data })}`);
@@ -43,14 +43,16 @@ export const salvarNumeroBriefing = (data: string, periodo: Periodo, numero: str
 export const validarParte = (data: string, periodo: Periodo, area: Area, parte: Parte) => enviar<BriefingResposta>(`/briefings/${area}/`, "POST", { data, periodo, ...parte });
 export const marcarBriefing = (data: string, periodo: Periodo, enviado: boolean, tela?: { panorama: ConteudoPanorama; partes: Partial<Record<Area, Parte>> }) =>
   enviar<BriefingResposta>("/briefings/envio/", "POST", { data, periodo, enviado, ...tela });
-/** Um álbum (2 a 10 artes) do briefing para o grupo do Telegram. `inicio` é a posição da primeira arte no carrossel. */
+/** Até 10 artes do briefing ou da tendência para o grupo do Telegram. `inicio` é a posição da primeira arte no carrossel. */
 export type LoteTelegram = { imagens: Blob[]; lote: number; lotes: number; inicio: number; total: number; comoArquivo: boolean; reenviar: boolean };
-export function enviarBriefingTelegram(data: string, periodo: Periodo, l: LoteTelegram): Promise<BriefingResposta> {
+function enviarLote<R>(produto: "briefings" | "tendencias", chave: Record<string, string>, l: LoteTelegram): Promise<R> {
   const corpo = new FormData();
-  Object.entries({ data, periodo, lote: l.lote, lotes: l.lotes, inicio: l.inicio, total: l.total, como_arquivo: l.comoArquivo, reenviar: l.reenviar }).forEach(([k, v]) => corpo.append(k, String(v)));
+  Object.entries({ ...chave, lote: l.lote, lotes: l.lotes, inicio: l.inicio, total: l.total, como_arquivo: l.comoArquivo, reenviar: l.reenviar }).forEach(([k, v]) => corpo.append(k, String(v)));
   l.imagens.forEach((b, i) => corpo.append("imagens", b, `${l.inicio + i}.jpg`));
-  return enviar<BriefingResposta>("/briefings/telegram/", "POST", corpo);
+  return enviar<R>(`/${produto}/telegram/`, "POST", corpo);
 }
+export const enviarBriefingTelegram = (data: string, periodo: Periodo, l: LoteTelegram) => enviarLote<BriefingResposta>("briefings", { data, periodo }, l);
+export const enviarTendenciaTelegram = (data: string, l: LoteTelegram) => enviarLote<TendenciaResposta>("tendencias", { data }, l);
 export const fetchPanorama = (inicio: string, fim: string) => getJson<PanoramaResposta>(`/panoramas/?${consulta({ inicio, fim })}`);
 export const validarPanorama = (d: { inicio: string; fim: string; conteudo: ConteudoPanorama }) => enviar<PanoramaResposta>("/panoramas/", "POST", d);
 export const fetchTendencia = (data?: string) => getJson<TendenciaResposta>(`/tendencias/?${consulta({ data })}`);

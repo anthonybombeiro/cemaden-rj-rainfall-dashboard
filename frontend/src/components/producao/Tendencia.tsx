@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import BarraProduto from "@/components/producao/BarraProduto";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { useProduto } from "@/components/producao/useProduto";
-import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
+import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, enviarTendenciaTelegram, fetchTendencia, LoteTelegram, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 
@@ -37,6 +37,16 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
   const enviar = () => {
     if (!vazios || window.confirm(`Sem texto: ${vazios}. Esses dias não entram na mensagem. Marcar como enviada assim mesmo?`)) p.enviar();
   };
+  const telegram = r?.telegram_configurado && edita ? {
+    bloqueio: p.numero ? undefined : "Digite o número da tendência para enviar ao Telegram.",
+    enviado: r.registro?.telegram ?? null,
+    antes: async () => {
+      if (vazios && !window.confirm(`Sem texto: ${vazios}. Enviar a arte ao Telegram assim mesmo?`)) return false;
+      await p.gravarAntes();
+      return true;
+    },
+    enviar: async (l: LoteTelegram) => p.receber(await enviarTendenciaTelegram(r.data, l)),
+  } : undefined;
   const botao = "rounded border px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-50";
 
   return (
@@ -100,7 +110,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
               </div>
               {TendenciaArte && !!form.dias.length && (
                 <Suspense fallback={<p className="text-xs text-gray-500">Carregando a arte…</p>}>
-                  <TendenciaArte numero={p.numero} ano={r.ano} resumo={form.resumo} dias={form.dias} />
+                  <TendenciaArte numero={p.numero} ano={r.ano} resumo={form.resumo} dias={form.dias} texto={texto} telegram={telegram} />
                 </Suspense>
               )}
             </div>

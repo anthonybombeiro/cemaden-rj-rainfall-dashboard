@@ -268,6 +268,8 @@ AVISOS_TELEGRAM_BOT_TOKEN = os.environ.get("AVISOS_TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_INFORMATIVO_CHAT_ID = os.environ.get("TELEGRAM_INFORMATIVO_CHAT_ID", "")
 # Grupo que recebe as artes do briefing (o técnico as salva no celular e publica no Instagram). Vazio = o mesmo grupo do informativo.
 TELEGRAM_BRIEFING_CHAT_ID = os.environ.get("TELEGRAM_BRIEFING_CHAT_ID", "") or TELEGRAM_INFORMATIVO_CHAT_ID
+# O mesmo para a arte da tendência, que a equipe revisa em outro grupo.
+TELEGRAM_TENDENCIA_CHAT_ID = os.environ.get("TELEGRAM_TENDENCIA_CHAT_ID", "") or TELEGRAM_INFORMATIVO_CHAT_ID
 # Grupo que recebe os avisos do robô (core/avisos_robo.py: previsão atrasada, livro e checklist). Vazio = o robô avisa só por e-mail.
 TELEGRAM_ROBO_CHAT_ID = os.environ.get("TELEGRAM_ROBO_CHAT_ID", "")
 

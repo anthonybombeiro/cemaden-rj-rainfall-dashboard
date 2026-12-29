@@ -21,7 +21,7 @@ GRAVA = {
         ("post", "/api/plantao/livro/"), ("post", "/api/plantao/livro/enviar/"), ("patch", "/api/informativos/999/"), ("post", "/api/informativos/999/enviar/"),
         ("post", "/api/informativos/999/envios/"), ("post", "/api/informativos/importacao-revisao/"),
         ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"), ("post", "/api/briefings/telegram/"),
-        ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"),
+        ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"), ("post", "/api/tendencias/telegram/"),
     ],
     "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],
     "hidrologia": [("post", "/api/notas-hidrologicas/"), ("post", "/api/briefings/hidro/")],
