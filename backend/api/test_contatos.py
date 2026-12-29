@@ -119,8 +119,9 @@ class ContatosTest(APITestCase):
 
     def test_autonomia_vale_no_livro_e_no_nivel(self):
         self.entrar(self.adm)
-        self.client.patch(self.url, self.corpo(autonomo_dca=True), format="json")
-        self.assertIn("Magé", self.client.get("/api/plantao/livro/").data["autonomos"])
+        self.client.patch(self.url, self.corpo(autonomo_sms=False, autonomo_dca=True), format="json")
+        livro = self.client.get("/api/plantao/livro/").data
+        self.assertEqual(("Magé" in livro["autonomos"], "Magé" in livro["autonomos_sms"]), (True, False))  # cada canal usa a sua lista
         self.assertTrue(next(n for n in self.client.get("/api/monitoramento/niveis/").data["niveis"] if n["municipio"] == "Magé")["autonomo_dca"])
 
     @override_settings(ADMIN_TRIGGER_SECRET="segredo-de-teste")

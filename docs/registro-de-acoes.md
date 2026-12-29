@@ -1375,3 +1375,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
 - **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
+
+## 29/12/2026 — Livro: autônomos conforme o canal do envio
+
+- **Pedido do usuário (29/12, 3h41):** no registro de envio por SMS, deixar de fora os 44 municípios autônomos no SMS. Antes, a tela usava para todo canal a lista de 3 do Cell Broadcast.
+- **O quê:** em "Registrar envio", o texto de quem fica de fora muda com o canal: lista do SMS para "Idap (SMS)" e "Idap (SMS+TV)", lista do Cell Broadcast para "Cell Broadcast". As duas são editáveis em Produção → Contatos.
+- **Decisão nossa:** "Idap (SMS+TV)" segue a lista do SMS, por sair pela mesma Idap.
+- **Onde:** `core/livro.py`, `api/meteorologia_views.py` (campo novo `autonomos_sms`), `RegistrarEnvio.tsx`, `Livro.tsx`, `lib/producaoMet.ts`. Sem migração. Registros já salvos não mudam.
+- **Verificado:** suíte do servidor em Python 3.9 (388 testes), build do site e tela no navegador, computador e celular: 44 municípios no SMS e no SMS+TV, 3 no Cell Broadcast.
+- **Pendência:** publicar, servidor primeiro e site depois, em seguida à publicação do Telegram (PR 29).

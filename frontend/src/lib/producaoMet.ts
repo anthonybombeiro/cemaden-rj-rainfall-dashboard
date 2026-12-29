@@ -198,7 +198,9 @@ export type PendenciaTecnica = {
   id: number; categoria_rotulo: string; descricao: string; desde: string; criada_por: string; resolvida: { em: string; por: string; solucao: string } | null;
 };
 export type LivroResposta = {
-  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[]; autonomos: string[];
+  data: string; inicio: string; fim: string; registro: RegistroLivro | null; destinatarios: string[]; assinatura: string; linhas: LinhaAutomatica[];
+  /** Municípios que enviam pela própria conta: `autonomos` no Cell Broadcast, `autonomos_sms` na Idap (SMS e SMS+TV). */
+  autonomos: string[]; autonomos_sms: string[];
   /** Nome de quem está logado (vazio para quem só consulta) e dos técnicos cadastrados. */
   usuario_atual: string; tecnicos: string[];
   pendencias_tecnicas: PendenciaTecnica[]; categorias_pendencia: { id: string; rotulo: string }[];
@@ -222,7 +224,8 @@ export const TIPOS_OCORRENCIA = [
   { id: "outra", rotulo: "Outra ocorrência" },
 ];
 
-export const CANAIS_ENVIO = ["Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast"]; // iguais aos de core/livro.py
+export const CELL_BROADCAST = "Cell Broadcast";
+export const CANAIS_ENVIO = ["Idap (SMS)", "Idap (SMS+TV)", CELL_BROADCAST]; // iguais aos de core/livro.py
 const listaPt = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
 /** Frase do envio avulso, sem a hora (a linha do livro acrescenta). As 10 regiões fora a Capital, cujo único município é autônomo, são o estado todo. */
 export function fraseEnvio(e: EnvioAvulso): string {

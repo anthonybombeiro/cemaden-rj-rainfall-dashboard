@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { nomeRegiao, REGIOES_ORDEM } from "@/lib/informativo";
 import { MUNICIPIOS_CANONICOS } from "@/lib/municipios-canonical";
-import { CANAIS_ENVIO, EnvioAvulso, fraseEnvio } from "@/lib/producaoMet";
+import { CANAIS_ENVIO, CELL_BROADCAST, EnvioAvulso, fraseEnvio } from "@/lib/producaoMet";
 
 const ASSUNTOS = ["chuvas intensas", "baixa umidade", "ventos fortes"];
 const CAMPO = "rounded border border-gray-300 bg-white px-2 py-1 text-sm";
@@ -13,12 +13,13 @@ const CAMPO = "rounded border border-gray-300 bg-white px-2 py-1 text-sm";
 const SEM_NAO_AUTONOMO = "CAPITAL";
 
 /** Registro de um envio de SMS, SMS+TV ou Cell Broadcast feito sem informativo nem aviso. O painel NÃO envia: monta a frase do livro. */
-export default function RegistrarEnvio({ autonomos, horaInicial, onRegistrar, onFechar }: { autonomos: string[]; horaInicial: string; onRegistrar: (e: EnvioAvulso, hora: string) => void; onFechar: () => void }) {
+export default function RegistrarEnvio({ autonomos, autonomosSms, horaInicial, onRegistrar, onFechar }: { autonomos: string[]; autonomosSms: string[]; horaInicial: string; onRegistrar: (e: EnvioAvulso, hora: string) => void; onFechar: () => void }) {
   const [e, setE] = useState<EnvioAvulso>({ canal: CANAIS_ENVIO[0], assunto: ASSUNTOS[0], regioes: [], municipios: [] });
   const [destino, setDestino] = useState<"regioes" | "municipios">("regioes");
   const [hora, setHora] = useState(horaInicial);
   const envio: EnvioAvulso = { ...e, assunto: e.assunto.trim(), regioes: destino === "regioes" ? e.regioes : [], municipios: destino === "municipios" ? e.municipios : [] };
   const pronto = !!envio.assunto && !!hora && envio.regioes.length + envio.municipios.length > 0;
+  const deFora = e.canal === CELL_BROADCAST ? autonomos : autonomosSms;
   const opcoes = REGIOES_ORDEM.filter((r) => r !== SEM_NAO_AUTONOMO);
   return (
     <section aria-label="Registrar envio" className="space-y-3 rounded border border-blue-300 bg-blue-50 p-3 text-xs">
@@ -53,7 +54,7 @@ export default function RegistrarEnvio({ autonomos, horaInicial, onRegistrar, on
               </label>
             ))}
           </div>
-          <p className="text-gray-600">Autônomos, que ficam de fora: {autonomos.join(", ")}. Para incluir um deles, use “Municípios escolhidos”.</p>
+          <p className="text-gray-600">Autônomos {e.canal === CELL_BROADCAST ? "no Cell Broadcast" : "no SMS"}, que ficam de fora ({deFora.length}): {deFora.join(", ")}. Para incluir um deles, use “Municípios escolhidos”.</p>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-1.5">
