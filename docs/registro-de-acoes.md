@@ -1443,3 +1443,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprendizado:** o envio por SFTP grava em cima do arquivo em uso, e uma chamada pode lê-lo pela metade. Avaliar enviar com nome provisório e renomear.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr17` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr17-site` (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** abrir as telas com login; registrar a tendência nº 104 no turno de 28/12, para o painel sugerir a 105; cadastrar os grupos 06 e 10 em Destinos; primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais.
+
+## 29/12/2026 — Alertas oficiais de risco: a rodada cabe no tempo da hospedagem (feito, não publicado)
+
+- **Efeito do PR 33:** das 17h25 às 18h25, 4 de 5 execuções deram certo, e a resposta de 84 bytes não apareceu mais. A das 17h55 foi cortada perto de 180 s, com resposta vazia (404).
+- **Causa do corte:** o hidrológico por município. Em duas rodadas medidas do computador do usuário, o endereço `atualizacao_municipio_hidro.php` falhou em 18 de 20 chamadas, cerca de 8,5 s cada; a que dá certo leva perto de 25 s (117 MB). As outras cinco fontes somaram de 7 a 17 s. O prazo de 150 s contava só essa fonte, que rodava primeiro.
+- **Correção:** as cinco fontes rápidas rodam antes, e os prazos contam do início da rodada: as rápidas param de insistir em 60 s, e o hidrológico por município não começa tentativa nova depois de 135 s. Se ele falhar, vale o alerta anterior. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
+- **Verificado:** suíte do servidor sem falha, com testes novos de ordem, prazo e fonte fora do ar.
+- **Limite:** a fonte continua instável, e em algumas rodadas o risco hidrológico por município não será atualizado. A solução definitiva depende da Defesa Civil.
+- **Pendências:** autorização para publicar; conferir as execuções seguintes; avisar a Defesa Civil sobre as falhas do endereço.
