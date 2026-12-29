@@ -173,6 +173,7 @@ export default function AvisoArte({ aviso, resumo, legendaTexto, nomeSistema, ch
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-[300px] flex-1 basis-[420px]">{children}</div>
       <QuadroArte
+        telegram={{ tipo: "aviso", titulo: `Aviso meteorológico nº ${aviso.numero}/${aviso.ano}`, legenda: legendaTexto }}
         arquivo={`aviso-meteorologico-${aviso.numero}-${aviso.ano}.png`} rotulo="Baixar imagem e copiar legenda" bloqueio={bloqueio} aoBaixar={copiar}
         avisoEstouro="O resumo não coube na imagem. Encurte os textos de “O que esperar” ou tire um item."
       >

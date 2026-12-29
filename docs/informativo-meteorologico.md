@@ -108,4 +108,5 @@ Regra do usuário: **nada se tira do Compor informativo** (texto livre guiado, S
 - Grava o envio no `historico` do informativo (ação `telegram`); sem migração. Já enviado ou vencido só sai pelo **Reenviar ao Telegram** (Histórico ou informativo aberto), com o aviso de reenvio na legenda; **Reabrir para edição** libera o envio da correção.
 - Quem pode: tipos de acesso que editam Meteorologia (rota `informativos-acao` em `api/permissoes.py`).
 - Testes: `api/test_informativo_telegram.py` (10), com o Telegram simulado. Envio real do texto confirmado pelo usuário em 28/12/2026.
-- **Imagem (28/12/2026):** os botões abrem a arte (`PublicarInformativo.tsx`), e o envio sai de lá com a imagem mostrada (`telegram` em `ShareData`).
+- **Imagem (28/12/2026):** os botões abrem a arte (`PublicarInformativo.tsx`), e o envio sai de lá com a imagem mostrada (`telegram` em `ShareData`). Envio real da imagem confirmado pelo usuário em 29/12/2026.
+- **Vários grupos (29/12/2026):** com grupos marcados para o informativo em Produção → Telegram → Destinos, o envio vai a eles; sem nenhum, ao grupo do `.env`.

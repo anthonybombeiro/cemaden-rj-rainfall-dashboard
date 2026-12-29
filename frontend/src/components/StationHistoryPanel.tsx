@@ -255,6 +255,7 @@ function PrecipitacaoAcumulada({
                 colunas: [],
                 linhas: [],
                 fonteTexto: fonteDe(station),
+                telegram: { tipo: "graficos" },
                 nomeArquivo: `chuva-${station.id}-${janela}`,
                 corpo: (
                   <CorpoGrafico linha1={id.linha1} linha2={id.linha2} resumo={[["Total no período", fmtMm(dados.total_mm)]]}>
@@ -440,6 +441,7 @@ function HistoricoPorPeriodo({
       colunas: [],
       linhas: [],
       fonteTexto: fonteDe(station),
+      telegram: { tipo: "graficos" },
       nomeArquivo: `grafico-${station.id}-${activeType}-${periodo}`,
       corpo: (
         <CorpoGrafico linha1={id.linha1} linha2={id.linha2} resumo={resumoCards}>

@@ -19,10 +19,11 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.telegram_views import ler_ids, serializa
 from core import informativo_apoio as apoio
 from core import informativos as inf
 from core import informativo_envios as envios_regras
-from core import telegram
+from core import difusao, telegram
 from core.models import ConfiguracaoInformativo, InformativoEnvio, InformativoMeteorologico, InformativoRegiao
 
 CAMPOS_REGIAO = ("chuva_atual", "raios_atual", "chuva_prevista", "vento_previsto", "raios", "granizo", "isolada")
@@ -35,6 +36,10 @@ def _usuario(request) -> str:
 
 def _agora_local() -> dt.datetime:
     return timezone.localtime(timezone.now())
+
+
+def _telegram_configurado() -> bool:
+    return telegram.informativo_configurado() or bool(difusao.ligado() and difusao.destinos("informativo", difusao.DIVULGACAO))
 
 
 def _itens(i: InformativoMeteorologico) -> list[dict]:
@@ -117,7 +122,7 @@ def _serializa(i: InformativoMeteorologico, detalhe: bool = True) -> dict:
         "enviado_em": i.enviado_em,
         "enviado_por": i.enviado_por,
         "criado_por": i.criado_por,
-        "telegram_configurado": telegram.informativo_configurado(),
+        "telegram_configurado": _telegram_configurado(),
         "telegram_enviado": _no_telegram(i),
     }
     if detalhe:
@@ -401,7 +406,7 @@ class InformativoPreviaView(APIView):
             aprox = {"regioes": [r for x in aprox.get("regioes", []) for r in inf.normalizar_regiao(str(x))], "intensidade": aprox.get("intensidade", ""), "por": aprox.get("por", "")}
         texto = inf.montar_texto(int(d.get("numero") or prox["numero"]), int(d.get("ano") or prox["ano"]), emitido, itens, aprox, ConfiguracaoInformativo.obter().rodape)
         g, raios = inf.maior_gravidade(itens)
-        return Response({"telegram_configurado": telegram.informativo_configurado(), "texto": texto, "sms": inf.texto_sms(itens), "maior_gravidade": g, "caracteres": len(texto), "nm_sugerido": [{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]]})
+        return Response({"telegram_configurado": _telegram_configurado(), "texto": texto, "sms": inf.texto_sms(itens), "maior_gravidade": g, "caracteres": len(texto), "nm_sugerido": [{"regiao": x["regiao"], "nm": inf.nm_sugerido(x)[0], "so_a_pedido": inf.nm_sugerido(x)[1]} for x in itens if x["chuva_prevista"]]})
 
 
 INTERVALO_REENVIO = dt.timedelta(minutes=1)  # segura o clique repetido no reenvio
@@ -430,7 +435,7 @@ class InformativoAcaoView(APIView):
                 i.save(update_fields=["historico", "atualizado_em"])
                 return Response(_serializa(i))
             if acao == "telegram":
-                return self._telegram(i, usuario, agora, d.get("reenviar") in (True, "true"), d.get("imagem"))
+                return self._telegram(i, usuario, agora, d.get("reenviar") in (True, "true"), d)
             if acao not in ACOES:
                 return Response({"detail": "Ação inválida."}, status=404)
             if i.estado == "cancelado":
@@ -459,9 +464,12 @@ class InformativoAcaoView(APIView):
             i.save()
         return Response(_serializa(i))
 
-    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime, reenviar: bool, arquivo=None) -> Response:
+    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime, reenviar: bool, d=None) -> Response:
         """Roda com a linha do informativo travada: dois cliques simultâneos não publicam duas vezes."""
-        if not telegram.informativo_configurado():
+        d = d or {}
+        arquivo = d.get("imagem")
+        grupos = difusao.destinos("informativo", difusao.DIVULGACAO) if difusao.ligado() else []
+        if not grupos and not telegram.informativo_configurado():
             return Response({"detail": "O envio ao Telegram ainda não foi configurado no servidor."}, status=503)
         if i.estado == "cancelado":
             return Response({"detail": "Informativo cancelado não pode ser enviado."}, status=409)
@@ -487,8 +495,17 @@ class InformativoAcaoView(APIView):
             texto = f"{aviso}\n\n{texto}"
         if imagem is None and telegram.tamanho(texto) > telegram.LIMITE_CARACTERES:
             return Response({"detail": f"O texto passa do limite do Telegram ({telegram.LIMITE_CARACTERES} caracteres). Encurte e tente de novo."}, status=400)
+        difusao_feita = None
+        if grupos:
+            alvos = difusao.destinos("informativo", difusao.DIVULGACAO, ler_ids(d.get("destinos")))
+            if not alvos:
+                return Response({"detail": "Escolha pelo menos um grupo."}, status=400)
+            if imagem is None:
+                return Response({"detail": "O painel mudou: atualize a página e envie de novo, para mandar a imagem."}, status=400)
         try:
-            if imagem is not None:
+            if grupos:
+                difusao_feita = difusao.criar("informativo", f"Informativo nº {i.numero}/{i.ano}", aviso, [imagem], usuario, alvos)
+            elif imagem is not None:
                 telegram.enviar_imagem(settings.TELEGRAM_INFORMATIVO_CHAT_ID, imagem, aviso)
             else:
                 telegram.enviar_texto(settings.TELEGRAM_INFORMATIVO_CHAT_ID, texto)
@@ -498,7 +515,7 @@ class InformativoAcaoView(APIView):
             i.estado, i.enviado_por, i.enviado_em = "enviado", usuario, agora
         _registra(i, usuario, "telegram", ("reenviado ao grupo" if reenvio else "enviado ao grupo") + (" (imagem)" if imagem is not None else ""))
         i.save()
-        return Response(_serializa(i))
+        return Response({**_serializa(i), "telegram_envio": serializa(difusao_feita, self.request) if difusao_feita else None})
 
 
 EPISODIO_LACUNA_H = 12

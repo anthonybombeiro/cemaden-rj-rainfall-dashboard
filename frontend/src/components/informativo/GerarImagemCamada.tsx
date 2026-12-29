@@ -27,6 +27,7 @@ export default function GerarImagemCamada({ inicial = SELECAO_PADRAO, somenteRad
       linhas: [],
       fonteTexto: "Fonte: CEMADEN-RJ - SEDEC",
       nomeArquivo: `${c.sel.tipo}-${imagem?.nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-") ?? "imagem"}-${hh.replace("h", "")}`,
+      telegram: { tipo: "radar", titulo: legenda, impedido: imagem && !c.ocupado ? undefined : "Aguarde a imagem" },
       proporcoes: ["1:1"],
       semRolagem: true,
       topo: <div className="space-y-1"><SeletorCamada c={c} somenteRadar={somenteRadar} />{topoExtra}</div>,

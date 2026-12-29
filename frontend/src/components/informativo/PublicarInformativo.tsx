@@ -107,12 +107,15 @@ export default function PublicarInformativo({ i, acoes, onEnviado, onClose }: { 
       ),
       textoPronto: i.texto,
       telegram: edita && i.telegram_configurado && i.estado !== "cancelado" ? {
+        tipo: "informativo",
         rotulo: reenvio ? "Reenviar ao Telegram" : "Enviar ao Telegram",
-        pergunta: reenvio
-          ? `Reenviar esta imagem do informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? Ela sai na hora, com o aviso de REENVIO na legenda.`
-          : `Enviar esta imagem do informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? Ela sai na hora para todos do grupo.`,
+        aviso: reenvio ? "Vai com o aviso de REENVIO na legenda." : undefined,
         impedido: comRadar && (radar.ocupado || !quadro) ? "Aguarde a imagem do radar ou escolha \"1:1 só texto\"" : undefined,
-        enviar: async (imagem) => onEnviado(await enviarAoTelegram(i, imagem)),
+        enviar: async ([imagem], destinos) => {
+          const r = await enviarAoTelegram(i, imagem, destinos);
+          onEnviado(r);
+          return r.telegram_envio ?? null;
+        },
       } : undefined,
       acoes,
     };

@@ -1,11 +1,51 @@
-# Envio do informativo ao Telegram
+# Envio das imagens do painel ao Telegram
+
+## Grupos, revisão e divulgação (29/12/2026)
+
+Um só robô publica em vários grupos e canais. O que muda é o número do grupo, cadastrado em **Produção → Telegram → Destinos** (só administrador).
+Nada sai sozinho: alguém sempre aperta o botão, e pode desmarcar algum grupo na hora.
+
+Regras definidas pelo usuário em 29/12/2026:
+
+| Mensagem | 1ª etapa (revisão) | Divulgação |
+|---|---|---|
+| Informativo, previsão, radar e satélite, chuva, vento, sirenes, rios e nowcasting hidrológico, Nível de Monitoramento, recomendação de mobilização, mapas de risco, gráficos das estações | não tem | 00 CEMADEN-RJ Operações e canal SALA DE SITUAÇÃO CEMADEN-RJ |
+| Aviso meteorológico e tendência | 10 CEMADEN METEO | os mesmos, depois de aprovado |
+| Briefing e maiores acumulados (e os boletins, quando existirem) | 06 CEMADEN-RJ Briefing e Boletins | os mesmos, depois de aprovado |
+
+A tabela da tela é que vale: os grupos não estão no código. Só a exigência de revisão está (`TIPOS`, em `core/difusao.py`).
+
+### Cadastrar um grupo
+1. Colocar o robô no grupo. No canal, como administrador com permissão de publicar mensagens.
+2. Escrever `/start@nome_do_robo` no grupo (no canal, publicar qualquer mensagem) e, em até 24 horas, tocar em **Encontrar grupos** e em **Cadastrar**.
+3. **Conferir acesso** diz se o robô pode publicar, sem mandar mensagem.
+4. Marcar nas duas tabelas o que o grupo recebe. "marcar todas" vale para a coluna.
+
+"Pausar" suspende o grupo sem perder as marcações. Se o grupo virar supergrupo, o número é atualizado sozinho no envio seguinte.
+
+### Aprovar e divulgar
+- Em **Produção → Telegram → Envios e aprovação**: depois do ok da direção no grupo de revisão, **Aprovado pela direção** e, em seguida, **Divulgar agora**. Sai a mesma imagem que foi revisada.
+- Marca a aprovação a direção (administrador ou usuário avançado) ou quem edita Meteorologia. O painel guarda quem marcou e quando. Divulga quem pode enviar aquele tipo.
+- Se a imagem foi corrigida, **Descartar** e enviar a nova para revisão.
+- A falha em um grupo não impede os outros. O painel mostra onde chegou e **Repetir nos que falharam** manda só a esses.
+- A mesma imagem só pode ser reenviada depois de 1 minuto.
+
+### Detalhes
+- Enviam: Meteorologia, para informativo, previsão, aviso, tendência, briefing e acumulados; quem lança o Nível de Monitoramento, para as demais.
+- O carrossel da previsão sai como um álbum (até 10 imagens). Texto de até 1.024 caracteres vai na legenda; maior, numa mensagem logo depois. "Mandar o texto junto" pode ser desmarcado.
+- O servidor não guarda as imagens, só o identificador delas no Telegram.
+- **Sem nenhum grupo marcado para o informativo**, ele continua indo ao grupo do `.env` (`TELEGRAM_INFORMATIVO_CHAT_ID`). Os outros botões só aparecem quando há grupo marcado para aquele tipo.
+- Briefing e tendência já têm linha na tabela, mas o botão deles depende da publicação do PR 17.
+- Código: `core/difusao.py`, `core/telegram.py`, `api/telegram_views.py`, migração `0064_destinos_telegram`; na tela, `EnvioTelegram.tsx`, `producao/Telegram.tsx` e `lib/telegram.ts`. Testes: `api/test_telegram_destinos.py`.
+
+## Botão do informativo
 
 O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) abre a tela **Compartilhar** com a arte do informativo. Nela, o botão **Enviar ao Telegram**
 publica no grupo configurado a **imagem mostrada** (3:4 com radar ou 1:1 só texto) e registra quem enviou e quando. O mesmo botão aparece em **Registrar e Publicar**, no
 ícone de gerar a arte do Resumo e no Histórico, no computador e no celular.
 Ele só aparece quando o servidor tem o robô e o grupo configurados.
 
-## Configuração (uma vez)
+## Configuração do robô (uma vez)
 
 1. No Telegram, abrir o @BotFather, enviar `/newbot` e escolher o nome. Ele devolve o **token**.
 2. Criar um **grupo de teste**, colocar o robô nele e escrever no grupo `/start@nome_do_robo`.

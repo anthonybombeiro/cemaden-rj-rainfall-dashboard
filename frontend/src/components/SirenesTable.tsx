@@ -285,6 +285,7 @@ const SirenesTable = forwardRef<
         { cor: "#f3f4f6", rotulo: "Offline" },
       ],
       fonteTexto: "Fonte dados: CEMADEN-RJ / SEDEC (portal de sirenes)",
+      telegram: { tipo: "sirenes" },
       nomeArquivo: `cemaden-rj-sirenes-${new Date().toISOString().slice(0, 10)}`,
     };
     onShare(data);

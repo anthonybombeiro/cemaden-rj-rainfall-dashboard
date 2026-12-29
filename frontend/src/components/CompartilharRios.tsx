@@ -213,6 +213,7 @@ export default function CompartilharRios({
     colunas: [],
     linhas: [],
     fonteTexto: "Fonte: CEMADEN-RJ - SEDEC (INEA e ANA) · hora de Brasília",
+    telegram: { tipo: "rios" },
     nomeArquivo: `cemaden-rj-rios-${escolha.vazao ? "vazao" : "nivel"}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
     proporcoes: ["3:4", "1:1", "4:3"],
     semRolagem: true,

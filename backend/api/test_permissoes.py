@@ -25,7 +25,7 @@ GRAVA = {
     "hidrologia": [("post", "/api/notas-hidrologicas/")],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
     "contatos": [("patch", "/api/contatos/municipios/99999/"), ("post", "/api/contatos/redecs/99/")],
-    "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("post", "/api/admin/migrate/")],
+    "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("get", "/api/telegram/destinos/"), ("get", "/api/telegram/encontrar/"), ("post", "/api/admin/migrate/")],
 }
 AVISOS = {"aviso_hidrologico": ("avisos", "hidrologico"), "aviso_geologico": ("avisos", "geologico"), "aviso_meteorologico": ("boletins", "meteorologico"), "aviso_incendio": ("boletins", "incendio")}
 
@@ -44,7 +44,7 @@ class RotasClassificadasTest(SimpleTestCase):
     def test_nomes_e_areas_existem(self):
         nomes = {u.name for u in urlpatterns}
         self.assertEqual((set(pm.ROTAS) | pm.SO_ADMIN_LE | pm.LIVRES) - nomes, set())
-        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*"})
+        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*", "telegram_*"})
         self.assertEqual({a for t in pm.TIPOS.values() for a in t}, set(pm.AREAS))
         self.assertEqual(set(pm.TIPOS), set(pm.ROTULOS))
 
