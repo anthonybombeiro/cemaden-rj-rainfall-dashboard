@@ -1374,6 +1374,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (28/12, 23h51):** só `core/pontualidade_previsao.py`, conferido igual à `main` antes do envio.
 - **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
 - **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
+- **Uso real (29/12):** o e-mail de fechamento do plantão saiu às 07h33, com texto correto e sem acusar falha no Telegram.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
 
 ## 29/12/2026 — Telegram: vários grupos, revisão da direção e botão em todas as telas de imagem (PR 29, publicado às 3h44)
