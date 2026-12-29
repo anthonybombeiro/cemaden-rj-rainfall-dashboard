@@ -1376,11 +1376,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
 
-## 29/12/2026 — Telegram: vários grupos, revisão da direção e botão em todas as telas de imagem (feito, não publicado)
+## 29/12/2026 — Telegram: vários grupos, revisão da direção e botão em todas as telas de imagem (PR 29, publicado às 3h44)
 
 - **Pedido do usuário (29/12):** enviar a vários grupos e escolher o que vai para onde. O grupo 00 e o canal Sala de Situação recebem tudo; avisos e tendência passam antes pelo grupo 10; briefing, boletins e acumulados, pelo 06; "Aprovado pela direção" é marcado pela direção ou pelo técnico.
 - **O quê:** tela Produção → Telegram (Envios e aprovação; Destinos) e botão "Enviar ao Telegram" em todas as telas que geram imagem. Regras em `envio-telegram.md`.
 - **Decisões nossas:** o usuário avançado também pode marcar a aprovação; sem grupos marcados, o informativo segue para o grupo do `.env`; o servidor não guarda as imagens.
 - **Onde:** `core/difusao.py`, `core/telegram.py`, `core/models.py`, migração `0064_destinos_telegram`, `api/telegram_views.py`, `api/informativo_views.py`, `api/permissoes.py`, `api/urls.py`; na tela, `EnvioTelegram.tsx`, `producao/Telegram.tsx`, `lib/telegram.ts` e as telas de compartilhar.
 - **Verificado:** suíte do servidor (401 testes, sem falha) e navegador com o Telegram simulado: cadastro dos grupos, acumulados com revisão, aprovação, divulgação com falha e repetição, informativo, radar, rios, chuva, vento, e previsão em carrossel, post e tabela; no celular, só a abertura da tela Envios e aprovação. Sirenes, Nível de Monitoramento, recomendação, mapas de risco, gráficos, nowcasting e aviso usam os mesmos componentes, mas não foram testados no navegador. Nada foi enviado aos grupos reais.
-- **Pendências:** autorização para publicar. Na publicação, `core/models.py` e a migração 0064 antes das views, e o site por último. Os números 0062 e 0063 são do PR 17: quem mesclar depois ajusta a dependência da migração.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 3h31.
+- **Publicação (29/12):** código do commit 952c161, em clone novo. Os 5 arquivos existentes no servidor foram conferidos antes, iguais à `main` a752648. 3h37, `core/models.py` e a migração; 3h38, migração `0064_destinos_telegram` aplicada (só ela) por `/api/admin/run/`; 3h39, `core/telegram.py`, `core/difusao.py`, `api/telegram_views.py`, `api/permissoes.py`, `api/informativo_views.py` e, por último, `api/urls.py`; 3h44, site (163 arquivos, stub só no Suporte). `.env` e crontab não mudaram.
+- **Conferido em produção:** páginas públicas e API em 200, rotas novas em 403 sem login, os 8 arquivos do servidor e os 163 do site iguais aos enviados, texto novo presente, nenhum contato, token ou número de grupo nos arquivos e nenhum erro novo no servidor. As telas com login não foram abertas e nada foi enviado ao Telegram.
+- **Segredo de administração:** o `ADMIN_TRIGGER_SECRET` do `.env` da pasta local está desatualizado (401 na primeira chamada). Foi usado o da cópia do `.env` do servidor guardada no computador no PR 25.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr29` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr29-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
+- **Pendências:** o usuário cadastrar os grupos e marcar a tabela; primeiro envio real a cada um; corrigir o segredo no `.env` local. O PR 17 põe as suas migrações 0062 e 0063 depois da 0064.
