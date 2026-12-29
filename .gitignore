@@ -21,6 +21,7 @@ Thumbs.db
 
 backend/.env.local
 backend/cache_ana/
+backend/cache_arquivo/
 
 # Relatórios paralelos gerados com o sistema (não fazem parte do repositório)
 docs/linha-do-tempo-29-11-2026-formato-infografico.docx
