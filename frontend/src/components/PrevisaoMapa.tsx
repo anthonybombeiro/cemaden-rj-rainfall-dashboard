@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { createPortal } from "react-dom";
 
 import { carrosselDetalhes, carrosselMapa, CartaoGeral, CartaoRedec, CorpoFeed, AJUSTES_STORY, FEED_H, FEED_W, MapaRedec, nomeBonito, ORDEM_REDEC, rotuloTempo, SLOTS_TELA, STORY_H, STORY_W, textoUmidade, textoVento } from "@/components/PrevisaoMapaCorpo";
+import EnvioTelegram from "@/components/EnvioTelegram";
 import ShareModal from "@/components/ShareModal";
 import { fetchDataUltimaPrevisao, fetchPrevisaoPublica, fetchPrevisoes, fetchTextoGeralPrevisao, Previsao } from "@/lib/api";
 import { GeoJsonFeatureCollection } from "@/lib/geo";
@@ -46,7 +47,7 @@ function useMediaQuery(consulta: string): boolean {
 }
 
 /** Modal de exportação em tamanho real (story 1080×1920 ou post 1080×1350): prévia reduzida, PNG exato, copiar imagem/texto. */
-function ExportModal({ titulo, w, h, nomeArquivo, texto, onClose, children, slides, rotulosSlides, extra }: { titulo: string; w: number; h: number; nomeArquivo: string; texto: string; onClose: () => void; children?: React.ReactNode; slides?: React.ReactNode[]; rotulosSlides?: string[]; extra?: React.ReactNode }) {
+function ExportModal({ titulo, w, h, nomeArquivo, texto, onClose, children, slides, rotulosSlides, extra, telegram }: { titulo: string; w: number; h: number; /** Data da previsão, para o título do envio ao Telegram; sem ela não há botão. */ telegram?: string; nomeArquivo: string; texto: string; onClose: () => void; children?: React.ReactNode; slides?: React.ReactNode[]; rotulosSlides?: string[]; extra?: React.ReactNode }) {
   const alvo = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const topo = useRef<HTMLDivElement>(null);
@@ -132,6 +133,17 @@ function ExportModal({ titulo, w, h, nomeArquivo, texto, onClose, children, slid
       setBusy(false);
     }
   };
+  // Telegram: todos os slides num álbum só
+  const gerarParaTelegram = async () => {
+    if (!slides) return [await gerar()];
+    const imagens: Blob[] = [];
+    for (let i = 0; i < slides.length; i++) {
+      setIdx(i);
+      await new Promise((r) => setTimeout(r, 700));
+      imagens.push(await gerar());
+    }
+    return imagens;
+  };
   const copiar = () =>
     executar(async (blob) => {
       const ok = await copiarImagemParaAreaDeTransferencia(blob);
@@ -185,6 +197,7 @@ function ExportModal({ titulo, w, h, nomeArquivo, texto, onClose, children, slid
         <div ref={base} className="shrink-0 space-y-2 border-t border-gray-200 p-3">
           {msg && <div className="rounded bg-amber-50 p-2 text-xs text-amber-800">{msg}</div>}
           <div className="flex flex-wrap gap-2">
+            {telegram && <EnvioTelegram tipo="previsao" titulo={`Previsão do tempo · ${telegram}`} legenda={texto} impedido={busy ? "Aguarde a imagem" : null} gerar={gerarParaTelegram} />}
             <button type="button" onClick={baixar} disabled={busy} className="rounded bg-sedec-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sedec-700 disabled:opacity-50">
               🖼️ Baixar {slides ? "este slide" : "imagem"} ({w}×{h})
             </button>
@@ -353,6 +366,7 @@ export default function PrevisaoMapa({ publico = false, embutido = false }: { pu
           },
         })),
       fonteTexto: "Previsão: CEMADEN-RJ · Defesa Civil do Estado do Rio de Janeiro",
+      telegram: { tipo: "previsao" },
       nomeArquivo: `cemaden-rj-previsao-tabela-${data}`,
       destaque: textoGeral || undefined,
     };
@@ -414,6 +428,7 @@ export default function PrevisaoMapa({ publico = false, embutido = false }: { pu
           h={STORY_H}
           nomeArquivo={`cemaden-rj-previsao-carrossel-story-${data}`}
           texto={texto}
+          telegram={dataLonga(data)}
           onClose={() => setCompartilhar(null)}
           rotulosSlides={["1 · Mapa", "2 · Textos"]}
           slides={[
@@ -423,7 +438,7 @@ export default function PrevisaoMapa({ publico = false, embutido = false }: { pu
         />
       )}
       {compartilhar === "feed" && geo && data && (
-        <ExportModal titulo="Post 1080×1350" w={FEED_W} h={FEED_H} nomeArquivo={`cemaden-rj-previsao-post-${data}`} texto={texto} onClose={() => setCompartilhar(null)}>
+        <ExportModal titulo="Post 1080×1350" w={FEED_W} h={FEED_H} nomeArquivo={`cemaden-rj-previsao-post-${data}`} texto={texto} telegram={dataLonga(data)} onClose={() => setCompartilhar(null)}>
           <CorpoFeed geo={geo} previsoes={previsoes} titulo="Previsão do tempo" data={dataLonga(data)} textoGeral={textoGeral} />
         </ExportModal>
       )}

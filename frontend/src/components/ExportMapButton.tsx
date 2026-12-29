@@ -85,6 +85,7 @@ export default function ExportMapButton({
       colunas: [],
       linhas: [],
       fonteTexto: "Fonte: CEMADEN-RJ - SEDEC",
+      telegram: { tipo: "risco" },
       nomeArquivo: `cemaden-rj-${RISK_ALERT_TIPO_FILE_CODE[tipo]}-${stamp}`,
       proporcoes: ["1:1", "4:3"],
       semRolagem: true,

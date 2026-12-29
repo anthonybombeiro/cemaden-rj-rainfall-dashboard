@@ -307,6 +307,7 @@ export default function CompartilharChuva({
     colunas: [],
     linhas: [],
     fonteTexto,
+    telegram: { tipo: "chuva" },
     nomeArquivo: `cemaden-rj-chuva-${norm(chave).replace(/[^a-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
     proporcoes: ["3:4", "1:1", "4:3"],
     semRolagem: true,

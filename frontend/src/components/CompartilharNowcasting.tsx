@@ -137,6 +137,7 @@ export default function CompartilharNowcasting({
     colunas: [],
     linhas: [],
     fonteTexto: "Fonte: CEMADEN-RJ - SEDEC · estações hidrológicas (INEA, ANA, SGB/CPRM) · níveis em metros",
+    telegram: { tipo: "rios" },
     nomeArquivo: `cemaden-rj-nowcasting-hidro-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
     proporcoes: ["1:1", "3:4", "4:3"],
     semRolagem: true,

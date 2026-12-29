@@ -81,8 +81,9 @@ export type ShareData = {
   topo?: import("react").ReactNode;
   /** Prévia reduzida para caber na tela, sem barras de rolagem (a imagem exportada continua no tamanho real). */
   semRolagem?: boolean;
-  /** Botão que publica a imagem no grupo do Telegram pelo robô do painel (celular e computador). `impedido` diz por que ainda não dá para enviar. */
-  telegram?: { rotulo: string; pergunta: string; impedido?: string; enviar: (imagem: Blob) => Promise<void> };
+  /** Botão "Enviar ao Telegram" (EnvioTelegram.tsx): tipo da mensagem, que define os grupos. `legenda`: texto que vai junto (padrão: o do compartilhar, quando
+   * `textoComImagem`). `impedido`: por que ainda não dá para enviar. `enviar`: troca o envio padrão. */
+  telegram?: { tipo: import("@/lib/telegram").TipoTelegram; titulo?: string; legenda?: string; impedido?: string; rotulo?: string; aviso?: string; enviar?: (imagens: Blob[], destinos: number[]) => Promise<import("@/lib/telegram").Difusao | null> };
   /** Botões extras na barra de ações do modal (ex.: "Registrar envio"). */
   acoes?: import("react").ReactNode;
   /** Texto de destaque acima da tabela (ex.: texto geral do estado na previsão): aparece num cartão no card e abre o texto copiado. */

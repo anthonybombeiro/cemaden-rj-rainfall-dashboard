@@ -154,6 +154,7 @@ export default function AcumuladosArte({ dados }: { dados: Acumulados }) {
   const arte = useMemo(() => <ArteAcumulados dados={dados} />, [dados]);
   return (
     <QuadroArte
+      telegram={{ tipo: "acumulados", titulo: `Maiores acumulados de chuva em 24 h até ${new Date(dados.ref).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` }}
       arquivo={`acumulados-24h-${dados.ref.slice(0, 10)}-${dados.ref.slice(11, 13)}h.png`}
       bloqueio={dados.itens.length < N ? `A arte leva sempre ${N} municípios e só ${dados.itens.length} têm dados nesta janela.` : null}
       avisoEstouro="Um nome não coube na arte. Avise a equipe do painel."
