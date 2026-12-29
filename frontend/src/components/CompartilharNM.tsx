@@ -160,6 +160,7 @@ export default function CompartilharNM({ dados, onClose }: { dados: NiveisRespos
     colunas: [],
     linhas: [],
     fonteTexto: "Fonte: CEMADEN-RJ - SEDEC · vale o nível mais alto entre meteorologia, hidrologia e geologia",
+    telegram: { tipo: "nivel" },
     nomeArquivo: `cemaden-rj-nm-${parte === 1 ? "mapa" : "tabelas"}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
     proporcoes: parte === 1 ? ["1:1", "4:3"] : ["3:4", "1:1"],
     semRolagem: true,

@@ -30,5 +30,6 @@ Pedido do usuário em 24/12/2026. Hoje os dois são feitos fora do painel, com n
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
-* Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Primeiro envio real confirmado pelo usuário em 28/12. Envio da imagem no lugar do texto (PR 28): publicado em 28/12, falta o primeiro envio real. Falta trocar para o grupo oficial. Depois, levar o botão para previsão, avisos e acumulados.
+* Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Primeiro envio real confirmado pelo usuário em 28/12. Envio da imagem no lugar do texto (PR 28): publicado em 28/12, envio real confirmado pelo usuário em 29/12.
+* Destinos do Telegram, com revisão da direção e botão em todas as telas de imagem (29/12/2026): feito, aguarda a autorização para publicar. Ao publicar: aplicar a migração 0064, cadastrar os quatro grupos na tela e marcar o que vai para onde. Depois do PR 17: ligar o briefing e a tendência a estes destinos. Boletins: produto a criar depois da tendência.
 * WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).

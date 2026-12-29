@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
+from .telegram_views import TelegramDestinosView, TelegramDestinoView, TelegramEncontrarView, TelegramEnvioAcaoView, TelegramEnvioImagemView, TelegramEnviosView, TelegramTiposView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
@@ -149,6 +150,13 @@ urlpatterns = [
     path("avisos-risco/", AvisosRiscoSituacaoView.as_view(), name="avisos-risco"),
     path("avisos-risco/avisos/", AvisosRiscoView.as_view(), name="avisos-risco-avisos"),
     path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
+    path("telegram/tipos/", TelegramTiposView.as_view(), name="telegram-tipos"),
+    path("telegram/envios/", TelegramEnviosView.as_view(), name="telegram-envios"),
+    path("telegram/envios/<int:pk>/imagem/<int:n>/", TelegramEnvioImagemView.as_view(), name="telegram-envio-imagem"),
+    path("telegram/envios/<int:pk>/<str:acao>/", TelegramEnvioAcaoView.as_view(), name="telegram-envio-acao"),
+    path("telegram/destinos/", TelegramDestinosView.as_view(), name="telegram-destinos"),
+    path("telegram/destinos/<int:pk>/", TelegramDestinoView.as_view(), name="telegram-destino"),
+    path("telegram/encontrar/", TelegramEncontrarView.as_view(), name="telegram-encontrar"),
     path("contatos/", ContatosView.as_view(), name="contatos"),
     path("contatos/registro/", ContatosLogView.as_view(), name="contatos-registro"),
     path("contatos/municipios/<int:pk>/", ContatoMunicipioView.as_view(), name="contatos-municipio"),

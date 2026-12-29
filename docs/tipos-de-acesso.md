@@ -27,7 +27,8 @@ Operador, técnico e especialistas também suspendem e reativam estações.
 - **Rota de gravação não classificada é recusada.** Ao criar uma, incluir em `ROTAS` ou `LIVRES`; `api/test_permissoes.py` acusa se faltar.
 - As telas recebem as áreas em `/api/auth/me/` (`pode`) e usam `frontend/src/lib/permissoes.tsx` (`usePode`, `SePode`, `AreaEdicao`) só para mostrar ou esconder. Quem recusa é o servidor.
 - "Agir como" vale só na sessão do administrador, e o que ele grava continua no nome dele.
-- Todos os tipos leem todas as abas; só Usuários e Telegram exigem administrador também para leitura.
+- Todos os tipos leem todas as abas; só Usuários, Telegram dos avisos de risco e Destinos do Telegram exigem administrador também para leitura.
+- **Telegram (29/12/2026):** envia cada imagem quem edita a área dela; "Aprovado pela direção" é marcado por administrador, usuário avançado ou quem edita Meteorologia (`envio-telegram.md`).
 
 ## Ao publicar
 `core/models.py` e as migrações 0046 e 0047 primeiro, depois o migrate, depois o resto: a API inteira passa a consultar `PerfilUsuario`.

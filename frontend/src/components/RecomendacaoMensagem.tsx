@@ -25,6 +25,7 @@ export default function RecomendacaoMensagem({ rec, onClose }: { rec: Pick<Recom
       colunas: [],
       linhas: [],
       fonteTexto: "Fonte: CEMADEN-RJ - SEDEC",
+      telegram: { tipo: "recomendacao", legenda: mensagemRecomendacao(rec) },
       nomeArquivo: `recomendacao-${n}-${ano}-${rec.municipio.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-")}`,
       corpo: (
         <div className="flex h-full flex-col justify-center px-6">
