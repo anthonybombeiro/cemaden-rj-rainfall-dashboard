@@ -213,7 +213,9 @@ class ConfiguracaoInformativoAdmin(admin.ModelAdmin):
         return False
 
 
-from core.models import AvisoMeteorologico, ConfiguracaoPlantao, ItemPlantao, OcorrenciaPlantao, PendenciaTecnica  # noqa: E402
+from core.models import (  # noqa: E402
+    AvisoMeteorologico, Briefing, ConfiguracaoPlantao, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, PendenciaTecnica, Tendencia,
+)
 
 
 @admin.register(AvisoMeteorologico)
@@ -232,6 +234,24 @@ class OcorrenciaPlantaoAdmin(admin.ModelAdmin):
 class ItemPlantaoAdmin(admin.ModelAdmin):
     list_display = ("data", "codigo", "feito_por", "feito_em")
     list_filter = ("data",)
+
+
+@admin.register(PanoramaMeteorologico)
+class PanoramaMeteorologicoAdmin(admin.ModelAdmin):
+    list_display = ("inicio", "fim", "validado_por", "validado_em")
+    date_hierarchy = "inicio"
+
+
+@admin.register(Briefing)
+class BriefingAdmin(admin.ModelAdmin):
+    list_display = ("numero", "ano", "data", "periodo", "enviado_por", "enviado_em")
+    list_filter = ("ano", "periodo")
+
+
+@admin.register(Tendencia)
+class TendenciaAdmin(admin.ModelAdmin):
+    list_display = ("numero", "ano", "data", "enviado_por", "enviado_em")
+    list_filter = ("ano",)
 
 
 @admin.register(PendenciaTecnica)

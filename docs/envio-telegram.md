@@ -35,7 +35,7 @@ A tabela da tela é que vale: os grupos não estão no código. Só a exigência
 - O carrossel da previsão sai como um álbum (até 10 imagens). Texto de até 1.024 caracteres vai na legenda; maior, numa mensagem logo depois. "Mandar o texto junto" pode ser desmarcado.
 - O servidor não guarda as imagens, só o identificador delas no Telegram.
 - **Sem nenhum grupo marcado para o informativo**, ele continua indo ao grupo do `.env` (`TELEGRAM_INFORMATIVO_CHAT_ID`). Os outros botões só aparecem quando há grupo marcado para aquele tipo.
-- Briefing e tendência já têm linha na tabela, mas o botão deles depende da publicação do PR 17.
+- Briefing e tendência: ver "Artes do briefing e da tendência", abaixo.
 - Código: `core/difusao.py`, `core/telegram.py`, `api/telegram_views.py`, migração `0064_destinos_telegram`; na tela, `EnvioTelegram.tsx`, `producao/Telegram.tsx` e `lib/telegram.ts`. Testes: `api/test_telegram_destinos.py`.
 
 ## Botão do informativo
@@ -76,6 +76,20 @@ Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
 - Cancelar o informativo no painel não apaga a mensagem do grupo.
 
 - Envia quem edita Meteorologia (`tipos-de-acesso.md`).
+
+## Artes do briefing e da tendência
+
+Em Produção → Meteorologia → Briefing ou Tendência, os botões ficam acima das artes:
+
+- **Baixar**, **Copiar imagem** e **Copiar texto**, como no compartilhamento do radar. No briefing, que tem várias artes, cada uma tem o seu **Copiar** e **Baixar**: a área de transferência só aceita uma imagem por vez.
+- **Enviar para revisão** (ou **Enviar ao Telegram**, se a tabela não pedir revisão): manda as artes e o texto ao grupo marcado em Destinos, pelo mesmo caminho dos outros produtos. O briefing é revisado no grupo 06 e a tendência no 10. Depois do ok da direção, **Aprovado pela direção** e **Divulgar agora**. Precisa do número, que é salvo antes do envio. O que ainda falta validar ou preencher aparece no quadro.
+- **Mandar como arquivo**: mantém a qualidade original. Como foto, o Telegram comprime. A divulgação segue a mesma escolha.
+- **Compartilhar do celular**: só aparece no celular e dispensa o Telegram. Prepara as artes e abre a tela de compartilhamento do aparelho, em grupos de até 10. Falta conferir em Android e iPhone reais se o Instagram recebe várias de uma vez.
+
+O álbum do Telegram aceita até 10 imagens. Um briefing com mais artes (até 20) sai em dois álbuns de tamanho parecido. Se só o segundo falhar em um grupo, **Repetir nos que falharam** manda apenas o que faltou ali.
+Se nenhum grupo receber tudo, o envio não é registrado e a mensagem diz quais imagens já chegaram; enviar de novo manda todas.
+
+Enviar ao Telegram **não** marca o produto como enviado: essa marca é a da publicação. Envia quem edita Meteorologia. Sem grupo marcado em Destinos, o botão não aparece.
 
 ## Avisos de risco
 
