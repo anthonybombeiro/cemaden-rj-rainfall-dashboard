@@ -409,8 +409,8 @@ INTERVALO_REENVIO = dt.timedelta(minutes=1)  # segura o clique repetido no reenv
 
 class InformativoAcaoView(APIView):
     """POST `<id>/<acao>/`: `revisar` (outra pessoa que não quem criou — recomendado, não obrigatório), `enviar` (registra o envio manual), `cancelar`
-    (exige `motivo`; nunca apaga), `sms` (marca por REDEC o SMS enviado via IDAP: `regioes` e `enviado` true/false) e `telegram` (publica o texto no
-    grupo e, se der certo, registra o envio; se falhar, o informativo não muda de estado. Já enviado ou vencido: exige `reenviar: true` e sai com o
+    (exige `motivo`; nunca apaga), `sms` (marca por REDEC o SMS enviado via IDAP: `regioes` e `enviado` true/false) e `telegram` (publica no
+    grupo a arte recebida em `imagem`, multipart, ou o texto quando ela não vem, e, se der certo, registra o envio; se falhar, o informativo não muda de estado. Já enviado ou vencido: exige `reenviar: true` e sai com o
     cabeçalho de reenvio)."""
 
     def post(self, request, pk, acao):
@@ -430,7 +430,7 @@ class InformativoAcaoView(APIView):
                 i.save(update_fields=["historico", "atualizado_em"])
                 return Response(_serializa(i))
             if acao == "telegram":
-                return self._telegram(i, usuario, agora, d.get("reenviar") is True)
+                return self._telegram(i, usuario, agora, d.get("reenviar") in (True, "true"), d.get("imagem"))
             if acao not in ACOES:
                 return Response({"detail": "Ação inválida."}, status=404)
             if i.estado == "cancelado":
@@ -459,7 +459,7 @@ class InformativoAcaoView(APIView):
             i.save()
         return Response(_serializa(i))
 
-    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime, reenviar: bool) -> Response:
+    def _telegram(self, i: InformativoMeteorologico, usuario: str, agora: dt.datetime, reenviar: bool, arquivo=None) -> Response:
         """Roda com a linha do informativo travada: dois cliques simultâneos não publicam duas vezes."""
         if not telegram.informativo_configurado():
             return Response({"detail": "O envio ao Telegram ainda não foi configurado no servidor."}, status=503)
@@ -475,17 +475,28 @@ class InformativoAcaoView(APIView):
         texto = _texto_ou_gerado(i).strip()
         if not texto or (not i.regioes.exclude(chuva_atual="", chuva_prevista="").exists() and not i.texto_livre):
             return Response({"detail": "Preencha ao menos uma região com chuva atual ou prevista antes de enviar."}, status=400)
-        if reenvio:
-            texto = f"{_cabecalho_reenvio(i, vencido)}\n\n{texto}"
-        if telegram.tamanho(texto) > telegram.LIMITE_CARACTERES:
+        aviso = _cabecalho_reenvio(i, vencido) if reenvio else ""
+        imagem = None
+        if arquivo is not None:
+            if not hasattr(arquivo, "read") or arquivo.size > telegram.LIMITE_IMAGEM:
+                return Response({"detail": "Imagem inválida ou maior que 10 MB."}, status=400)
+            imagem = arquivo.read()
+            if not telegram.eh_imagem(imagem):
+                return Response({"detail": "O arquivo recebido não é uma imagem PNG ou JPEG."}, status=400)
+        elif aviso:
+            texto = f"{aviso}\n\n{texto}"
+        if imagem is None and telegram.tamanho(texto) > telegram.LIMITE_CARACTERES:
             return Response({"detail": f"O texto passa do limite do Telegram ({telegram.LIMITE_CARACTERES} caracteres). Encurte e tente de novo."}, status=400)
         try:
-            telegram.enviar_texto(settings.TELEGRAM_INFORMATIVO_CHAT_ID, texto)
+            if imagem is not None:
+                telegram.enviar_imagem(settings.TELEGRAM_INFORMATIVO_CHAT_ID, imagem, aviso)
+            else:
+                telegram.enviar_texto(settings.TELEGRAM_INFORMATIVO_CHAT_ID, texto)
         except telegram.FalhaTelegram as exc:
             return Response({"detail": str(exc)}, status=502)
         if i.estado != "enviado":
             i.estado, i.enviado_por, i.enviado_em = "enviado", usuario, agora
-        _registra(i, usuario, "telegram", "reenviado ao grupo" if reenvio else "enviado ao grupo")
+        _registra(i, usuario, "telegram", ("reenviado ao grupo" if reenvio else "enviado ao grupo") + (" (imagem)" if imagem is not None else ""))
         i.save()
         return Response(_serializa(i))
 
