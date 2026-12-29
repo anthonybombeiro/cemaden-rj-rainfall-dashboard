@@ -10,6 +10,7 @@ PostGIS para consultas geoespaciais avançadas, é uma migração incremental.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -276,6 +277,15 @@ RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/p
 # Pasta pública do site onde ingestion/seirhi.py grava a balneabilidade e as águas interiores do INEA para o painel.
 # Onde ela não existe (desenvolvimento), a coleta fica desligada.
 SEIRHI_DIR = os.environ.get("SEIRHI_DIR", "/home2/prese257/cemadenrj.preserve.rio.br")
+
+# Em produção cada requisição é um processo novo (CGI): o cache em memória ("default") não passa de uma chamada para outra. O cache "arquivo" passa, e
+# serve aos cálculos pesados pedidos sem parar (core/calculo_compartilhado.py). A pasta fica ao lado do código, fora do site público. Nos testes, em memória.
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "arquivo": {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache", "LOCATION": str(BASE_DIR / "cache_arquivo")},
+}
+if "test" in sys.argv:
+    CACHES["arquivo"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "arquivo"}
 
 LOGGING = {
     "version": 1,

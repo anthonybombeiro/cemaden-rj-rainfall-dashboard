@@ -16,7 +16,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
 | 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | feito em 25/12/2026, **não publicado** (ver `docs/briefing-e-tendencia.md`) |
 
-Desde 24/12/2026 só o **Suporte** e a arte da tendência ficam atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
+Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
 ## Regras
 
@@ -71,7 +71,7 @@ Livro em duas seções (25/12/2026): 14 testes novos no mesmo arquivo (`LivroLin
 ## Como publicar sem o Suporte (enquanto não for aprovado)
 
 O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que o Suporte apareça, mas o bundler ainda gera o código dele num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar **só** `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`); depois do deploy, copiar de volta o original. **Não** substituir mais `AcumuladosArte.tsx` e `AvisoArte.tsx` nem apagar `public/arte/`: as artes foram aprovadas em 24/12/2026.
-A arte da tendência (`TendenciaArte.tsx`) ainda não foi aprovada: fica atrás da mesma variável e, até a aprovação, também deve virar stub. As do briefing foram aprovadas em 28/12/2026 e saem no build normal.
+As artes do briefing (aprovadas em 28/12/2026) e da tendência (29/12/2026) saem no build normal.
 
 ## Desempenho (aprendizado)
 

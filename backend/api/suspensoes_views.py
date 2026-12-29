@@ -18,10 +18,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import suspensoes
+from core.calculo_compartilhado import esquecer
+from core.informativo_apoio import CHAVE_CHUVA_ATUAL
 from core.models import Station, SuspensaoEstacao
 
 RETROATIVO_MAX = dt.timedelta(days=31)
-CACHES_AFETADOS = ("meteorologia:limiares", "informativo:chuva_atual", "resumo:rolling", "resumo:hoje")
+CACHES_AFETADOS = ("meteorologia:limiares", "resumo:rolling", "resumo:hoje")
 
 
 def _usuario(request) -> str:
@@ -31,6 +33,7 @@ def _usuario(request) -> str:
 def _limpar_caches():
     for chave in CACHES_AFETADOS:
         cache.delete(chave)
+    esquecer(CHAVE_CHUVA_ATUAL)
 
 
 def _duracao(valor):

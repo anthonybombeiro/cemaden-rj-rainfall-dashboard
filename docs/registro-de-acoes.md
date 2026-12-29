@@ -1374,6 +1374,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (28/12, 23h51):** só `core/pontualidade_previsao.py`, conferido igual à `main` antes do envio.
 - **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
 - **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
+- **Uso real (29/12):** o e-mail de fechamento do plantão saiu às 07h33, com texto correto e sem acusar falha no Telegram.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
 
 ## 29/12/2026 — Telegram: vários grupos, revisão da direção e botão em todas as telas de imagem (PR 29, publicado às 3h44)
@@ -1389,6 +1390,23 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Segredo de administração:** o `ADMIN_TRIGGER_SECRET` do `.env` da pasta local está desatualizado (401 na primeira chamada). Foi usado o da cópia do `.env` do servidor guardada no computador no PR 25.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr29` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr29-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
 - **Pendências:** o usuário cadastrar os grupos e marcar a tabela; primeiro envio real a cada um; corrigir o segredo no `.env` local. O PR 17 põe as suas migrações 0062 e 0063 depois da 0064.
+
+## 29/12/2026 — Pane da API (HTTP 500, das 15h49 às 16h08) e chuva do acompanhamento reaproveitada (PR 32, publicado às 16h28)
+
+- **O que aconteceu:** quase todas as chamadas da API devolveram a página de erro 500 da HostGator, sem chegar ao Django (56 de 57 no minuto das 16h). As coletas do cron também falharam. O usuário avisou às 15h53. A API voltou sozinha às 16h09, sem nenhuma mudança nossa.
+- **Causa provável, não confirmada:** excesso de processos ao mesmo tempo. O volume do painel era o de sempre (perto de 70 chamadas por minuto), mas as chamadas passaram a demorar até 3 minutos. `/api/informativos/acompanhamento/` (cerca de 220 por hora) levava 10 s ou mais em 3 de cada 4 chamadas já antes da pane: o cache era na memória do processo, e na hospedagem cada chamada é um processo novo. Robôs fizeram cerca de 690 acessos a outros sites da mesma conta das 15h48 às 15h55. O cPanel não mostra processos, memória nem CPU.
+- **Sem sinal de relação com o PR 29:** os arquivos do servidor estavam iguais à `main` e a API funcionou das 9h03 às 15h49 com ele no ar.
+- **Correção:** a chuva atual por REDEC fica guardada em arquivo por 2 minutos, para todas as chamadas. Vencida, uma só recalcula, e as outras recebem a anterior, de no máximo 5 minutos. Suspender ou reativar estação apaga o valor. Se o arquivo falhar, calcula como antes. Sirenes não passam por aqui.
+- **Onde:** `core/calculo_compartilhado.py` (novo), `core/informativo_apoio.py`, `api/suspensoes_views.py`, `config/settings.py` (cache "arquivo", na pasta `cache_arquivo/` do backend). Sem migração e sem mudança no site.
+- **Verificado:** suíte do servidor (406 testes, sem falha).
+- **Aprovação:** o usuário autorizou por escrito às 16h24 a publicação e a volta do cron das sirenes a 2 minutos.
+- **Publicação (29/12, 16h27 a 16h28):** código do commit 9db88c9, em clone novo. Os 3 arquivos existentes foram conferidos antes, iguais à `main` 50d7a9a. Ordem: `core/calculo_compartilhado.py`, `config/settings.py`, `core/informativo_apoio.py`, `api/suspensoes_views.py`.
+- **Cron das sirenes:** estava em `*/21`; desde as 16h28 em `*/2`, com o mesmo comando e limite de 60 s. Continuam 13 linhas, as outras 12 idênticas. Sete execuções seguidas em 200, das 16h30 às 16h42.
+- **Medido no log de acesso** (demora mínima estimada, pois o log não traz a duração): na hora antes da pane, 252 consultas, 71% acima de 10 s; das 16h09 às 16h27, 60 consultas, 95% acima de 10 s; com a correção, das 16h28 às 16h43, 46 consultas, 9% acima de 10 s. Amostra curta.
+- **Conferido em produção:** arquivos iguais aos enviados, API pública em 200, `cache_arquivo/` criada fora do site público e renovada, nada novo no `cgi_error.log`. As telas com login não foram abertas.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr32`, com os 3 originais (reenviar na ordem inversa) e o crontab de antes e depois. Os arquivos do crontab contêm segredo: não compartilhar.
+- **Pendências:** perguntar à HostGator se a conta atingiu limite de processos; reconferir o cron das sirenes, que já voltou sozinho outras vezes; 500 repetidos nos minutos da `sync_risk_alerts` (18 falhas do cron até as 16h e mais uma às 16h40), causa a investigar.
+- **Mesmo defeito em outros lugares:** os demais usos do cache padrão (`cache.get` em `api/`) também não passam de uma chamada para outra. Avaliar depois de medir.
 
 ## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
@@ -1407,4 +1425,5 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Tendência refeita (29/12, 03h02):** o usuário pediu para vê-la e mandou o texto e a arte da nº 104/2026. O texto do painel passou a sair igual ao dela, exceto o fecho, que cita os dois perfis; dia sem texto não entra e a tela avisa. A arte foi redesenhada no visual do briefing, no mesmo formato vertical. Às 03h15 o usuário perguntou se ela ficaria cortada no story: não corta, mas o perfil cobriria o logo e o número. O conteúdo desceu 250 px (conferido só em simulação; falta ver num celular real). A primeira versão tinha faixas coloridas no alto e ele não gostou (03h20): fizemos alto e rodapé todos em laranja, mas não era isso (03h25). A cor lisa é só na faixa que o perfil cobre, com 170 px; o resto voltou ao que era. Quatro opções para o alto em `docs/modelo-tendencia-29-12/opcoes-do-alto.jpg`, e ele escolheu a 4, azul claro (03h37). Conferido no navegador com a nº 104, com 5 dias e resumo longo, e com 1 dia.
 - **Botões do radar (pedido do usuário em 29/12, 03h45):** antes de publicar, briefing e tendência ganharam os mesmos botões do compartilhamento do radar (baixar, copiar imagem, copiar texto), além do Telegram e do celular.
 - **Telegram pela tela de destinos (29/12):** com o PR 29 no ar, o envio próprio do briefing (rota, campos, migração `0063` e variável de ambiente, nunca publicados) saiu. Os dois usam o caminho comum, com revisão no grupo 06 (briefing) e 10 (tendência). `core/difusao.py` passou a aceitar mais de 10 imagens, em mais de um álbum, e a opção de mandar como arquivo. Conferido no navegador com um Telegram simulado: 13 artes em dois álbuns, como arquivo, e a tendência como foto; imagem e texto copiados; compartilhamento do celular. A falha do segundo álbum está nos testes do servidor.
-- **Pendências:** cadastrar os grupos 06 e 10 em Destinos; primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais; teste do usuário e autorização para publicar; aprovação da tendência. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.
+- **Aprovação da tendência e da publicação:** por escrito, em 29/12/2026, às 17h09 ("tudo aprovado até o momento, pode publicar as novas implementações"). A arte da tendência deixou de ficar escondida; só o Suporte continua atrás da variável.
+- **Pendências:** cadastrar os grupos 06 e 10 em Destinos; primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais.

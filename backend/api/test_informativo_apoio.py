@@ -3,7 +3,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from django.core.cache import cache
+from django.core.cache import caches
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -77,7 +77,7 @@ class RegrasDoPlantaoTest(APITestCase):
 
 class ChuvaDasEstacoesTest(APITestCase):
     def setUp(self):
-        cache.clear()
+        caches["arquivo"].clear()
         self.agora = timezone.now()
 
     def test_maior_chuva_de_1h_por_redec_na_escala_unica(self):
@@ -145,7 +145,7 @@ class VerificacaoTest(APITestCase):
 
 class ApiApoioTest(APITestCase):
     def setUp(self):
-        cache.clear()
+        caches["arquivo"].clear()
         self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
 
     def test_apoio_sugere_matriz_a_partir_de_estacoes_e_previsao(self):
@@ -247,7 +247,7 @@ class RadarImagemTest(APITestCase):
 
 class ResumoComInformativosTest(APITestCase):
     def test_resumo_24h_lista_os_informativos_do_periodo(self):
-        cache.clear()
+        caches["arquivo"].clear()
         self.client.force_authenticate(criar_usuario("tecnico", "ana", password="x"))
         i = InformativoMeteorologico.objects.create(numero=7, ano=2026, estado="enviado", emitido_em=timezone.now() - dt.timedelta(hours=2), enviado_em=timezone.now())
         InformativoRegiao.objects.create(informativo=i, regiao="SUL I", chuva_prevista="moderada_forte")

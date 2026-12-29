@@ -10,8 +10,7 @@ import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 
 /** Tendência meteorológica dos próximos dias (segunda e quinta). Os dias que já têm previsão cadastrada vêm preenchidos; o resto o técnico completa. */
-const ARTE_LIBERADA = process.env.NEXT_PUBLIC_MET_EXPERIMENTAL === "1";
-const TendenciaArte = ARTE_LIBERADA ? lazy(() => import("@/components/producao/TendenciaArte")) : null;
+const TendenciaArte = lazy(() => import("@/components/producao/TendenciaArte"));
 const MAX_DIAS = 5;
 const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100 disabled:text-gray-600";
 const inteiro = (v: string) => (/^-?\d+$/.test(v) ? Number(v) : null);
@@ -102,7 +101,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
                 {vazios && <p className="mb-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">Falta o texto de <b>{vazios}</b>. Sem ele, o dia não entra na mensagem.</p>}
                 <pre className="whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 font-sans text-xs leading-relaxed">{texto}</pre>
               </div>
-              {TendenciaArte && !!form.dias.length && (
+              {!!form.dias.length && (
                 <Suspense fallback={<p className="text-xs text-gray-500">Carregando a arte…</p>}>
                   <TendenciaArte numero={p.numero} ano={r.ano} resumo={form.resumo} dias={form.dias} texto={texto} telegram={telegram} />
                 </Suspense>
