@@ -1406,3 +1406,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr32`, com os 3 originais (reenviar na ordem inversa) e o crontab de antes e depois. Os arquivos do crontab contêm segredo: não compartilhar.
 - **Pendências:** perguntar à HostGator se a conta atingiu limite de processos; reconferir o cron das sirenes, que já voltou sozinho outras vezes; 500 repetidos nos minutos da `sync_risk_alerts` (18 falhas do cron até as 16h e mais uma às 16h40), causa a investigar.
 - **Mesmo defeito em outros lugares:** os demais usos do cache padrão (`cache.get` em `api/`) também não passam de uma chamada para outra. Avaliar depois de medir.
+
+## 29/12/2026 — Alertas oficiais de risco: rodadas perdidas por queda da conexão com o banco (feito, não publicado)
+
+- **Problema:** a `sync_risk_alerts` falhou em 20 das 31 execuções das 9h10 às 16h40 (maior intervalo sem sucesso: 2h15, das 9h40 às 11h55). Uma mudança de risco podia demorar mais de 2 horas para aparecer no painel.
+- **Causa provável:** a conexão com o MySQL ficava aberta e parada durante o download da fonte da Defesa Civil, que falha muito e é tentado de novo por até 2 minutos e meio, e já tinha caído na hora de gravar. A resposta de erro tem 84 bytes, tamanho que bate com "Lost connection to MySQL server during query"; o texto do erro não foi visto.
+- **Correção:** fechar a conexão antes de cada download; o Django abre outra ao gravar. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
+- **Verificado:** suíte do servidor (407 testes, sem falha), com um teste novo que falha sem a correção.
+- **Limite:** não deixa a fonte mais rápida nem mais estável.
+- **Pendências:** autorização para publicar; conferir nas execuções seguintes se os erros somem.
