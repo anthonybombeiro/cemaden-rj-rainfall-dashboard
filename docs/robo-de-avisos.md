@@ -22,6 +22,8 @@ Avisa quando a previsão do tempo de amanhã não foi concluída no painel até 
 | Entrou no dia, mas não após o prazo | acessou o painel, mas não quando a faixa aparece |
 | Ninguém da equipe entrou no dia | nenhum acesso |
 
+O motivo é o do momento do aviso: começar a preencher depois dele não muda por que a previsão atrasou. Só um adiamento posterior, ou o segundo aviso, atualiza o motivo.
+
 O e-mail lista também o primeiro e o último acesso de cada pessoa da equipe e a marca do item "Revisar e enviar a previsão" do checklist.
 O robô vê o painel, não o Telegram: uma previsão enviada só pelo Telegram conta como atrasada.
 

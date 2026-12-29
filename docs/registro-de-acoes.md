@@ -1300,7 +1300,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (28/12):** código do commit e86d383. Os 5 arquivos do servidor foram conferidos antes, iguais à `main` cedaa84. 12h10, `config/settings.py`, `core/avisos_robo.py`, `core/pontualidade_previsao.py`, `core/fechamento_plantao.py` e `core/plantao.py`; em seguida, a linha `TELEGRAM_ROBO_CHAT_ID` no `.env`.
 - **Grupo:** PainelIntegradoCemadenRJ, hoje o mesmo de `TELEGRAM_INFORMATIVO_CHAT_ID`. O robô é membro e o grupo deixa os membros escreverem.
 - **Conferido em produção:** API em 200, arquivos do servidor iguais ao commit e o checklist com 16h00 e 16h10.
-- **Não conferido:** a chegada de um aviso real ao grupo. Ainda não se sabe se a HostGator alcança o Telegram; se falhar, o próprio e-mail do aviso diz.
+- **Uso real (28/12):** avisos das 16h33 (atrasada) e das 16h53 (concluída) recebidos no grupo, confirmados pelo usuário com imagem. A HostGator alcança o Telegram.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr24` (lista em `volta.txt`; a cópia do `.env` tem senhas). Para parar só o Telegram, retirar `TELEGRAM_ROBO_CHAT_ID` do `.env`.
 
 ## 28/12/2026 — Contas dos técnicos em meteorologia
@@ -1344,17 +1344,51 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido:** clone novo sem o arquivo em nenhum branch; quantidade de commits igual, antes e depois, em cada um.
 - **Para desfazer:** cópia completa de antes da mudança no computador do usuário (`tmp-build\backup-git-antes-da-limpeza.git`).
 
+## 28/12/2026 — Contas dos oficiais e dos operadores
+
+- **O quê:** criadas em produção 12 contas pedidas pelo usuário: 4 de oficiais, como Usuário avançado, e 8 de praças, como Operador CEMADEN-RJ. Uma conta que já existia e estava confirmada passou de Usuário avançado para Administrador.
+- **Por quê:** cada pessoa entra com a própria conta, e o painel mostra quem fez cada lançamento.
+- **Onde:** Produção → Usuários (banco de produção). Sem mudança de código. Nomes e e-mails não são anotados aqui, porque o repositório é público.
+- **Como foi verificado:** antes, a lista de contas foi lida para não repetir ninguém; depois, a lista tinha 34 contas, com os tipos pedidos. O servidor de e-mail aceitou os 12 convites; a chegada à caixa de entrada não pode ser vista daqui.
+- **Pendências:** os links dos convites valem 7 dias (até 04/01/2027). Quem não confirmar precisa de "Reenviar convite".
+
+## 28/12/2026 — Informativo: enviar a imagem ao Telegram (PR 28, publicado às 23h45)
+
+- **Pedido do usuário (28/12, 18h47):** o envio pelo botão funcionou, mas saiu o texto, e o que a equipe manda nos grupos é a imagem. Enviar a imagem na composição, na tela Compartilhar e no reenvio.
+- **O quê:** os botões do Telegram abrem a arte, e o envio sai de lá com a imagem mostrada, no computador e no celular. No celular, "Compartilhar imagem" continua, para o WhatsApp. A ação `telegram` aceita `imagem` (PNG ou JPEG, até 10 MB) e usa `sendPhoto`. Sem migração.
+- **Decisões nossas:** o primeiro envio sai sem legenda; o reenvio leva o aviso na legenda; informativo vencido abre em "só texto", porque o radar da arte é o de agora.
+- **Onde:** `core/telegram.py`, `api/informativo_views.py`, `ShareModal.tsx`, `PublicarInformativo.tsx`, `InformativoPanel.tsx`, `lib/informativo.ts`, `lib/shareExport.ts`.
+- **Verificado:** testes do servidor e tela no navegador (computador e celular), com o Telegram e o radar simulados: envio, recusa, clique repetido, reenvio e informativo vencido.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 23h29.
+- **Publicação (28/12):** código do commit 061398a, em clone novo. 23h37, `core/telegram.py` e `api/informativo_views.py` (antes, conferidos iguais à `main` ad409f1); 23h44 a 23h45, site (163 arquivos, stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas públicas e API em 200, os 2 arquivos do servidor e os 163 do site iguais aos enviados, texto novo presente, nenhum dado de contatos nos arquivos e nenhum erro novo no servidor. As telas com login não foram abertas.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr28` (`api/informativo_views.py` primeiro, `core/telegram.py` depois) e site em `backup-pr28-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
+- **Primeiro envio real da imagem:** confirmado pelo usuário em 29/12, à 1h41.
+- **Pendências:** grupo oficial.
+
+## 28/12/2026 — Robô de avisos: motivo do atraso não muda mais depois do aviso (PR 27, publicado às 23h51)
+
+- **Problema:** no primeiro uso real, o aviso das 16h33 disse "Painel aberto após o prazo, sem adiar" e a conclusão das 16h53 disse "Começou e não terminou", porque o motivo era recalculado enquanto a equipe preenchia.
+- **Correção:** em `core/pontualidade_previsao.py`, vale o motivo do momento do aviso; só um adiamento posterior ou o segundo aviso o atualiza. Dois testes novos. Sem migração e sem mudança no site.
+- **Histórico:** a linha de 29/12 em "Pontualidade da previsão" ficou com o motivo errado; não foi alterada.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 23h30.
+- **Publicação (28/12, 23h51):** só `core/pontualidade_previsao.py`, conferido igual à `main` antes do envio.
+- **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
+- **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
+
 ## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
 - **Por quê:** pedido do usuário em 24/12. Em 25/12 ele definiu a estrutura do briefing e pediu artes mais leves, iguais às do aviso e dos acumulados, com a das 06 h diferente da das 18 h.
 - **O quê:** três telas novas em Produção → Meteorologia, já preenchidas com os dados do painel. O **panorama** (06 h, 18 h ou outro horário) tem cenário atual e futuro. O **briefing** reúne panorama, ressaca, avisos, mapas de incêndio, severidade, hidrologia e geologia, rios com transbordo e os textos de próximas horas do hidrólogo e do geólogo. A **tendência** é uma primeira versão, a rever com o usuário.
-- **Número:** da equipe, digitado pelo técnico. A marca de enviado é a mesma do checklist e do livro de ocorrências. O painel não envia nada.
+- **Número:** da equipe, digitado pelo técnico. A marca de enviado é a mesma do checklist e do livro de ocorrências. Só as artes do briefing vão ao Telegram, pelo botão.
 - **Validação:** cada especialista grava só a sua parte (`api/permissoes.py`); número e envio são da Meteorologia.
 - **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e noite com faixa azul. A da tendência continua no desenho antigo.
 - **Ajustes pedidos pelo usuário (25/12, 07h14):** com dois briefings recentes como modelo, a capa deixou de ter sol ou lua fixos e a lista do conteúdo. Agora leva uma chamada e a imagem do tempo do cenário futuro. O panorama ganhou a escolha da imagem de cada cenário, a chamada e as chuvas do cenário atual. O perfil do CEMADEN-RJ entrou ao lado do da Defesa Civil, nas artes e nos textos.
 - **Muitos municípios e limite do Instagram (pedidos do usuário em 25/12, 07h42 e 07h54):** o texto trocava listas de mais de 12 municípios por "N municípios nas regiões…", e o campo cortava em 700 letras. Agora todos os nomes entram (campo de 2.000 letras). Cerca de 50 nomes cabem no card do mapa; acima disso, um só card a mais. O carrossel nunca passa de 16 cards, e o aplicativo aceita 20. Testado no navegador com 24, 30, 40, 50, 55 e 92 municípios, três níveis no mesmo dia, 44 rios em transbordo e tudo isso junto: nenhum nome cortado.
 - **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0062_briefing_tendencia` (só tabelas novas, depois da `0061_contatos_defesas_civis`), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
-- **Verificado:** suíte do servidor inteira (412 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
+- **Verificado:** suíte do servidor inteira (421 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo. Nada foi testado em MySQL nem em produção.
 - **Aprovação das artes do briefing:** pelo usuário em 28/12/2026, às 11h08; deixaram de ficar escondidas. Imagens em `docs/modelo-briefing-28-12/`. A publicação ainda não foi autorizada: antes, ele vai testar no computador dele.
 - **Defeito achado no teste local (28/12):** ao voltar para o Briefing, "Baixar as artes" travava com "Há texto que não cabe na arte". A arte era medida antes de o mapa aparecer. `MapaRiscoBriefing.tsx` agora nasce com o mapa já carregado; repetido no navegador, travava em 5 de 5 aberturas e passou a funcionar em 5 de 5.
-- **Pendências:** teste do usuário e autorização para publicar; revisão da tendência. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.
+- **Artes no Telegram (pedido do usuário em 29/12, 02h16):** baixar todas no computador para depois postar pelo celular dá trabalho. O briefing ganhou **Enviar ao Telegram** (álbuns de até 10 imagens, `core.telegram.enviar_album`, rota `POST /api/briefings/telegram/`, migração `0063_briefing_telegram`, variável opcional `TELEGRAM_BRIEFING_CHAT_ID`) e, no celular, **Compartilhar do celular**, sem Telegram. Regras em `docs/envio-telegram.md`. Conferido no navegador com um Telegram simulado: 15 artes em dois álbuns, falha no segundo, envio só das que faltavam. Nada foi enviado ao grupo real.
+- **Pendências:** primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais; teste do usuário e autorização para publicar; revisão da tendência. A arte da tendência segue escondida: `TendenciaArte.tsx` vira stub no build de produção.

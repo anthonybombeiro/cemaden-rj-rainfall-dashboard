@@ -30,5 +30,5 @@ Pedido do usuário em 24/12/2026. Feitos, ainda não publicados: panorama meteor
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
-* Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Falta fazer o primeiro envio real e trocar para o grupo oficial. Depois, levar o botão para previsão, avisos e acumulados.
+* Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Primeiro envio real confirmado pelo usuário em 28/12. Envio da imagem no lugar do texto (PR 28): publicado em 28/12, falta o primeiro envio real. Falta trocar para o grupo oficial. Depois, levar o botão para previsão, avisos e acumulados.
 * WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).

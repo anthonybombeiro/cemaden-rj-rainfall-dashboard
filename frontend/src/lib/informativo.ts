@@ -160,11 +160,12 @@ export class ErroApi extends Error {
 
 async function enviar<T>(metodo: "POST" | "PATCH" | "DELETE", caminho: string, corpo?: unknown): Promise<T> {
   const token = csrf();
+  const arquivo = corpo instanceof FormData; // o navegador define o Content-Type com o separador
   const res = await fetch(`${API_BASE_URL}${caminho}`, {
     method: metodo,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...(token ? { "X-CSRFToken": token } : {}) },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    headers: { ...(arquivo ? {} : { "Content-Type": "application/json" }), ...(token ? { "X-CSRFToken": token } : {}) },
+    body: corpo === undefined ? undefined : arquivo ? corpo : JSON.stringify(corpo),
   });
   const dados = await res.json().catch(() => null);
   if (!res.ok) throw new ErroApi(dados?.detail ?? `Falha na requisição: HTTP ${res.status}`, dados?.avisos ?? []);
@@ -178,16 +179,16 @@ export const fetchEstatisticas = (ano: number) => getJson<Estatisticas>(`/inform
 export const criarInformativo = (corpo: { itens?: ItemRegiao[]; duplicar_de?: number; emitido_em?: string } = {}) => enviar<Detalhe>("POST", "/informativos/", corpo);
 export const salvarInformativo = (id: number, corpo: Record<string, unknown>) => enviar<Detalhe>("PATCH", `/informativos/${id}/`, corpo);
 export const previaInformativo = (corpo: { itens: ItemRegiao[]; aproximacao?: Detalhe["aproximacao"]; emitido_em?: string; numero?: number; ano?: number }) => enviar<Previa>("POST", "/informativos/previa/", corpo);
-export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancelar" | "sms" | "reabrir" | "telegram", corpo: Record<string, unknown> = {}) => enviar<Detalhe>("POST", `/informativos/${id}/${acao}/`, corpo);
-/** Já foi ao Telegram ou passou da validade: o servidor exige `reenviar` e põe o aviso de reenvio na primeira linha. */
-export const ehReenvio = (i: Resumo) => !!i.telegram_enviado || (i.estado === "enviado" && !(i.vigente_ate && new Date(i.vigente_ate) > new Date()));
-/** Pergunta antes de publicar no grupo; devolve null se a pessoa desistir. */
-export function enviarAoTelegram(i: Resumo): Promise<Detalhe> | null {
-  const reenviar = ehReenvio(i);
-  const pergunta = reenviar
-    ? `Reenviar o informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? A mensagem sai na hora, com o aviso de REENVIO na primeira linha.`
-    : `Enviar o informativo nº ${i.numero}/${i.ano} agora ao grupo do Telegram? A mensagem sai na hora para todos do grupo.`;
-  return window.confirm(pergunta) ? acaoInformativo(i.id, "telegram", { reenviar }) : null;
+export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancelar" | "sms" | "reabrir", corpo: Record<string, unknown> = {}) => enviar<Detalhe>("POST", `/informativos/${id}/${acao}/`, corpo);
+export const venceu = (i: Resumo) => i.estado === "enviado" && !(i.vigente_ate && new Date(i.vigente_ate) > new Date());
+/** Já foi ao Telegram ou passou da validade: o servidor exige `reenviar` e põe o aviso de reenvio na legenda. */
+export const ehReenvio = (i: Resumo) => !!i.telegram_enviado || venceu(i);
+/** Publica no grupo do Telegram a arte do informativo (imagem). */
+export function enviarAoTelegram(i: Resumo, imagem: Blob): Promise<Detalhe> {
+  const corpo = new FormData();
+  corpo.append("imagem", imagem, `informativo-${i.numero}-${i.ano}.png`);
+  corpo.append("reenviar", String(ehReenvio(i)));
+  return enviar<Detalhe>("POST", `/informativos/${i.id}/telegram/`, corpo);
 }
 export const urlExportar = (ano: number) => `${API_BASE_URL}/informativos/exportar/?ano=${ano}`;
 export const fetchApoio = () => getJson<Apoio>("/informativos/apoio/");

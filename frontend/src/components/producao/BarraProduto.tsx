@@ -62,7 +62,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
             {edita && registro && <button type="button" onClick={onDesfazer} disabled={ocupado} className="underline hover:text-gray-900">Desfazer</button>}
           </>
         ) : (
-          "O painel não envia: copie o texto, envie no grupo e marque aqui. A marca vai para o checklist e para o livro de ocorrências."
+          "Depois de publicar e enviar aos grupos, marque aqui. A marca vai para o checklist e para o livro de ocorrências."
         )}
         {sujo && <b className="ml-1 text-amber-700">Alterações não salvas.</b>}
       </p>

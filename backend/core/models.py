@@ -1267,7 +1267,7 @@ class PanoramaMeteorologico(models.Model):
 class Briefing(models.Model):
     """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
     seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o
-    briefing sai. O painel não envia nada: marcar como enviado marca o item do checklist, e a linha entra no livro de ocorrências."""
+    briefing sai. O painel só manda as artes ao grupo do Telegram, para o técnico publicar: marcar como enviado marca o item do checklist, e a linha entra no livro de ocorrências."""
 
     class Periodo(models.TextChoices):
         NOITE = "noite", "Noite"
@@ -1281,6 +1281,8 @@ class Briefing(models.Model):
     panorama = models.JSONField(null=True, blank=True, help_text="Panorama como saiu no briefing (copiado ao marcar como enviado).")
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
+    telegram_em = models.DateTimeField(null=True, blank=True, help_text="Último envio completo das artes ao grupo do Telegram.")
+    telegram_por = models.CharField(max_length=150, blank=True)
     criado_por = models.CharField(max_length=150, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_por = models.CharField(max_length=150, blank=True)

@@ -7,7 +7,7 @@ import BarraProduto from "@/components/producao/BarraProduto";
 import MapaRiscoBriefing from "@/components/producao/MapaRiscoBriefing";
 import { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
 import {
-  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES, somarDias,
+  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, enviarBriefingTelegram, faixaHoras, fetchBriefing, LoteTelegram, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES, somarDias,
   textoBriefing, validarParte,
 } from "@/lib/briefing";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
@@ -90,9 +90,30 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
   const mapas = Object.assign({}, ...AREAS.map((a) => parte(a.area).mapas)) as Parte["mapas"];
   const enviado = !!r?.registro?.enviado_em;
 
+  const faltam = [...(r?.panorama.validado ? [] : ["panorama meteorológico"]), ...AREAS.filter((a) => !salvas[a.area]?.por || rascunho[a.area]).map((a) => a.titulo.toLowerCase())];
+  const telegram = r?.telegram_configurado && pode("meteorologia") ? {
+    bloqueio: numero ? undefined : "Digite o número do briefing para enviar ao Telegram.",
+    enviado: r.registro?.telegram ?? null,
+    antes: async () => {
+      if (!enviado && faltam.length && !window.confirm(`Ainda sem validação: ${faltam.join(", ")}.\n\nEnviar as artes ao Telegram mesmo assim?`)) return false;
+      if (numeroNovo !== null || !r.registro) {
+        // só grava: a resposta entra na tela junto com a do envio, para as artes não mudarem no meio
+        pedido.current++;
+        await salvarNumeroBriefing(r.data, r.periodo, numero);
+      }
+      return true;
+    },
+    enviar: async (l: LoteTelegram) => {
+      pedido.current++;
+      const nova = await enviarBriefingTelegram(r.data, r.periodo, l);
+      if (l.lote < l.lotes) return;
+      setNumeroNovo(null);
+      setR({ ...nova, sugestao: r.sugestao });
+    },
+  } : undefined;
+
   const enviar = () => {
     if (!r) return;
-    const faltam = [...(r.panorama.validado ? [] : ["panorama meteorológico"]), ...AREAS.filter((a) => !salvas[a.area]?.por || rascunho[a.area]).map((a) => a.titulo.toLowerCase())];
     if (faltam.length && !window.confirm(`Ainda sem validação: ${faltam.join(", ")}.\n\nMarcar como enviado mesmo assim?`)) return;
     executar(async (x) => {
       await salvarNumeroBriefing(x.data, x.periodo, numero);
@@ -182,7 +203,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
             </div>
             <div className="space-y-3">
               <Suspense fallback={<p className="text-xs text-gray-500">Carregando as artes…</p>}>
-                <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} />
+                <BriefingArte resposta={r} numero={numero} textos={textos} mapas={mapas} telegram={telegram} />
               </Suspense>
               <div>
                 <h3 className="mb-1 text-xs font-bold">Como o texto vai ficar</h3>

@@ -6,7 +6,7 @@ import {
 import { ReactNode, useMemo } from "react";
 
 import { ALTURA, Cabecalho, COR, Folha as Pagina, LARGURA, PERFIS, Rodape } from "@/components/producao/ArteComum";
-import Folhas, { Folha } from "@/components/producao/Folhas";
+import Folhas, { EnvioTelegram, Folha } from "@/components/producao/Folhas";
 import IconeTempo from "@/components/producao/IconeTempo";
 import MapaRiscoBriefing, { useDesenhoRj } from "@/components/producao/MapaRiscoBriefing";
 import { RISK_LEVEL_COLORS, RiskLevel } from "@/lib/api";
@@ -172,7 +172,7 @@ function emCards(texto: string): string[] {
   return linhas.length > RIOS_POR_CARD ? [linhas.slice(0, meio).join("\n"), linhas.slice(meio).join("\n")] : [texto];
 }
 
-type Entrada = { resposta: BriefingResposta; numero: string; textos: Parte["conteudo"]; mapas: Parte["mapas"] };
+type Entrada = { resposta: Pick<BriefingResposta, "data" | "periodo" | "inicio" | "fim" | "ano" | "panorama">; numero: string; textos: Parte["conteudo"]; mapas: Parte["mapas"] };
 
 export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Folha[] {
   const { data, periodo, inicio, fim, ano } = resposta;
@@ -320,9 +320,12 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
   ];
 }
 
-export default function BriefingArte({ resposta, numero, textos, mapas }: Entrada) {
+export default function BriefingArte({ resposta, numero, textos, mapas, telegram }: Entrada & { telegram?: EnvioTelegram }) {
   const pronto = useDesenhoRj(); // sem o contorno do estado a arte sairia com o mapa em branco
-  const folhas = useMemo(() => folhasBriefing({ resposta, numero, textos, mapas }), [resposta, numero, textos, mapas]);
+  // só refaz as artes quando o conteúdo muda: a tela se atualiza sozinha a cada 2 min, e um envio pela metade ou as fotos já prontas não podem se perder
+  const { data, periodo, inicio, fim, ano, panorama } = resposta;
+  const conteudo = JSON.stringify({ resposta: { data, periodo, inicio, fim, ano, panorama }, numero, textos, mapas } satisfies Entrada);
+  const folhas = useMemo(() => folhasBriefing(JSON.parse(conteudo)), [conteudo]);
   if (!pronto) return <p className="text-xs text-gray-500">Carregando o mapa das artes…</p>;
-  return <Folhas folhas={folhas} largura={LARGURA} altura={ALTURA} escala={0.24} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(resposta.data, resposta.periodo)}`} />;
+  return <Folhas folhas={folhas} largura={LARGURA} altura={ALTURA} escala={0.24} telegram={telegram} prefixo={`briefing-${numero.trim() || "sem-numero"}-${diaDoBriefing(resposta.data, resposta.periodo)}`} />;
 }

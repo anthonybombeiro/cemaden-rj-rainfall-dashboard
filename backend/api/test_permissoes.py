@@ -20,7 +20,7 @@ GRAVA = {
         ("patch", "/api/avisos-meteorologicos/999/"), ("post", "/api/avisos-meteorologicos/999/emitir/"), ("post", "/api/plantao/checklist/"),
         ("post", "/api/plantao/livro/"), ("post", "/api/plantao/livro/enviar/"), ("patch", "/api/informativos/999/"), ("post", "/api/informativos/999/enviar/"),
         ("post", "/api/informativos/999/envios/"), ("post", "/api/informativos/importacao-revisao/"),
-        ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"),
+        ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"), ("post", "/api/briefings/telegram/"),
         ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"),
     ],
     "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],

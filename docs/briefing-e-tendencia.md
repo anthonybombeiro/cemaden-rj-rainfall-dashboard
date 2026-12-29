@@ -1,6 +1,6 @@
 # Panorama, briefing e tendência no painel (24 e 25/12/2026)
 
-Produção → Meteorologia → **Panorama**, **Briefing** e **Tendência**. O painel **não envia nada**: monta o texto e as artes; a equipe confere, copia, envia e marca como enviado.
+Produção → Meteorologia → **Panorama**, **Briefing** e **Tendência**. O painel monta o texto e as artes; a equipe confere, publica e marca como enviado. Só as **artes do briefing** podem ir ao grupo do Telegram, quando alguém aperta o botão (`envio-telegram.md`). Nada é publicado no Instagram pelo painel.
 
 ## Panorama meteorológico (previsão de curto prazo)
 
@@ -73,8 +73,8 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 ## Código
 
-* API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py`.
-* Banco: `core/0062_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0061_contatos_defesas_civis`.
+* API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` `POST …/envio/` e `POST /api/briefings/telegram/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. Testes: `api/test_briefing.py` e `api/test_briefing_telegram.py`.
+* Banco: `core/0062_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0061_contatos_defesas_civis`; `core/0063_briefing_telegram` (quem enviou as artes ao Telegram e quando).
 * Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto

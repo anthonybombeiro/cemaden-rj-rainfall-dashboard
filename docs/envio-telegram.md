@@ -1,6 +1,8 @@
 # Envio do informativo ao Telegram
 
-O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) publica o texto no grupo configurado e registra quem enviou e quando.
+O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) abre a tela **Compartilhar** com a arte do informativo. Nela, o botão **Enviar ao Telegram**
+publica no grupo configurado a **imagem mostrada** (3:4 com radar ou 1:1 só texto) e registra quem enviou e quando. O mesmo botão aparece em **Registrar e Publicar**, no
+ícone de gerar a arte do Resumo e no Histórico, no computador e no celular.
 Ele só aparece quando o servidor tem o robô e o grupo configurados.
 
 ## Configuração (uma vez)
@@ -23,14 +25,31 @@ Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
 ## Regras
 
 - Se o Telegram recusar ou não responder, o informativo **não** é marcado como enviado e a tela mostra o motivo.
-- **Reenvio:** informativos já enviados têm o botão **Reenviar ao Telegram**, no Histórico e ao abrir o informativo. A mensagem sai com "🔁 REENVIO" na primeira linha e, se
+- **Reenvio:** informativos já enviados têm o botão **Reenviar ao Telegram**, no Histórico e ao abrir o informativo. Também sai a imagem, com "🔁 REENVIO" na legenda e, se
   a validade já passou, com "FORA DA VALIDADE" e a data de emissão. Reenviar não muda a data nem torna o informativo vigente de novo. Entre dois envios do mesmo, espera de 1 minuto.
 - Para enviar uma correção: **Reabrir para edição** e enviar de novo (sai uma nova mensagem; a anterior continua no grupo).
+- O primeiro envio sai só com a imagem, sem legenda.
+- Ao enviar um rascunho, ele é salvo antes; só vira "enviado" quando o Telegram confirma.
+- Informativo vencido abre em "1:1 só texto", porque o radar da arte é sempre o de agora, não o da emissão. Dá para trocar.
 - Informativo cancelado não é enviado.
-- Limite de 4.096 caracteres por mensagem.
+- Imagem de até 10 MB. Sem imagem na chamada (página antiga ainda aberta), o servidor envia o texto, de até 4.096 caracteres.
 - Cancelar o informativo no painel não apaga a mensagem do grupo.
 
 - Envia quem edita Meteorologia (`tipos-de-acesso.md`).
+
+## Artes do briefing
+
+Em Produção → Meteorologia → Briefing, **Enviar ao Telegram** manda todas as artes ao grupo, para o técnico publicar no Instagram pelo celular. Precisa do número do briefing.
+
+- O álbum do Telegram aceita de 2 a 10 imagens. Com mais de 10 artes, saem dois álbuns de tamanho parecido, na ordem do carrossel, com "Cards 1 a 8 de 15" na legenda.
+- Se o segundo álbum falhar, a tela diz o que já chegou e o botão vira **Enviar as que faltam**.
+- Sem todas as validações, a tela pergunta antes. O reenvio também pergunta e sai com "🔁 REENVIO". Espera de 1 minuto entre dois envios.
+- Vai como foto, que o Telegram comprime. A opção **como arquivo** mantém a qualidade original.
+- Enviar ao Telegram **não** marca o briefing como enviado: essa marca é a da publicação.
+- Grupo: `TELEGRAM_BRIEFING_CHAT_ID` no `.env`. Em branco, usa o do informativo.
+- Envia quem edita Meteorologia.
+
+**Sem o Telegram:** com o painel aberto no celular, **Compartilhar do celular** prepara as artes e abre a tela de compartilhamento do aparelho, em grupos de até 10. Falta conferir em Android e iPhone reais se o Instagram recebe várias de uma vez.
 
 ## Avisos de risco
 

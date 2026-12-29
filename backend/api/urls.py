@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
+from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingTelegramView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
@@ -170,6 +170,7 @@ urlpatterns = [
     path("briefings/met/", BriefingParteView.as_view(area="met"), name="briefings-met"),
     path("briefings/hidro/", BriefingParteView.as_view(area="hidro"), name="briefings-hidro"),
     path("briefings/geo/", BriefingParteView.as_view(area="geo"), name="briefings-geo"),
+    path("briefings/telegram/", BriefingTelegramView.as_view(), name="briefings-telegram"),
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),

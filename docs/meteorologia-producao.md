@@ -1,6 +1,6 @@
 # Produção da Meteorologia (03/11/2026)
 
-Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protocolos (`docs/protocolos-meteorologia-levantamento.md`). O painel **não envia nada** (Telegram, Idap, e-mail, redes): entrega texto/arte prontos e registra o que a equipe fez.
+Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protocolos (`docs/protocolos-meteorologia-levantamento.md`). O painel **não envia sozinho** (Idap, e-mail, redes): entrega texto/arte prontos e registra o que a equipe fez. A exceção é o Telegram, quando alguém aperta o botão, no informativo e no briefing (`envio-telegram.md`).
 
 ## O que foi feito
 
