@@ -1352,6 +1352,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Como foi verificado:** antes, a lista de contas foi lida para não repetir ninguém; depois, a lista tinha 34 contas, com os tipos pedidos. O servidor de e-mail aceitou os 12 convites; a chegada à caixa de entrada não pode ser vista daqui.
 - **Pendências:** os links dos convites valem 7 dias (até 04/01/2027). Quem não confirmar precisa de "Reenviar convite".
 
+## 28/12/2026 — Informativo: enviar a imagem ao Telegram (PR 28, publicado às 23h45)
+
+- **Pedido do usuário (28/12, 18h47):** o envio pelo botão funcionou, mas saiu o texto, e o que a equipe manda nos grupos é a imagem. Enviar a imagem na composição, na tela Compartilhar e no reenvio.
+- **O quê:** os botões do Telegram abrem a arte, e o envio sai de lá com a imagem mostrada, no computador e no celular. No celular, "Compartilhar imagem" continua, para o WhatsApp. A ação `telegram` aceita `imagem` (PNG ou JPEG, até 10 MB) e usa `sendPhoto`. Sem migração.
+- **Decisões nossas:** o primeiro envio sai sem legenda; o reenvio leva o aviso na legenda; informativo vencido abre em "só texto", porque o radar da arte é o de agora.
+- **Onde:** `core/telegram.py`, `api/informativo_views.py`, `ShareModal.tsx`, `PublicarInformativo.tsx`, `InformativoPanel.tsx`, `lib/informativo.ts`, `lib/shareExport.ts`.
+- **Verificado:** testes do servidor e tela no navegador (computador e celular), com o Telegram e o radar simulados: envio, recusa, clique repetido, reenvio e informativo vencido.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 23h29.
+- **Publicação (28/12):** código do commit 061398a, em clone novo. 23h37, `core/telegram.py` e `api/informativo_views.py` (antes, conferidos iguais à `main` ad409f1); 23h44 a 23h45, site (163 arquivos, stub só no Suporte). Sem migração.
+- **Conferido em produção:** páginas públicas e API em 200, os 2 arquivos do servidor e os 163 do site iguais aos enviados, texto novo presente, nenhum dado de contatos nos arquivos e nenhum erro novo no servidor. As telas com login não foram abertas.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr28` (`api/informativo_views.py` primeiro, `core/telegram.py` depois) e site em `backup-pr28-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
+- **Pendências:** primeiro envio real da imagem, pelo usuário; grupo oficial.
+
 ## 28/12/2026 — Robô de avisos: motivo do atraso não muda mais depois do aviso (NÃO publicado)
 
 - **Problema:** no primeiro uso real, o aviso das 16h33 disse "Painel aberto após o prazo, sem adiar" e a conclusão das 16h53 disse "Começou e não terminou", porque o motivo era recalculado enquanto a equipe preenchia.

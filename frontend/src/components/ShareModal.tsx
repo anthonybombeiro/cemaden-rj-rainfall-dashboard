@@ -62,6 +62,8 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
   const [curtoCopiado, setCurtoCopiado] = useState(false);
   const [imagemCopiada, setImagemCopiada] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [enviado, setEnviado] = useState(false);
 
   const texto = gerarTextoCompartilhavel(data);
   const mostrarShareNativo = ehDispositivoMovel();
@@ -90,6 +92,23 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
       setErro(e instanceof Error ? e.message : "Erro ao gerar imagem");
     } finally {
       setGerandoImagem(false);
+    }
+  };
+
+  const enviarTelegram = async () => {
+    if (!data.telegram || !window.confirm(data.telegram.pergunta)) return;
+    setErro(null);
+    setEnviado(false);
+    setEnviando(true);
+    try {
+      const blob = await gerarPng();
+      if (!blob) throw new Error("Não foi possível gerar a imagem. Nada foi enviado.");
+      await data.telegram.enviar(blob);
+      setEnviado(true);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao enviar ao Telegram.");
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -308,7 +327,19 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
 
         <div className="shrink-0 space-y-2 border-t border-gray-200 p-3">
           {erro && <div className="rounded bg-red-50 p-2 text-xs text-red-600">{erro}</div>}
+          {enviado && <div role="status" className="rounded bg-emerald-50 p-2 text-xs text-emerald-800">Imagem enviada ao grupo do Telegram.</div>}
           <div className="flex flex-wrap gap-2">
+            {data.telegram && (
+              <button
+                type="button"
+                onClick={enviarTelegram}
+                disabled={enviando || gerandoImagem || !!data.telegram.impedido}
+                title={data.telegram.impedido}
+                className="rounded bg-sky-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50"
+              >
+                {enviando ? "Enviando…" : `✈️ ${data.telegram.rotulo}`}
+              </button>
+            )}
             <button
               type="button"
               onClick={baixarImagem}
@@ -332,7 +363,7 @@ export default function ShareModal({ data, onClose }: { data: ShareData; onClose
                 disabled={gerandoImagem}
                 className="rounded border border-sedec-300 px-3 py-1.5 text-xs font-medium text-sedec-700 hover:bg-sedec-50 disabled:opacity-50"
               >
-                {data.textoComImagem ? "📤 Compartilhar imagem + texto (WhatsApp/Telegram…)" : "📤 Compartilhar imagem (WhatsApp/Telegram…)"}
+                {data.textoComImagem ? "📤 Compartilhar imagem + texto (WhatsApp/Telegram…)" : data.telegram ? "📤 Compartilhar imagem (WhatsApp…)" : "📤 Compartilhar imagem (WhatsApp/Telegram…)"}
               </button>
             )}
             <button

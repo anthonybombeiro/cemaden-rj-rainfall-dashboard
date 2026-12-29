@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 
 import ShareModal from "@/components/ShareModal";
+import { Detalhe, ehReenvio, enviarAoTelegram, venceu } from "@/lib/informativo";
 import { horaLocal } from "@/lib/mapaCanvas";
+import { usePode } from "@/lib/permissoes";
 import { ShareData } from "@/lib/shareExport";
 
 import { SeletorCamada, useCamada } from "./useRadar";
 
-type Base = { numero: number; ano: number; emitido_em: string | null; vigente_ate?: string | null; texto: string };
 type Formato = "radar" | "texto";
 
 const fmtData = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)) : "");
@@ -39,9 +40,11 @@ function ajustarLetra(blocos: string[][], largura: number, altura: number, max: 
 }
 
 /** Arte do informativo para publicar (um formato por vez): "3:4 com radar" (radar em cima com a legenda de uma linha, depois cenário e previsão) ou
- * "1:1 só texto". Mesmo cabeçalho e rodapé das postagens; o rodapé traz a fonte e a validade. */
-export default function PublicarInformativo({ i, acoes, onClose }: { i: Base; acoes?: React.ReactNode; onClose: () => void }) {
-  const [formato, setFormato] = useState<Formato>("radar");
+ * "1:1 só texto". Mesmo cabeçalho e rodapé das postagens; o rodapé traz a fonte e a validade.
+ * O botão do Telegram envia ao grupo exatamente a arte mostrada; `onEnviado` recebe o informativo já atualizado. */
+export default function PublicarInformativo({ i, acoes, onEnviado, onClose }: { i: Detalhe; acoes?: React.ReactNode; onEnviado: (d: Detalhe) => void; onClose: () => void }) {
+  const [formato, setFormato] = useState<Formato>(venceu(i) ? "texto" : "radar"); // o radar é sempre o de agora: não combina com informativo vencido
+  const edita = usePode("meteorologia");
   const radar = useCamada(undefined, formato === "radar");
   const { imagem: quadro } = radar;
 
@@ -49,6 +52,7 @@ export default function PublicarInformativo({ i, acoes, onClose }: { i: Base; ac
     const { cenario, previsao, rodape } = partesDoTexto(i.texto);
     const validade = i.vigente_ate ? ` · Válido até ${fmtHora(i.vigente_ate)} de ${fmtData(i.vigente_ate)}` : "";
     const comRadar = formato === "radar";
+    const reenvio = ehReenvio(i);
     const letra = comRadar ? ajustarLetra([cenario, previsao], 728, 885 - 330 - 30, 23, 14) : ajustarLetra([cenario, previsao, rodape.slice(0, 1)], 728, 632, 29, 15);
     const bloco = (titulo: string, linhas: string[], cor: string) => (
       <div className="mb-2.5 shrink-0">
@@ -102,8 +106,16 @@ export default function PublicarInformativo({ i, acoes, onClose }: { i: Base; ac
         </div>
       ),
       textoPronto: i.texto,
+      telegram: edita && i.telegram_configurado && i.estado !== "cancelado" ? {
+        rotulo: reenvio ? "Reenviar ao Telegram" : "Enviar ao Telegram",
+        pergunta: reenvio
+          ? `Reenviar esta imagem do informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? Ela sai na hora, com o aviso de REENVIO na legenda.`
+          : `Enviar esta imagem do informativo nº ${i.numero}/${i.ano} ao grupo do Telegram? Ela sai na hora para todos do grupo.`,
+        impedido: comRadar && (radar.ocupado || !quadro) ? "Aguarde a imagem do radar ou escolha \"1:1 só texto\"" : undefined,
+        enviar: async (imagem) => onEnviado(await enviarAoTelegram(i, imagem)),
+      } : undefined,
       acoes,
     };
-  }, [i, acoes, formato, quadro, radar]);
+  }, [i, acoes, edita, formato, onEnviado, quadro, radar]);
   return <ShareModal data={dados} onClose={onClose} />;
 }

@@ -1,6 +1,8 @@
 # Envio do informativo ao Telegram
 
-O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) publica o texto no grupo configurado e registra quem enviou e quando.
+O botão **Enviar ao Telegram** (Produção → Meteorologia → Informativo) abre a tela **Compartilhar** com a arte do informativo. Nela, o botão **Enviar ao Telegram**
+publica no grupo configurado a **imagem mostrada** (3:4 com radar ou 1:1 só texto) e registra quem enviou e quando. O mesmo botão aparece em **Registrar e Publicar**, no
+ícone de gerar a arte do Resumo e no Histórico, no computador e no celular.
 Ele só aparece quando o servidor tem o robô e o grupo configurados.
 
 ## Configuração (uma vez)
@@ -23,11 +25,14 @@ Se o grupo virar supergrupo, o número muda e precisa ser atualizado.
 ## Regras
 
 - Se o Telegram recusar ou não responder, o informativo **não** é marcado como enviado e a tela mostra o motivo.
-- **Reenvio:** informativos já enviados têm o botão **Reenviar ao Telegram**, no Histórico e ao abrir o informativo. A mensagem sai com "🔁 REENVIO" na primeira linha e, se
+- **Reenvio:** informativos já enviados têm o botão **Reenviar ao Telegram**, no Histórico e ao abrir o informativo. Também sai a imagem, com "🔁 REENVIO" na legenda e, se
   a validade já passou, com "FORA DA VALIDADE" e a data de emissão. Reenviar não muda a data nem torna o informativo vigente de novo. Entre dois envios do mesmo, espera de 1 minuto.
 - Para enviar uma correção: **Reabrir para edição** e enviar de novo (sai uma nova mensagem; a anterior continua no grupo).
+- O primeiro envio sai só com a imagem, sem legenda.
+- Ao enviar um rascunho, ele é salvo antes; só vira "enviado" quando o Telegram confirma.
+- Informativo vencido abre em "1:1 só texto", porque o radar da arte é sempre o de agora, não o da emissão. Dá para trocar.
 - Informativo cancelado não é enviado.
-- Limite de 4.096 caracteres por mensagem.
+- Imagem de até 10 MB. Sem imagem na chamada (página antiga ainda aberta), o servidor envia o texto, de até 4.096 caracteres.
 - Cancelar o informativo no painel não apaga a mensagem do grupo.
 
 - Envia quem edita Meteorologia (`tipos-de-acesso.md`).
