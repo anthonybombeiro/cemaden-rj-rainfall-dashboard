@@ -265,3 +265,6 @@ quando o aviso do navegador (push) está ativado. Medido no navegador local: 0 r
 ## Robô de avisos de carona no cron (PR 14, no ar desde 28/12/2026)
 * `ingest cemaden_mctic` (`3-59/5`, 120 s) também roda `core.pontualidade_previsao.verificar` e `core.fechamento_plantao.verificar`. Nenhuma linha nova no crontab. Escolhido pelo tempo limite longo: o envio de e-mail pode levar até 25 s, o mesmo limite do cron do INEA.
 * Se essa linha do cron parar, os avisos param. Falha de e-mail é tentada de novo na passada seguinte e nunca derruba a ingestão. Regras e configuração em `robo-de-avisos.md`.
+
+## Cache entre requisições (29/12/2026)
+Cada requisição é um processo novo (CGI), então o cache padrão do Django, na memória, não é reaproveitado. Para cálculo pesado pedido com frequência, usar `compartilhado()`, de `core/calculo_compartilhado.py`, que guarda em `cache_arquivo/`, dentro da pasta do backend. A pasta é criada sozinha e pode ser apagada.

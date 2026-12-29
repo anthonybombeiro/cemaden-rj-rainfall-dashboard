@@ -1389,3 +1389,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Segredo de administração:** o `ADMIN_TRIGGER_SECRET` do `.env` da pasta local está desatualizado (401 na primeira chamada). Foi usado o da cópia do `.env` do servidor guardada no computador no PR 25.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr29` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr29-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
 - **Pendências:** o usuário cadastrar os grupos e marcar a tabela; primeiro envio real a cada um; corrigir o segredo no `.env` local. O PR 17 põe as suas migrações 0062 e 0063 depois da 0064.
+
+## 29/12/2026 — Pane da API (HTTP 500, das 15h49 às 16h08) e chuva do acompanhamento reaproveitada (feito, não publicado)
+
+- **O que aconteceu:** quase todas as chamadas da API devolveram a página de erro 500 da HostGator, sem chegar ao Django (56 de 57 no minuto das 16h). As coletas do cron também falharam. O usuário avisou às 15h53. A API voltou sozinha às 16h09, sem nenhuma mudança nossa.
+- **Causa provável, não confirmada:** excesso de processos ao mesmo tempo. O volume do painel era o de sempre (perto de 70 chamadas por minuto), mas as chamadas passaram a demorar até 3 minutos. `/api/informativos/acompanhamento/` (cerca de 220 por hora) levava 10 s ou mais em 3 de cada 4 chamadas já antes da pane: o cache era na memória do processo, e na hospedagem cada chamada é um processo novo. Robôs fizeram cerca de 690 acessos a outros sites da mesma conta das 15h48 às 15h55. O cPanel não mostra processos, memória nem CPU.
+- **Sem sinal de relação com o PR 29:** os arquivos do servidor estavam iguais à `main` e a API funcionou das 9h03 às 15h49 com ele no ar.
+- **Correção:** a chuva atual por REDEC fica guardada em arquivo por 2 minutos, para todas as chamadas. Vencida, uma só recalcula, e as outras recebem a anterior, de no máximo 5 minutos. Suspender ou reativar estação apaga o valor. Se o arquivo falhar, calcula como antes. Sirenes não passam por aqui.
+- **Onde:** `core/calculo_compartilhado.py` (novo), `core/informativo_apoio.py`, `api/suspensoes_views.py`, `config/settings.py` (cache "arquivo", na pasta `cache_arquivo/` do backend). Sem migração e sem mudança no site.
+- **Verificado:** suíte do servidor (406 testes, sem falha). O ganho de tempo só pode ser medido em produção.
+- **Pendências:** autorização para publicar; medir o tempo da rota antes e depois; perguntar à HostGator se a conta atingiu limite de processos; `sync_sirenes` está em `*/21` no cron (deveria ser `*/2`), aguarda o usuário; 18 falhas do cron no dia, várias nos minutos da `sync_risk_alerts`, a investigar.
+- **Mesmo defeito em outros lugares:** os demais usos do cache padrão (`cache.get` em `api/`) também não passam de uma chamada para outra. Avaliar depois de medir.
