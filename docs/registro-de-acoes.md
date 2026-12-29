@@ -1408,6 +1408,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** perguntar à HostGator se a conta atingiu limite de processos; reconferir o cron das sirenes, que já voltou sozinho outras vezes; 500 repetidos nos minutos da `sync_risk_alerts` (18 falhas do cron até as 16h e mais uma às 16h40), causa a investigar.
 - **Mesmo defeito em outros lugares:** os demais usos do cache padrão (`cache.get` em `api/`) também não passam de uma chamada para outra. Avaliar depois de medir.
 
+## 29/12/2026 — Alertas oficiais de risco: rodadas perdidas por queda da conexão com o banco (PR 33, publicado às 17h15)
+
+- **Problema:** a `sync_risk_alerts` falhou em 20 das 31 execuções das 9h10 às 16h40 (maior intervalo sem sucesso: 2h15, das 9h40 às 11h55). Uma mudança de risco podia demorar mais de 2 horas para aparecer no painel.
+- **Causa provável:** a conexão com o MySQL ficava aberta e parada durante o download da fonte da Defesa Civil, que falha muito e é tentado de novo por até 2 minutos e meio, e já tinha caído na hora de gravar. A resposta de erro tem 84 bytes, tamanho que bate com "Lost connection to MySQL server during query"; o texto do erro não foi visto.
+- **Correção:** fechar a conexão antes de cada download; o Django abre outra ao gravar. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
+- **Verificado:** suíte do servidor (407 testes, sem falha), com um teste novo que falha sem a correção.
+- **Limite:** não deixa a fonte mais rápida nem mais estável.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 17h08.
+- **Publicação (29/12, 17h15):** só esse arquivo, do commit af6de15, em clone novo; o do servidor foi conferido antes, igual à `main` 91f609a. Depois, arquivo idêntico ao enviado, API pública em 200 e nada novo no `cgi_error.log`.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr33`.
+- **Pendências:** conferir nas execuções seguintes se os erros somem.
+
 ## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, não publicado)
 
 - **Por quê:** pedido do usuário em 24/12. Em 25/12 ele definiu a estrutura do briefing e pediu artes mais leves, iguais às do aviso e dos acumulados, com a das 06 h diferente da das 18 h.
