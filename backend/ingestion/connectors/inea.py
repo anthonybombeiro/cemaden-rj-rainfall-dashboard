@@ -253,6 +253,9 @@ def _fetch_leituras_xml() -> dict[str, dict]:
     """Retorna {nome_normalizado: {...}} a partir do XML de leituras."""
     xml = _fetch_xml()
     linhas: dict[str, dict] = {}
+    # 29/12/2026: o XML voltou ao ar listando também as estações paradas há meses, com a última leitura antiga (ex.: Santo
+    # Antônio de Pádua, nível de 08/01/2026). Mesma regra das tabelas por região: linha velha não vira leitura.
+    limite_antigo = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MAX_DIAS_LINHA_REGIAO)
     for m in re.finditer(
         r'<estacao id="([^"]*)" tipo="([^"]*)">\s*'
         r"<nome>([^<]*)</nome>\s*"
@@ -268,11 +271,18 @@ def _fetch_leituras_xml() -> dict[str, dict]:
     ):
         codigo, tipo, nome, data_hora, dado_ultimo, chuva_1h, chuva_4h, chuva_24h, chuva_96h, chuva_30d, nivel_rio = m.groups()
         nome_norm = _normaliza(nome)
+        lida_em = _parse_data_hora(data_hora)
+        if lida_em is not None and lida_em < limite_antigo:
+            linhas[nome_norm] = {
+                "codigo": codigo, "tipo": tipo, "nome": nome.strip(), "data_hora": None, "ultima_leitura_site": lida_em.isoformat(),
+                "desatualizada": True, "chuva_mm": None, "nivel_m": None, "acc": {},
+            }
+            continue
         linhas[nome_norm] = {
             "codigo": codigo,
             "tipo": tipo,
             "nome": nome.strip(),
-            "data_hora": _parse_data_hora(data_hora),
+            "data_hora": lida_em,
             "chuva_mm": _to_float(dado_ultimo),
             "nivel_m": _to_float(nivel_rio),
             # acumulados OFICIAIS do XML (06/10/2026): guardados como referência

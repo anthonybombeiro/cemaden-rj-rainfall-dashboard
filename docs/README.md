@@ -10,6 +10,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `dados-por-fonte-e-estacao.md` | Quantas estações por fonte, que dados cada uma traz, pontos de atenção |
 | `tabelas-individuais-por-fonte.md` | Tabelas por rede em Dados: regras, colunas por fonte, TX-15, valor oficial na Precipitação, layout no celular |
 | `redes-sensiveis-plugfield-macae-wunderground.md` | Levantamento, correção de Macaé, validação e inventário das redes sensíveis |
+| `estacoes-em-acompanhamento.md` | Estações paradas ou suspeitas a rever a cada 3 meses (INEA e UHE Ilha dos Pombos) e histórico das revisões |
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |

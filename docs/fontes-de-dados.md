@@ -123,13 +123,20 @@ quem for negociar acessos institucionais.
      `acc1hr, acc3hr, acc6hr, acc12hr, acc24hr, acc48hr, acc72hr, acc96hr`
      (**acumulados oficiais calculados pela fonte**), `tipoestacao`, `status`.
      **Não traz** 120 h, código da estação, qualificação do dado, nível do
-     rio nem umidade do solo; lat/lon só aproximadas (centroide do município).
+     rio nem umidade do solo; sem lat/lon (ver item 3).
   2. `https://mapservices.cemaden.gov.br/MapaInterativoWS/resources/horario/{idestacao}/{n}`
      — API pública do mapa interativo, 1 chamada por estação; devolve o
      **código oficial** (`codEstacao`, ex.: `330580209A`), rede, tipo, cotas
      e acumulados por hora. Usada só para obter o código (estável): buscado
      aos poucos (orçamento de 10 s por rodada) e guardado em
      `raw_metadata["cod_estacao"]`.
+  3. **Posição exata (29/12/2026):** arquivos públicos que alimentam o mapa interativo
+     (`mapainterativo.cemaden.gov.br`), do Brasil inteiro, em JSONP `estacoes([{"estacao": [...]}])`:
+     `https://resources.cemaden.gov.br/dados/311_24.json` (pluviométricas, ~2 MB; em 29/12 trazia também as H e G),
+     `327mi_24.json` (hidrológicas) e `333_24.json` (geotécnicas). Campos usados: `idestacao` (o mesmo do
+     `getJson2`), `latitude`, `longitude`, `codestacao`. Baixados 1x por dia ou quando aparece estação nova; após
+     falha, nova tentativa em 1 h. Posição fora do estado é descartada. `raw_metadata["coordenadas_aproximadas"]` só
+     fica `true` (centro do município) para estação sem posição na fonte. O CEMADEN não tem estação Acqua no RJ (29/12).
 - Conector: `CemadenMcticConnector`, em
   `backend/ingestion/connectors/cemaden_rj_pluviometros.py`.
 - **Cron:** a cada **5 min** (`3-59/5`, `-m 120`) desde 03/10/2026 (era 15
@@ -155,7 +162,8 @@ calculamos somando os baldes; (4) o acumulado passa a poder ser lido do oficial.
 (H e G também têm pluviômetro). Não trazem nível do rio nem umidade do solo
 (isso só existe na Rede Salvar autenticada / mapa interativo). Por isso não
 poluem a aba Hidrológicos (que depende de nível). Aparecem na tabela "CEMADEN
-Nacional" com sufixo `[H]`/`[G]`.
+Nacional" com sufixo `[H]`/`[G]` e, na ficha da estação, com o tipo "Hidrológica (só chuva)" ou
+"Geotécnica (só chuva)" (29/12/2026; antes, "Outro").
 
 ### ANA
 Na Rede Salvar a ANA aparece como mais uma rede, mas **pelo portal do CEMADEN

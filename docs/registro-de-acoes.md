@@ -1419,3 +1419,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (29/12, 17h15):** só esse arquivo, do commit af6de15, em clone novo; o do servidor foi conferido antes, igual à `main` 91f609a. Depois, arquivo idêntico ao enviado, API pública em 200 e nada novo no `cgi_error.log`.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr33`.
 - **Pendências:** conferir nas execuções seguintes se os erros somem.
+
+## 29/12/2026 — Estações pluviométricas: posição do CEMADEN Nacional, INEA, nomes do Wunderground e UHE Ilha dos Pombos (NÃO publicado)
+
+- **Pedido do usuário (29/12, 17h24):** estações do CEMADEN Nacional ausentes ou no lugar errado no mapa (exemplo: Angra dos Reis), inclusive as de outros tipos; situação do INEA; "subnome" por bairro no Wunderground; situação da estação suspeita.
+- **CEMADEN Nacional, achado:** nenhuma das 387 estações da fonte faltava no painel; todas estavam empilhadas no centro do município (as 33 de Angra num só ponto). Erro mediano de 8,2 km; 145 a mais de 10 km; máximo de 42 km (Baixa Grande, Campos). O RJ tem 10 hidrológicas e 25 geotécnicas no mapa interativo, já no painel como "Outro", e nenhuma Acqua.
+- **CEMADEN Nacional, correção:** posição exata lida dos arquivos do mapa interativo (`fontes-de-dados.md`); tipo "Hidrológica (só chuva)" e "Geotécnica (só chuva)" na ficha e no detalhe da estação. As posições gravadas mudam sozinhas na primeira coleta.
+- **INEA:** o XML antigo voltou e está em uso desde as 15h00 de 29/12; a API nova está fora do ar. Correção: a regra de ignorar linha com mais de 3 dias, que só valia nas tabelas por região, passa a valer no XML. Revisão das estações em `estacoes-em-acompanhamento.md`.
+- **Wunderground:** 109 estações com nome único, por bairro (`redes-sensiveis-plugfield-macae-wunderground.md`). As de coordenada muito arredondada ou sem bairro no mapa levam o código.
+- **UHE Ilha dos Pombos Barramento:** segue suspensa (sensor mede muito menos que as vizinhas). Correção na conversão: queda passageira do total não conta mais duas vezes (25/11: 115,2 mm viram 57,6) e, de 03/12 em diante, o valor da fonte é usado como veio. Na primeira coleta, o histórico dessa estação é recalculado; os valores antigos ficam em `BaldeCorrigido` (modo "acumulado").
+- **Onde:** `ingestion/connectors/cemaden_rj_pluviometros.py`, `inea.py`, `wunderground.py`, `ana_hidroweb.py`, `ingestion/wunderground_bairros.py` (novo), `api/serializers.py`; na tela, `lib/api.ts`, `mapa/FichaEstacao.tsx`, `StationHistoryPanel.tsx`. Sem migração e sem mudança no cron.
+- **Verificado:** suíte do servidor (417 testes, sem falha) e compilação do site. As fontes foram conferidas em 29/12 pelo navegador do usuário, só leitura; o conector novo ainda não rodou contra a fonte real, porque o ambiente de desenvolvimento não alcança o CEMADEN.
+- **Para desfazer:** reenviar os arquivos anteriores. Nomes e posições voltam na coleta seguinte; a chuva da UHE, pelos valores guardados em `BaldeCorrigido`.
+- **Pendências:** autorização do usuário para publicar; depois, conferir as estações de Angra no mapa, o tempo da primeira coleta do CEMADEN (limite de 120 s) e os nomes. Cinco estações antigas do CEMADEN, que já não estão na fonte (3742, 13759, 3724, 9655 e 3558), continuam no centro do município.

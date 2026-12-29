@@ -306,14 +306,23 @@ def _mesma_estacao(a: dict, b: dict) -> bool:
 
 # Estações cuja `Chuva_Adotada` é um total acumulado (sobe e zera), não a chuva do intervalo. Sobrescrever com ANA_HIDRO_CHUVA_ACUMULADA.
 CHUVA_ACUMULADA_PADRAO = "58652000"
+# 29/12/2026: a UHE Ilha dos Pombos mandou o total até 02/12/2026; de 03/12 em diante o valor já é a chuva do intervalo (oscila com
+# resolução de 0,1 mm, sem acumular). Só o trecho antes desta data é convertido.
+CHUVA_ACUMULADA_ATE = {"58652000": dt.datetime(2026, 12, 3, 3, 0, tzinfo=dt.timezone.utc)}  # 03/12 00h no RJ
+# Queda do total para menos desta fração = contador zerou. Queda menor = falha passageira do sensor (57,6 → 43,2 → 57,6).
+FRACAO_ZEROU = 0.2
 
 
 def incrementos_de_acumulado(brutos: list[float]) -> list[float]:
-    """Total acumulado (em ordem de tempo) → chuva de cada intervalo. Se o total cai, o contador zerou: o valor novo É a chuva desde
-    a zerada. O primeiro item não tem anterior para comparar e vale 0 (sem como saber quanto choveu antes dele)."""
+    """Total acumulado (em ordem de tempo) → chuva de cada intervalo. Se o total cai para perto de zero, o contador zerou: o valor
+    novo É a chuva desde a zerada. Queda parcial vale 0 e mantém o maior total como referência; sem isso, a volta ao valor de antes
+    contava a mesma chuva duas vezes. O primeiro item não tem anterior e vale 0 (sem como saber quanto choveu antes dele)."""
     out: list[float] = []
     anterior: float | None = None
     for v in brutos:
+        if anterior is not None and anterior * FRACAO_ZEROU <= v < anterior:
+            out.append(0.0)
+            continue
         out.append(0.0 if anterior is None else round(v - anterior if v >= anterior else v, 4))
         anterior = v
     return out
@@ -328,7 +337,9 @@ def corrigir_chuva_acumulada(estacao) -> int:
     leituras = list(Reading.objects.filter(station=estacao, reading_type=Reading.ReadingType.CHUVA_MM).order_by("timestamp"))
     com_bruto = [(r, _num((r.raw_payload or {}).get("bruto"))) for r in leituras]
     com_bruto = [(r, b) for r, b in com_bruto if b is not None]
-    novos = incrementos_de_acumulado([b for _, b in com_bruto])
+    ate = CHUVA_ACUMULADA_ATE.get(estacao.external_id)
+    totais = [b for r, b in com_bruto if ate is None or r.timestamp < ate]
+    novos = incrementos_de_acumulado(totais) + [b for _, b in com_bruto[len(totais):]]
     mudar = [(r, n) for (r, _), n in zip(com_bruto, novos) if abs(r.value - n) > 1e-6]
     if not mudar:
         return 0

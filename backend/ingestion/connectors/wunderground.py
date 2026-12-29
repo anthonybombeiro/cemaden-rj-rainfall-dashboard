@@ -39,6 +39,8 @@ from core.models import Reading, Station
 from core.municipios import municipio_por_coordenada
 from core.outros_estados import municipio_e_uf_wunderground
 
+from ingestion.wunderground_bairros import nomes_de_exibicao
+
 from .base import TETO_PLAUSIVEL_BALDE_MM, BaseConnector, bucket_from_running_daily_detalhe
 
 logger = logging.getLogger("ingestion")
@@ -208,6 +210,7 @@ class WundergroundConnector(BaseConnector):
             for st in Station.objects.filter(source__slug=self.slug)
         }
         estacoes = []
+        nomes = nomes_de_exibicao(STATIONS_RJ)
         for s in STATIONS_RJ:
             # Município da planilha de origem é digitado à mão e tem erro
             # conhecido (2026-10-01, achado pelo usuário: várias estações
@@ -222,7 +225,7 @@ class WundergroundConnector(BaseConnector):
             estacoes.append(
                 {
                     "external_id": s["external_id"],
-                    "name": s["name"],
+                    "name": nomes[s["external_id"]],
                     "municipality": municipio_real,
                     "station_type": Station.StationType.METEOROLOGICA,
                     "status": Station.Status.DESCONHECIDO,
