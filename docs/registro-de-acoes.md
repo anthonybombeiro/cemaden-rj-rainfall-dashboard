@@ -1365,8 +1365,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr28` (`api/informativo_views.py` primeiro, `core/telegram.py` depois) e site em `backup-pr28-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
 - **Pendências:** primeiro envio real da imagem, pelo usuário; grupo oficial.
 
-## 28/12/2026 — Robô de avisos: motivo do atraso não muda mais depois do aviso (NÃO publicado)
+## 28/12/2026 — Robô de avisos: motivo do atraso não muda mais depois do aviso (PR 27, publicado às 23h51)
 
 - **Problema:** no primeiro uso real, o aviso das 16h33 disse "Painel aberto após o prazo, sem adiar" e a conclusão das 16h53 disse "Começou e não terminou", porque o motivo era recalculado enquanto a equipe preenchia.
 - **Correção:** em `core/pontualidade_previsao.py`, vale o motivo do momento do aviso; só um adiamento posterior ou o segundo aviso o atualiza. Dois testes novos. Sem migração e sem mudança no site.
 - **Histórico:** a linha de 29/12 em "Pontualidade da previsão" ficou com o motivo errado; não foi alterada.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 23h30.
+- **Publicação (28/12, 23h51):** só `core/pontualidade_previsao.py`, conferido igual à `main` antes do envio.
+- **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
+- **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
