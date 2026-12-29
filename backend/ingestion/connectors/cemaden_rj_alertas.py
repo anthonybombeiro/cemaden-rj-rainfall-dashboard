@@ -173,7 +173,17 @@ _PRAZO_HIDRO_MUNICIPIO_S = 150
 _ESPERA_ENTRE_TENTATIVAS_S = 1
 
 
+def _solta_banco() -> None:
+    """Fecha a conexão com o banco antes de um download longo; o Django abre outra na hora de gravar. Parada por minutos, ela caía no MySQL da
+    hospedagem ("Lost connection to MySQL server during query") e a rodada inteira se perdia (20 de 31 em 29/12/2026)."""
+    from django.db import connection
+
+    if not connection.in_atomic_block:  # dentro de uma transação (testes) não se pode fechar
+        connection.close()
+
+
 def _stream_rows(url: str, on_row, max_tentativas: int = _MAX_TENTATIVAS, prazo_s: float | None = None) -> None:
+    _solta_banco()
     ultimo_erro: Exception | None = None
     inicio = time.monotonic()
     for tentativa in range(1, max_tentativas + 1):
