@@ -34,7 +34,7 @@ export function ArteTendencia({ numero, ano, resumo, dias }: Props) {
   const [semana, feira] = [(d: string) => diaSemana(d).split("-")[0], (d: string) => (diaSemana(d).includes("-") ? "feira" : "")];
   return (
     <Pagina altura={ALTURA}>
-      <div style={{ flex: "none", height: TOPO_LIVRE, background: COR.laranja }} />
+      <div style={{ flex: "none", height: TOPO_LIVRE, background: "linear-gradient(100deg,#2563b8,#4a90dd)" }} />
       <Cabecalho altura={140}>
         <div style={{ fontWeight: 800, fontSize: 40, lineHeight: "46px" }}>Nº {numero.trim() || "___"}/{ano}</div>
       </Cabecalho>
