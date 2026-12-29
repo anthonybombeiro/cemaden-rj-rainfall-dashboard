@@ -1,11 +1,10 @@
-"""Panorama, briefing e tendência. Regras em `core/panorama.py` e `core/briefing.py`; o painel só envia as artes ao
-grupo do Telegram, quando alguém aperta o botão; o resto só registra."""
+"""Panorama, briefing e tendência. Regras em `core/panorama.py` e `core/briefing.py`; aqui só
+se registra: as artes vão ao Telegram pela rota comum (`api/telegram_views.py`)."""
 
 from __future__ import annotations
 
 import datetime as dt
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
@@ -13,11 +12,8 @@ from rest_framework.views import APIView
 
 from api.meteorologia_views import _local, _usuario
 from api.permissoes import pode
-from core import briefing, panorama, plantao, telegram
+from core import briefing, panorama, plantao
 from core.models import Briefing, ItemPlantao, PanoramaMeteorologico, Tendencia
-
-
-JPEG = b"\xff"  # primeiro byte de um JPEG
 
 
 def _data(dados) -> dt.date:
@@ -33,11 +29,6 @@ def _periodo(dados) -> str:
     if p not in briefing.CODIGO:
         raise ValueError('periodo deve ser "noite" ou "dia"')
     return p
-
-
-def _telegram(p) -> dict | None:
-    """Último envio das artes ao grupo do Telegram."""
-    return p.telegram_em and {"em": _local(p.telegram_em), "por": p.telegram_por}
 
 
 class _ProdutoView(APIView):
@@ -163,13 +154,13 @@ class BriefingView(_ProdutoView):
     def corpo(self, chave, p, com_sugestao=False):
         inicio, fim = briefing.janela(**chave)
         return {
-            **super().corpo(chave, p, com_sugestao), "telegram_configurado": telegram.briefing_configurado(), "inicio": _local(inicio), "fim": _local(fim),
+            **super().corpo(chave, p, com_sugestao), "inicio": _local(inicio), "fim": _local(fim),
             # depois de enviado vale o que saiu; antes, o panorama mais recente
             "panorama": p.panorama if p and p.enviado_em and p.panorama else briefing.panorama_do_briefing(**chave),
         }
 
     def campos(self, p):
-        return {"partes": p.partes, "telegram": _telegram(p)}
+        return {"partes": p.partes}
 
     def aplicar(self, p, dados, usuario):
         pass  # o número já foi gravado em `salvar`
@@ -196,11 +187,8 @@ class TendenciaView(_ProdutoView):
 
     modelo = Tendencia
 
-    def corpo(self, chave, p, com_sugestao=False):
-        return {**super().corpo(chave, p, com_sugestao), "telegram_configurado": telegram.tendencia_configurada()}
-
     def campos(self, p):
-        return {"resumo": p.resumo, "dias": p.dias, "telegram": _telegram(p)}
+        return {"resumo": p.resumo, "dias": p.dias}
 
     def aplicar(self, p, dados, usuario):
         if "resumo" in dados:
@@ -249,95 +237,6 @@ class BriefingEnvioView(_EnvioMixin, BriefingView):
     def guardar(self, p, dados):
         partes = dados.get("partes") if isinstance(dados.get("partes"), dict) else {}
         briefing.guardar_como_saiu(p, dados.get("panorama"), {a: x for a, x in partes.items() if a in self.PERMISSAO and pode(self.request, self.PERMISSAO[a])})
-
-
-class _TelegramMixin:
-    """`POST` (multipart) {data[, periodo], lote, lotes, inicio, total, reenviar, como_arquivo, imagens}: manda as artes ao grupo do Telegram, até 10 por
-    vez. A tela divide o carrossel em lotes e manda um de cada vez; só o último registra o envio. Não marca o produto como enviado: isso é a
-    publicação, feita pelo técnico."""
-
-    ESPERA = dt.timedelta(minutes=1)
-    MINIMO = 1
-    ARQUIVO = NOME = ""
-
-    def configurado(self) -> bool:
-        raise NotImplementedError
-
-    def grupo(self) -> str:
-        raise NotImplementedError
-
-    def titulo(self, p) -> str:
-        raise NotImplementedError
-
-    def get(self, request):
-        return Response({"detail": "Use POST."}, status=405)
-
-    def post(self, request):
-        if not self.configurado():
-            return Response({"detail": "O envio ao Telegram ainda não foi configurado no servidor."}, status=503)
-        d = request.data
-        try:
-            chave = self.chave(d)
-            lote, lotes, inicio, total = (int(d.get(c) or 0) for c in ("lote", "lotes", "inicio", "total"))
-        except (TypeError, ValueError):
-            return Response({"detail": "Dados do envio inválidos."}, status=400)
-        arquivos = request.FILES.getlist("imagens")
-        if not (1 <= lote <= lotes <= 4 and self.MINIMO <= len(arquivos) <= telegram.MAX_ALBUM and 1 <= inicio and inicio + len(arquivos) - 1 <= total <= 40):
-            return Response({"detail": f"Envie de {self.MINIMO} a {telegram.MAX_ALBUM} imagens por vez."}, status=400)
-        if any(a.size > telegram.LIMITE_IMAGEM for a in arquivos):
-            return Response({"detail": "Há imagem maior que 10 MB."}, status=400)
-        conteudos = [a.read() for a in arquivos]
-        imagens = [(f"{self.ARQUIVO}-{inicio + k:02d}.{'jpg' if x[:1] == JPEG else 'png'}", x) for k, x in enumerate(conteudos)]
-        if not all(telegram.eh_imagem(x) for _, x in imagens):
-            return Response({"detail": "Há arquivo que não é imagem PNG ou JPEG."}, status=400)
-        p = self.modelo.objects.filter(**chave).first()
-        if not p or not p.numero:
-            return Response({"detail": f"Salve o número {self.NOME} antes de enviar."}, status=400)
-        reenvio = bool(p.telegram_em)
-        if lote == 1 and reenvio:
-            if timezone.now() - p.telegram_em < self.ESPERA:
-                return Response({"detail": "O envio ao Telegram acabou de ser feito. Espere um minuto para reenviar."}, status=409)
-            if d.get("reenviar") != "true":
-                return Response({"detail": f"O envio ao Telegram já foi feito por {p.telegram_por}. Atualize a página para reenviar."}, status=409)
-        cards = [f"Cards {inicio} a {inicio + len(imagens) - 1} de {total}"] if total > 1 else []
-        legenda = "\n".join([*(["🔁 REENVIO"] if reenvio else []), self.titulo(p), *cards])
-        try:
-            telegram.enviar_album(self.grupo(), imagens, legenda, como_arquivo=d.get("como_arquivo") == "true")
-        except telegram.FalhaTelegram as exc:
-            return Response({"detail": str(exc)}, status=502)
-        if lote == lotes:
-            p.telegram_em, p.telegram_por = timezone.now(), _usuario(request)
-            # só estes campos: outra pessoa pode ter gravado o resto durante o envio
-            self.modelo.objects.filter(pk=p.pk).update(telegram_em=p.telegram_em, telegram_por=p.telegram_por)
-            p.refresh_from_db()
-        return Response(self.corpo(chave, p))
-
-
-class BriefingTelegramView(_TelegramMixin, BriefingView):
-    MINIMO, ARQUIVO, NOME = 2, "briefing", "do briefing"
-
-    def configurado(self):
-        return telegram.briefing_configurado()
-
-    def grupo(self):
-        return settings.TELEGRAM_BRIEFING_CHAT_ID
-
-    def titulo(self, p):
-        return f"Briefing nº {p.numero}/{p.ano} · {briefing.dia_do_briefing(p.data, p.periodo):%d/%m/%Y} · {'Noite (18h)' if p.periodo == 'noite' else 'Manhã (06h)'}"
-
-
-class TendenciaTelegramView(_TelegramMixin, TendenciaView):
-    ARQUIVO, NOME = "tendencia", "da tendência"
-
-    def configurado(self):
-        return telegram.tendencia_configurada()
-
-    def grupo(self):
-        return settings.TELEGRAM_TENDENCIA_CHAT_ID
-
-    def titulo(self, p):
-        dias = [f"{dt.date.fromisoformat(d['data']):%d/%m/%Y}" for d in (p.dias[:1] + p.dias[1:][-1:])]
-        return " · ".join([f"Tendência nº {p.numero}/{p.ano}", *([" a ".join(dias)] if dias else [])])
 
 
 class TendenciaEnvioView(_EnvioMixin, TendenciaView):

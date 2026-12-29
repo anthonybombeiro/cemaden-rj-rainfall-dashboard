@@ -47,7 +47,7 @@ export async function pedir<T>(caminho: string, corpo?: unknown, metodo = "POST"
     cache: "no-store",
     ...(corpo === undefined
       ? {}
-      : { method: metodo, headers: { "Content-Type": "application/json", ...(token ? { "X-CSRFToken": decodeURIComponent(token) } : {}) }, body: JSON.stringify(corpo) }),
+      : { method: metodo, headers: { ...(corpo instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { "X-CSRFToken": decodeURIComponent(token) } : {}) }, body: corpo instanceof FormData ? corpo : JSON.stringify(corpo) }),
   });
   const dados = await res.json().catch(() => null);
   if (!res.ok) throw new ErrosRegistro(Array.isArray(dados?.erros) ? dados.erros : [dados?.detail ?? `Falha na requisição: HTTP ${res.status}`]);

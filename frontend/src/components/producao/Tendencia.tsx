@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import BarraProduto from "@/components/producao/BarraProduto";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { useProduto } from "@/components/producao/useProduto";
-import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, enviarTendenciaTelegram, fetchTendencia, LoteTelegram, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
+import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 
@@ -37,15 +37,9 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
   const enviar = () => {
     if (!vazios || window.confirm(`Sem texto: ${vazios}. Esses dias não entram na mensagem. Marcar como enviada assim mesmo?`)) p.enviar();
   };
-  const telegram = r?.telegram_configurado && edita ? {
-    bloqueio: p.numero ? undefined : "Digite o número da tendência para enviar ao Telegram.",
-    enviado: r.registro?.telegram ?? null,
-    antes: async () => {
-      if (vazios && !window.confirm(`Sem texto: ${vazios}. Enviar a arte ao Telegram assim mesmo?`)) return false;
-      await p.gravarAntes();
-      return true;
-    },
-    enviar: async (l: LoteTelegram) => p.receber(await enviarTendenciaTelegram(r.data, l)),
+  const telegram = r && edita ? {
+    tipo: "tendencia" as const, titulo: `Tendência nº ${p.numero}/${r.ano}`, legenda: texto,
+    impedido: p.numero ? undefined : "Digite o número da tendência primeiro.", aviso: vazios ? `Sem texto: ${vazios}.` : undefined, antes: p.gravarAntes,
   } : undefined;
   const botao = "rounded border px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-50";
 

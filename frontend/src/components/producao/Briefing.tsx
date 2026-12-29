@@ -7,7 +7,7 @@ import BarraProduto from "@/components/producao/BarraProduto";
 import MapaRiscoBriefing from "@/components/producao/MapaRiscoBriefing";
 import { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
 import {
-  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, enviarBriefingTelegram, faixaHoras, fetchBriefing, LoteTelegram, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES, somarDias,
+  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES, somarDias,
   textoBriefing, validarParte,
 } from "@/lib/briefing";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
@@ -91,27 +91,6 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
   const enviado = !!r?.registro?.enviado_em;
 
   const faltam = [...(r?.panorama.validado ? [] : ["panorama meteorológico"]), ...AREAS.filter((a) => !salvas[a.area]?.por || rascunho[a.area]).map((a) => a.titulo.toLowerCase())];
-  const telegram = r?.telegram_configurado && pode("meteorologia") ? {
-    bloqueio: numero ? undefined : "Digite o número do briefing para enviar ao Telegram.",
-    enviado: r.registro?.telegram ?? null,
-    antes: async () => {
-      if (!enviado && faltam.length && !window.confirm(`Ainda sem validação: ${faltam.join(", ")}.\n\nEnviar as artes ao Telegram mesmo assim?`)) return false;
-      if (numeroNovo !== null || !r.registro) {
-        // só grava: a resposta entra na tela junto com a do envio, para as artes não mudarem no meio
-        pedido.current++;
-        await salvarNumeroBriefing(r.data, r.periodo, numero);
-      }
-      return true;
-    },
-    enviar: async (l: LoteTelegram) => {
-      pedido.current++;
-      const nova = await enviarBriefingTelegram(r.data, r.periodo, l);
-      if (l.lote < l.lotes) return;
-      setNumeroNovo(null);
-      setR({ ...nova, sugestao: r.sugestao });
-    },
-  } : undefined;
-
   const enviar = () => {
     if (!r) return;
     if (faltam.length && !window.confirm(`Ainda sem validação: ${faltam.join(", ")}.\n\nMarcar como enviado mesmo assim?`)) return;
@@ -123,6 +102,19 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
     }, () => { setNumeroNovo(null); setRascunho({}); });
   };
   const texto = r ? textoBriefing(r, numero, r.panorama.conteudo, textos) : "";
+  const telegram = r && pode("meteorologia") ? {
+    tipo: "briefing" as const, titulo: `Briefing nº ${numero}/${r.ano} · ${dataLonga(diaDoBriefing(r.data, r.periodo))} · ${r.periodo === "noite" ? "Noite (18h)" : "Manhã (06h)"}`, legenda: texto,
+    impedido: numero ? undefined : "Digite o número do briefing primeiro.",
+    aviso: !enviado && faltam.length ? `Ainda sem validação: ${faltam.join(", ")}.` : undefined,
+    antes: async () => {
+      if (numeroNovo === null && r.registro) return;
+      const vez = ++pedido.current;
+      const nova = await salvarNumeroBriefing(r.data, r.periodo, numero);
+      if (vez !== pedido.current) return;
+      setR({ ...nova, sugestao: r.sugestao });
+      setNumeroNovo(null);
+    },
+  } : undefined;
   const doPanorama = r ? { data: r.data, codigo: r.periodo === "dia" ? "briefing_dia" : "briefing_noite" } : undefined;
 
   return (

@@ -7,7 +7,7 @@ import django.utils.timezone
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0061_contatos_defesas_civis"),
+        ("core", "0064_destinos_telegram"),
     ]
 
     operations = [

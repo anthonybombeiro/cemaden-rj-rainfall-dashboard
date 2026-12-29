@@ -6,7 +6,7 @@ import {
 import { ReactNode, useMemo } from "react";
 
 import { ALTURA, Cabecalho, COR, Folha as Pagina, LARGURA, PERFIS, Rodape } from "@/components/producao/ArteComum";
-import Folhas, { EnvioTelegram, Folha } from "@/components/producao/Folhas";
+import Folhas, { TelegramDaArte, Folha } from "@/components/producao/Folhas";
 import IconeTempo from "@/components/producao/IconeTempo";
 import MapaRiscoBriefing, { useDesenhoRj } from "@/components/producao/MapaRiscoBriefing";
 import { RISK_LEVEL_COLORS, RiskLevel } from "@/lib/api";
@@ -320,7 +320,7 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
   ];
 }
 
-export default function BriefingArte({ resposta, numero, textos, mapas, texto, telegram }: Entrada & { texto: string; telegram?: EnvioTelegram }) {
+export default function BriefingArte({ resposta, numero, textos, mapas, texto, telegram }: Entrada & { texto: string; telegram?: TelegramDaArte }) {
   const pronto = useDesenhoRj(); // sem o contorno do estado a arte sairia com o mapa em branco
   // só refaz as artes quando o conteúdo muda: a tela se atualiza sozinha a cada 2 min, e um envio pela metade ou as fotos já prontas não podem se perder
   const { data, periodo, inicio, fim, ano, panorama } = resposta;

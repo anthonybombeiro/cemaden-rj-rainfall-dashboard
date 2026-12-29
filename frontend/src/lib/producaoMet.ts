@@ -9,12 +9,11 @@ function csrf(): string | null {
 
 export async function enviar<T>(caminho: string, metodo: "POST" | "PATCH", corpo?: unknown): Promise<T> {
   const token = csrf();
-  const arquivo = corpo instanceof FormData; // o navegador define o Content-Type com o separador
   const res = await fetch(`${API_BASE_URL}${caminho}`, {
     method: metodo,
     credentials: "include",
-    headers: { ...(arquivo ? {} : { "Content-Type": "application/json" }), ...(token ? { "X-CSRFToken": token } : {}) },
-    body: arquivo ? corpo : JSON.stringify(corpo ?? {}),
+    headers: { "Content-Type": "application/json", ...(token ? { "X-CSRFToken": token } : {}) },
+    body: JSON.stringify(corpo ?? {}),
   });
   const dados = await res.json().catch(() => null);
   if (!res.ok) throw new Error(dados?.detail ?? `Falha na requisição: HTTP ${res.status}`);

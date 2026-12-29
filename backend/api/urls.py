@@ -1,9 +1,10 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingTelegramView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaTelegramView, TendenciaView
+from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
+from .telegram_views import TelegramDestinosView, TelegramDestinoView, TelegramEncontrarView, TelegramEnvioAcaoView, TelegramEnvioImagemView, TelegramEnviosView, TelegramTiposView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
 from .admin_views import (
@@ -150,6 +151,13 @@ urlpatterns = [
     path("avisos-risco/", AvisosRiscoSituacaoView.as_view(), name="avisos-risco"),
     path("avisos-risco/avisos/", AvisosRiscoView.as_view(), name="avisos-risco-avisos"),
     path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
+    path("telegram/tipos/", TelegramTiposView.as_view(), name="telegram-tipos"),
+    path("telegram/envios/", TelegramEnviosView.as_view(), name="telegram-envios"),
+    path("telegram/envios/<int:pk>/imagem/<int:n>/", TelegramEnvioImagemView.as_view(), name="telegram-envio-imagem"),
+    path("telegram/envios/<int:pk>/<str:acao>/", TelegramEnvioAcaoView.as_view(), name="telegram-envio-acao"),
+    path("telegram/destinos/", TelegramDestinosView.as_view(), name="telegram-destinos"),
+    path("telegram/destinos/<int:pk>/", TelegramDestinoView.as_view(), name="telegram-destino"),
+    path("telegram/encontrar/", TelegramEncontrarView.as_view(), name="telegram-encontrar"),
     path("contatos/", ContatosView.as_view(), name="contatos"),
     path("contatos/registro/", ContatosLogView.as_view(), name="contatos-registro"),
     path("contatos/municipios/<int:pk>/", ContatoMunicipioView.as_view(), name="contatos-municipio"),
@@ -170,10 +178,8 @@ urlpatterns = [
     path("briefings/met/", BriefingParteView.as_view(area="met"), name="briefings-met"),
     path("briefings/hidro/", BriefingParteView.as_view(area="hidro"), name="briefings-hidro"),
     path("briefings/geo/", BriefingParteView.as_view(area="geo"), name="briefings-geo"),
-    path("briefings/telegram/", BriefingTelegramView.as_view(), name="briefings-telegram"),
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
-    path("tendencias/telegram/", TendenciaTelegramView.as_view(), name="tendencias-telegram"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
     path("plantao/livro/", PlantaoLivroView.as_view(), name="plantao-livro"),

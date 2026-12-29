@@ -268,6 +268,7 @@ const VentosTable = forwardRef<
         { cor: FAIXA_ATRASADA.bg, rotulo: `${FAIXA_ATRASADA.label} (> ${HORAS_ATRASO_VENTO}h sem atualizar)` },
       ],
       fonteTexto: "Fonte: INMET, REDEMET, Plugfield, CEMADEN-RJ, Data provided by Weather Underground",
+      telegram: { tipo: "vento" },
       nomeArquivo: `cemaden-rj-ventos-${new Date().toISOString().slice(0, 10)}`,
       agruparPor: { chave: "_faixaChave", grupos },
       colunasTexto: [

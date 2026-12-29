@@ -3,6 +3,8 @@
 import { toPng } from "html-to-image";
 import { Download } from "lucide-react";
 import { Poppins } from "next/font/google";
+import EnvioTelegram from "@/components/EnvioTelegram";
+import type { TipoTelegram } from "@/lib/telegram";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 
 /** Partes comuns das artes da Meteorologia (modelo aprovado em 24/12/2026): tamanho, cores, fonte, cabeçalho, rodapé com os símbolos, o ajuste
@@ -93,8 +95,8 @@ export const carregarFontes = () => Promise.allSettled([400, 500, 600, 700, 800]
 
 /** Pré-visualização reduzida da arte e botão que baixa o PNG em tamanho cheio (2×). `bloqueio`: motivo para não deixar baixar (ex.: falta o texto).
  * `aoBaixar` roda no clique, antes de gerar a imagem (ex.: copiar a legenda). */
-export function QuadroArte({ arquivo, rotulo = "Baixar PNG", bloqueio, aoBaixar, avisoEstouro, children }: {
-  arquivo: string; rotulo?: string; bloqueio?: string | null; aoBaixar?: () => Promise<void>; avisoEstouro: string; children: ReactNode;
+export function QuadroArte({ arquivo, rotulo = "Baixar PNG", bloqueio, aoBaixar, avisoEstouro, telegram, children }: {
+  arquivo: string; rotulo?: string; bloqueio?: string | null; aoBaixar?: () => Promise<void>; avisoEstouro: string; telegram?: { tipo: TipoTelegram; titulo: string; legenda?: string }; children: ReactNode;
 }) {
   const alvo = useRef<HTMLDivElement>(null);
   const [gerando, setGerando] = useState(false);
@@ -113,15 +115,18 @@ export function QuadroArte({ arquivo, rotulo = "Baixar PNG", bloqueio, aoBaixar,
     };
   }, [children]);
 
+  const gerar = async (): Promise<string> => {
+    if (!alvo.current) throw new Error("A imagem ainda não está pronta.");
+    await carregarFontes();
+    if (!ajustarArte(alvo.current)) throw new Error(avisoEstouro);
+    return toPng(alvo.current, { width: LARGURA, height: ALTURA, pixelRatio: 2, cacheBust: true, style: { transform: "none", margin: "0" } });
+  };
   const baixar = async () => {
-    if (!alvo.current) return;
     setGerando(true);
     setErro(null);
     try {
       await aoBaixar?.();
-      await carregarFontes();
-      if (!ajustarArte(alvo.current)) throw new Error(avisoEstouro);
-      const url = await toPng(alvo.current, { width: LARGURA, height: ALTURA, pixelRatio: 2, cacheBust: true, style: { transform: "none", margin: "0" } });
+      const url = await gerar();
       const a = document.createElement("a");
       a.href = url;
       a.download = arquivo;
@@ -136,9 +141,12 @@ export function QuadroArte({ arquivo, rotulo = "Baixar PNG", bloqueio, aoBaixar,
 
   return (
     <div className="space-y-2" style={{ width: LARGURA * escala, maxWidth: "100%" }}>
+      <div className="flex flex-wrap gap-2">
       <button type="button" onClick={baixar} disabled={gerando || !!motivo} className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
         <Download size={14} /> {gerando ? "Gerando…" : rotulo}
       </button>
+      {telegram && <EnvioTelegram {...telegram} impedido={motivo ?? (gerando ? "Aguarde a imagem" : null)} gerar={async () => [await (await fetch(await gerar())).blob()]} />}
+      </div>
       {motivo && <p className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">{motivo}</p>}
       {erro && <p className="text-xs text-red-600">{erro}</p>}
       <div className="overflow-x-auto">

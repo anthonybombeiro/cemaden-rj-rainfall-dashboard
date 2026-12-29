@@ -36,7 +36,7 @@ TIPOS: dict[str, list[str]] = {
 ROTULOS = {ADMIN: "Administrador", **dict(PerfilUsuario.Tipo.choices)}
 VE_EDICAO = {OPERADOR}  # abre as telas de edição em modo de consulta
 
-# Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual.
+# Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual. "telegram_*" = a view confere pelo tipo da mensagem.
 ROTAS = {
     "monitoramento-registrar": "nivel", "monitoramento-automatico": "nivel",
     "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "previsao-adiar": "meteorologia", "sistemas-atuantes": "meteorologia",
@@ -49,13 +49,14 @@ ROTAS = {
     "recomendacao-list": "geologia", "recomendacao-detail": "geologia", "acionamento-municipio-list": "geologia", "acionamento-municipio-detail": "geologia",
     "notas-hidrologicas": "hidrologia",
     # Briefing: cada área valida a sua parte; número e envio são da Meteorologia.
-    "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-telegram": "meteorologia", "briefings-met": "meteorologia",
-    "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia", "tendencias-telegram": "meteorologia",
+    "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
+    "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
+    "telegram-envios": "telegram_*", "telegram-envio-acao": "telegram_*",
     "avisos-risco-avisos": "aviso_*", "avisos-risco-atualizar": "aviso_*", "avisos-risco-boletins": "aviso_*",
 }
-SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "usuario-convite", "avisos-risco-telegram", "avisos-risco-telegram-canal"}
+SO_ADMIN_LE = {"usuarios", "usuario", "usuario-senha", "usuario-convite", "avisos-risco-telegram", "avisos-risco-telegram-canal", "telegram-destinos", "telegram-destino", "telegram-encontrar"}
 # Não gravam dado do painel (coleta, prévia de texto), são da própria conta ou têm chave própria.
 LIVRES = {
     "informativos-previa", "refresh-now", "refresh-redemet", "refresh-sirenes", "ingest-readings", "admin-run",
@@ -95,6 +96,8 @@ def areas(request) -> list[str]:
 
 
 def pode(request, area: str) -> bool:
+    if area == "telegram_*":
+        return tipo_efetivo(request) != "ligacao"
     minhas = areas(request)
     return any(a.startswith("aviso_") for a in minhas) if area == "aviso_*" else area in minhas
 

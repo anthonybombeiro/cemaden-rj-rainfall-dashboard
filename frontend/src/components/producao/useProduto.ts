@@ -59,7 +59,6 @@ export function useProduto<C, S, R extends Produto<C, S>, F>(acoes: Acoes<R, F>)
     gravarAntes: async () => {
       if (resposta && form && (sujo || !resposta.registro)) abrir({ ...(await acoes.salvar(resposta, numero, form)), sugestao: resposta.sugestao });
     },
-    receber: (nova: R) => abrir({ ...nova, sugestao: resposta?.sugestao }),
     /** Antes de trocar de turno ou período. */
     podeSair: () => !sujo || window.confirm("Há alterações não salvas. Sair assim mesmo?"),
   };

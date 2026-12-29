@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, CalendarDays } from "lucide-react";
 import { useMemo } from "react";
 
 import { Cabecalho, COR, Folha as Pagina, LARGURA, PERFIS, Rodape } from "@/components/producao/ArteComum";
-import Folhas, { EnvioTelegram } from "@/components/producao/Folhas";
+import Folhas, { TelegramDaArte } from "@/components/producao/Folhas";
 import IconeTempo from "@/components/producao/IconeTempo";
 import { DiaTendencia, diaMes, diaSemana, intervaloDias } from "@/lib/briefing";
 
@@ -80,7 +80,7 @@ export function ArteTendencia({ numero, ano, resumo, dias }: Props) {
   );
 }
 
-export default function TendenciaArte({ numero, ano, resumo, dias, texto, telegram }: Props & { texto: string; telegram?: EnvioTelegram }) {
+export default function TendenciaArte({ numero, ano, resumo, dias, texto, telegram }: Props & { texto: string; telegram?: TelegramDaArte }) {
   // só refaz a arte quando o conteúdo muda, para a foto já preparada no celular não se perder
   const conteudo = JSON.stringify({ numero, ano, resumo, dias } satisfies Props);
   const folhas = useMemo(() => [{ nome: "tendencia", corpo: <ArteTendencia {...(JSON.parse(conteudo) as Props)} /> }], [conteudo]);

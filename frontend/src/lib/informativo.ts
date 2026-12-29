@@ -82,6 +82,8 @@ export type Envio = {
 // as mesmas ferramentas do lançamento do NM
 export const CANAIS_IDAP = ["Google Alertas", "Telegram", "WhatsApp", "SMS", "TV por assinatura", "DCA"];
 export type Detalhe = Resumo & {
+  /** Só na resposta do envio ao Telegram, quando há grupos cadastrados: em quais chegou. */
+  telegram_envio?: import("@/lib/telegram").Difusao | null;
   texto: string;
   texto_livre: boolean;
   editado_a_mao: boolean;
@@ -183,10 +185,11 @@ export const acaoInformativo = (id: number, acao: "revisar" | "enviar" | "cancel
 export const venceu = (i: Resumo) => i.estado === "enviado" && !(i.vigente_ate && new Date(i.vigente_ate) > new Date());
 /** Já foi ao Telegram ou passou da validade: o servidor exige `reenviar` e põe o aviso de reenvio na legenda. */
 export const ehReenvio = (i: Resumo) => !!i.telegram_enviado || venceu(i);
-/** Publica no grupo do Telegram a arte do informativo (imagem). */
-export function enviarAoTelegram(i: Resumo, imagem: Blob): Promise<Detalhe> {
+/** Publica nos grupos do Telegram a arte do informativo (imagem). Destino 0 é o grupo configurado no servidor, sem grupos cadastrados. */
+export function enviarAoTelegram(i: Resumo, imagem: Blob, destinos: number[]): Promise<Detalhe> {
   const corpo = new FormData();
   corpo.append("imagem", imagem, `informativo-${i.numero}-${i.ano}.png`);
+  if (!destinos.includes(0)) corpo.append("destinos", destinos.join(","));
   corpo.append("reenviar", String(ehReenvio(i)));
   return enviar<Detalhe>("POST", `/informativos/${i.id}/telegram/`, corpo);
 }

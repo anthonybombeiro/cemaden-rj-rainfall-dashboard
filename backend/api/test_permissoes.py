@@ -20,14 +20,14 @@ GRAVA = {
         ("patch", "/api/avisos-meteorologicos/999/"), ("post", "/api/avisos-meteorologicos/999/emitir/"), ("post", "/api/plantao/checklist/"),
         ("post", "/api/plantao/livro/"), ("post", "/api/plantao/livro/enviar/"), ("patch", "/api/informativos/999/"), ("post", "/api/informativos/999/enviar/"),
         ("post", "/api/informativos/999/envios/"), ("post", "/api/informativos/importacao-revisao/"),
-        ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"), ("post", "/api/briefings/telegram/"),
-        ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"), ("post", "/api/tendencias/telegram/"),
+        ("post", "/api/panoramas/"), ("post", "/api/briefings/"), ("post", "/api/briefings/met/"), ("post", "/api/briefings/envio/"),
+        ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"),
     ],
     "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],
     "hidrologia": [("post", "/api/notas-hidrologicas/"), ("post", "/api/briefings/hidro/")],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
     "contatos": [("patch", "/api/contatos/municipios/99999/"), ("post", "/api/contatos/redecs/99/")],
-    "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("post", "/api/admin/migrate/")],
+    "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("get", "/api/telegram/destinos/"), ("get", "/api/telegram/encontrar/"), ("post", "/api/admin/migrate/")],
 }
 AVISOS = {"aviso_hidrologico": ("avisos", "hidrologico"), "aviso_geologico": ("avisos", "geologico"), "aviso_meteorologico": ("boletins", "meteorologico"), "aviso_incendio": ("boletins", "incendio")}
 
@@ -46,7 +46,7 @@ class RotasClassificadasTest(SimpleTestCase):
     def test_nomes_e_areas_existem(self):
         nomes = {u.name for u in urlpatterns}
         self.assertEqual((set(pm.ROTAS) | pm.SO_ADMIN_LE | pm.LIVRES) - nomes, set())
-        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*"})
+        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*", "telegram_*"})
         self.assertEqual({a for t in pm.TIPOS.values() for a in t}, set(pm.AREAS))
         self.assertEqual(set(pm.TIPOS), set(pm.ROTULOS))
 
