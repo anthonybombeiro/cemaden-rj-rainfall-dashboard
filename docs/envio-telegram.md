@@ -30,6 +30,10 @@ A tabela da tela é que vale: os grupos não estão no código. Só a exigência
 - A falha em um grupo não impede os outros. O painel mostra onde chegou e **Repetir nos que falharam** manda só a esses.
 - A mesma imagem só pode ser reenviada depois de 1 minuto.
 
+### Histórico (no ar desde 30/12/2026, PR 38)
+
+Subaba com todos os envios, por mês e com busca, no mesmo modelo das outras abas da Produção (`docs/meteorologia-producao.md`).
+
 ### Detalhes
 - Enviam: Meteorologia, para informativo, previsão, aviso, tendência, briefing e acumulados; quem lança o Nível de Monitoramento, para as demais.
 - O carrossel da previsão sai como um álbum (até 10 imagens). Texto de até 1.024 caracteres vai na legenda; maior, numa mensagem logo depois. "Mandar o texto junto" pode ser desmarcado.

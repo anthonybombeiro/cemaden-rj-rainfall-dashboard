@@ -42,7 +42,7 @@ export default function ConfirmarCadastro({ codigo, onPronto, onSair }: { codigo
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gray-900 px-4 py-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-14 w-auto" />
+        <img src="/logo-cemadenrj-leve.webp" alt="CEMADEN-RJ" className="h-14 w-auto" />
         <h1 className="text-lg font-bold text-white">Painel Integrado de Monitoramento</h1>
       </div>
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">

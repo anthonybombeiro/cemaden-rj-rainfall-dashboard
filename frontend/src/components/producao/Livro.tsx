@@ -1,19 +1,19 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Clipboard, Eye, EyeOff, Mail, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Clipboard, Eye, EyeOff, Mail, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
+import Historico from "@/components/producao/Historico";
 import PendenciasTecnicas from "@/components/producao/PendenciasTecnicas";
 import RegistrarEnvio from "@/components/producao/RegistrarEnvio";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { AjusteLinha, assuntoLivro, Bloco, comOperadorPadrao, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
+import { AjusteLinha, assuntoLivro, Bloco, comOperadorPadrao, dataCurta, enviarLivro, fetchLivro, fraseEnvio, LinhaLivro, linhasLivro, LivroResposta, OcorrenciaLivre, pendenciasLivro, plantaoAtual, RegistroLivro, salvarLivro, textoLivro, TIPOS_OCORRENCIA } from "@/lib/producaoMet";
 import { SePode } from "@/lib/permissoes";
 
 /** Livro de ocorrências (L.O.) e passagem de plantão. Um registro por turno (07 h → 07 h), em duas seções (07h-19h e 19h-07h), no formato dos e-mails
  * reais da equipe. Informativos, avisos, envios da Idap e marcas do checklist entram sozinhos e continuam entrando depois de salvo; o técnico corrige a
  * hora ou o texto de cada linha, oculta o que não vai e acrescenta as demais. Livros antigos (formato 1) aparecem com o texto como foi salvo. */
-const somaDias = (iso: string, n: number) => new Date(new Date(`${iso}T12:00:00`).getTime() + n * 86_400_000).toLocaleDateString("sv-SE");
-const dataExtenso = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 const VAZIO: RegistroLivro = { plantao: "", operador: "", tecnico_encerra: "", hora_encerra: "07:00", tecnico_inicia: "", hora_inicia: "07:00", ocorrencias: [], texto: "", atualizado_por: "", atualizado_em: "", formato: 2, operador_noite: "", ajustes: {}, observacao: "", texto_enviado: "" };
 const BLOCOS: { id: Bloco; titulo: string }[] = [{ id: "dia", titulo: "07h às 19h" }, { id: "noite", titulo: "19h às 07h" }];
@@ -83,13 +83,16 @@ export default function Livro() {
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState<string | null>(null);
   const [turno, setTurno] = useState<string | undefined>(undefined);
-  const [turnoAtual, setTurnoAtual] = useState<string | null>(null); // data do turno em andamento: limite do controle de datas
+  const [historico, setHistorico] = useState(false);
+  const atual = plantaoAtual();
 
+  const pedido = useRef(0);
   const carregar = useCallback(async () => {
+    const n = ++pedido.current; // trocando de dia rápido, só vale a resposta do último
     try {
       const r = await fetchLivro(turno);
+      if (n !== pedido.current) return;
       setResp(r);
-      if (!turno) setTurnoAtual(r.data);
       const aberto = comOperadorPadrao(r.registro ?? VAZIO, r.usuario_atual, !turno);
       setF(aberto);
       setBase(aberto);
@@ -149,10 +152,14 @@ export default function Livro() {
   // Trocar de data com edição não salva perderia o que foi digitado: confirma antes.
   const sujo = !!resp && editavel(f) !== editavel(base);
   const irPara = (iso: string | undefined) => {
-    if (sujo && !window.confirm("Há alterações não salvas neste turno. Trocar de data mesmo assim?")) return;
-    setSalvo(null);
-    setRegistrando(false);
-    setTurno(iso && iso !== turnoAtual ? iso : undefined);
+    const novo = iso === atual ? undefined : iso;
+    if (novo !== turno) {
+      if (sujo && !window.confirm("Há alterações não salvas neste turno. Trocar de data mesmo assim?")) return;
+      setSalvo(null);
+      setRegistrando(false);
+      setTurno(novo);
+    }
+    setHistorico(false);
   };
   const [registrando, setRegistrando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -185,19 +192,14 @@ ${lista.join("\n")}${jaEnviado}`)) return;
       setEnviando(false);
     }
   };
-  const dataAtual = resp?.data ?? "";
 
   return (
     <div className="mx-auto max-w-4xl space-y-3">
+      <BarraDias rotulo="Plantão de" dia={turno ?? atual} hoje={atual} onIr={irPara} historico={historico} onHistorico={setHistorico} />
+      {historico && <Historico tipo="livro" dica="A busca procura também dentro do texto do livro." onAbrir={(i) => irPara(i.ref.data)} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <h2 className="mr-2 text-sm font-bold">Livro de ocorrências {resp ? `— plantão de ${dataCurta(resp.data)} (07h → 07h)` : ""}</h2>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm sm:ml-auto">
-          <button type="button" aria-label="Turno anterior" disabled={!resp} onClick={() => resp && irPara(somaDias(dataAtual, -1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200 disabled:opacity-40"><ChevronLeft size={16} /></button>
-          <input type="date" value={dataAtual} max={turnoAtual ?? undefined} onChange={(e) => e.target.value && irPara(e.target.value)} className="rounded border border-gray-300 bg-white px-2 py-1" />
-          <button type="button" aria-label="Próximo turno" disabled={!resp || !turnoAtual || dataAtual >= turnoAtual} onClick={() => resp && irPara(somaDias(dataAtual, 1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200 disabled:opacity-40"><ChevronRight size={16} /></button>
-          <button type="button" disabled={!turno} onClick={() => irPara(undefined)} className="rounded border px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-40">Hoje</button>
-        </div>
-        {resp && <p className="w-full text-xs capitalize text-gray-600">{dataExtenso(resp.data)}{turno ? "" : " · turno em andamento"}</p>}
       </div>
       {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
       {resp && (
@@ -285,6 +287,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
         </>
       )}
       {!resp && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { Check, Clipboard, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
+import Historico from "@/components/producao/Historico";
 import IconeTempo from "@/components/producao/IconeTempo";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
@@ -28,6 +30,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [historico, setHistorico] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -48,15 +51,13 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
   }, [periodo]);
 
   const ir = (p: Periodo) => {
-    if (sujo && !window.confirm("Há alterações não validadas. Sair assim mesmo?")) return;
+    if (sujo && !mesmoInstante(p.inicio, periodo.inicio) && !window.confirm("Há alterações não validadas. Sair assim mesmo?")) return;
+    setHistorico(false);
     setOutro(null);
-    setPeriodo(p);
+    setDia(new Date(p.inicio).toLocaleDateString("sv-SE"));
+    if (!mesmoInstante(p.inicio, periodo.inicio)) setPeriodo(p);
   };
-  const irDia = (n: number) => {
-    const d = somarDias(dia, n);
-    setDia(d);
-    ir(horarioFixo(d, new Date(periodo.inicio).getHours() < 12));
-  };
+  const irDia = (d: string | undefined) => ir(horarioFixo(d ?? hoje(), d ? new Date(periodo.inicio).getHours() < 12 : new Date().getHours() < 12));
   const validar = async () => {
     if (!r || !form) return;
     setOcupado(true);
@@ -118,11 +119,10 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
+      <BarraDias rotulo="Dia" dia={dia} hoje={hoje()} max={somarDias(hoje(), 1)} onIr={irDia} historico={historico} onHistorico={setHistorico} />
+      {historico && <Historico tipo="panorama" dica="Só aparecem os panoramas validados." onAbrir={({ ref: x }) => x.inicio && x.fim && ir({ inicio: x.inicio, fim: x.fim })} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" onClick={() => irDia(-1)} className="rounded border px-2 py-1 hover:bg-gray-50">Dia anterior</button>
-        <b>{dataBr(`${dia}T12:00:00`)}</b>
-        <button type="button" disabled={dia >= somarDias(hoje(), 1)} onClick={() => irDia(1)} className="rounded border px-2 py-1 hover:bg-gray-50 disabled:opacity-50">Próximo dia</button>
-        <span className="mx-1 h-4 border-l" />
         {fixos.map((f) => <button key={f.inicio} type="button" onClick={() => ir(f)} className={aba(!outro && mesmoInstante(f.inicio, periodo.inicio))}>{faixaHoras(f.inicio, f.fim)}</button>)}
         {extras.map((x) => <button key={x.inicio} type="button" onClick={() => ir(x)} className={aba(!outro && mesmoInstante(x.inicio, periodo.inicio))}>{dataBr(x.inicio).slice(0, 5)} {faixaHoras(x.inicio, x.fim)}</button>)}
         {!ehFixo && !extras.some((x) => mesmoInstante(x.inicio, periodo.inicio)) && <span className={aba(true)}>{faixaHoras(periodo.inicio, periodo.fim)}</span>}
@@ -153,7 +153,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
       {r && form && (
         <>
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white p-3">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 max-sm:basis-full">
               <h2 className="text-sm font-bold">Panorama meteorológico · {dataBr(r.inicio)}, {faixaHoras(r.inicio, r.fim)}</h2>
               <p className="text-xs text-gray-600">
                 {r.registro ? <b className="text-emerald-700">Validado por {r.registro.por} às {hhmm(r.registro.em)}.</b> : <b className="text-amber-700">Ainda não validado: são os dados do painel.</b>}
@@ -199,6 +199,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

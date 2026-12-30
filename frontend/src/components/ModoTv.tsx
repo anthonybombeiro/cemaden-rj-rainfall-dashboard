@@ -163,7 +163,7 @@ export default function ModoTv() {
       <style>{`html{font-size:max(16px,calc(100vw / 100))} body{background:#0f1b33}`}</style>
       <header className="flex shrink-0 items-center gap-4 bg-[#1f3864] px-6 py-3 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-12 w-auto" />
+        <img src="/logo-cemadenrj-leve.webp" alt="CEMADEN-RJ" className="h-12 w-auto" />
         <div className="min-w-0 flex-1">
           <p className="text-xs uppercase tracking-wider text-blue-200">CEMADEN-RJ · Defesa Civil</p>
           <h1 className="truncate text-2xl font-extrabold leading-tight">{TITULOS[atual]}</h1>

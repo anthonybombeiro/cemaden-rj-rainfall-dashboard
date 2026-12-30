@@ -218,7 +218,7 @@ def _serializa_registro(r: NivelMonitoramentoRegistro) -> dict:
 
 
 class RegistrosNivelView(APIView):
-    """GET /api/monitoramento/registros/?municipio=&nivel=&horas=&limit= — histórico de lançamentos (mais recentes primeiro)."""
+    """GET /api/monitoramento/registros/?municipio=&nivel=&horas=&dia=AAAA-MM-DD&limit= — histórico de lançamentos (mais recentes primeiro)."""
 
     def get(self, request):
         p = request.query_params
@@ -232,6 +232,12 @@ class RegistrosNivelView(APIView):
                 qs = qs.filter(registrado_em__gte=timezone.now() - dt.timedelta(hours=float(v)))
             except ValueError:
                 pass
+        if v := p.get("dia"):
+            try:
+                inicio = timezone.make_aware(dt.datetime.combine(dt.date.fromisoformat(v), dt.time()))
+            except ValueError:
+                return Response({"detail": "dia deve ser AAAA-MM-DD"}, status=400)
+            qs = qs.filter(registrado_em__gte=inicio, registrado_em__lt=inicio + dt.timedelta(days=1))
         try:
             limite = min(int(p.get("limit") or 100), 500)
         except ValueError:
