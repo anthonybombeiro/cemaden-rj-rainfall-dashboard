@@ -9,6 +9,8 @@ Alertas à população enviados pela Idap (SMS e TV) e pelo Defesa Civil Alerta 
 - `sms-2021-a-2025.md` e `sms-2026.md`: SMS, por mês.
 - `cell-broadcast-2025-a-novembro-2026.md` e `cell-broadcast-dezembro-2026.md`: Cell Broadcast, por mês.
 - `simulados-e-recomendacoes.md`: 41 registros fora dos totais (simulados, recomendações e confirmações sem texto).
+- `produtos-da-equipe.md`: tudo o que a equipe produz pelos grupos, com quantidades, modelos e o que já existe no painel.
+- `o-que-falta-no-painel.md`: o que falta fazer ou acertar no painel.
 - `alertas-idap.csv`: os mesmos 908 envios, um por linha (UTF-8, separador `;`).
 
 ## Totais: 908 envios (466 SMS, 141 deles também na TV, e 442 Cell Broadcast)
