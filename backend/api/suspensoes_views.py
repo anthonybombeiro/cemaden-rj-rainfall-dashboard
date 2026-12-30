@@ -34,6 +34,7 @@ def _limpar_caches():
     for chave in CACHES_AFETADOS:
         cache.delete(chave)
     esquecer(CHAVE_CHUVA_ATUAL)
+    esquecer("publico:chuva")
 
 
 def _duracao(valor):

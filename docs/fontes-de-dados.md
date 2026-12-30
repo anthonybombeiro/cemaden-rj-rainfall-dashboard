@@ -451,7 +451,9 @@ alterações, não só o estado atual (`atualizacao_municipio_geo.php` passou
 de 40MB num teste real). O conector (`backend/ingestion/connectors/
 cemaden_rj_alertas.py`) faz parsing em streaming pra não estourar memória
 em hospedagem compartilhada, e guarda só o estado mais recente por
-REDEC/município (nunca o histórico) no modelo `RiskAlert`.
+REDEC/município (nunca o histórico) no modelo `RiskAlert`. O campo `ingested_at`
+(última leitura na fonte) alimenta o aviso "pode estar desatualizado" da aba de
+riscos, depois de 45 min sem leitura.
 
 **Atenção — dado pessoal exposto sem querer, possivelmente:** o endpoint
 por município inclui o nome do funcionário responsável por cada lançamento

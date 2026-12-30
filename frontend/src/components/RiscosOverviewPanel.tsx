@@ -15,6 +15,7 @@ import {
   RiskLevel,
 } from "@/lib/api";
 import ExportMapButton from "@/components/ExportMapButton";
+import RiscoDefasado, { textoRiscoDefasado } from "@/components/RiscoDefasado";
 import RiskChoroplethMap, { RiskMapHandle } from "@/components/RiskChoroplethMap";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 
@@ -152,6 +153,7 @@ export default function RiscosOverviewPanel() {
         <div className="p-6 text-center text-sm text-gray-400">Carregando mapas…</div>
       ) : (
         <>
+          {TIPOS.map((tipo) => <RiscoDefasado key={tipo} redec={dados[tipo].redec} municipio={dados[tipo].municipio} rotulo={RISK_ALERT_TIPO_LABELS[tipo]} />)}
           <div className="grid grid-cols-2 gap-2 landscape:min-h-0 landscape:flex-1 landscape:grid-rows-2">
             {TIPOS.map((tipo) => (
               <div
@@ -178,7 +180,7 @@ export default function RiscosOverviewPanel() {
                       redecAlerts={dados[tipo].redec}
                       municipioAlerts={dados[tipo].municipio}
                       legendaItens={RISK_LEGEND_ITEMS}
-                      atualizadoTexto={`Atualizado em ${new Date().toLocaleDateString("pt-BR")} às ${horaAtualizacao}`}
+                      atualizadoTexto={textoRiscoDefasado(dados[tipo].redec, dados[tipo].municipio) ?? `Atualizado em ${new Date().toLocaleDateString("pt-BR")} às ${horaAtualizacao}`}
                     />
                     <button
                       type="button"

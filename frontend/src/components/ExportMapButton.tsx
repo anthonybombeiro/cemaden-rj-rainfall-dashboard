@@ -103,11 +103,12 @@ export default function ExportMapButton({
     const agora = new Date();
     const stamp = [agora.getFullYear(), pad2(agora.getMonth() + 1), pad2(agora.getDate()), pad2(agora.getHours()), pad2(agora.getMinutes())].join("-");
     const nomeTitulo = `${teste ? "TESTE: " : ""}Monitoramento ${tipo === "meteorologico" ? "da" : "do"} ${titulo}`; // "da Severidade Meteorológica", "do Risco …"
+    const emDia = /^Atualizad/i.test(atualizadoTexto); // senão, é o aviso de risco desatualizado (RiscoDefasado.tsx)
     const dataHora = atualizadoTexto.replace(/^Atualizado em\s*/i, "");
     return {
       titulo: nomeTitulo,
       dataHora,
-      rotuloData: "Atualizado em",
+      rotuloData: emDia ? "Atualizado em" : "Pode estar desatualizado",
       colunas: [],
       linhas: [],
       fonteTexto: teste ? "CEMADEN-RJ - SEDEC · ambiente de teste, sem validade operacional" : "Fonte: CEMADEN-RJ - SEDEC",
@@ -133,7 +134,7 @@ export default function ExportMapButton({
         </div>
       ),
       textoPronto: `*${nomeTitulo}*
-${atualizadoTexto}
+${emDia ? atualizadoTexto : `⚠️ Pode estar desatualizado. ${atualizadoTexto}.`}
 
 ${linhasDeRisco(tipo, redecAlerts, municipioAlerts)}${teste ? "\n\nEm teste, sem validade operacional." : ""}`,
       topo: <ControlesImagem mapa={mapaImagem} nomes={nomes} onNomes={setNomes} />,

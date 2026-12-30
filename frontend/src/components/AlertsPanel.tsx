@@ -14,6 +14,7 @@ import {
   RiskLevel,
 } from "@/lib/api";
 import ExportMapButton from "@/components/ExportMapButton";
+import RiscoDefasado, { textoRiscoDefasado } from "@/components/RiscoDefasado";
 import MonitoramentoPanel from "@/components/MonitoramentoPanel";
 import RiscosOverviewPanel from "@/components/RiscosOverviewPanel";
 import RiskChoroplethMap, { RiskMapHandle, Selecao } from "@/components/RiskChoroplethMap";
@@ -434,9 +435,9 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
                 municipioAlerts={municipioAlerts}
                 legendaItens={RISK_LEGEND_ITEMS}
                 atualizadoTexto={
-                  atualizadoEm
+                  textoRiscoDefasado(redecAlerts, municipioAlerts) ?? (atualizadoEm
                     ? `Atualizado em ${atualizadoEm.toLocaleDateString("pt-BR")} às ${atualizadoEm.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
-                    : "Atualizado agora há pouco"
+                    : "Atualizado agora há pouco")
                 }
               />
               <button
@@ -456,6 +457,8 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
               Não foi possível carregar alertas ({error}).
             </div>
           )}
+
+          <RiscoDefasado redec={redecAlerts} municipio={municipioAlerts} rotulo={RISK_ALERT_TIPO_LABELS[tipo]} />
 
           {loading ? (
             <div className="p-6 text-center text-sm text-gray-400">Carregando alertas…</div>

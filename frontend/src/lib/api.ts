@@ -766,6 +766,8 @@ export type RiskAlert = {
   criado_em: string | null;
   atualizado_em: string | null;
   fonte: string;
+  /** Última vez em que o painel leu este registro na fonte. */
+  ingested_at?: string;
 };
 
 /** Cores oficiais usadas pela própria Defesa Civil-RJ no painel de alertas
