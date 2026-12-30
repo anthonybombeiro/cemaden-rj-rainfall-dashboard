@@ -1474,14 +1474,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr35`.
 - **Pendências:** conferir as execuções seguintes; avisar a Defesa Civil sobre as falhas do endereço.
 
-## 29/12/2026 — Livro: autônomos conforme o canal do envio
+## 29/12/2026 — Livro: autônomos conforme o canal do envio (PR 30, publicado às 22h57)
 
 - **Pedido do usuário (29/12, 3h41):** no registro de envio por SMS, deixar de fora os 44 municípios autônomos no SMS. Antes, a tela usava para todo canal a lista de 3 do Cell Broadcast.
 - **O quê:** em "Registrar envio", o texto de quem fica de fora muda com o canal: lista do SMS para "Idap (SMS)" e "Idap (SMS+TV)", lista do Cell Broadcast para "Cell Broadcast". As duas são editáveis em Produção → Contatos.
 - **Decisão nossa:** "Idap (SMS+TV)" segue a lista do SMS, por sair pela mesma Idap.
 - **Onde:** `core/livro.py`, `api/meteorologia_views.py` (campo novo `autonomos_sms`), `RegistrarEnvio.tsx`, `Livro.tsx`, `lib/producaoMet.ts`. Sem migração. Registros já salvos não mudam.
-- **Verificado:** suíte do servidor em Python 3.9 (388 testes), build do site e tela no navegador, computador e celular: 44 municípios no SMS e no SMS+TV, 3 no Cell Broadcast.
-- **Pendência:** publicar, servidor primeiro e site depois.
+- **Verificado:** suíte do servidor em Python 3.9 (451 testes, já com a `main` fe32262), build do site e tela no navegador, computador e celular: 44 municípios no SMS e no SMS+TV, 3 no Cell Broadcast.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 22h21.
+- **Publicação (29/12):** código do commit 04bcd91, em clone novo. Os 2 arquivos do servidor foram conferidos antes, iguais à `main` fe32262. 22h56, `core/livro.py` e depois `api/meteorologia_views.py`, enviados com nome provisório e renomeados; 22h56 a 22h57, site (165 arquivos, stub só no Suporte). Sem migração; `.env` e crontab não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados, páginas e API pública em 200, `/api/plantao/livro/` e `/api/contatos/` em 403 sem login, texto novo presente e nada novo no registro de erros. A tela com login não foi aberta.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr30-site` primeiro (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr30` depois.
+- **Pendência:** o usuário conferir com login a troca da lista conforme o canal.
 
 ## 29/12/2026 — Cópias antigas de trabalho apagadas do computador do usuário
 
