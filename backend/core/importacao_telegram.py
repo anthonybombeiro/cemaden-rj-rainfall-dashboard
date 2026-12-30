@@ -65,6 +65,8 @@ def reconhecer(m: dict) -> dict | None:
     texto = _texto(m)
     limpo = re.sub(r"[*_]", "", texto)
     postada = _postada(m)
+    if limpo.lstrip().startswith("🎬"):  # roteiro de vídeo sobre a tendência
+        return None
     duvida = ""
     if (b := _BRIEFING.search(limpo[:400])) and "SIMULADO" not in b[1].upper() and "CENÁRIO" in limpo.upper():
         tipo, (numero, ano) = "briefing", _numero(b[1])
@@ -151,6 +153,35 @@ def ler(mensagens: list[dict]) -> tuple[list[dict], list[dict]]:
         if p["numero"] and (not anterior or (anterior["data"], anterior["periodo"]) == turno[1:]):
             por_numero[numero] = p
     return sorted(por_turno.values(), key=lambda x: x["enviado_em"]), duvidas
+
+
+def completar(base: list[dict], outros: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Junta produtos de outro grupo (o da meteorologia tem rascunhos): só entra o que falta na base, por turno e por número, e só com número.
+    Número que aparece em dois turnos do outro grupo é rascunho e versão final: vale o último. O que ficou de fora volta como dúvida."""
+    turnos = {(p["tipo"], p["data"], p["periodo"]): p for p in base}
+    numeros = {(p["tipo"], p["ano"], p["numero"]) for p in base if p["numero"]}
+    novos, duvidas = [], []
+
+    def anotar(p: dict, problema: str) -> None:
+        duvidas.append({"data": timezone.localtime(p["enviado_em"]).strftime("%d/%m/%Y %H:%M"), "produto": _nome(p), "problema": problema})
+
+    ultimos = {(p["tipo"], p["ano"], p["numero"]): p for p in sorted(outros, key=lambda x: x["enviado_em"])}
+    for p in outros:
+        chave = (p["tipo"], p["ano"], p["numero"])
+        if chave in numeros:
+            continue
+        if not p["numero"]:
+            anotar(p, "ficou de fora: veio do outro grupo sem número")
+            continue
+        if ultimos[chave] is not p:
+            anotar(p, f"rascunho: ficou a versão de {timezone.localtime(ultimos[chave]['enviado_em']):%d/%m/%Y %H:%M}")
+            continue
+        ocupado = turnos.get((p["tipo"], p["data"], p["periodo"]))
+        if not ocupado:
+            novos.append(p)
+        else:
+            anotar(p, f"ficou de fora: o turno já é do {_nome(ocupado)}")
+    return sorted([*base, *novos], key=lambda x: x["enviado_em"]), duvidas
 
 
 def lacunas(produtos: list[dict]) -> dict[str, list[int]]:

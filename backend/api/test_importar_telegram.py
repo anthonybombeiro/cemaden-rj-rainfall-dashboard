@@ -81,6 +81,20 @@ class ImportarTelegramTest(Base):
         self.assertIn("Vento à tarde.", produtos[1]["texto"])
         self.assertEqual(sum("guardado junto" in d["problema"] for d in duvidas), 2)
 
+    def test_outro_grupo_so_completa_o_que_falta(self):
+        base = self.ler(msg(local(2026, 1, 5, 17), tend("2/2026", "Oficial.")))[0]
+        outros = self.ler(msg(local(2026, 1, 5, 15), tend("2/2026", "Rascunho.")), msg(local(2026, 1, 15, 16), tend("5/2026", "Rascunho da 5.")), msg(local(2026, 1, 15, 17), tend("5/2026", "Final da 5.")))[0]
+        juntos, duvidas = imp.completar(base, outros)
+        self.assertEqual([(p["numero"], "Oficial." in p["texto"] or "Final da 5." in p["texto"]) for p in juntos], [(2, True), (5, True)])
+        self.assertEqual(duvidas, [])
+        extras = self.ler(msg(local(2025, 12, 28, 10), tend("92/2025", "Rascunho de domingo, com frente fria, muita chuva e vento.")), msg(local(2025, 12, 29, 16), tend("92/2025", "Sol e calor.")), msg(local(2025, 12, 1, 16), tend("", "Solta.").replace("Nº", "")))[0]
+        juntos, duvidas = imp.completar(base, extras)
+        self.assertEqual([p["data"] for p in juntos], [D(2025, 12, 29), D(2026, 1, 5)])
+        self.assertEqual(sorted(d["problema"].split(":")[0] for d in duvidas), ["ficou de fora", "rascunho"])
+        self.assertEqual(self.ler(msg(local(2026, 11, 16, 21), "🎬 Abertura\n" + tend("5/2026")))[0], [])
+        disputa = imp.completar(base, self.ler(msg(local(2026, 1, 5, 18), tend("3/2026")))[0])
+        self.assertEqual((len(disputa[0]), len(disputa[1])), (1, 1))
+
     def test_comando_grava_sem_tocar_no_que_existe(self):
         Briefing.objects.create(data=D(2026, 12, 29), periodo="noite", numero=727, ano=2026)
         ItemPlantao.objects.create(data=D(2026, 12, 28), codigo="briefing_noite", numero=700)
