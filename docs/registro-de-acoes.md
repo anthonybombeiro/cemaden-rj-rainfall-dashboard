@@ -1597,3 +1597,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Observação:** no navegador da conferência, o `sw.js` (aplicativo instalado) não registrou. O arquivo responde 200 e é igual ao que já estava no ar; causa não confirmada.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr43-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir os menus com login, no computador e no celular, e abrir o aplicativo instalado uma vez.
+
+## 30/12/2026 — Conferência do servidor: cron das sirenes mudou de novo, sem pane nova
+
+- **Como:** só leitura do registro de acessos, de 29/12 às 16h43 a 23h28 e de 30/12 às 9h10 a 10h08. Não há dados de 23h29 a 9h10, porque o servidor zerou o registro.
+- **Cron `sync_sirenes`:** de `*/2` passou a rodar a cada 24 min (9h24, 9h48 e 10h00). Mudou entre 23h28 e 9h24. Não consta alteração feita pelo projeto (falta confirmar com o usuário); causa ainda desconhecida. Não foi reaplicado.
+- **Efeito:** pequeno. As sirenes também são atualizadas nas coletas de Niterói e do CEMADEN Nacional, a cada 2 a 3 min. Maior intervalo visto na manhã: 2 min 27 s, com painel aberto.
+- **Erros 5xx:** nenhum depois da pane das 20h25 às 20h42 de 29/12, no período coberto.
+- **`/api/informativos/acompanhamento/`:** 5,7% acima de 10 s na noite de 29/12 (1.527 respostas); 22% na manhã de 30/12, em só 54 respostas. Estimativa pela ordem do registro.
+- **`sync_risk_alerts`:** 8 de 8 execuções certas desde o PR 35. Não foi possível ver a hora da leitura do hidrológico por município, que exige login.
+- **Outro achado:** muitas respostas 403 pela manhã (suspensões, sirenes, alertas), provável painel aberto com a sessão vencida, não confirmado.
+- **Pendências:** a pergunta sobre o cron entrou no texto do chamado à HostGator; medir de novo a rota do acompanhamento.
