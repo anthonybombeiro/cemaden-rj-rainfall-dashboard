@@ -1540,3 +1540,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais aos enviados; páginas públicas e logo leve em 200; Histórico e briefing em 403 sem login; tela de login sem erro; `sw.js` instala; registro de erros sem novidade. As telas com login não foram abertas.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr38-site` primeiro (sem o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr38` depois (`api/urls.py` primeiro).
 - **Pendências:** o usuário abrir o Histórico com login, no computador e no celular. Briefing, Tendência e Panorama começam quase vazios: só guardam o que foi registrado no painel desde 29/12.
+
+## 30/12/2026 — Robô de avisos: mensagem também quando está tudo certo (NÃO publicado)
+
+- **Pedido do usuário (30/12):** receber uma mensagem curta nos dias sem atraso. Antes, o silêncio podia ser "tudo certo" ou "robô parado".
+- **O quê:** previsão no prazo gera uma confirmação por volta das 16h05; previsão concluída entre 16h e 16h30, que antes só ia para o histórico, gera a mensagem de conclusão com o atraso; plantão sem pendência gera "tudo certo" por volta das 7h33. Saem por e-mail e no grupo do Telegram, sem nomes.
+- **Onde:** `core/pontualidade_previsao.py` e `core/fechamento_plantao.py`. Sem migração e sem mudança no site.
+- **Verificado:** testes do servidor.

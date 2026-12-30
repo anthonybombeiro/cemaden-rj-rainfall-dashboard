@@ -2,7 +2,8 @@
 
 Regra: a previsão está concluída com as 11 REDECs e o texto geral do estado (a mesma da faixa do painel). O prazo é 16 h, hora em que a faixa
 aparece. Roda de carona no cron (`verificar`, idempotente):
-  · 16h30: primeiro aviso, com o motivo; · 18h: segundo aviso, se ainda faltar; · na conclusão: mensagem de encerramento, se houve aviso.
+  · 16h30: primeiro aviso, com o motivo; · 18h: segundo aviso, se ainda faltar; · na conclusão: mensagem de encerramento, com o atraso.
+Se ela saiu no prazo, manda uma confirmação logo depois das 16h: assim, um dia sem nenhuma mensagem quer dizer que o robô parou.
 O motivo sai do que o painel registra: adiamentos ("Lembrar em 30 min"), presença no dia e o que já foi lançado. O robô não altera a previsão."""
 
 from __future__ import annotations
@@ -152,6 +153,14 @@ def _encerrar(p: PrevisaoPontualidade, agora: dt.datetime, config: ConfiguracaoP
     return enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída, com {atraso} de atraso", texto, texto)
 
 
+def _confirmar(p: PrevisaoPontualidade, agora: dt.datetime, config: ConfiguracaoPontualidade) -> bool:
+    """Mensagem curta de que a previsão saiu no prazo. Usa o mesmo campo do encerramento: é a última mensagem do dia."""
+    dia, quando = p.data_previsao.strftime("%d/%m"), timezone.localtime(p.concluida_em)
+    na_vespera = quando.date() == p.data_previsao - dt.timedelta(days=1)
+    texto = f"A previsão de {dia} foi concluída no painel {'às ' + _hora(quando) if na_vespera else quando.strftime('em %d/%m às %Hh%M')}. O prazo era 16h."
+    return enviar_uma_vez(p, "encerramento_em", agora, config, f"Previsão de {dia} concluída no prazo", texto, texto)
+
+
 def verificar(agora: dt.datetime | None = None) -> str | None:
     """Uma passada do robô. Devolve um resumo do que fez, ou None se não havia nada a fazer."""
     agora = agora or timezone.now()
@@ -196,9 +205,13 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
                     if enviar_uma_vez(p, campo, agora, config, titulo, inicio + p.detalhe, f"{inicio}{p.get_motivo_display()}."):
                         feitos.append(f"{amanha}: {campo}")
 
-    # Encerramento (refeito na próxima passada se o e-mail falhar), só para quem recebeu um aviso.
-    recentes = PrevisaoPontualidade.objects.filter(situacao=Situacao.ATRASADA, encerramento_em__isnull=True, data_previsao__gte=hoje)
+    # Última mensagem do dia (refeita na próxima passada se o envio falhar). Sem aviso antes, só vale na véspera: depois já não é novidade.
+    recentes = PrevisaoPontualidade.objects.filter(
+        situacao__in=(Situacao.ATRASADA, Situacao.NO_PRAZO), encerramento_em__isnull=True, data_previsao__gte=hoje
+    )
     for p in recentes:
-        if (p.aviso_em or p.reforco_em) and _encerrar(p, agora, config):
+        if not (p.aviso_em or p.reforco_em) and p.data_previsao != amanha:
+            continue
+        if (_encerrar if p.situacao == Situacao.ATRASADA else _confirmar)(p, agora, config):
             feitos.append(f"{p.data_previsao}: encerramento")
     return "; ".join(feitos) or None

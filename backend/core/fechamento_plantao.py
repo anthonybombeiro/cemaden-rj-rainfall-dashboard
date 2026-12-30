@@ -1,5 +1,6 @@
 """Robô do fechamento do plantão: às 07h30, confere o turno da meteorologia que terminou às 07 h (07 h → 07 h) e manda UM aviso se o livro de
-ocorrências (L.O.) não foi enviado pelo painel ou se o checklist ficou incompleto ou atrasado. Se o L.O. sair depois, avisa que saiu.
+ocorrências (L.O.) não foi enviado pelo painel ou se o checklist ficou incompleto ou atrasado. Se o L.O. sair depois, avisa que saiu. Se estiver
+tudo certo, manda uma confirmação curta: assim, um dia sem nenhuma mensagem quer dizer que o robô parou.
 
 Um aviso só por turno, de propósito: o checklist tem mais de 20 itens e um e-mail por item viraria ruído. Itens condicionais (só se a situação
 ocorrer) não contam. Roda de carona no cron (`verificar`, idempotente)."""
@@ -99,6 +100,11 @@ def verificar(agora: dt.datetime | None = None) -> str | None:
         ) + ([f"{len(f.marcados_tarde)} com atraso"] if f.marcados_tarde else [])
         if problemas and not f.aviso_em and enviar_uma_vez(f, "aviso_em", agora, config, f"Plantão de {data:%d/%m}: " + ", ".join(problemas), f.detalhe, _resumo(f)):
             feitos.append(f"{data}: aviso")
+        # `<= conferido_em`: um L.O. enviado depois da conferência não vira "tudo certo".
+        if not problemas and not f.aviso_em and f.livro_enviado_em <= f.conferido_em:
+            texto = f"No plantão de {data:%d/%m}, o livro de ocorrências foi enviado pelo painel e o checklist foi marcado por completo, no horário."
+            if enviar_uma_vez(f, "aviso_em", agora, config, f"Plantão de {data:%d/%m}: tudo certo", texto, texto):
+                feitos.append(f"{data}: tudo certo")
 
     # L.O. que saiu depois da conferência.
     desde = local.date() - dt.timedelta(days=DIAS_ENCERRAMENTO)
