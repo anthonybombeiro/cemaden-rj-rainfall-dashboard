@@ -1540,3 +1540,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais aos enviados; páginas públicas e logo leve em 200; Histórico e briefing em 403 sem login; tela de login sem erro; `sw.js` instala; registro de erros sem novidade. As telas com login não foram abertas.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr38-site` primeiro (sem o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr38` depois (`api/urls.py` primeiro).
 - **Pendências:** o usuário abrir o Histórico com login, no computador e no celular. Briefing, Tendência e Panorama começam quase vazios: só guardam o que foi registrado no painel desde 29/12.
+
+## 30/12/2026 — Nomes em "Muito alto" e "todos" nos mapas de risco, e Compartilhar em Produção → Nível de Monitoramento (não publicado)
+
+- **Pedido do usuário (30/12, 2h18):** nos mapas de risco, poder mostrar os nomes dos municípios em risco muito alto e os de todos; e ter o botão Compartilhar em Produção → Nível de Monitoramento, principalmente depois de registrar um NM.
+- **Nomes:** o botão que trocava a cada clique virou uma lista com todas as opções à vista: sem nomes, Muito alto (só ele, nova), Alto e muito alto, Moderado ou mais, todos. "Alto+" e "Moderado+" já incluíam o muito alto, mas o rótulo não deixava isso claro. As mesmas opções estão na imagem compartilhada. No celular, a lista ocupa uma linha própria abaixo do mapa.
+- **Compartilhar o NM:** botão no alto da tela da Produção e também na mensagem de registro concluído. É a mesma janela de Alertas → Nível de Monitoramento (duas imagens, texto e Telegram). Antes de abrir, o nível é buscado de novo no servidor, para a imagem trazer o que acabou de ser registrado; se a busca falhar, a janela não abre e o erro aparece.
+- **Onde:** `RiskChoroplethMap.tsx`, `mapa/zoomSvg.tsx`, `ProducaoPanel.tsx`, `monitoramento/LancarNivel.tsx`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: quantidade de nomes em cada opção, registro simulado e imagem aberta em seguida já com o nível novo. Nenhum NM foi registrado de verdade.
+- **Pendências:** autorização do usuário para publicar.

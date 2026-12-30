@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import BotaoCompartilhar from "@/components/BotaoCompartilhar";
 import {
   corTextoSobre,
   decidirNivel,
@@ -70,12 +71,15 @@ export default function LancarNivel({
   pre,
   onRegistrado,
   onLimpar,
+  onCompartilhar,
 }: {
   dados: NiveisResposta;
   selecionados: string[];
   pre: PreLancamento | null;
   onRegistrado: () => void;
   onLimpar: () => void;
+  /** Abre a imagem do NM já com o que acabou de ser registrado. */
+  onCompartilhar: () => void;
 }) {
   const [f, setF] = useState<Estado>(VAZIO);
   const [enviando, setEnviando] = useState(false);
@@ -379,7 +383,12 @@ export default function LancarNivel({
           {erros.map((t) => <li key={t}>• {t}</li>)}
         </ul>
       )}
-      {ok && <p className="rounded-md border border-green-200 bg-green-50 p-2 text-xs font-medium text-green-800" role="status">{ok}</p>}
+      {ok && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-green-200 bg-green-50 p-2 text-xs font-medium text-green-800" role="status">
+          <span>{ok}</span>
+          <BotaoCompartilhar onClick={onCompartilhar} title="Gerar as imagens e o texto do Nível de Monitoramento já atualizado" className="py-1.5" />
+        </div>
+      )}
 
       <button
         type="button"
