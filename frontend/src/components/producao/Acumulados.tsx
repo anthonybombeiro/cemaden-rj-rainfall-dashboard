@@ -6,6 +6,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import {
   Acumulados as Dados, devolverAPublicacao, fetchAcumulados, fetchRetiradas, fmtMm, paraInputLocal, RetiradaAcumulado, textoAcumulados, tirarDaPublicacao, tituloAcumulados,
 } from "@/lib/producaoMet";
+import BarraDias from "@/components/producao/BarraDias";
+import Historico from "@/components/producao/Historico";
 import { usePode } from "@/lib/permissoes";
 
 /** Arte e tabela dos 10 maiores acumulados em 24 h, um por município, com a janela terminando às 06 h (padrão: a última 06 h). Dado suspeito: "Tirar da
@@ -41,11 +43,20 @@ function Registro() {
   );
 }
 
+const BASE = "06:00"; // a tabela da equipe fecha às 06 h
+/** Dia da última tabela fechada: antes das 06 h ainda é a de ontem. */
+const diaDaTabela = () => new Date(Date.now() - 6 * 3_600_000).toLocaleDateString("sv-SE");
+const hojeCivil = () => new Date().toLocaleDateString("sv-SE");
+
 export default function Acumulados() {
   const edita = usePode("meteorologia");
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [ref, setRef] = useState<string>("");
+  const [hora, setHora] = useState(BASE);
+  const [historico, setHistorico] = useState(false);
+  const hoje = diaDaTabela();
+  const [dia, setDia] = useState(hoje);
+  const pedido = useRef(0);
   const [copiado, setCopiado] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [entraram, setEntraram] = useState<Set<number>>(new Set());
@@ -54,22 +65,32 @@ export default function Acumulados() {
   const [mudancas, setMudancas] = useState(0);
 
   const carregar = useCallback(async (r?: string) => {
+    const n = ++pedido.current; // trocando de dia rápido, só vale a resposta do último
     setCarregando(true);
     try {
       const d = await fetchAcumulados(r || undefined);
+      if (n !== pedido.current) return;
       // mesma janela recalculada (tirou ou devolveu uma estação): marca quem entrou na lista
       const antes = anterior.current;
       setEntraram(new Set(antes && antes.ref === d.ref ? d.itens.map((i) => i.station_id).filter((x) => !antes.itens.some((a) => a.station_id === x)) : []));
       anterior.current = d;
       setDados(d);
-      setRef((atual) => (r ? atual : paraInputLocal(d.ref)));
+      const [d0, h0] = paraInputLocal(d.ref).split("T");
+      setDia(d0);
+      setHora(h0);
       setErro(null);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Falha ao carregar os acumulados.");
+      if (n === pedido.current) setErro(e instanceof Error ? e.message : "Falha ao carregar os acumulados.");
     } finally {
-      setCarregando(false);
+      if (n === pedido.current) setCarregando(false);
     }
   }, []);
+  const irPara = (d: string | undefined) => {
+    setHistorico(false);
+    setDia(d ?? hoje);
+    setHora(BASE);
+    carregar(d && `${d}T${BASE}`);
+  };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     carregar();
@@ -106,19 +127,22 @@ export default function Acumulados() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
+      <BarraDias rotulo="Dia" dia={dia} hoje={hoje} max={hojeCivil()} onIr={irPara} historico={historico} onHistorico={setHistorico}>
+        <label className="flex items-center gap-1.5">até as
+          <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="h-9 rounded border border-gray-300 px-2 text-sm sm:h-8" />
+        </label>
+        <button type="button" onClick={() => carregar(`${dia}T${hora || BASE}`)} className="inline-flex h-9 items-center gap-1 rounded border border-gray-300 px-3 font-semibold hover:bg-gray-50 disabled:opacity-60 sm:h-8" disabled={carregando}>
+          <RefreshCw size={13} className={carregando ? "animate-spin" : ""} /> Calcular
+        </button>
+      </BarraDias>
+      {historico && <Historico tipo="acumulados" dica="Dias em que a tabela foi marcada no checklist. Ao abrir, o painel recalcula com as leituras guardadas. Os outros dias abrem pela data, na barra acima." onAbrir={(i) => irPara(i.ref.data)} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       <div className="flex flex-wrap items-end gap-2">
         <div>
           <h2 className="text-sm font-bold">Principais acumulados em 24 h</h2>
-          <p className="text-[11px] text-gray-500">Um município por linha (a estação de maior valor). A janela termina na hora escolhida (padrão: 06 h).</p>
+          <p className="text-[11px] text-gray-500">Um município por linha (a estação de maior valor). São as 24 h até a hora escolhida (padrão: 06 h).</p>
         </div>
-        <label className="ml-auto text-xs">
-          Janela termina em
-          <input type="datetime-local" value={ref} onChange={(e) => setRef(e.target.value)} className="ml-1 rounded border border-gray-300 px-2 py-1" />
-        </label>
-        <button type="button" onClick={() => carregar(ref)} className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-semibold hover:bg-gray-50" disabled={carregando}>
-          <RefreshCw size={13} className={carregando ? "animate-spin" : ""} /> Calcular
-        </button>
-        <button type="button" onClick={copiar} disabled={!dados} className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-semibold hover:bg-gray-50">
+        <button type="button" onClick={copiar} disabled={!dados} className="ml-auto inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-semibold hover:bg-gray-50">
           {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
         </button>
       </div>
@@ -198,6 +222,7 @@ export default function Acumulados() {
         </div>
       )}
       {!dados && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
+      </div>
     </div>
   );
 }

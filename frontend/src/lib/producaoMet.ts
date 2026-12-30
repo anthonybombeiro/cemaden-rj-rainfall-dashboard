@@ -29,6 +29,8 @@ export const dataCurta = (iso: string) => {
   const [a, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${a.slice(2)}`;
 };
+/** Data em que começou o plantão em andamento: ele vai das 07 h às 07 h. */
+export const plantaoAtual = () => new Date(Date.now() - 7 * 3_600_000).toLocaleDateString("sv-SE");
 /** Valor para <input type="datetime-local"> (hora local do navegador). */
 export const paraInputLocal = (iso: string | null | undefined) => {
   if (!iso) return "";
@@ -130,6 +132,7 @@ export type AvisoMet = {
 };
 export type EntradaAviso = Partial<Pick<AvisoMet, "vigencia_inicio" | "vigencia_fim" | "regioes" | "sistemas" | "icones" | "texto" | "resumo" | "sms_texto" | "tv_texto" | "idap_enviado" | "idap_municipios" | "idap_protocolo">>;
 export const fetchAvisosMet = (ano?: number) => getJson<{ avisos: AvisoMet[] }>(`/avisos-meteorologicos/${ano ? `?ano=${ano}` : ""}`).then((r) => r.avisos);
+export const fetchAvisoMet = (id: number) => getJson<AvisoMet>(`/avisos-meteorologicos/${id}/`);
 export const criarAvisoMet = (d: EntradaAviso) => enviar<AvisoMet>("/avisos-meteorologicos/", "POST", d);
 export const salvarAvisoMet = (id: number, d: EntradaAviso) => enviar<AvisoMet>(`/avisos-meteorologicos/${id}/`, "PATCH", d);
 export const acaoAvisoMet = (id: number, acao: "emitir" | "cancelar" | "reabrir", motivo?: string) => enviar<AvisoMet>(`/avisos-meteorologicos/${id}/${acao}/`, "POST", { motivo });

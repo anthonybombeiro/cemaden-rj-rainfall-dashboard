@@ -3,16 +3,18 @@
 import { Check, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
 import BarraProduto from "@/components/producao/BarraProduto";
+import Historico from "@/components/producao/Historico";
 import MapaRiscoBriefing from "@/components/producao/MapaRiscoBriefing";
 import { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
 import {
-  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES, somarDias,
+  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES,
   textoBriefing, validarParte,
 } from "@/lib/briefing";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Area as AreaDeAcesso, usePermissoes } from "@/lib/permissoes";
-import { hhmm } from "@/lib/producaoMet";
+import { hhmm, plantaoAtual } from "@/lib/producaoMet";
 
 /** Briefing das 06 h e das 18 h: reúne o panorama do meteorologista e o que está valendo nas 12 h seguintes (ressaca, avisos, riscos de moderado para
  * cima, rios em transbordo). Cada área confere e valida a sua parte; as outras não são tocadas. Enquanto ninguém valida, a parte acompanha o painel. */
@@ -37,6 +39,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
   const [numeroNovo, setNumeroNovo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [historico, setHistorico] = useState(false);
   const pedido = useRef(0);
 
   const carregar = useCallback(async () => {
@@ -57,8 +60,12 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
     return intervaloVisivel(carregar, 120_000); // as outras áreas podem estar validando ao mesmo tempo
   }, [carregar]);
 
-  const trocar = (p: Periodo, d: string | undefined) => {
+  const atual = plantaoAtual();
+  const trocar = (p: Periodo, dia: string | undefined) => {
+    const d = dia === atual ? undefined : dia;
+    if (p === periodo && d === data) return setHistorico(false);
     if ((Object.keys(rascunho).length || numeroNovo !== null) && !window.confirm("Há alterações não validadas. Sair assim mesmo?")) return;
+    setHistorico(false);
     setR(null);
     setRascunho({});
     setNumeroNovo(null);
@@ -119,20 +126,18 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        {(["dia", "noite"] as const).map((x) => (
-          <button key={x} type="button" onClick={() => x !== periodo && trocar(x, data)} className={`rounded border px-3 py-1 font-semibold ${x === periodo ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>
+      <BarraDias
+        rotulo="Plantão de" dia={data ?? atual} hoje={atual} onIr={(d) => trocar(periodo, d)} historico={historico} onHistorico={setHistorico}
+        detalhe={r?.periodo === "dia" && <>Sai em <b>{dataLonga(diaDoBriefing(r.data, r.periodo))}</b>, no fim do plantão de {dataLonga(r.data)}.</>}
+      >
+        {(["noite", "dia"] as const).map((x) => (
+          <button key={x} type="button" aria-pressed={x === periodo} onClick={() => trocar(x, data)} className={`h-9 rounded border px-3 font-semibold sm:h-8 ${x === periodo ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>
             {x === "noite" ? "Noite (18h)" : "Manhã (06h)"}
           </button>
         ))}
-        {r && (
-          <>
-            <span className="text-gray-600">Sai em <b>{dataLonga(diaDoBriefing(r.data, r.periodo))}</b> · turno de {dataLonga(r.data)}</span>
-            <button type="button" onClick={() => trocar(periodo, somarDias(r.data, -1))} className="ml-auto rounded border px-2 py-1 hover:bg-gray-50">Turno anterior</button>
-            {data && <button type="button" onClick={() => trocar(periodo, undefined)} className="rounded border px-2 py-1 hover:bg-gray-50">Turno atual</button>}
-          </>
-        )}
-      </div>
+      </BarraDias>
+      {historico && <Historico tipo="briefing" onAbrir={(i) => trocar(i.ref.periodo ?? "noite", i.ref.data)} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
       {!r && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
       {r && (
@@ -205,6 +210,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

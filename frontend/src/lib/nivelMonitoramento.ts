@@ -107,10 +107,11 @@ export type EntradaRegistro = {
 };
 
 export const fetchNiveis = () => getJson<NiveisResposta>("/monitoramento/niveis/");
-export const fetchRegistrosNivel = (p: { municipio?: string; horas?: number; limit?: number } = {}) => {
+export const fetchRegistrosNivel = (p: { municipio?: string; horas?: number; dia?: string; limit?: number } = {}) => {
   const q = new URLSearchParams();
   if (p.municipio) q.set("municipio", p.municipio);
   if (p.horas) q.set("horas", String(p.horas));
+  if (p.dia) q.set("dia", p.dia);
   q.set("limit", String(p.limit ?? 100));
   return getJson<RegistroNivel[]>(`/monitoramento/registros/?${q}`);
 };

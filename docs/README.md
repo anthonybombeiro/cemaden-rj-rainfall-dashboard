@@ -19,7 +19,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `contatos-defesas-civis.md` | Contatos das Defesas Civis: cifra, quem lê e edita, conferência trimestral, autonomia no SMS e no Cell Broadcast, publicação |
 | `robo-de-avisos.md` | Robô de avisos por e-mail e Telegram: previsão atrasada (com o motivo) e fechamento do plantão (livro de ocorrências e checklist) |
 | `floodhub.md` | Google Flood Hub: chave, dados, aba/mapa/detalhe, validação e alerta informativo |
-| `meteorologia-producao.md` | Produção da Meteorologia: plantão, checklist, livro de ocorrências, aviso, acumulados; migrações e testes |
+| `meteorologia-producao.md` | Produção da Meteorologia: plantão, checklist, livro de ocorrências, aviso, acumulados; dias anteriores e Histórico; peso das páginas; migrações e testes |
 | `livro-ocorrencias-base-conhecimento.md` | Livro de ocorrências: levantamento dos 27 e-mails reais da equipe (04/11/2026) |
 | `lista-de-tarefas.md` | Lista de tarefas do painel: o que está feito, o que falta e o que depende de decisão |
 | `resumo-24h.md` | Aba Resumo 24h: acontecimentos, Top 10, previsão × observado e cidades com chuva/rajada |

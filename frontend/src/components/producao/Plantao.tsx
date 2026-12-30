@@ -1,11 +1,13 @@
 "use client";
 
 import { Check, Circle, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
+import Historico from "@/components/producao/Historico";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
-import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem } from "@/lib/producaoMet";
+import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem, plantaoAtual } from "@/lib/producaoMet";
 import { usePode } from "@/lib/permissoes";
 
 export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
@@ -20,10 +22,15 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
   const [turno, setTurno] = useState<string | undefined>(undefined);
+  const [historico, setHistorico] = useState(false);
 
+  const pedido = useRef(0);
   const carregar = useCallback(async () => {
+    const n = ++pedido.current; // trocando de dia rápido, só vale a resposta do último
     try {
-      setDados(await fetchChecklist(turno));
+      const d = await fetchChecklist(turno);
+      if (n !== pedido.current) return;
+      setDados(d);
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao carregar o checklist.");
@@ -59,10 +66,17 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
   };
   const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", briefing_noite: "briefing", briefing_dia: "briefing", tendencia: "tendencia", passagem: "livro" };
   const feitos = dados?.itens.filter((i) => i.feito).length ?? 0;
-  const diaAnterior = (iso: string) => new Date(new Date(`${iso}T12:00:00`).getTime() - 86_400_000).toLocaleDateString("sv-SE");
+  const atual = plantaoAtual();
+  const irPara = (dia: string | undefined) => {
+    setHistorico(false);
+    setTurno(dia === atual ? undefined : dia);
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
+      <BarraDias rotulo="Plantão de" dia={turno ?? atual} hoje={atual} onIr={irPara} historico={historico} onHistorico={setHistorico} />
+      {historico && <Historico tipo="plantao" dica="Plantões com alguma marca no checklist." onAbrir={(i) => irPara(i.ref.data)} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       <FaixaLimiares />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold">
@@ -73,21 +87,9 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
             </span>
           )}
         </h2>
-        <span className="flex gap-1.5 text-xs">
-          {dados && (
-            <button type="button" onClick={() => setTurno(diaAnterior(dados.data))} className="rounded border px-2 py-1 hover:bg-gray-50">
-              Turno anterior
-            </button>
-          )}
-          {turno && (
-            <button type="button" onClick={() => setTurno(undefined)} className="rounded border px-2 py-1 hover:bg-gray-50">
-              Turno atual
-            </button>
-          )}
           <button type="button" onClick={carregar} className="rounded border p-1 hover:bg-gray-50" aria-label="Atualizar">
             <RefreshCw size={14} />
           </button>
-        </span>
       </div>
       {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
       {dados && dados.pendencias_anteriores.length > 0 && (
@@ -144,6 +146,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
         })}
       </ol>
       {!dados && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
+      </div>
     </div>
   );
 }

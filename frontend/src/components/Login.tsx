@@ -33,7 +33,7 @@ export default function Login({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gray-900 px-4 py-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-14 w-auto" />
+        <img src="/logo-cemadenrj-leve.webp" alt="CEMADEN-RJ" className="h-14 w-auto" />
         <div>
           <h1 className="text-lg font-bold text-white">Painel Integrado de Monitoramento</h1>
           <p className="text-sm text-gray-400">CEMADEN-RJ / SEDEC</p>

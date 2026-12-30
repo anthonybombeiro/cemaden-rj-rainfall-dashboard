@@ -451,6 +451,9 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [arte, setArte] = useState<Detalhe | null>(null);
+  const [busca, setBusca] = useState("");
+  const simples = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const visiveis = (lista ?? []).filter((i) => simples([`${i.numero}/${i.ano}`, i.emitido_em ? fmtDataHora(i.emitido_em) : "", ...i.regioes.map(nomeRegiao)].join(" ")).includes(simples(busca.trim())));
   useEffect(() => {
     const q: Record<string, string> = { ano: String(ano), limite: "300" };
     if (estado) q.estado = estado;
@@ -488,6 +491,9 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
         <label className="flex flex-col gap-0.5">Região
           <select value={regiao} onChange={(e) => setRegiao(e.target.value)} className="rounded border border-gray-300 px-1.5 py-1"><option value="">Todas</option>{REGIOES_ORDEM.map((r) => <option key={r} value={r}>{nomeRegiao(r)}</option>)}</select>
         </label>
+        <label className="flex flex-col gap-0.5">Buscar
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Número, data ou região" className="rounded border border-gray-300 px-2 py-1" />
+        </label>
         <a href={urlExportar(ano)} className="rounded border border-gray-300 bg-white px-3 py-1.5 font-medium hover:bg-gray-50">Exportar CSV</a>
       </div>
       {est && <p className="text-xs text-gray-600">{est.total} informativo(s) em {est.ano} (sem cancelados){Object.keys(est.por_regiao).length ? " · mais citadas: " + Object.entries(est.por_regiao).sort((a, b) => b[1].informativos - a[1].informativos).slice(0, 3).map(([r, v]) => `${nomeRegiao(r)} (${v.informativos})`).join(", ") : ""}</p>}
@@ -498,19 +504,19 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
           <button type="button" onClick={() => setErro(null)} className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50">Fechar</button>
         </p>
       )}
-      {!lista ? <p className="text-gray-500">Carregando…</p> : lista.length === 0 ? <p className="text-gray-500">Nenhum informativo com esses filtros.</p> : (
+      {!lista ? <p className="text-gray-500">Carregando…</p> : visiveis.length === 0 ? <p className="text-gray-500">Nenhum informativo com esses filtros.</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-left text-xs">
-            <thead className="border-b text-gray-500"><tr><th className="py-1.5 pr-2">Nº</th><th className="pr-2">Data/hora</th><th className="pr-2">Estado</th><th className="pr-2">Regiões</th><th className="pr-2">SMS</th><th /></tr></thead>
-            <tbody>
-              {lista.map((i) => (
-                <tr key={i.id} className="border-b border-gray-100">
-                  <td className="py-1.5 pr-2 font-medium">{i.numero}/{i.ano}</td>
+          <table className="w-full text-left text-xs max-sm:block sm:min-w-[34rem]">
+            <thead className="border-b text-gray-500 max-sm:hidden"><tr><th className="py-1.5 pr-2">Nº</th><th className="pr-2">Data/hora</th><th className="pr-2">Estado</th><th className="pr-2">Regiões</th><th className="pr-2">SMS</th><th /></tr></thead>
+            <tbody className="max-sm:block">
+              {visiveis.map((i) => (
+                <tr key={i.id} className="border-b border-gray-100 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-y-1 max-sm:py-2">
+                  <td className="py-1.5 pr-2 font-medium max-sm:py-0 max-sm:text-sm max-sm:font-bold">{i.numero}/{i.ano}</td>
                   <td className="pr-2">{i.emitido_em ? fmtDataHora(i.emitido_em) : "—"}</td>
                   <td className="pr-2"><span className={`rounded px-1.5 py-0.5 ${ESTADO[i.estado].cor}`}>{ESTADO[i.estado].rotulo}</span></td>
-                  <td className="pr-2">{i.regioes.length ? i.regioes.map(nomeRegiao).join(", ") : "—"}</td>
-                  <td className="pr-2">{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
-                  <td className="whitespace-nowrap text-right">
+                  <td className="pr-2 max-sm:w-full">{i.regioes.length ? i.regioes.map(nomeRegiao).join(", ") : "—"}</td>
+                  <td className="pr-2 max-sm:w-full"><span className="text-gray-500 sm:hidden">SMS: </span>{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
+                  <td className="whitespace-nowrap text-right max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1">
                     <button type="button" onClick={() => onAbrir(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Abrir</button>
                     {i.telegram_configurado && i.estado === "enviado" && <SePode area="meteorologia"><button type="button" onClick={() => abrirArte(i)} title={i.telegram_enviado ? `Último envio ao Telegram: ${fmtDataHora(i.telegram_enviado.em)}, por ${i.telegram_enviado.por}` : "Abrir a imagem do informativo para enviar ao grupo do Telegram"} className="mr-1 rounded border border-sky-300 px-2 py-1 text-sky-800 hover:bg-sky-50">{ehReenvio(i) ? "Reenviar ao Telegram" : "Enviar ao Telegram"}</button></SePode>}
                     <SePode area="meteorologia"><button type="button" onClick={() => duplicar(i.id)} className="mr-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">Duplicar</button></SePode>

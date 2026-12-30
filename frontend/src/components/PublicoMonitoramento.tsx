@@ -39,7 +39,7 @@ export default function PublicoMonitoramento() {
       <header className="bg-[#1f3864] text-white">
         <div className="mx-auto flex w-full max-w-[120rem] flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-6 xl:px-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-9 w-auto self-start sm:h-10" />
+          <img src="/logo-cemadenrj-leve.webp" alt="CEMADEN-RJ" className="h-9 w-auto self-start sm:h-10" />
           <div className="min-w-0 sm:flex-1">
             <h1 className="text-base font-extrabold leading-tight sm:text-xl">Painel Integrado de Monitoramento do Estado do Rio de Janeiro</h1>
             <p className="text-xs text-blue-100">CEMADEN-RJ · Defesa Civil RJ · PLANCON 2026/2027</p>

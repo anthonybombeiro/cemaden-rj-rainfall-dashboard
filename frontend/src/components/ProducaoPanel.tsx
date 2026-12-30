@@ -1,12 +1,13 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Etiqueta from "@/components/monitoramento/Etiqueta";
 import GuiaPlantao from "@/components/monitoramento/GuiaPlantao";
 import LancarNivel, { PreLancamento } from "@/components/monitoramento/LancarNivel";
 import MapaNiveis from "@/components/monitoramento/MapaNiveis";
+import { SeletorDia } from "@/components/producao/BarraDias";
 import { API_BASE_URL } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { AutomacaoNm, ESCALA_NM, fetchAutomacaoNm, fetchNiveis, fetchRegistrosNivel, fetchSugestoes, fmtDataHora, NiveisResposta, NIVEIS_NM, RegistroNivel, Sugestao } from "@/lib/nivelMonitoramento";
@@ -14,6 +15,9 @@ import { AreaEdicao, usePode } from "@/lib/permissoes";
 
 type Sub = "lancar" | "pendencias" | "historico" | "suporte";
 
+const LIMITE_HIST = 300;
+const hojeIso = () => new Date().toLocaleDateString("sv-SE");
+const semAcento = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const ROTULO_TIPO: Record<Sugestao["tipo"], string> = {
   risco_tecnico: "Risco técnico acima do nível",
   cota_hidrologica: "Cota do rio acima do nível",
@@ -34,12 +38,16 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
   const [auto, setAuto] = useState<AutomacaoNm | null>(null);
   const [aplicando, setAplicando] = useState(false);
   const [registros, setRegistros] = useState<RegistroNivel[] | null>(null);
+  const [erroHist, setErroHist] = useState<string | null>(null);
   const [sub, setSub] = useState<Sub>("lancar");
   const [selecionados, setSelecionados] = useState<string[]>(selecaoInicial);
   const [pre, setPre] = useState<PreLancamento | null>(null);
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState("");
-  const [filtroHist, setFiltroHist] = useState<"24h" | "7d" | "sel">("24h");
+  const [filtroHist, setFiltroHist] = useState<"24h" | "7d" | "sel" | "dia">("24h");
+  const [diaHist, setDiaHist] = useState(hojeIso);
+  const [buscaHist, setBuscaHist] = useState("");
+  const pedidoHist = useRef(0);
 
   const carregar = useCallback(async () => {
     try {
@@ -58,12 +66,16 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
   }, [carregar]);
 
   const carregarHist = useCallback(async () => {
+    const n = ++pedidoHist.current; // trocando de dia rápido, só vale a resposta do último
+    setRegistros(null);
+    setErroHist(null);
     try {
-      setRegistros(await fetchRegistrosNivel({ horas: filtroHist === "7d" ? 168 : filtroHist === "24h" ? 24 : undefined, limit: 200 }));
-    } catch {
-      setRegistros([]);
+      const l = await fetchRegistrosNivel({ horas: filtroHist === "7d" ? 168 : filtroHist === "24h" ? 24 : undefined, dia: filtroHist === "dia" ? diaHist : undefined, limit: LIMITE_HIST });
+      if (n === pedidoHist.current) setRegistros(l);
+    } catch (e) {
+      if (n === pedidoHist.current) setErroHist(e instanceof Error ? e.message : "Falha ao carregar o histórico.");
     }
-  }, [filtroHist]);
+  }, [filtroHist, diaHist]);
   useEffect(() => {
     if (sub === "historico") carregarHist();
   }, [sub, carregarHist]);
@@ -92,7 +104,8 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
   if (!dados) return <div className="p-6 text-center text-sm text-gray-500">{erro ? `Não foi possível carregar a Produção (${erro}).` : "Carregando…"}</div>;
 
   const pendentes = sugestoes.length;
-  const histFiltrado = (registros ?? []).filter((r) => filtroHist !== "sel" || selecionados.includes(r.municipio));
+  const procurado = semAcento(buscaHist.trim());
+  const histFiltrado = (registros ?? []).filter((r) => (filtroHist !== "sel" || selecionados.includes(r.municipio)) && (!procurado || semAcento(`${r.municipio} ${r.registrado_por} ${r.motivo ?? ""}`).includes(procurado)));
   const SUBS: [Sub, string][] = [["lancar", "Lançar nível"], ["pendencias", `Pendências${pendentes ? ` (${pendentes})` : ""}`], ["historico", "Histórico"], ["suporte", "Suporte"]];
 
   return (
@@ -240,20 +253,23 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               {([["24h", "Últimas 24 h"], ["7d", "7 dias"], ["sel", "Municípios selecionados"]] as ["24h" | "7d" | "sel", string][]).map(([k, t]) => (
-                <button key={k} type="button" onClick={() => setFiltroHist(k)} className={`rounded-full px-2.5 py-1 ${filtroHist === k ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700"}`}>{t}</button>
+                <button key={k} type="button" onClick={() => setFiltroHist(k)} className={`h-9 rounded border px-3 font-semibold sm:h-8 ${filtroHist === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>{t}</button>
               ))}
+              <div className="flex w-full sm:w-auto"><SeletorDia dia={diaHist} max={hojeIso()} ativo={filtroHist === "dia"} onIr={(d) => { setDiaHist(d); setFiltroHist("dia"); }} /></div>
+              <input value={buscaHist} onChange={(e) => setBuscaHist(e.target.value)} placeholder="Município, nome ou motivo" aria-label="Buscar no histórico" className="h-9 w-full rounded border border-gray-300 px-2 text-sm sm:h-8 sm:w-60" />
             </div>
-            {registros === null ? <p className="text-sm text-gray-400">Carregando…</p> : histFiltrado.length === 0 ? <p className="rounded bg-gray-50 p-3 text-sm text-gray-500">Nenhum lançamento neste período.</p> : (
-              <div className="max-h-[36rem] overflow-auto rounded border border-gray-200">
-                <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-gray-50 text-left text-gray-500"><tr><th className="px-2 py-1.5">Quando</th><th className="px-2 py-1.5">Município</th><th className="px-2 py-1.5">Nível</th><th className="px-2 py-1.5">Quem / motivo</th></tr></thead>
-                  <tbody>
+            {registros && registros.length >= LIMITE_HIST && <p className="text-xs text-amber-800">Mostrando só os {LIMITE_HIST} lançamentos mais recentes do período.</p>}
+            {erroHist ? <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{erroHist} <button type="button" onClick={carregarHist} className="ml-1 underline">Tentar de novo</button></p> : registros === null ? <p className="text-sm text-gray-400">Carregando…</p> : histFiltrado.length === 0 ? <p className="rounded bg-gray-50 p-3 text-sm text-gray-500">Nenhum lançamento neste período.</p> : (
+              <div className="overflow-auto rounded border border-gray-200 sm:max-h-[36rem]">
+                <table className="w-full text-xs max-sm:block">
+                  <thead className="sticky top-0 bg-gray-50 max-sm:hidden text-left text-gray-500"><tr><th className="px-2 py-1.5">Quando</th><th className="px-2 py-1.5">Município</th><th className="px-2 py-1.5">Nível</th><th className="px-2 py-1.5">Quem / motivo</th></tr></thead>
+                  <tbody className="max-sm:block">
                     {histFiltrado.map((r) => (
-                      <tr key={r.id} className="border-t border-gray-100 align-top">
-                        <td className="whitespace-nowrap px-2 py-1 text-gray-600">{fmtDataHora(r.registrado_em)}</td>
+                      <tr key={r.id} className="border-t border-gray-100 align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:py-1.5">
+                        <td className="whitespace-nowrap px-2 py-1 text-gray-600 max-sm:col-span-2 max-sm:py-0">{fmtDataHora(r.registrado_em)}</td>
                         <td className="px-2 py-1 font-medium text-gray-800">{r.municipio}</td>
                         <td className="whitespace-nowrap px-2 py-1"><Etiqueta n={r.nivel_anterior} /> → <Etiqueta n={r.nivel} />{r.encerramento && <span className="ml-1 text-gray-500">(encerrado)</span>}</td>
-                        <td className="px-2 py-1 text-gray-600">
+                        <td className="px-2 py-1 text-gray-600 max-sm:col-span-2 max-sm:py-0">
                           {r.origem === "automatico" && <span className="mr-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">automático</span>}<b>{r.registrado_por}</b>{r.equipe ? ` · ${dados.equipes[r.equipe] ?? r.equipe}` : ""}
                           {r.motivo && <span className="block text-gray-500">{r.motivo}</span>}
                           {r.aprovado_por && <span className="block text-gray-500">Aprovado por {r.aprovado_por}{r.comdec_avisada_em ? ` · COMDEC ${fmtDataHora(r.comdec_avisada_em)}` : ""}{r.redec_avisada_em ? ` · REDEC ${fmtDataHora(r.redec_avisada_em)}` : ""}{r.aviso_simultaneo ? ` · aviso simultâneo (${r.aviso_motivo})` : ""}</span>}
