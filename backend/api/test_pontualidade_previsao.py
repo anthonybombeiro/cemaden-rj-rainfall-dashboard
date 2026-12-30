@@ -41,11 +41,22 @@ class RoboDaPrevisaoTest(APITestCase):
     def linha(self):
         return PrevisaoPontualidade.objects.get(data_previsao=AMANHA)
 
-    def test_no_prazo_nao_avisa(self):
+    def test_no_prazo_confirma_uma_vez(self):
         lancar(as_(15, 20))
-        robo.verificar(as_(16, 3))
-        robo.verificar(as_(16, 33))
+        for h, m in ((15, 58), (16, 3), (16, 33), (18, 3)):
+            robo.verificar(as_(h, m))
         self.assertEqual(self.linha().situacao, "no_prazo")
+        self.assertEqual([e.subject for e in mail.outbox], ["Previsão de 29/12 concluída no prazo"])
+        self.assertIn("concluída no painel às 15h20", mail.outbox[0].body)
+
+    def test_feita_dias_antes_confirma_com_a_data(self):
+        lancar(as_(10, 0, HOJE - dt.timedelta(days=1)))
+        robo.verificar(as_(16, 3))
+        self.assertIn("em 27/12 às 10h00", mail.outbox[0].body)
+
+    def test_confirmacao_nao_sai_depois_da_vespera(self):
+        PrevisaoPontualidade.objects.create(data_previsao=AMANHA, prazo=as_(16), situacao="no_prazo", concluida_em=as_(15))
+        robo.verificar(as_(4, 3, AMANHA))
         self.assertEqual(mail.outbox, [])
 
     def test_antes_do_prazo_nao_grava_nada(self):
@@ -114,12 +125,12 @@ class RoboDaPrevisaoTest(APITestCase):
         robo.verificar(as_(16, 43))
         self.assertEqual(self.linha().motivo, "adiou")
 
-    def test_pequeno_atraso_so_fica_no_historico(self):
+    def test_pequeno_atraso_so_avisa_na_conclusao(self):
         robo.verificar(as_(16, 3))
         lancar(as_(16, 10))
         robo.verificar(as_(16, 13))
         self.assertEqual((self.linha().situacao, self.linha().motivo), ("atrasada", "nao_entrou"))
-        self.assertEqual(mail.outbox, [])
+        self.assertEqual([e.subject for e in mail.outbox], ["Previsão de 29/12 concluída, com 10 min de atraso"])
 
     def test_concluida_depois_da_meia_noite_e_nunca_concluida(self):
         robo.verificar(as_(16, 33))

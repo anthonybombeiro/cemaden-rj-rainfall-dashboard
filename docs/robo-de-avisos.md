@@ -10,8 +10,9 @@ Avisa quando a previsão do tempo de amanhã não foi concluída no painel até 
 
 ## Regra
 * **Concluída** = as 11 REDECs e o texto geral do estado (a mesma regra da faixa laranja do painel).
-* **Prazo:** 16h. **Primeiro aviso:** 16h30. **Segundo aviso:** 18h, se ainda faltar. **Encerramento:** quando a previsão sai, com o tempo de atraso, só se houve aviso.
-* Atraso menor que 30 minutos fica só no histórico.
+* **Prazo:** 16h. **Primeiro aviso:** 16h30. **Segundo aviso:** 18h, se ainda faltar. **Encerramento:** quando a previsão sai, com o tempo de atraso.
+* **No prazo:** uma confirmação curta, por volta das 16h05. Atraso menor que 30 minutos: só a mensagem de conclusão.
+* Todo dia chega ao menos uma mensagem. Se não chegar nenhuma até as 18h10, o robô parou.
 
 ## Motivos
 | Motivo | Quando |
@@ -34,7 +35,7 @@ Código: `backend/core/fechamento_plantao.py`. Às **07h30**, confere o turno qu
 * algum item do checklist ficou sem marca (itens condicionais não contam);
 * algum item foi marcado mais de 30 minutos depois do horário.
 
-Se estiver tudo certo, não manda nada. Quando um livro atrasado é enviado (até 3 dias depois), chega uma mensagem de encerramento.
+Se estiver tudo certo, manda uma confirmação curta ("tudo certo"). Se não chegar nada até as 7h45, o robô parou. Quando um livro atrasado é enviado (até 3 dias depois), chega uma mensagem de encerramento.
 O histórico fica no Admin, em "Fechamentos do plantão". Livro enviado por fora do painel e item feito mas não marcado aparecem como pendentes.
 
 # 3. Configuração e publicação

@@ -33,12 +33,25 @@ class FechamentoPlantaoTest(TestCase):
     def livro(self, enviado=None):
         return OcorrenciaPlantao.objects.create(data=TURNO, criado_por="Técnico", atualizado_por="Técnico", enviado_em=enviado, enviado_por="Técnico" if enviado else "")
 
-    def test_tudo_certo_nao_avisa(self):
+    def test_tudo_certo_confirma_uma_vez(self):
         self.marcar()
         self.livro(as_(7, 5))
-        robo.verificar(as_(7, 33))
-        self.assertEqual(mail.outbox, [])
+        for m in (28, 33, 38):
+            robo.verificar(as_(7, m))
+        self.assertEqual([e.subject for e in mail.outbox], ["Plantão de 28/12: tudo certo"])
+        self.assertNotIn("Técnico", mail.outbox[0].body)
         self.assertTrue(FechamentoPlantao.objects.get(data=TURNO).livro_enviado_em)
+
+    def test_livro_enviado_depois_da_conferencia_nao_vira_tudo_certo(self):
+        self.marcar()
+        o = self.livro()
+        with mock.patch("core.avisos_robo.EmailMessage.send", side_effect=OSError):
+            robo.verificar(as_(7, 33))
+        OcorrenciaPlantao.objects.filter(pk=o.pk).update(enviado_em=as_(7, 36))
+        with mock.patch("core.avisos_robo.EmailMessage.send", side_effect=OSError):
+            robo.verificar(as_(7, 38))
+        robo.verificar(as_(7, 43))
+        self.assertNotIn("Plantão de 28/12: tudo certo", [e.subject for e in mail.outbox])
 
     def test_antes_das_7h30_nao_confere(self):
         self.assertIsNone(robo.verificar(as_(7, 28)))
