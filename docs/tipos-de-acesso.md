@@ -26,6 +26,7 @@ Operador, técnico e especialistas também suspendem e reativam estações.
 - `backend/api/permissoes.py` é a fonte única: tipos, áreas e a área de cada rota de gravação. É a permissão padrão da API.
 - **Rota de gravação não classificada é recusada.** Ao criar uma, incluir em `ROTAS` ou `LIVRES`; `api/test_permissoes.py` acusa se faltar.
 - As telas recebem as áreas em `/api/auth/me/` (`pode`) e usam `frontend/src/lib/permissoes.tsx` (`usePode`, `SePode`, `AreaEdicao`) só para mostrar ou esconder. Quem recusa é o servidor.
+- **Briefing (PR 17, no ar desde 29/12/2026):** uma rota por parte. Meteorologia, Hidrologia e Geologia gravam cada uma a sua; número, envio, panorama e tendência são da Meteorologia.
 - "Agir como" vale só na sessão do administrador, e o que ele grava continua no nome dele.
 - Todos os tipos leem todas as abas; só Usuários, Telegram dos avisos de risco e Destinos do Telegram exigem administrador também para leitura.
 - **Telegram (29/12/2026):** envia cada imagem quem edita a área dela; "Aprovado pela direção" é marcado por administrador, usuário avançado ou quem edita Meteorologia (`envio-telegram.md`).

@@ -31,6 +31,7 @@ class DestinosTelegramTest(APITestCase):
                 RotaTelegram.objects.create(tipo=tipo, etapa="divulgacao", destino=destino)
         RotaTelegram.objects.create(tipo="acumulados", etapa="revisao", destino=self.rev)
         self.chamadas, self.falham, self.migrou = [], set(), {}
+        self.recusam_segundo = ()
         p = mock.patch("core.telegram.requests.post", side_effect=self.post)
         p.start()
         self.addCleanup(p.stop)
@@ -44,7 +45,11 @@ class DestinosTelegramTest(APITestCase):
             return mock.Mock(status_code=400, json=lambda: {"description": "upgraded", "parameters": {"migrate_to_chat_id": self.migrou[chat]}})
         if chat in self.falham:
             return mock.Mock(status_code=403, json=lambda: {"description": "bot was kicked"})
+        if metodo in self.recusam_segundo and len(self.chamadas) == 2:
+            return mock.Mock(status_code=500, json=lambda: {"description": "simulado"})
         foto = {"photo": [{"file_id": "p"}, {"file_id": "G"}]}
+        if metodo == "sendDocument" or '"document"' in str(corpo.get("media")):
+            foto = {"document": {"file_id": "D"}}
         return mock.Mock(status_code=200, json=lambda: {"result": [foto] * len(json.loads(corpo["media"])) if metodo == "sendMediaGroup" else foto})
 
     def enviar(self, tipo, fotos=None, **corpo):
@@ -133,6 +138,39 @@ class DestinosTelegramTest(APITestCase):
         self.assertEqual(self.chamadas[1][1]["text"], "x" * 1500)
         self.assertEqual(self.enviar("chuva", [SimpleUploadedFile("a.png", b"<html>")]).status_code, 400)
         self.assertEqual(self.enviar("chuva", [png(k) for k in range(11)]).status_code, 400)
+
+    def briefing(self, n=16, **corpo):
+        for etapa, destino in (("revisao", self.rev), ("divulgacao", self.sala)):
+            RotaTelegram.objects.get_or_create(tipo="briefing", etapa=etapa, destino=destino)
+        return self.enviar("briefing", [png(k) for k in range(n)], **corpo)
+
+    def albuns(self):
+        return [(c[1]["chat_id"], len(json.loads(c[1]["media"])), [m["caption"] for m in json.loads(c[1]["media"]) if m.get("caption")]) for c in self.chamadas if c[0] == "sendMediaGroup"]
+
+    def test_carrossel_longo_sai_em_dois_albuns(self):
+        r = self.briefing(legenda="Texto")
+        self.assertEqual((r.status_code, r.data["imagens"], self.albuns()), (201, 16, [("-600", 8, ["🔎 PARA REVISÃO\n\nTexto"]), ("-600", 8, [])]))
+        self.acao(r.data["id"], "aprovar")
+        self.recusam_segundo, self.chamadas[:] = ("sendMediaGroup",), []
+        r = self.acao(r.data["id"], "divulgar")  # o segundo álbum falha: a repetição manda só ele
+        self.assertEqual((r.data["entregas"][-1]["ok"], r.data["entregas"][-1]["enviadas"]), (False, 8))
+        self.assertIn("Chegaram as imagens 1 a 8 de 16", r.data["entregas"][-1]["erro"])
+        r = self.acao(r.data["id"], "repetir")
+        self.assertEqual((r.data["entregas"][-1]["ok"], self.albuns()), (True, [("-200", 8, ["Texto"]), ("-200", 8, []), ("-200", 8, [])]))
+        self.assertEqual(self.briefing(21).status_code, 400)
+
+    def test_carrossel_que_nao_chegou_inteiro_a_ninguem_nao_fica_registrado(self):
+        self.recusam_segundo = ("sendMediaGroup",)
+        r = self.briefing()
+        self.assertEqual((r.status_code, DifusaoTelegram.objects.count()), (502, 0))
+        self.assertIn("Chegaram as imagens 1 a 8 de 16", r.data["detail"])
+
+    def test_como_arquivo_mantem_o_tipo_na_divulgacao(self):
+        r = self.briefing(2, legenda="x" * 1500, como_arquivo="true")
+        self.assertEqual([c[0] for c in self.chamadas], ["sendMediaGroup", "sendMessage"])
+        self.acao(r.data["id"], "aprovar")
+        self.acao(r.data["id"], "divulgar")
+        self.assertEqual([(m["type"], m["media"]) for m in json.loads(self.chamadas[2][1]["media"])], [("document", "D")] * 2)
 
     def test_quem_envia_e_quem_aprova(self):
         pk = self.enviar("acumulados").data["id"]

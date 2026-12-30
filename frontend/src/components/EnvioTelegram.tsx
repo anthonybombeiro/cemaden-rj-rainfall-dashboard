@@ -36,15 +36,16 @@ export function Entregas({ entregas }: { entregas: Entrega[] }) {
 }
 
 /** Botão "Enviar ao Telegram" das telas que geram imagem. Mostra os grupos do tipo de mensagem já marcados e só envia no segundo toque. Produtos com revisão vão
- * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `enviar` troca o envio padrão (o informativo registra o próprio envio). */
-export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, impedido, enviar, rotulo = "Enviar ao Telegram", aviso }: {
+ * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `ofereceArquivo`: opção de mandar sem a compressão das fotos. `enviar` troca o envio padrão (o informativo registra o próprio envio). */
+export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, impedido, enviar, rotulo = "Enviar ao Telegram", aviso, ofereceArquivo }: {
   tipo: TipoTelegram; titulo: string; legenda?: string; gerar: () => Promise<Blob[]>; impedido?: string | null;
-  enviar?: (imagens: Blob[], destinos: number[]) => Promise<Difusao | null>; rotulo?: string; aviso?: string;
+  enviar?: (imagens: Blob[], destinos: number[]) => Promise<Difusao | null>; rotulo?: string; aviso?: string; ofereceArquivo?: boolean;
 }) {
   const info = useTipoTelegram(tipo);
   const [aberto, setAberto] = useState(false);
   const [fora, setFora] = useState<number[]>([]);
   const [semTexto, setSemTexto] = useState(false);
+  const [arquivo, setArquivo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [feito, setFeito] = useState<{ d: Difusao | null } | null>(null);
@@ -67,7 +68,7 @@ export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, imped
   const mandar = () =>
     executar(async () => {
       const imagens = await gerar();
-      return enviar ? enviar(imagens, marcados) : enviarImagens(tipo, titulo, semTexto || longo ? "" : legenda, imagens, marcados);
+      return enviar ? enviar(imagens, marcados) : enviarImagens(tipo, titulo, semTexto || longo ? "" : legenda, imagens, marcados, arquivo);
     });
   const falhou = feito?.d?.entregas.some((e) => !e.ok);
   return (
@@ -85,6 +86,9 @@ export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, imped
               <EscolhaGrupos alvos={alvos} fora={fora} onMudar={setFora} />
               {legenda && !enviar && (
                 <label className="flex items-center gap-1.5"><input type="checkbox" disabled={longo} checked={!semTexto && !longo} onChange={(e) => setSemTexto(!e.target.checked)} /> Mandar o texto junto{longo ? " (passa do limite do Telegram: vai só a imagem)" : ""}</label>
+              )}
+              {ofereceArquivo && (
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={arquivo} onChange={(e) => setArquivo(e.target.checked)} /> Mandar como arquivo (qualidade original; como foto, o Telegram comprime)</label>
               )}
               {aviso && <p>{aviso}</p>}
               <div className="flex gap-2">

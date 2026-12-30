@@ -24,6 +24,7 @@ class Tipo(NamedTuple):
     rotulo: str
     area: str  # quem envia: área de api/permissoes.py
     revisao: bool = False
+    maximo: int = telegram.MAX_FOTOS  # imagens por envio; acima de 10, saem em mais de um álbum
 
 
 TIPOS: dict[str, Tipo] = {
@@ -40,7 +41,7 @@ TIPOS: dict[str, Tipo] = {
     "graficos": Tipo("Gráficos das estações", "nivel"),
     "aviso": Tipo("Aviso meteorológico", "meteorologia", True),
     "tendencia": Tipo("Tendência", "meteorologia", True),
-    "briefing": Tipo("Briefing", "meteorologia", True),
+    "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
 }
 
@@ -59,13 +60,13 @@ def destinos(tipo: str, etapa: str, ids: list[int] | None = None) -> list[Destin
     return list(q if ids is None else q.filter(id__in=ids))
 
 
-def criar(tipo: str, titulo: str, legenda: str, fotos: list[bytes], usuario: str, alvos: list[DestinoTelegram]) -> DifusaoTelegram:
-    """Envia pela primeira vez (revisão ou direto). Se nenhum destino receber, nada fica registrado e sai `FalhaTelegram`."""
+def criar(tipo: str, titulo: str, legenda: str, fotos: list[bytes], usuario: str, alvos: list[DestinoTelegram], como_arquivo: bool = False) -> DifusaoTelegram:
+    """Envia pela primeira vez (revisão ou direto). Se nenhum destino receber tudo, nada fica registrado e sai `FalhaTelegram`."""
     d = DifusaoTelegram(
         tipo=tipo, titulo=titulo[:200], legenda=legenda, criado_por=usuario, resumo=resumo(fotos),
         estado=DifusaoTelegram.Estado.REVISAO if TIPOS[tipo].revisao else DifusaoTelegram.Estado.DIVULGADO,
     )
-    entregar(d, primeira_etapa(tipo), alvos, usuario, fotos)
+    entregar(d, primeira_etapa(tipo), alvos, usuario, fotos, como_arquivo)
     if not any(e["ok"] for e in d.entregas):
         raise telegram.FalhaTelegram(" ".join(f"{e['nome']}: {e['erro']}" for e in d.entregas))
     d.save()
@@ -83,31 +84,52 @@ def repetida(tipo: str, fotos: list[bytes]) -> bool:
     return DifusaoTelegram.objects.filter(tipo=tipo, resumo=resumo(fotos), criado_em__gt=timezone.now() - INTERVALO).exists()
 
 
-def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuario: str, fotos: list[bytes] | None = None) -> None:
-    """Manda a cada destino e anota o resultado em `entregas` (uma linha por destino e etapa). A falha de um não impede os outros. Não grava no banco."""
+def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuario: str, fotos: list[bytes] | None = None, como_arquivo: bool = False) -> None:
+    """Manda a cada destino e anota o resultado em `entregas` (uma linha por destino e etapa). A falha de um não impede os outros. Não grava no banco.
+    Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
     legenda = f"🔎 PARA REVISÃO\n\n{d.legenda or d.titulo}" if etapa == REVISAO else d.legenda
+    imagens = list(d.imagens or fotos)
+    partes = lotes(len(imagens))
+    texto_no_fim = telegram.tamanho(legenda) > telegram.LIMITE_LEGENDA
     for alvo in alvos:
-        erro, ok = "", True
+        antes = next((e for e in d.entregas if (e["destino"], e["etapa"]) == (alvo.id, etapa) and not e["ok"]), {})
+        enviadas, erro, ok = antes.get("enviadas", 0), "", True
         try:
-            ids, erro = _enviar(alvo, d.imagens or fotos, legenda)
-            d.imagens = d.imagens or ids
+            for ini, fim in partes:
+                if ini < enviadas:
+                    continue
+                com_texto = fim == len(imagens) if texto_no_fim else ini == 0
+                ids, aviso = _enviar(alvo, imagens[ini:fim], legenda if com_texto else "", como_arquivo)
+                imagens[ini:fim] = ids if len(ids) == fim - ini else imagens[ini:fim]
+                enviadas, erro = fim, erro or aviso
         except telegram.FalhaTelegram as exc:
             erro, ok = str(exc), False
+            if enviadas:
+                erro = f"Chegaram as imagens 1 a {enviadas} de {len(imagens)}. " + erro.replace(" Nada foi enviado.", "")
         d.entregas = [e for e in d.entregas if (e["destino"], e["etapa"]) != (alvo.id, etapa)] + [
-            {"destino": alvo.id, "nome": alvo.nome, "etapa": etapa, "ok": ok, "erro": erro, "em": timezone.now().isoformat(), "por": usuario}
+            {"destino": alvo.id, "nome": alvo.nome, "etapa": etapa, "ok": ok, "erro": erro, "em": timezone.now().isoformat(), "por": usuario, "enviadas": enviadas}
         ]
+    if all(isinstance(i, str) for i in imagens):
+        d.imagens = imagens
 
 
-def _enviar(alvo: DestinoTelegram, fotos: list, legenda: str) -> tuple[list[str], str]:
+def lotes(n: int) -> list[tuple[int, int]]:
+    """Divide n imagens em álbuns de tamanho parecido, de até 10: 16 → 8 + 8 (nunca sobra uma sozinha)."""
+    k = -(-n // telegram.MAX_FOTOS)
+    tam = -(-n // k)
+    return [(i, min(i + tam, n)) for i in range(0, n, tam)]
+
+
+def _enviar(alvo: DestinoTelegram, fotos: list, legenda: str, como_arquivo: bool = False) -> tuple[list[str], str]:
     try:
-        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda)
+        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
     except telegram.FalhaTelegram as exc:
         # o grupo virou supergrupo: o Telegram informa o número novo e nada foi publicado no antigo
         if not exc.novo_chat or DestinoTelegram.objects.filter(chat_id=exc.novo_chat).exists():
             raise
         alvo.chat_id = exc.novo_chat
         alvo.save(update_fields=["chat_id"])
-        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda)
+        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
 
 
 def conferir(alvo: DestinoTelegram) -> tuple[bool, str]:

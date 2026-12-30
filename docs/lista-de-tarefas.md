@@ -22,14 +22,14 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 * Precisa do usuário: lista de e-mails dos municípios e o texto-padrão.
 
 ### 3. Briefing e tendência produzidos no painel
-Pedido do usuário em 24/12/2026. Hoje os dois são feitos fora do painel, com numeração própria da equipe.
-* Tendência: levantamento em `docs/protocolos-meteorologia-levantamento.md` (§4.4 e §5.4). Briefing: falta levantar o modelo.
-* Continuar a numeração existente (o usuário informa o último número de cada um); depois disso o painel preenche o número do checklist no lugar do técnico.
+Pedido do usuário em 24/12/2026. Panorama, briefing e tendência publicados em 29/12/2026 (PR 17). Próximo produto: boletins. Detalhes: `docs/briefing-e-tendencia.md`.
+* Falta o usuário confirmar o texto de 2026 e aprovar as artes.
+* Depois: o painel preencher o número no lugar do técnico, continuando a numeração da equipe.
 
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
 * Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Primeiro envio real confirmado pelo usuário em 28/12. Envio da imagem no lugar do texto (PR 28): publicado em 28/12, envio real confirmado pelo usuário em 29/12.
-* Destinos do Telegram, com revisão da direção e botão em todas as telas de imagem (29/12/2026): publicado em 29/12 (PR 29). Falta o usuário cadastrar os quatro grupos na tela e marcar o que vai para onde. Depois do PR 17: ligar o briefing e a tendência a estes destinos. Boletins: produto a criar depois da tendência.
+* Destinos do Telegram, com revisão da direção e botão em todas as telas de imagem (29/12/2026): publicado em 29/12 (PR 29). Falta o usuário cadastrar os quatro grupos na tela e marcar o que vai para onde. Briefing e tendência já usam essa tela (PR 17, publicado em 29/12/2026).
 * WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).

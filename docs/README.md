@@ -13,6 +13,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `estacoes-em-acompanhamento.md` | Estações paradas ou suspeitas a rever a cada 3 meses (INEA e UHE Ilha dos Pombos) e histórico das revisões |
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
+| `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |
 | `contatos-defesas-civis.md` | Contatos das Defesas Civis: cifra, quem lê e edita, conferência trimestral, autonomia no SMS e no Cell Broadcast, publicação |
 | `robo-de-avisos.md` | Robô de avisos por e-mail e Telegram: previsão atrasada (com o motivo) e fechamento do plantão (livro de ocorrências e checklist) |

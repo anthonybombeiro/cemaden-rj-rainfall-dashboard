@@ -19,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.permissoes import pode
+from core import briefing
 from core import livro
 from core import plantao
 from core import suspensoes
@@ -627,14 +628,17 @@ class PlantaoChecklistView(APIView):
             if "instagram_hora" in dados:
                 m.instagram_hora = hora
             m.save(update_fields=["numero", "instagram_hora"])
+            briefing.do_checklist(data, codigo, m, numero_digitado="numero" in dados)
             return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         if dados.get("feito", True):
             m, _ = ItemPlantao.objects.update_or_create(
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
+            briefing.do_checklist(data, codigo, m)
             return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()
+        briefing.do_checklist(data, codigo, None)
         return Response({"codigo": codigo, "feito": None})
 
 
