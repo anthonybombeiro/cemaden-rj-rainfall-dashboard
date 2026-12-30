@@ -1,7 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AvisosTelegram, { ListaEnvios } from "@/components/producao/AvisosTelegram";
 import ExportMapButton from "@/components/ExportMapButton";
@@ -250,6 +250,9 @@ function PainelAvisos({ tipo, dados, geradoEm, pode, versao, onSalvo }: { gerado
   const [ultimo, setUltimo] = useState<AvisoSalvo | null>(null);
   const sit = dados.redecs.find((r) => r.redec === aberta);
   const coluna = useRef<HTMLDivElement>(null);
+  const mapaRef = useRef<RiskMapHandle>(null);
+  const dadosMapa = useDadosMapa(tipo, dados.redecs);
+  const lancado = ultimo?.atualizacoes[ultimo.atualizacoes.length - 1];
   // o formulário e o texto gravado ficam no alto da coluna (no celular, acima da lista): leva a tela até eles
   useEffect(() => {
     if (aberta || ultimo) coluna.current?.scrollIntoView({ block: "start" });
@@ -273,15 +276,18 @@ function PainelAvisos({ tipo, dados, geradoEm, pode, versao, onSalvo }: { gerado
           </ul>
         </div>
         <div ref={coluna} className="order-first min-w-0 scroll-mt-2 space-y-3 xl:order-none">
-          {ultimo && (
+          {ultimo && lancado && (
             <section className="space-y-2 rounded-lg border border-green-600 bg-green-50 p-3">
-              <p className="text-xs font-semibold text-green-900">{ultimo.encerrado_em ? `Aviso nº ${ultimo.numero} encerrado (teste)` : `Lançamento gravado no teste: aviso nº ${ultimo.numero}`}</p>
-              <TextoCopiavel texto={ultimo.atualizacoes[ultimo.atualizacoes.length - 1].texto} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-green-900">{ultimo.encerrado_em ? `Aviso nº ${ultimo.numero} encerrado (teste)` : `Lançamento gravado no teste: aviso nº ${ultimo.numero}`}</p>
+                <CompartilharTeste tipo={tipo} dados={dadosMapa} mapaRef={mapaRef} geradoEm={geradoEm} texto={lancado.texto} esperar={mapaAntigo(geradoEm, lancado.registrado_em)} />
+              </div>
+              <TextoCopiavel texto={lancado.texto} />
               {ultimo.telegram.length > 0 && <div><p className="mb-1 text-xs font-semibold text-gray-700">Telegram</p><ListaEnvios envios={ultimo.telegram} /></div>}
             </section>
           )}
           {sit && <EditorAviso key={`${tipo}-${sit.redec}`} tipo={tipo} sit={sit} onFechar={() => setAberta(null)} onSalvo={(a) => { setAberta(null); setUltimo(a); onSalvo(); }} />}
-          <Mapa geradoEm={geradoEm} tipo={tipo} redecs={dados.redecs.map((r) => ({ redec: r.redec, risco: r.risco_maximo }))} grupos={dados.redecs} />
+          <Mapa tipo={tipo} dados={dadosMapa} mapaRef={mapaRef} geradoEm={geradoEm} />
         </div>
       </div>
       <HistoricoAvisos tipo={tipo} versao={versao} redecs={dados.redecs.map((r) => r.redec)} />
@@ -289,8 +295,10 @@ function PainelAvisos({ tipo, dados, geradoEm, pode, versao, onSalvo }: { gerado
   );
 }
 
-function Mapa({ tipo, redecs, grupos, geradoEm }: { geradoEm: string; tipo: RiskAlertTipo; redecs: { redec: string; risco: RiskLevel }[]; grupos: SituacaoRedec[] }) {
-  const { porRedec, porMunicipio, mapa } = useMemo(() => {
+type DadosMapa = { porRedec: RiskAlert[]; porMunicipio: RiskAlert[]; mapa: Record<string, string> };
+/** A situação do teste no formato dos mapas de risco. */
+function useDadosMapa(tipo: RiskAlertTipo, grupos: SituacaoRedec[], riscos?: Record<string, RiskLevel> | null): DadosMapa {
+  return useMemo(() => {
     const base = { id: 0, tipo, numero_externo: "", responsavel: "", criado_em: null, atualizado_em: null, fonte: "teste" };
     const mapa: Record<string, string> = {};
     const porMunicipio: RiskAlert[] = [];
@@ -298,16 +306,27 @@ function Mapa({ tipo, redecs, grupos, geradoEm }: { geradoEm: string; tipo: Risk
       mapa[normalizeMunicipioName(m.municipio)] = g.redec;
       porMunicipio.push({ ...base, redec: g.redec, municipio: m.municipio, risco: m.risco });
     }
-    return { mapa, porMunicipio, porRedec: redecs.map((r) => ({ ...base, redec: r.redec, municipio: "", risco: r.risco })) };
-  }, [tipo, redecs, grupos]);
-  const mapaRef = useRef<RiskMapHandle>(null);
+    const porRedec = riscos === null ? [] : grupos.map((g) => ({ ...base, redec: g.redec, municipio: "", risco: riscos?.[g.redec] ?? g.risco_maximo }));
+    return { mapa, porMunicipio, porRedec };
+  }, [tipo, grupos, riscos]);
+}
+
+/** Compartilhar o mapa do teste (imagem, texto e Telegram). `texto`: o do lançamento que acabou de ser gravado. */
+function CompartilharTeste({ tipo, dados, mapaRef, geradoEm, texto, esperar = false }: { tipo: RiskAlertTipo; dados: DadosMapa; mapaRef: RefObject<RiskMapHandle | null>; geradoEm: string; texto?: string; esperar?: boolean }) {
+  return <ExportMapButton teste disabled={esperar || !dados.porRedec.length} mapa={() => mapaRef.current} texto={texto} titulo={RISK_ALERT_TIPO_LABELS[tipo]} tipo={tipo} legendaItens={RISK_LEGEND_ITEMS} atualizadoTexto={`Atualizado em ${fmtDataHora(geradoEm)}`} redecAlerts={dados.porRedec} municipioAlerts={dados.porMunicipio} municipioRedecMap={dados.mapa} />;
+}
+
+/** O mapa em tela ainda é de antes do lançamento? Se a releitura falhar, o Compartilhar espera a próxima (60 s ou o botão Atualizar). */
+const mapaAntigo = (geradoEm: string, registradoEm: string) => Date.parse(geradoEm) < Date.parse(registradoEm);
+
+function Mapa({ tipo, dados, mapaRef, geradoEm }: { tipo: RiskAlertTipo; dados: DadosMapa; mapaRef: RefObject<RiskMapHandle | null>; geradoEm: string }) {
   return (
     <section>
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-gray-700">Mapa do teste</h3>
-        <ExportMapButton teste disabled={!redecs.length} mapa={() => mapaRef.current} titulo={RISK_ALERT_TIPO_LABELS[tipo]} tipo={tipo} legendaItens={RISK_LEGEND_ITEMS} atualizadoTexto={`Atualizado em ${fmtDataHora(geradoEm)}`} redecAlerts={porRedec} municipioAlerts={porMunicipio} municipioRedecMap={mapa} />
+        <CompartilharTeste tipo={tipo} dados={dados} mapaRef={mapaRef} geradoEm={geradoEm} />
       </div>
-      <div className="h-72 xl:h-96"><RiskChoroplethMap ref={mapaRef} compact zoom tipo={tipo} redecAlerts={porRedec} municipioAlerts={porMunicipio} municipioRedecMap={mapa} /></div>
+      <div className="h-72 xl:h-96"><RiskChoroplethMap ref={mapaRef} compact zoom tipo={tipo} redecAlerts={dados.porRedec} municipioAlerts={dados.porMunicipio} municipioRedecMap={dados.mapa} /></div>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600">
         {RISK_LEGEND_ITEMS.map((i) => <li key={i.rotulo} className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm border border-gray-400" style={{ background: i.cor }} />{i.rotulo}</li>)}
       </ul>
@@ -324,7 +343,7 @@ function PainelBoletim({ tipo, dados, geradoEm, grupos, pode, versao, onSalvo }:
   const [confirmar, setConfirmar] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
-  const [gravado, setGravado] = useState<{ numero: number; telegram: EnvioTelegram[] } | null>(null);
+  const [gravado, setGravado] = useState<{ numero: number; registrado_em: string; telegram: EnvioTelegram[] } | null>(null);
   const [pagina, setPagina] = useState(1);
   const [historico, setHistorico] = useState<Pagina<Boletim> | null>(null);
   useEffect(() => {
@@ -358,7 +377,8 @@ function PainelBoletim({ tipo, dados, geradoEm, grupos, pode, versao, onSalvo }:
       setSalvando(false);
     }
   };
-  const mapaRedecs = useMemo(() => (vigente ? grupos.map((g) => ({ redec: g.redec, risco: vigente.riscos[g.redec] })) : []), [vigente, grupos]);
+  const mapaRef = useRef<RiskMapHandle>(null);
+  const dadosMapa = useDadosMapa(tipo, grupos, vigente ? vigente.riscos : null);
 
   return (
     <div className="space-y-4">
@@ -385,7 +405,10 @@ function PainelBoletim({ tipo, dados, geradoEm, grupos, pode, versao, onSalvo }:
           <Erros lista={erros} />
           {gravado !== null && (
             <div className="rounded border border-green-600 bg-green-50 px-3 py-2 text-xs text-green-900">
-              <p className="font-semibold">Boletim nº {gravado.numero} gravado no teste.</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">Boletim nº {gravado.numero} gravado no teste.</p>
+                <CompartilharTeste tipo={tipo} dados={dadosMapa} mapaRef={mapaRef} geradoEm={geradoEm} esperar={mapaAntigo(geradoEm, gravado.registrado_em)} />
+              </div>
               {gravado.telegram.length > 0 && <details className="mt-1"><summary className="cursor-pointer">Mensagens do Telegram ({gravado.telegram.length} canais)</summary><div className="mt-1"><ListaEnvios envios={gravado.telegram} /></div></details>}
             </div>
           )}
@@ -403,7 +426,7 @@ function PainelBoletim({ tipo, dados, geradoEm, grupos, pode, versao, onSalvo }:
         </section>
         <div className="min-w-0">
           <p className="mb-2 text-xs text-gray-600">{vigente ? `Boletim vigente no teste: nº ${vigente.numero} · ${fmtDataHora(vigente.registrado_em)} · ${vigente.registrado_por}` : "Ainda não há boletim no teste."}</p>
-          <Mapa geradoEm={geradoEm} tipo={tipo} redecs={mapaRedecs} grupos={grupos} />
+          <Mapa tipo={tipo} dados={dadosMapa} mapaRef={mapaRef} geradoEm={geradoEm} />
         </div>
       </div>
       <section>
