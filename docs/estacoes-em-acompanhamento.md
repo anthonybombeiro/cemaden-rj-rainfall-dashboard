@@ -40,3 +40,26 @@ Niterói / BPRV; Haras Vitória (Tanguá/Itaboraí); Duques (Tanguá); Glicério
 ## Histórico de revisões
 
 - **23/12/2026** — registro inicial (as 6 paradas + as 16 sem dado no site novo).
+- **29/12/2026, por volta das 17h30** — o `dados.xml` antigo voltou ao ar (101 estações, leituras até 17h15) e é lido pelo painel desde
+  as 15h00; das 22h16 de 22/12 até então, valeram as tabelas por região. A API nova (`api.alertadecheias.com.br`) está fora do ar (erro 502/552).
+  - **As 6 paradas:** nenhuma voltou.
+  - **Das 16 sem dado:** voltaram Ipiíba, Niterói / BPRV e Haras Vitória. Continuam em 08/01/2026: Araras, Barão do Rio Branco, Itamarati, LNCC,
+    Eletrobrás, Realengo, Cantagalo, Raiz da Serra, Santo Antônio de Pádua e Japuíba. Duques parou em 08/12/2026 e Glicério em 28/10/2026.
+    Alto da Serra não aparece na fonte.
+  - **Outras paradas:** Pico Caledônia (24/08/2026), Yacht Club Lagoa de Cima (28/10/2026) e Haras MZC (27/11/2026).
+
+## 3. ANA: UHE Ilha dos Pombos Barramento (58652000, Carmo) — chuva suspensa desde 24/11/2026
+
+Revisão de 29/12/2026: **manter suspensa**. Até 02/12 a fonte mandava o total acumulado, com quedas falsas; de 03/12 em diante manda a chuva do
+intervalo, mas mede muito menos que as vizinhas (UHE Ilha dos Pombos – Rio Paquequer e INMET Carmo):
+
+| Dia | Barramento (mm) | Vizinhas (mm) |
+|---|---|---|
+| 10/12 | 4,7 | 16,8 e 15,2 |
+| 11/12 | 6,5 | 19,6 e 20,6 |
+| 13/12 | 0,9 | 18,4 e 16,8 |
+| 16/12 | 2,7 | 19,6 e 19,4 |
+| 17/12 | 1,7 | 8,8 e 20,4 |
+| 19/12 | 5,9 | 5,2 e 6,4 |
+
+Só 19/12 conferiu. Não chove no local desde 21/12: comparar de novo depois da próxima chuva forte.

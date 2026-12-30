@@ -18,7 +18,7 @@ import {
   SireneStation,
   SOURCE_LABELS,
   Station,
-  STATION_TYPE_LABELS,
+  rotuloTipoEstacao,
 } from "@/lib/api";
 import { COR_ACAO } from "@/lib/sirenesEstilo";
 import { BarrasChuva, LinhaRef, LinhaSerie, num, SecaoFicha, SeletorPeriodo, Valores, vu } from "./GraficosFicha";
@@ -314,7 +314,7 @@ export default function FichaEstacao({ d, onOpenStation, link }: { d: DadosEstac
           itens={[
             ["Fonte", fonteDe(d)],
             ["Código", base?.external_id ?? d.chuva?.external_id ?? d.sirene?.external_id ?? "—"],
-            ["Tipo", base ? STATION_TYPE_LABELS[base.station_type] ?? base.station_type : "—"],
+            ["Tipo", base ? rotuloTipoEstacao(base) : "—"],
             ["Última leitura", fmtHora(ultima)],
             ["Lat / Lon", lat != null && lon != null ? `${lat.toFixed(4)}, ${lon.toFixed(4)}` : "—"],
             ...(base?.altitude_m != null ? ([["Altitude", `${Math.round(base.altitude_m)} m`]] as [string, string][]) : []),

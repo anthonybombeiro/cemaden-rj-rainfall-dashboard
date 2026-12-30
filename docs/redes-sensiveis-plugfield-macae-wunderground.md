@@ -146,6 +146,10 @@ spec em `spec.js`; servidor real `https://prod-api.plugfield.com.br`):
 
 ## 5. Wunderground / Weather Underground (`wunderground`) — estações pessoais
 
+> **Nomes (29/12/2026):** "Cidade – Bairro", com o código entre parênteses só quando o nome ainda se repete ou o bairro não é conhecido
+> (ex.: "Rio de Janeiro – Copacabana", "Cunha (ICUNHA2)"). Tabela em `backend/ingestion/wunderground_bairros.py`, montada pela coordenada de
+> cada estação no OpenStreetMap (Nominatim; dados © colaboradores do OpenStreetMap, ODbL). Para corrigir um bairro, editar a tabela.
+
 **API** (`api.weather.com/v2/pws`, chave própria `WUNDERGROUND_API_KEY`):
 
 | Endpoint | Conteúdo |

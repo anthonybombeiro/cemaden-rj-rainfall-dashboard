@@ -62,6 +62,8 @@ class StationListSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["municipality"] = canonico_ou_original(data.get("municipality") or "")
+        # CEMADEN Nacional: "A/B" pluviométrica, "H" hidrológica, "G" geotécnica (H e G entram como "outro": a fonte só publica a chuva delas)
+        data["tipo_cemaden"] = (instance.raw_metadata or {}).get("tipo_cemaden") or ""
         return data
 
     def get_latest_readings(self, obj: Station):

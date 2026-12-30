@@ -36,7 +36,7 @@ import {
   READING_TYPE_LABELS,
   READING_TYPE_UNITS,
   Reading,
-  STATION_TYPE_LABELS,
+  rotuloTipoEstacao,
   Station,
   getChuva1hFaixa,
   getChuva24hNivel,
@@ -705,7 +705,7 @@ export default function StationHistoryPanel({ stationId, topo }: { stationId: nu
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-gray-400">Tipo</dt>
-                <dd>{STATION_TYPE_LABELS[station.station_type] ?? station.station_type}</dd>
+                <dd>{rotuloTipoEstacao(station)}</dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-gray-400">Status</dt>

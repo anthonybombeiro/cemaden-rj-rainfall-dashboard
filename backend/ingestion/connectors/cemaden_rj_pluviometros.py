@@ -42,7 +42,11 @@ Conectores para duas fontes distintas de pluviômetros:
    Brasília). Formato: "DD/MM/AA HH:MM" (ano com 2 dígitos, sem
    segundos).
 
-Ambas SEM latitude/longitude exata — aproximamos com o centroide do
+29/12/2026: as estações do CEMADEN nacional passaram a usar a posição EXATA
+publicada no mapa interativo (ver `_fetch_posicoes`). O texto abaixo vale para a
+tabela do CBMERJ e, no CEMADEN nacional, só para estação sem posição no mapa.
+
+SEM latitude/longitude exata — aproximamos com o centroide do
 município (`ingestion/data/rj_municipios_centroides.json`, calculado a
 partir da malha do IBGE, com chave dupla: nome normalizado E código IBGE
 — ver frontend/src/lib/geo.ts pro equivalente do lado do frontend).
@@ -114,6 +118,20 @@ JANELAS_HISTORICO_H = (1, 24, 96)
 # buscado aos poucos (orcamento de tempo por rodada) e guardado no metadata.
 URL_MAPSERVICES_ESTACAO = "https://mapservices.cemaden.gov.br/MapaInterativoWS/resources/horario/{id}/1"
 ORCAMENTO_COD_S = 10.0
+
+# Posição exata de cada estação: arquivos públicos que alimentam o mapa interativo do CEMADEN
+# (mapainterativo.cemaden.gov.br), um por tipo, do Brasil inteiro (o 1º tem ~2 MB). Mesmo `idestacao` do getJson2.
+# Formato JSONP: `estacoes([{"estacao": [{idestacao, latitude, longitude, codestacao, uf, ...}]}])`.
+# Posição quase não muda: baixados 1x por dia, ou quando aparece estação nova.
+URLS_POSICOES = (
+    "https://resources.cemaden.gov.br/dados/311_24.json",  # pluviométricas (em 29/12/2026 trazia também H e G)
+    "https://resources.cemaden.gov.br/dados/327mi_24.json",  # hidrológicas
+    "https://resources.cemaden.gov.br/dados/333_24.json",  # geotécnicas
+)
+VALIDADE_POSICAO = dt.timedelta(hours=24)
+NOVA_TENTATIVA_POSICAO = dt.timedelta(hours=1)  # depois de falha no download, para não insistir a cada 5 min
+# Retângulo do estado do RJ com folga: posição fora dele é erro da fonte e não é usada.
+RJ_LAT, RJ_LON = (-23.6, -20.6), (-45.1, -40.7)
 
 TZ_RJ = ZoneInfo("America/Sao_Paulo")
 
@@ -253,6 +271,44 @@ def _fetch_cemaden_nacional_json() -> list[dict]:
     return linhas
 
 
+def _posicao_valida(lat, lon) -> tuple[float, float] | None:
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if RJ_LAT[0] <= lat <= RJ_LAT[1] and RJ_LON[0] <= lon <= RJ_LON[1]:
+        return lat, lon
+    return None
+
+
+def _fetch_posicoes(ids: set[str]) -> tuple[dict[str, dict], bool]:
+    """({idestacao: {"lat", "lon", "cod"}}, houve_falha) das estações `ids`, dos arquivos do mapa interativo. Para no primeiro
+    arquivo que completar a lista, e também se o servidor não responde (o limite do cron é de 120 s)."""
+    posicoes: dict[str, dict] = {}
+    falhou = False
+    for url in URLS_POSICOES:
+        if ids <= posicoes.keys():
+            break
+        try:
+            resp = requests.get(url, headers=BROWSER_HEADERS, timeout=(5, 20))
+            resp.raise_for_status()
+            texto = resp.content.decode("utf-8", "replace")
+            blocos = json.loads(texto[texto.index("(") + 1 : texto.rindex(")")])
+        except Exception as exc:  # noqa: BLE001 - segue com os outros arquivos
+            logger.warning("cemaden_mctic: posições em %s indisponíveis: %s", url, exc)
+            falhou = True
+            if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
+                break
+            continue
+        for bloco in blocos:
+            for e in bloco.get("estacao") or []:
+                chave = str(e.get("idestacao"))
+                posicao = _posicao_valida(e.get("latitude"), e.get("longitude"))
+                if chave in ids and posicao:
+                    posicoes.setdefault(chave, {"lat": posicao[0], "lon": posicao[1], "cod": e.get("codestacao")})
+    return posicoes, falhou
+
+
 class CemadenRJConnector(BaseConnector):
     """Rede PRÓPRIA de pluviômetros da CEMADEN-RJ, via página HTML pública
     do portal de sirenes (hospedado no domínio do CBMERJ)."""
@@ -353,10 +409,9 @@ class CemadenMcticConnector(BaseConnector):
     def fetch_stations(self) -> list[dict]:
         # Codigos oficiais ja descobertos em rodadas anteriores (o metadata e
         # regravado a cada rodada, entao precisa ser carregado de volta).
-        codigos = {
-            s.external_id: (s.raw_metadata or {}).get("cod_estacao")
-            for s in Station.objects.filter(source__slug=self.slug)
-        }
+        anteriores = {s.external_id: s for s in Station.objects.filter(source__slug=self.slug)}
+        codigos = {k: (s.raw_metadata or {}).get("cod_estacao") for k, s in anteriores.items()}
+        posicoes, proxima_consulta = self._posicoes(anteriores)
         inicio = time.monotonic()
         busca_ativa = True
 
@@ -371,10 +426,11 @@ class CemadenMcticConnector(BaseConnector):
                 )
                 continue
             external_id = self._external_id(registro)
-            lat, lon = centro
+            posicao = posicoes.get(external_id)
+            lat, lon = (posicao["lat"], posicao["lon"]) if posicao else centro
             sufixo, tipo_nosso = TIPOS_CEMADEN[registro["tipoestacao"]]
 
-            cod = codigos.get(external_id)
+            cod = codigos.get(external_id) or (posicao or {}).get("cod")
             if not cod and busca_ativa and time.monotonic() - inicio < ORCAMENTO_COD_S:
                 try:
                     cod = _buscar_cod_estacao(registro["idestacao"])
@@ -396,7 +452,8 @@ class CemadenMcticConnector(BaseConnector):
                     "idestacao": registro["idestacao"],
                     "codibge": codibge,
                     "uf": registro.get("uf"),
-                    "coordenadas_aproximadas": True,
+                    "coordenadas_aproximadas": posicao is None,
+                    "posicao_proxima_consulta": proxima_consulta.get(external_id),
                     "tipoestacao": registro["tipoestacao"],
                     "tipo_cemaden": sufixo,
                     "cod_estacao": cod,
@@ -408,6 +465,29 @@ class CemadenMcticConnector(BaseConnector):
                 },
             }
         return list(stations.values())
+
+    def _posicoes(self, anteriores: dict[str, Station]) -> tuple[dict[str, dict], dict[str, str]]:
+        """Posição exata de cada estação e quando consultar de novo. Reaproveita a já gravada; só baixa os arquivos do mapa se
+        há estação nunca consultada ou com a consulta vencida. Falha no download não apaga posição boa: vale a gravada."""
+        from django.utils import timezone
+
+        ids = {self._external_id(r) for r in _fetch_cemaden_nacional_json()}
+        posicoes: dict[str, dict] = {}
+        proxima: dict[str, str] = {}
+        for chave in ids & anteriores.keys():
+            st = anteriores[chave]
+            meta = st.raw_metadata or {}
+            proxima[chave] = meta.get("posicao_proxima_consulta") or ""
+            if meta.get("coordenadas_aproximadas") is False:
+                posicoes[chave] = {"lat": st.latitude, "lon": st.longitude, "cod": meta.get("cod_estacao")}
+
+        agora = timezone.now()
+        if all(proxima.get(chave, "") > agora.isoformat() for chave in ids):
+            return posicoes, proxima
+        novas, falhou = _fetch_posicoes(ids)
+        posicoes.update(novas)
+        espera = NOVA_TENTATIVA_POSICAO if falhou and not ids <= novas.keys() else VALIDADE_POSICAO
+        return posicoes, dict.fromkeys(ids, (agora + espera).isoformat())
 
     def fetch_readings(self, stations: list[dict]) -> list[dict]:
         readings = []
