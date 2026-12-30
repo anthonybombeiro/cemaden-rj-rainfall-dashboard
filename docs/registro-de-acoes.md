@@ -1569,9 +1569,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr42-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir o botão com login; e decidir quando o envio automático passa a valer, para quais grupos e a partir de que nível.
 
-## 30/12/2026 — Robô de avisos: mensagem também quando está tudo certo (NÃO publicado)
+## 30/12/2026 — Robô de avisos: mensagem também quando está tudo certo (PR 41, publicado às 4h45)
 
 - **Pedido do usuário (30/12):** receber uma mensagem curta nos dias sem atraso. Antes, o silêncio podia ser "tudo certo" ou "robô parado".
 - **O quê:** previsão no prazo gera uma confirmação por volta das 16h05; previsão concluída entre 16h e 16h30, que antes só ia para o histórico, gera a mensagem de conclusão com o atraso; plantão sem pendência gera "tudo certo" por volta das 7h33. Saem por e-mail e no grupo do Telegram, sem nomes.
 - **Onde:** `core/pontualidade_previsao.py` e `core/fechamento_plantao.py`. Sem migração e sem mudança no site.
-- **Verificado:** testes do servidor.
+- **Verificado:** 462 testes do servidor, sem falha.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 4h07.
+- **Publicação (30/12, 4h45):** os dois arquivos, conferidos iguais à `main` antes do envio.
+- **Conferido em produção:** arquivos iguais aos enviados, API pública em 200 e coleta do CEMADEN Nacional atualizando.
+- **Pendência:** ver a primeira mensagem em uso real (plantão às 7h33, previsão às 16h05).
+- **Para desfazer:** reenviar os arquivos de `C:\Users\antho\tmp-build\backup-pr41`.
