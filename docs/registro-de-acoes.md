@@ -1444,11 +1444,32 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr17` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr17-site` (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** abrir as telas com login; registrar a tendência nº 104 no turno de 28/12, para o painel sugerir a 105; cadastrar os grupos 06 e 10 em Destinos; primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais.
 
-## 29/12/2026 — Alertas oficiais de risco: a rodada cabe no tempo da hospedagem (feito, não publicado)
+## 29/12/2026 — Estações pluviométricas: posição do CEMADEN Nacional, INEA, nomes do Wunderground e UHE Ilha dos Pombos (PR 34, publicado às 22h33)
+
+- **Pedido do usuário (29/12, 17h24):** estações do CEMADEN Nacional ausentes ou no lugar errado no mapa (exemplo: Angra dos Reis), inclusive as de outros tipos; situação do INEA; "subnome" por bairro no Wunderground; situação da estação suspeita.
+- **CEMADEN Nacional, achado:** nenhuma das 387 estações da fonte faltava no painel; todas estavam empilhadas no centro do município (as 33 de Angra num só ponto). Erro mediano de 8,2 km; 145 a mais de 10 km; máximo de 42 km (Baixa Grande, Campos). O RJ tem 10 hidrológicas e 25 geotécnicas no mapa interativo, já no painel como "Outro", e nenhuma Acqua.
+- **CEMADEN Nacional, correção:** posição exata lida dos arquivos do mapa interativo (`fontes-de-dados.md`); tipo "Hidrológica (só chuva)" e "Geotécnica (só chuva)" na ficha e no detalhe da estação. As posições gravadas mudam sozinhas na primeira coleta.
+- **INEA:** o XML antigo voltou e está em uso desde as 15h00 de 29/12; a API nova está fora do ar. Correção: a regra de ignorar linha com mais de 3 dias, que só valia nas tabelas por região, passa a valer no XML. Revisão das estações em `estacoes-em-acompanhamento.md`.
+- **Wunderground:** 109 estações com nome único, por bairro (`redes-sensiveis-plugfield-macae-wunderground.md`). As de coordenada muito arredondada ou sem bairro no mapa levam o código.
+- **UHE Ilha dos Pombos Barramento:** segue suspensa (sensor mede muito menos que as vizinhas). Correção na conversão: queda passageira do total não conta mais duas vezes (25/11: 115,2 mm viram 57,6) e, de 03/12 em diante, o valor da fonte é usado como veio. Na primeira coleta, o histórico dessa estação é recalculado; os valores antigos ficam em `BaldeCorrigido` (modo "acumulado").
+- **Onde:** `ingestion/connectors/cemaden_rj_pluviometros.py`, `inea.py`, `wunderground.py`, `ana_hidroweb.py`, `ingestion/wunderground_bairros.py` (novo), `api/serializers.py`; na tela, `lib/api.ts`, `mapa/FichaEstacao.tsx`, `StationHistoryPanel.tsx`. Sem migração e sem mudança no cron.
+- **Verificado:** suíte do servidor (448 testes, já com o PR 17, sem falha) e compilação do site. As fontes foram conferidas pelo navegador do usuário, só leitura.
+- **Aprovação:** o usuário escolheu "Publicar" no cartão da conversa em 29/12, às 22h18.
+- **Publicação (29/12):** código do commit d7c17ab, em clone novo. Os 5 arquivos existentes no servidor tinham o mesmo código da `main` 90d4ceb (três com outro fim de linha). 22h28min02s a 04s, servidor, 6 arquivos, cada um enviado com nome provisório e renomeado, para nenhuma chamada ler arquivo pela metade; 22h33min05s a 44s, site (165 arquivos, stub só no Suporte). `.env`, crontab e `.htaccess` não mudaram. Às 22h30, o PR 35 enviou `cemaden_rj_alertas.py`, que não faz parte deste.
+- **Conferido em produção:** os 6 arquivos do servidor e os 165 do site iguais aos enviados; páginas e API públicas em 200; nenhum erro 5xx desde 22h28 e nada novo no `cgi_error.log`. No painel, às 22h48: 392 estações do CEMADEN Nacional em 391 pontos (só as duas Euclidelândia, de Cantagalo, dividem o mesmo); as 34 de Angra em 34 pontos; Banqueta em -22,96894, -44,28112; 109 do Wunderground sem nome repetido.
+- **Coletas:** CEMADEN Nacional às 22h33, 22h38 e 22h43 em 200, todas em até 8 s (limite de 120 s). INEA, Wunderground e ANA em 200.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr34` (`api/serializers.py` primeiro; `wunderground_bairros.py` pode ficar) e site em `backup-pr34-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor). Nomes e posições voltam na coleta seguinte; a chuva da UHE, pelos valores guardados em `BaldeCorrigido`.
+- **Pendências:** conferir se o histórico da UHE foi recalculado; comparar a UHE com as vizinhas após a próxima chuva forte. Cinco estações antigas do CEMADEN, que já não estão na fonte (3742, 13759, 3724, 9655 e 3558), continuam no centro do município.
+- **Achado, anterior a este envio:** algumas leituras do CEMADEN Nacional chegam com horário à frente do relógio (23h20, visto às 22h24). Causa não investigada.
+
+## 29/12/2026 — Alertas oficiais de risco: a rodada cabe no tempo da hospedagem (PR 35, publicado às 22h30)
 
 - **Efeito do PR 33:** das 17h25 às 18h25, 4 de 5 execuções deram certo, e a resposta de 84 bytes não apareceu mais. A das 17h55 foi cortada perto de 180 s, com resposta vazia (404).
 - **Causa do corte:** o hidrológico por município. Em duas rodadas medidas do computador do usuário, o endereço `atualizacao_municipio_hidro.php` falhou em 18 de 20 chamadas, cerca de 8,5 s cada; a que dá certo leva perto de 25 s (117 MB). As outras cinco fontes somaram de 7 a 17 s. O prazo de 150 s contava só essa fonte, que rodava primeiro.
 - **Correção:** as cinco fontes rápidas rodam antes, e os prazos contam do início da rodada: as rápidas param de insistir em 60 s, e o hidrológico por município não começa tentativa nova depois de 135 s. Se ele falhar, vale o alerta anterior. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
 - **Verificado:** suíte do servidor sem falha, com testes novos de ordem, prazo e fonte fora do ar.
 - **Limite:** a fonte continua instável, e em algumas rodadas o risco hidrológico por município não será atualizado. A solução definitiva depende da Defesa Civil.
-- **Pendências:** autorização para publicar; conferir as execuções seguintes; avisar a Defesa Civil sobre as falhas do endereço.
+- **Aprovação:** o usuário autorizou por escrito às 22h20 ("pode publicar o que falta aqui").
+- **Publicação (29/12, 22h30):** só esse arquivo, do commit 6039a03; o do servidor foi conferido antes, igual à `main`. Depois, arquivo idêntico ao enviado e API pública em 200. Foi durante a publicação do PR 34, sem arquivo em comum.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr35`.
+- **Pendências:** conferir as execuções seguintes; avisar a Defesa Civil sobre as falhas do endereço.
