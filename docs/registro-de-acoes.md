@@ -1580,3 +1580,20 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais aos enviados, API pública em 200 e coleta do CEMADEN Nacional atualizando.
 - **Pendência:** ver a primeira mensagem em uso real (plantão às 7h33, previsão às 16h05).
 - **Para desfazer:** reenviar os arquivos de `C:\Users\antho\tmp-build\backup-pr41`.
+
+## 30/12/2026 — Menus que correm para o lado em todo o painel (PR 43, publicado em 30/12 às 7h14)
+
+- **Pedido do usuário (30/12, 4h03):** os menus do alto, que na Hidrologia correm para o lado, quebravam em até 4 linhas nas outras abas e tiravam espaço da tela. Fazer uma varredura e deixar todo o sistema igual, no celular e no computador.
+- **Varredura:** navegador automático em 65 telas do painel, em largura de celular (412 px): 57 tinham alguma barra em mais de uma linha. Depois, nenhum menu de abas quebra. Em 26 telas ainda há algo em mais de uma linha: título com os botões na linha de baixo, cartões e escolhas de formulário (ex.: sistemas atuantes no Cadastro), deixados à vista de propósito.
+- **O quê:** um componente único, `components/ui/BarraDeslizante.tsx`: uma linha só, que corre com o dedo, arrastando com o mouse, pela roda do mouse, por setas nas pontas (só com mouse) e pelo teclado. A ponta esmaece quando há mais itens, e a aba escolhida vem para o meio.
+- **Onde:** menu principal do computador; sub-abas de Mapa, Meteorologia, Dados, Geologia, Hidrologia, Alertas, Produção (todas as áreas, inclusive o Guia do Plantão) e Resumo; barras de filtros e botões dessas abas; detalhe da estação; páginas públicas da chuva, dos rios e da boia.
+- **Mudanças que aparecem:** as sub-abas da Meteorologia voltam a mostrar o nome no celular (desde 19/11 eram só ícones). Na Geologia, "tocando agora" vem antes de online e offline, para ficar à vista. Na barra de filtros do celular, a contagem de estações vai para o fim, depois de Compartilhar e CSV. No Briefing, a escolha Noite ou Manhã fica em linha própria no celular.
+- **Regra para telas novas:** menu ou barra de botões usa `BarraDeslizante`, nunca `flex-wrap`. Lista que abre dentro da barra precisa de posição fixa (`MultiSelectFilter` já faz isso sozinho).
+- **Verificado:** tipos e build do site; no navegador, com dados fictícios, em 412, 768 e 1280 px: dedo, arrastar sem trocar de aba, roda, setas, clique, lista de REDEC aberta inteira, janela Compartilhar. Não testado em aparelho real nem com os dados de produção.
+- **Imagens:** `docs/modelo-menus-deslizantes-30-12/`.
+- **Aprovação:** o usuário autorizou por escrito em 30/12, às 7h06 ("Pode publicar o PR43").
+- **Publicação (30/12):** código do commit a7f8fbf, já com a `main` ae2131d (PRs 41 e 42), em clone novo. O site no ar foi conferido antes, igual ao do PR 42. 7h14min04s a 7h14min49s, 213 arquivos, páginas por último, stub só no Suporte. Servidor, `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** os 213 arquivos iguais aos enviados; páginas e API pública em 200; barras deslizantes vistas nas páginas da chuva, dos rios e da boia; tela de login sem erro; registro de erros sem novidade até 7h17. As telas com login não foram abertas.
+- **Observação:** no navegador da conferência, o `sw.js` (aplicativo instalado) não registrou. O arquivo responde 200 e é igual ao que já estava no ar; causa não confirmada.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr43-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
+- **Pendências:** o usuário conferir os menus com login, no computador e no celular, e abrir o aplicativo instalado uma vez.

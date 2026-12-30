@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import AvisosTelegram, { ListaEnvios } from "@/components/producao/AvisosTelegram";
 import ExportMapButton from "@/components/ExportMapButton";
 import RiskChoroplethMap, { RiskMapHandle } from "@/components/RiskChoroplethMap";
@@ -475,9 +476,9 @@ export default function AvisosRisco() {
           <button type="button" className={`${BOTAO} inline-flex items-center gap-1`} onClick={() => { setAtualizando(true); salvo().finally(() => setAtualizando(false)); }}><RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar</button>
         </div>
         <p className="rounded border-2 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Em teste, sem validade operacional.</b> O que for lançado aqui não muda a aba Alertas, o Nível de Monitoramento nem as páginas públicas. O lançamento que vale continua no painel antigo. Nenhum aviso sai sozinho para o Telegram: só vai o mapa que alguém enviar pelo botão Compartilhar, marcado como teste.</p>
-        <div className="flex flex-wrap gap-1 border-b border-gray-200 pb-2" role="tablist">
+        <BarraDeslizante ativo={aba} className="border-b border-gray-200" linha="gap-1 pb-2" role="tablist">
           {[...ABAS, ...(pode("administracao") ? ABAS_ADMIN : [])].map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={`rounded-full px-3 py-1 text-sm font-medium ${aba === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{t}</button>)}
-        </div>
+        </BarraDeslizante>
         <Erros lista={erro} />
         {dados && aba !== "telegram" && !pode(`aviso_${aba}`) && <p className="text-xs text-gray-600">O seu tipo de acesso só consulta este tipo de aviso.</p>}
         {!dados ? !erro.length && <p className="p-6 text-center text-sm text-gray-500">Carregando…</p>

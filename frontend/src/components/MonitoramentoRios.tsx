@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Minus, RefreshCw } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { COTA_ESTILOS, CotaClasse, fetchRiosMonitoramento, REDECS, RioEstacao, RiosMonitoramento } from "@/lib/api";
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
 import CompartilharRios, { filtrarRios, OPCOES_TENDENCIA } from "@/components/CompartilharRios";
@@ -141,7 +142,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
 
   const barra = (
     <div className="sticky left-0 z-40 w-full max-w-[100vw] border-b border-gray-200 bg-white">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 text-xs sm:gap-x-3 sm:px-3 sm:py-2 sm:text-sm">
+      <BarraDeslizante linha="gap-x-2 px-2 py-1.5 text-xs sm:gap-x-3 sm:px-3 sm:py-2 sm:text-sm">
         <div>
           <MultiSelectFilter
             inline
@@ -178,8 +179,8 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
         <span className="text-[10px] text-gray-500 sm:text-xs">
           {total} estações{idade != null ? ` · há ${idade} min` : ""} · {vazao ? "vazões em m³/s" : "níveis em m"} · hora de Brasília
         </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-gray-100 px-2 pb-1 pt-1 text-[10px] text-gray-600 sm:px-3 sm:text-[11px]">
+      </BarraDeslizante>
+      <BarraDeslizante className="border-t border-gray-100" linha="gap-x-3 px-2 pb-1 pt-1 text-[10px] text-gray-600 sm:px-3 sm:text-[11px]">
         {(["atencao", "alerta", "transbordo", "extrema"] as const).map((c) => (
           <span key={c} className="flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: COTA_ESTILOS[c].bg }} />
@@ -188,7 +189,7 @@ export default function MonitoramentoRios({ publico = false }: { publico?: boole
         ))}
         <span>— sem leitura · colunas 1h, 2h… = última leitura de N horas atrás (máx. 60 min antes) · passe o cursor para ver a hora</span>
         <span className="flex items-center gap-1"><ArrowUp size={11} strokeWidth={3} className="text-red-600" /> sobe <ArrowDown size={11} strokeWidth={3} className="text-emerald-600" /> desce <Minus size={11} strokeWidth={3} className="text-gray-500" /> estável (atual × 3 h antes, ≥ 1 cm/h)</span>
-      </div>
+      </BarraDeslizante>
     </div>
   );
 

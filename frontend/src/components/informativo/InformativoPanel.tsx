@@ -27,6 +27,7 @@ import {
   salvarInformativo,
   urlExportar,
 } from "@/lib/informativo";
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { fmtDataHora } from "@/lib/nivelMonitoramento";
 
 import ApoioChuva from "./ApoioChuva";
@@ -88,13 +89,13 @@ export default function InformativoPanel() {
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      <BarraDeslizante ativo={sub} linha="gap-1.5 text-xs" rotulo="Informativo">
         {(["compor", "historico", "verificacao"] as Sub[]).map((s) => (
-          <button key={s} type="button" onClick={() => vaiPara(s)} className={`rounded-full px-3 py-1.5 font-medium ${sub === s ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+          <button key={s} type="button" data-ativo={sub === s} onClick={() => vaiPara(s)} className={`rounded-full px-3 py-1.5 font-medium ${sub === s ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {s === "compor" ? "Compor informativo" : s === "historico" ? "Histórico" : "Verificação"}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
       {sub === "compor" && <AreaEdicao area="meteorologia"><Compor key={`${abertoId ?? "novo"}-${versao}`} id={abertoId} onSalvo={setAbertoId} onFechar={() => setAbertoId(null)} onPublicar={setPublicar} /></AreaEdicao>}
       {sub === "compor" && publicar && publicar.id === abertoId && <PublicarInformativo i={publicar} onEnviado={(d) => { setPublicar(d); setVersao((n) => n + 1); }} onClose={() => setPublicar(null)} />}
       {sub === "historico" && <Historico onAbrir={abrir} />}

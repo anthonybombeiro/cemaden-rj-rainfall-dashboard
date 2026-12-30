@@ -15,6 +15,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |
+| `modelo-menus-deslizantes-30-12/` | Menus e barras de botões que correm para o lado, no celular e no computador (dados fictícios); regra em `registro-de-acoes.md`, 30/12/2026 |
 | `modelo-zoom-risco-30-12/` | Telas do zoom nos mapas de risco, na imagem compartilhada e em Produção → Avisos e alertas (dados fictícios) |
 | `contatos-defesas-civis.md` | Contatos das Defesas Civis: cifra, quem lê e edita, conferência trimestral, autonomia no SMS e no Cell Broadcast, publicação |
 | `robo-de-avisos.md` | Robô de avisos por e-mail e Telegram: previsão atrasada (com o motivo) e fechamento do plantão (livro de ocorrências e checklist) |

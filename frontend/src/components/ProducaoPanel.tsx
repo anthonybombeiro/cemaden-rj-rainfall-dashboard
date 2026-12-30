@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
 import CompartilharNM from "@/components/CompartilharNM";
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import Etiqueta from "@/components/monitoramento/Etiqueta";
 import GuiaPlantao from "@/components/monitoramento/GuiaPlantao";
 import LancarNivel, { PreLancamento } from "@/components/monitoramento/LancarNivel";
@@ -143,7 +144,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1 border-b border-gray-200 pb-2" role="tablist">
+        <BarraDeslizante ativo={sub} className="border-b border-gray-200" linha="gap-1 pb-2" role="tablist">
           {SUBS.map(([k, t]) => (
             <button
               key={k}
@@ -156,12 +157,12 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
               {t}
             </button>
           ))}
-        </div>
+        </BarraDeslizante>
 
         {sub === "lancar" && (
           <div className="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <BarraDeslizante linha="gap-2 text-xs">
                 <input
                   list="municipios-nm"
                   value={busca}
@@ -189,7 +190,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
                 </select>
                 {selecionados.length > 0 && <button type="button" onClick={() => setSelecionados([])} className="rounded border border-gray-300 px-2 py-1.5 text-gray-600 hover:bg-gray-50">Limpar seleção ({selecionados.length})</button>}
                 <span className="text-gray-400">Clique nos municípios para escolher; roda do mouse = zoom.</span>
-              </div>
+              </BarraDeslizante>
               <MapaNiveis niveis={dados.niveis} selecionados={new Set(selecionados)} onClique={(m) => alternar(m)} />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
                 {NIVEIS_NM.map((n) => <span key={n} className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm border border-black/20" style={{ background: ESCALA_NM[n].cor }} />{ESCALA_NM[n].sigla} {ESCALA_NM[n].nome}</span>)}
@@ -273,13 +274,13 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
 
         {sub === "historico" && (
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <BarraDeslizante linha="gap-1.5 text-xs">
               {([["24h", "Últimas 24 h"], ["7d", "7 dias"], ["sel", "Municípios selecionados"]] as ["24h" | "7d" | "sel", string][]).map(([k, t]) => (
                 <button key={k} type="button" onClick={() => setFiltroHist(k)} className={`h-9 rounded border px-3 font-semibold sm:h-8 ${filtroHist === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>{t}</button>
               ))}
-              <div className="flex w-full sm:w-auto"><SeletorDia dia={diaHist} max={hojeIso()} ativo={filtroHist === "dia"} onIr={(d) => { setDiaHist(d); setFiltroHist("dia"); }} /></div>
-              <input value={buscaHist} onChange={(e) => setBuscaHist(e.target.value)} placeholder="Município, nome ou motivo" aria-label="Buscar no histórico" className="h-9 w-full rounded border border-gray-300 px-2 text-sm sm:h-8 sm:w-60" />
-            </div>
+              <div className="flex"><SeletorDia dia={diaHist} max={hojeIso()} ativo={filtroHist === "dia"} onIr={(d) => { setDiaHist(d); setFiltroHist("dia"); }} /></div>
+              <input value={buscaHist} onChange={(e) => setBuscaHist(e.target.value)} placeholder="Município, nome ou motivo" aria-label="Buscar no histórico" className="h-9 w-60 rounded border border-gray-300 px-2 text-sm sm:h-8" />
+            </BarraDeslizante>
             {registros && registros.length >= LIMITE_HIST && <p className="text-xs text-amber-800">Mostrando só os {LIMITE_HIST} lançamentos mais recentes do período.</p>}
             {erroHist ? <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{erroHist} <button type="button" onClick={carregarHist} className="ml-1 underline">Tentar de novo</button></p> : registros === null ? <p className="text-sm text-gray-400">Carregando…</p> : histFiltrado.length === 0 ? <p className="rounded bg-gray-50 p-3 text-sm text-gray-500">Nenhum lançamento neste período.</p> : (
               <div className="overflow-auto rounded border border-gray-200 sm:max-h-[36rem]">

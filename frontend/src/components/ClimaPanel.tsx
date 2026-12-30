@@ -1,5 +1,6 @@
 "use client";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ImagemZoom from "@/components/ui/ImagemZoom";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -27,7 +28,6 @@ const MODOS: { id: Modo; rotulo: string; fonte: string }[] = [
 ];
 
 const campo = "min-w-0 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm";
-const linhaSeletores = "mb-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center";
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 const isoDeAAAAMMDD = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
 
@@ -77,7 +77,7 @@ function Anomalias() {
 
   return (
     <div>
-      <div className={linhaSeletores}>
+      <BarraDeslizante className="mb-2" linha="gap-2">
         <select aria-label="Data" value={data} onChange={(e) => setData(e.target.value)} className={campo}>
           {datas.map((d) => (
             <option key={d} value={d}>
@@ -93,7 +93,7 @@ function Anomalias() {
           ))}
         </div>
         <span className="col-span-2 text-xs text-gray-500 sm:col-auto">Anomalia diária da temperatura em relação à normal climatológica (INMET).</span>
-      </div>
+      </BarraDeslizante>
       {erro && <p className="mb-2 rounded bg-amber-50 p-2 text-sm text-amber-800">{erro}</p>}
       {carregando ? <p className="p-6 text-center text-sm text-gray-400">Carregando…</p> : mapas[qual] && <ImagemInteira src={mapas[qual].base64} alt={`Anomalia ${mapas[qual].parametro}`} />}
     </div>
@@ -127,7 +127,7 @@ function ChuvaAcumulada() {
 
   return (
     <div>
-      <div className={linhaSeletores}>
+      <BarraDeslizante className="mb-2" linha="gap-2">
         <select aria-label="Data final" value={data} onChange={(e) => setData(e.target.value)} className={campo}>
           {dias.map((d) => (
             <option key={d} value={d}>
@@ -135,14 +135,14 @@ function ChuvaAcumulada() {
             </option>
           ))}
         </select>
-        <div className="col-span-2 flex flex-wrap gap-1 text-sm sm:col-auto" role="group" aria-label="Período">
+        <div className="flex gap-1 text-sm" role="group" aria-label="Período">
           {mapas.map((m, i) => (
             <button key={m.parametro} type="button" onClick={() => setQual(i)} className={`rounded px-2.5 py-1.5 font-medium ${qual === i ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
               {m.parametro_extenso || m.parametro}
             </button>
           ))}
         </div>
-      </div>
+      </BarraDeslizante>
       {erro && <p className="mb-2 rounded bg-amber-50 p-2 text-sm text-amber-800">{erro}</p>}
       {carregando ? <p className="p-6 text-center text-sm text-gray-400">Carregando (~1,7 MB)…</p> : mapas[qual] && <ImagemInteira src={mapas[qual].base64} alt={`Chuva acumulada ${mapas[qual].parametro_extenso}`} />}
     </div>
@@ -169,7 +169,7 @@ function Tendencia({ tipo }: { tipo: "subsazonal" | "sazonal" }) {
 
   return (
     <div>
-      <div className={linhaSeletores}>
+      <BarraDeslizante className="mb-2" linha="gap-2">
         <select aria-label={tipo === "subsazonal" ? "Inicialização" : "Mês de emissão"} value={data} onChange={(e) => { setData(e.target.value); setFalhas({}); setPagina(0); }} className={campo}>
           {datas.map((d) => (
             <option key={d} value={d}>
@@ -207,7 +207,7 @@ function Tendencia({ tipo }: { tipo: "subsazonal" | "sazonal" }) {
             </option>
           ))}
         </select>
-      </div>
+      </BarraDeslizante>
       {(() => {
         const todos = Array.from({ length: prod.quadros }, (_, i) => i + 1);
         const paginas = Math.ceil(todos.length / porPagina);
@@ -276,13 +276,13 @@ export default function ClimaPanel() {
         <span className="font-bold">Tempo</span>
         <span className="text-xs text-gray-500"> · observado (INMET) e tendência (CPTEC)</span>
       </h2>
-      <div className="mb-3 flex flex-wrap gap-1 text-sm" role="tablist" aria-label="Produto de tempo">
+      <BarraDeslizante ativo={modo} className="mb-3 [--barra-fundo:var(--color-gray-50)]" linha="gap-1 text-sm" role="tablist" rotulo="Produto de tempo">
         {MODOS.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={modo === m.id} onClick={() => setModo(m.id)} className={`rounded-full px-3 py-1 font-medium ${modo === m.id ? "bg-sedec-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {m.rotulo} <span className="text-[10px] opacity-70">· {m.fonte}</span>
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
       <div className="rounded-lg border border-gray-200 bg-white p-2 shadow-sm sm:p-3">
         {modo === "anomalia" && <Anomalias />}
         {modo === "chuva" && <ChuvaAcumulada />}

@@ -3,6 +3,7 @@
 import { Droplets, Sunrise, Sunset, Wind } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { fetchPrevisoes, Previsao, REDECS } from "@/lib/api";
 import { DiaPrevisaoInmet, fetchPrevisaoInmet, PeriodoPrevisaoInmet } from "@/lib/inmet";
 
@@ -193,7 +194,7 @@ export default function PrevisaoInmetPanel() {
         <p className="mb-2 text-xs text-gray-500">
           Cada região do CEMADEN-RJ é comparada com um município de referência do INMET (ajustável no código). Diferença de temperatura de 3 °C ou mais fica destacada.
         </p>
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <BarraDeslizante className="mb-2" linha="gap-2 text-sm">
           <select aria-label="Dia da comparação" value={diaComp} onChange={(e) => { setDiaComp(e.target.value); setLinhas(null); }} className={campo}>
             {(datasDisponiveis.length ? datasDisponiveis : [hoje]).map((d) => (
               <option key={d} value={d}>
@@ -205,7 +206,7 @@ export default function PrevisaoInmetPanel() {
             {comparando ? "Carregando…" : linhas ? "Atualizar comparação" : "Comparar agora"}
           </button>
           <span className="text-[11px] text-gray-400">Baixa a previsão de 11 municípios (~2,5 MB).</span>
-        </div>
+        </BarraDeslizante>
         {linhas && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-xs">

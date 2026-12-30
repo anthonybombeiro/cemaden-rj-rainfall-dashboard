@@ -3,6 +3,7 @@
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { downloadCsv } from "@/lib/csvExport";
 import { MUNICIPIOS_CANONICOS } from "@/lib/municipios-canonical";
 import { AcionamentoInput, AcionamentoMunicipio, apagarAcionamentoMunicipio, dataBr, fetchAcionamentosMunicipio, fetchMunicipiosAcionamento, PROBABILIDADES, salvarAcionamentoMunicipio } from "@/lib/recomendacoes";
@@ -184,7 +185,7 @@ export default function AcionamentosMunicipioPanel({ admin }: { admin: boolean }
   const campoF = "rounded border border-gray-300 bg-white px-2 py-1.5 text-sm";
   return (
     <div className="flex h-full w-full flex-col overflow-auto bg-gray-50 p-2 sm:p-3">
-      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5">
+      <BarraDeslizante className="mb-2 shrink-0 [--barra-fundo:var(--color-gray-50)]" linha="gap-1.5">
         <select aria-label="Ano" value={filtro.ano ?? ""} onChange={(e) => setFiltro((f) => ({ ...f, ano: e.target.value }))} className={campoF}>
           <option value="">Todos os anos</option>
           {anos.map((a) => (
@@ -211,7 +212,7 @@ export default function AcionamentosMunicipioPanel({ admin }: { admin: boolean }
             <Plus size={15} /> Novo
           </button>}
         </div>
-      </div>
+      </BarraDeslizante>
       {erro && <div className="mb-2 rounded bg-red-50 p-2 text-sm text-red-600">{erro}</div>}
       {!itens && !erro ? (
         <div className="p-6 text-center text-sm text-gray-400">Carregando…</div>

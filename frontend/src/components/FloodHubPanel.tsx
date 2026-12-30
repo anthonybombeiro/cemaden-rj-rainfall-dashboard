@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { ChipSeveridade } from "@/components/FloodHubChip";
 import FloodHubFicha from "@/components/FloodHubFicha";
 import {
@@ -307,7 +308,7 @@ export default function FloodHubPanel({
       {dados && <BlocoAlertasFH alertas={dados.alertas} onAbrir={setFicha} />}
       <BlocoEventosFH eventos={eventos} />
 
-      <div className="my-3 flex flex-wrap gap-1.5">
+      <BarraDeslizante ativo={sub} className="my-3 [--barra-fundo:var(--color-gray-50)]" linha="gap-1.5" rotulo="Flood Hub">
         {(
           [
             ["postos", "Postos e previsão"],
@@ -317,16 +318,17 @@ export default function FloodHubPanel({
           <button
             key={k}
             type="button"
+            data-ativo={sub === k}
             onClick={() => setSub(k)}
             className={`rounded-full px-3 py-1 text-sm font-medium ${sub === k ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow-sm"}`}
           >
             {l}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
 
       {/* filtros da aba (somam-se aos filtros globais do botão "Filtros") */}
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <BarraDeslizante className="mb-2 [--barra-fundo:var(--color-gray-50)]" linha="gap-2">
         <input
           type="search"
           value={busca}
@@ -372,7 +374,7 @@ export default function FloodHubPanel({
         {(municipalityFilter.length > 0 || redecFilter.length > 0) && (
           <span className="text-[11px] text-gray-500">filtros do botão “Filtros” aplicados</span>
         )}
-      </div>
+      </BarraDeslizante>
 
       {dados && sub === "postos" && (
         <>

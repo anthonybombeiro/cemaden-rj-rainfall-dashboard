@@ -6,6 +6,7 @@ import {
   conferencia, CONFERENCIA, conferirMunicipio, conferirRedec, Coordenador, CORES_REDEC, fetchContatos, fetchFichaMunicipio, fetchFichaRedec, fetchLogContatos,
   FichaMunicipio, FichaRedec, Gestor, ListaContatos, LogContato, Prefeito, salvarMunicipio, salvarRedec,
 } from "@/lib/contatos";
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { ErrosRegistro, fmtDataHora } from "@/lib/nivelMonitoramento";
 
 const mensagens = (e: unknown) => (e instanceof ErrosRegistro ? e.erros : [e instanceof Error ? e.message : "Falha na requisição."]);
@@ -146,16 +147,16 @@ export default function Contatos() {
           </form>
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Regional">
+            <BarraDeslizante ativo={redec} linha="gap-1.5" role="group" rotulo="Regional">
               {d.redecs.map((r) => {
                 const l = d.municipios.filter((m) => m.redec === r.redec);
                 return (
-                  <button key={r.redec} type="button" aria-pressed={r.redec === redec} onClick={() => setRedec(r.redec)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium ${r.redec === redec ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700"}`}>
+                  <button key={r.redec} type="button" data-ativo={r.redec === redec} aria-pressed={r.redec === redec} onClick={() => setRedec(r.redec)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium ${r.redec === redec ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700"}`}>
                     <i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: CORES_REDEC[r.redec] }} />{r.redec} {r.nome} ({emDia(l)}/{l.length})
                   </button>
                 );
               })}
-            </div>
+            </BarraDeslizante>
             <ul className="space-y-1">
               <li className="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-300 bg-gray-50 px-3 py-2">
                 <div><p className="text-sm font-semibold text-gray-800">Coordenador da REDEC {redec}</p><Selo s={regional} prazo={d.prazo_dias} /></div>

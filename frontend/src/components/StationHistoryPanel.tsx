@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Ban, RotateCcw } from "lucide-react";
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { prazoSuspensao, reativarSuspensao, useSuspensoes } from "@/lib/suspensoes";
 
 import AccumulationChart from "@/components/AccumulationChart";
@@ -460,11 +461,12 @@ function HistoricoPorPeriodo({
     <section className="rounded-lg border border-gray-200 bg-white p-4">
       <h2 className="text-sm font-bold text-gray-800">Histórico por período</h2>
 
-      <div className="mt-3 flex flex-wrap gap-1 border-b border-gray-200">
+      <BarraDeslizante ativo={activeType ?? undefined} className="mt-3 border-b border-gray-200" linha="gap-1" rotulo="Dado">
         {availableTypes.map((type) => (
           <button
             key={type}
             type="button"
+            data-ativo={activeType === type}
             onClick={() => setActiveType(type)}
             className={`rounded-t px-3 py-1.5 text-sm font-medium ${
               activeType === type ? "border border-b-white bg-white text-sedec-600" : "text-gray-500 hover:bg-gray-50"
@@ -473,10 +475,10 @@ function HistoricoPorPeriodo({
             {READING_TYPE_LABELS[type] ?? type}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
+      <BarraDeslizante className="mt-3" linha="justify-between gap-2">
+        <div className="flex gap-1">
           {PERIODOS.map((p) => (
             <button
               key={p.key}
@@ -511,7 +513,7 @@ function HistoricoPorPeriodo({
           ))}
         </div>
         </div>
-      </div>
+      </BarraDeslizante>
 
       {periodo === "personalizado" && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-600">
