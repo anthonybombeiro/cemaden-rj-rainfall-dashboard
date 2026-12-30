@@ -1608,3 +1608,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **`sync_risk_alerts`:** 8 de 8 execuções certas desde o PR 35. Não foi possível ver a hora da leitura do hidrológico por município, que exige login.
 - **Outro achado:** muitas respostas 403 pela manhã (suspensões, sirenes, alertas), provável painel aberto com a sessão vencida, não confirmado.
 - **Pendências:** a pergunta sobre o cron entrou no texto do chamado à HostGator; medir de novo a rota do acompanhamento.
+
+## 30/12/2026 — Relógio externo das sirenes (não publicado)
+
+- **Pedido do usuário (13h18):** outro método para obter as sirenes, porque o intervalo da tarefa muda há bastante tempo.
+- **Achado:** a HostGator publica que tarefas agendadas na hospedagem compartilhada têm intervalo mínimo de 15 min. É a causa provável; falta ela confirmar.
+- **O quê:** rota `POST /api/sirenes/relogio/`, com chave própria (`SIRENES_RELOGIO_CHAVE`), para um agendador de fora chamar a cada 2 min. As atualizações atuais ficam como reserva. Detalhes e passo a passo em `relogio-externo-sirenes.md`.
+- **Onde:** `api/refresh_views.py`, `api/urls.py`, `api/permissoes.py`, `config/settings.py`. Sem migração e sem mudança no site.
+- **Verificado:** suíte do servidor, com 4 testes novos (chave, recusa, atualização, portal fora do ar), sem acesso ao portal real.
+- **Pendências:** conta no agendador; autorização para publicar.

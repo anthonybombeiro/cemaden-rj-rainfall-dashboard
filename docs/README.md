@@ -6,6 +6,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 |---|---|
 | `registro-de-acoes.md` | Diário cronológico de tudo que foi feito (o quê, onde, como foi verificado, pendências) |
 | `operacao-cron-e-producao.md` | Servidor (HostGator), crontab real, como gerenciá-lo, ações administrativas e rotas novas, salvaguardas das sirenes |
+| `relogio-externo-sirenes.md` | Atualização das sirenes por agendador de fora da HostGator: motivo, rota, chave, cadastro e publicação |
 | `fontes-de-dados.md` | Catálogo de todas as fontes, CEMADEN Nacional (acesso, campos, qualificação, calibração), auditorias de acumulados |
 | `dados-por-fonte-e-estacao.md` | Quantas estações por fonte, que dados cada uma traz, pontos de atenção |
 | `tabelas-individuais-por-fonte.md` | Tabelas por rede em Dados: regras, colunas por fonte, TX-15, valor oficial na Precipitação, layout no celular |

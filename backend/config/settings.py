@@ -171,6 +171,9 @@ INGEST_SHARED_SECRET = os.environ.get("INGEST_SHARED_SECRET", "")
 # INGEST_SHARED_SECRET aqui, são segredos com poderes bem diferentes.
 ADMIN_TRIGGER_SECRET = os.environ.get("ADMIN_TRIGGER_SECRET", "")
 
+# Chave do agendador externo das sirenes (/api/sirenes/relogio/). Só atualiza as sirenes; vazia, a rota recusa tudo.
+SIRENES_RELOGIO_CHAVE = os.environ.get("SIRENES_RELOGIO_CHAVE", "")
+
 # Conta institucional CEMADEN-RJ na Plugfield (estações meteorológicas
 # municipais). NUNCA colocar esses valores direto no código — só aqui,
 # lidos do .env (que é gitignored).
