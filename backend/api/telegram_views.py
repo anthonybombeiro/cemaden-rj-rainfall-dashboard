@@ -37,10 +37,10 @@ def ler_ids(valor) -> list[int] | None:
     return [int(x) for x in partes if str(x).strip().isdigit()]
 
 
-def ler_imagens(arquivos) -> list[bytes] | str:
+def ler_imagens(arquivos, maximo: int = telegram.MAX_FOTOS) -> list[bytes] | str:
     """Conteúdo das imagens recebidas, ou a mensagem de erro."""
-    if not 1 <= len(arquivos) <= telegram.MAX_FOTOS:
-        return f"Envie de 1 a {telegram.MAX_FOTOS} imagens."
+    if not 1 <= len(arquivos) <= maximo:
+        return f"Envie de 1 a {maximo} imagens."
     if any(a.size > telegram.LIMITE_IMAGEM for a in arquivos):
         return "Há imagem maior que 10 MB."
     fotos = [a.read() for a in arquivos]
@@ -79,7 +79,7 @@ class TelegramTiposView(APIView):
 
 
 class TelegramEnviosView(APIView):
-    """GET: em revisão ou aprovados à espera, e os 30 últimos. POST (multipart): `tipo`, `titulo`, `legenda`, `imagens` e `destinos` (ids; ausente = todos)."""
+    """GET: em revisão ou aprovados à espera, e os 30 últimos. POST (multipart): `tipo`, `titulo`, `legenda`, `imagens`, `destinos` (ids; ausente = todos) e `como_arquivo`."""
 
     def get(self, request):
         abertos = list(DifusaoTelegram.objects.filter(estado__in=[Estado.REVISAO, Estado.APROVADO])[:50])
@@ -98,7 +98,7 @@ class TelegramEnviosView(APIView):
         alvos = difusao.destinos(tipo, difusao.primeira_etapa(tipo), ler_ids(d.get("destinos")))
         if not alvos:
             return _erro("Escolha pelo menos um grupo.")
-        fotos = ler_imagens(request.FILES.getlist("imagens"))
+        fotos = ler_imagens(request.FILES.getlist("imagens"), difusao.TIPOS[tipo].maximo)
         if isinstance(fotos, str):
             return _erro(fotos)
         legenda = str(d.get("legenda") or "").replace("\r\n", "\n").strip()
@@ -107,7 +107,7 @@ class TelegramEnviosView(APIView):
         if difusao.repetida(tipo, fotos):
             return _erro("Esta imagem acabou de ser enviada ao Telegram. Espere um minuto para reenviar.", 409)
         try:
-            nova = difusao.criar(tipo, str(d.get("titulo") or difusao.TIPOS[tipo].rotulo).strip(), legenda, fotos, _usuario(request), alvos)
+            nova = difusao.criar(tipo, str(d.get("titulo") or difusao.TIPOS[tipo].rotulo).strip(), legenda, fotos, _usuario(request), alvos, como_arquivo=d.get("como_arquivo") == "true")
         except telegram.FalhaTelegram as exc:
             return _erro(str(exc), 502)
         return Response(serializa(nova, request), status=201)

@@ -1374,6 +1374,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (28/12, 23h51):** só `core/pontualidade_previsao.py`, conferido igual à `main` antes do envio.
 - **Conferido em produção:** arquivo igual ao enviado, API pública em 200 e coleta do CEMADEN Nacional atualizando depois das passadas das 23h53 e 23h58. Suíte do servidor com 388 testes, sem falha.
 - **Pendência:** ver a regra agir na próxima previsão atrasada; não houve disparo de teste.
+- **Uso real (29/12):** o e-mail de fechamento do plantão saiu às 07h33, com texto correto e sem acusar falha no Telegram.
 - **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr27`.
 
 ## 29/12/2026 — Telegram: vários grupos, revisão da direção e botão em todas as telas de imagem (PR 29, publicado às 3h44)
@@ -1389,6 +1390,59 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Segredo de administração:** o `ADMIN_TRIGGER_SECRET` do `.env` da pasta local está desatualizado (401 na primeira chamada). Foi usado o da cópia do `.env` do servidor guardada no computador no PR 25.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr29` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr29-site` (sem devolver o `.htaccess` nem os três `.json` da balneabilidade).
 - **Pendências:** o usuário cadastrar os grupos e marcar a tabela; primeiro envio real a cada um; corrigir o segredo no `.env` local. O PR 17 põe as suas migrações 0062 e 0063 depois da 0064.
+
+## 29/12/2026 — Pane da API (HTTP 500, das 15h49 às 16h08) e chuva do acompanhamento reaproveitada (PR 32, publicado às 16h28)
+
+- **O que aconteceu:** quase todas as chamadas da API devolveram a página de erro 500 da HostGator, sem chegar ao Django (56 de 57 no minuto das 16h). As coletas do cron também falharam. O usuário avisou às 15h53. A API voltou sozinha às 16h09, sem nenhuma mudança nossa.
+- **Causa provável, não confirmada:** excesso de processos ao mesmo tempo. O volume do painel era o de sempre (perto de 70 chamadas por minuto), mas as chamadas passaram a demorar até 3 minutos. `/api/informativos/acompanhamento/` (cerca de 220 por hora) levava 10 s ou mais em 3 de cada 4 chamadas já antes da pane: o cache era na memória do processo, e na hospedagem cada chamada é um processo novo. Robôs fizeram cerca de 690 acessos a outros sites da mesma conta das 15h48 às 15h55. O cPanel não mostra processos, memória nem CPU.
+- **Sem sinal de relação com o PR 29:** os arquivos do servidor estavam iguais à `main` e a API funcionou das 9h03 às 15h49 com ele no ar.
+- **Correção:** a chuva atual por REDEC fica guardada em arquivo por 2 minutos, para todas as chamadas. Vencida, uma só recalcula, e as outras recebem a anterior, de no máximo 5 minutos. Suspender ou reativar estação apaga o valor. Se o arquivo falhar, calcula como antes. Sirenes não passam por aqui.
+- **Onde:** `core/calculo_compartilhado.py` (novo), `core/informativo_apoio.py`, `api/suspensoes_views.py`, `config/settings.py` (cache "arquivo", na pasta `cache_arquivo/` do backend). Sem migração e sem mudança no site.
+- **Verificado:** suíte do servidor (406 testes, sem falha).
+- **Aprovação:** o usuário autorizou por escrito às 16h24 a publicação e a volta do cron das sirenes a 2 minutos.
+- **Publicação (29/12, 16h27 a 16h28):** código do commit 9db88c9, em clone novo. Os 3 arquivos existentes foram conferidos antes, iguais à `main` 50d7a9a. Ordem: `core/calculo_compartilhado.py`, `config/settings.py`, `core/informativo_apoio.py`, `api/suspensoes_views.py`.
+- **Cron das sirenes:** estava em `*/21`; desde as 16h28 em `*/2`, com o mesmo comando e limite de 60 s. Continuam 13 linhas, as outras 12 idênticas. Sete execuções seguidas em 200, das 16h30 às 16h42.
+- **Medido no log de acesso** (demora mínima estimada, pois o log não traz a duração): na hora antes da pane, 252 consultas, 71% acima de 10 s; das 16h09 às 16h27, 60 consultas, 95% acima de 10 s; com a correção, das 16h28 às 16h43, 46 consultas, 9% acima de 10 s. Amostra curta.
+- **Conferido em produção:** arquivos iguais aos enviados, API pública em 200, `cache_arquivo/` criada fora do site público e renovada, nada novo no `cgi_error.log`. As telas com login não foram abertas.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr32`, com os 3 originais (reenviar na ordem inversa) e o crontab de antes e depois. Os arquivos do crontab contêm segredo: não compartilhar.
+- **Pendências:** perguntar à HostGator se a conta atingiu limite de processos; reconferir o cron das sirenes, que já voltou sozinho outras vezes; 500 repetidos nos minutos da `sync_risk_alerts` (18 falhas do cron até as 16h e mais uma às 16h40), causa a investigar.
+- **Mesmo defeito em outros lugares:** os demais usos do cache padrão (`cache.get` em `api/`) também não passam de uma chamada para outra. Avaliar depois de medir.
+
+## 29/12/2026 — Alertas oficiais de risco: rodadas perdidas por queda da conexão com o banco (PR 33, publicado às 17h15)
+
+- **Problema:** a `sync_risk_alerts` falhou em 20 das 31 execuções das 9h10 às 16h40 (maior intervalo sem sucesso: 2h15, das 9h40 às 11h55). Uma mudança de risco podia demorar mais de 2 horas para aparecer no painel.
+- **Causa provável:** a conexão com o MySQL ficava aberta e parada durante o download da fonte da Defesa Civil, que falha muito e é tentado de novo por até 2 minutos e meio, e já tinha caído na hora de gravar. A resposta de erro tem 84 bytes, tamanho que bate com "Lost connection to MySQL server during query"; o texto do erro não foi visto.
+- **Correção:** fechar a conexão antes de cada download; o Django abre outra ao gravar. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
+- **Verificado:** suíte do servidor (407 testes, sem falha), com um teste novo que falha sem a correção.
+- **Limite:** não deixa a fonte mais rápida nem mais estável.
+- **Aprovação:** o usuário autorizou a publicação por escrito às 17h08.
+- **Publicação (29/12, 17h15):** só esse arquivo, do commit af6de15, em clone novo; o do servidor foi conferido antes, igual à `main` 91f609a. Depois, arquivo idêntico ao enviado, API pública em 200 e nada novo no `cgi_error.log`.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr33`.
+- **Pendências:** conferir nas execuções seguintes se os erros somem.
+
+## 25/12/2026 — Panorama, briefing e tendência produzidos no painel (PR 17, publicado em 29/12/2026 às 17h32)
+
+- **Por quê:** pedido do usuário em 24/12. Em 25/12 ele definiu a estrutura do briefing e pediu artes mais leves, iguais às do aviso e dos acumulados, com a das 06 h diferente da das 18 h.
+- **O quê:** três telas novas em Produção → Meteorologia, já preenchidas com os dados do painel. O **panorama** (06 h, 18 h ou outro horário) tem cenário atual e futuro. O **briefing** reúne panorama, ressaca, avisos, mapas de incêndio, severidade, hidrologia e geologia, rios com transbordo e os textos de próximas horas do hidrólogo e do geólogo. A **tendência** é uma primeira versão, a rever com o usuário.
+- **Número:** da equipe, digitado pelo técnico. A marca de enviado é a mesma do checklist e do livro de ocorrências. As artes do briefing e da tendência vão ao Telegram só pelo botão.
+- **Validação:** cada especialista grava só a sua parte (`api/permissoes.py`); número e envio são da Meteorologia.
+- **Artes do briefing:** modelo de `ArteComum.tsx`, manhã com faixa laranja e noite com faixa azul. A da tendência foi refeita em 29/12 (abaixo).
+- **Ajustes pedidos pelo usuário (25/12, 07h14):** com dois briefings recentes como modelo, a capa deixou de ter sol ou lua fixos e a lista do conteúdo. Agora leva uma chamada e a imagem do tempo do cenário futuro. O panorama ganhou a escolha da imagem de cada cenário, a chamada e as chuvas do cenário atual. O perfil do CEMADEN-RJ entrou ao lado do da Defesa Civil, nas artes e nos textos.
+- **Muitos municípios e limite do Instagram (pedidos do usuário em 25/12, 07h42 e 07h54):** o texto trocava listas de mais de 12 municípios por "N municípios nas regiões…", e o campo cortava em 700 letras. Agora todos os nomes entram (campo de 2.000 letras). Cerca de 50 nomes cabem no card do mapa; acima disso, um só card a mais. O carrossel nunca passa de 16 cards, e o aplicativo aceita 20. Testado no navegador com 24, 30, 40, 50, 55 e 92 municípios, três níveis no mesmo dia, 44 rios em transbordo e tudo isso junto: nenhum nome cortado.
+- **Onde:** `core/panorama.py`, `core/briefing.py`, `api/briefing_views.py`, migração `0065_briefing_tendencia` (só tabelas novas, depois da `0064_destinos_telegram`; chamava-se 0062 até o PR 29 ser publicado), `lib/briefing.ts` e `components/producao/`. Regras em `docs/briefing-e-tendencia.md`.
+- **Verificado:** suíte do servidor inteira (438 testes, SQLite), build com e sem a variável das artes e telas no navegador com dados fictícios: os dois horários, textos no tamanho máximo e o acesso de um hidrólogo.
+- **Aprovação das artes do briefing:** pelo usuário em 28/12/2026, às 11h08; deixaram de ficar escondidas. Imagens em `docs/modelo-briefing-28-12/`. Antes de publicar, ele testou no computador dele.
+- **Defeito achado no teste local (28/12):** ao voltar para o Briefing, "Baixar as artes" travava com "Há texto que não cabe na arte". A arte era medida antes de o mapa aparecer. `MapaRiscoBriefing.tsx` agora nasce com o mapa já carregado; repetido no navegador, travava em 5 de 5 aberturas e passou a funcionar em 5 de 5.
+- **Artes no Telegram (pedido do usuário em 29/12, 02h16):** baixar todas no computador para depois postar pelo celular dá trabalho. O briefing ganhou **Enviar ao Telegram** (álbuns de até 10 imagens) e, no celular, **Compartilhar do celular**, sem Telegram. Regras em `docs/envio-telegram.md`. Nada foi enviado ao grupo real.
+- **Tendência refeita (29/12, 03h02):** o usuário pediu para vê-la e mandou o texto e a arte da nº 104/2026. O texto do painel passou a sair igual ao dela, exceto o fecho, que cita os dois perfis; dia sem texto não entra e a tela avisa. A arte foi redesenhada no visual do briefing, no mesmo formato vertical. Às 03h15 o usuário perguntou se ela ficaria cortada no story: não corta, mas o perfil cobriria o logo e o número. O conteúdo desceu 250 px (conferido só em simulação; falta ver num celular real). A primeira versão tinha faixas coloridas no alto e ele não gostou (03h20): fizemos alto e rodapé todos em laranja, mas não era isso (03h25). A cor lisa é só na faixa que o perfil cobre, com 170 px; o resto voltou ao que era. Quatro opções para o alto em `docs/modelo-tendencia-29-12/opcoes-do-alto.jpg`, e ele escolheu a 4, azul claro (03h37). Conferido no navegador com a nº 104, com 5 dias e resumo longo, e com 1 dia.
+- **Botões do radar (pedido do usuário em 29/12, 03h45):** antes de publicar, briefing e tendência ganharam os mesmos botões do compartilhamento do radar (baixar, copiar imagem, copiar texto), além do Telegram e do celular.
+- **Telegram pela tela de destinos (29/12):** com o PR 29 no ar, o envio próprio do briefing (rota, campos, migração `0063` e variável de ambiente, nunca publicados) saiu. Os dois usam o caminho comum, com revisão no grupo 06 (briefing) e 10 (tendência). `core/difusao.py` passou a aceitar mais de 10 imagens, em mais de um álbum, e a opção de mandar como arquivo. Conferido no navegador com um Telegram simulado: 13 artes em dois álbuns, como arquivo, e a tendência como foto; imagem e texto copiados; compartilhamento do celular. A falha do segundo álbum está nos testes do servidor.
+- **Aprovação da tendência e da publicação:** por escrito, em 29/12/2026, às 17h09 ("tudo aprovado até o momento, pode publicar as novas implementações"). A arte da tendência deixou de ficar escondida; só o Suporte continua atrás da variável.
+- **Publicação (29/12):** código do commit e877da9, em clone novo. Os 8 arquivos existentes no servidor foram conferidos antes, iguais à `main` deefc69. 17h30min24s, `core/models.py` e a migração; 17h30min29s, `0065_briefing_tendencia` aplicada, só ela; até 17h30min49s, `core/telegram.py`, `core/difusao.py`, `core/panorama.py`, `core/briefing.py`, `core/admin.py`, `api/telegram_views.py`, `api/briefing_views.py`, `api/meteorologia_views.py`, `api/permissoes.py` e, por último, `api/urls.py`; 17h32, site (165 arquivos, stub só no Suporte). `.env` e crontab não mudaram.
+- **Conferido em produção:** os 12 arquivos do servidor e os 165 do site iguais aos enviados; páginas públicas em 200; rotas novas em 403 sem login. Algumas chamadas deram 500 por segundos enquanto o `models.py` era gravado; depois, nada novo no registro de erros. As telas com login não foram abertas, e nada foi enviado ao Telegram nem criado no banco.
+- **Aprendizado:** o envio por SFTP grava em cima do arquivo em uso, e uma chamada pode lê-lo pela metade. Avaliar enviar com nome provisório e renomear.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr17` (`api/urls.py` primeiro, `core/models.py` por último; a migração fica) e site em `backup-pr17-site` (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor).
+- **Pendências:** abrir as telas com login; registrar a tendência nº 104 no turno de 28/12, para o painel sugerir a 105; cadastrar os grupos 06 e 10 em Destinos; primeiro envio real das artes, comparando foto e arquivo; compartilhamento em Android e iPhone reais.
 
 ## 29/12/2026 — Livro: autônomos conforme o canal do envio
 

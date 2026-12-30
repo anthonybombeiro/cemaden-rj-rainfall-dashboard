@@ -1,6 +1,6 @@
 # Produção da Meteorologia (03/11/2026)
 
-Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protocolos (`docs/protocolos-meteorologia-levantamento.md`). O painel **não envia nada** (Telegram, Idap, e-mail, redes): entrega texto/arte prontos e registra o que a equipe fez.
+Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protocolos (`docs/protocolos-meteorologia-levantamento.md`). O painel **não envia sozinho** (Idap, e-mail, redes): entrega texto/arte prontos e registra o que a equipe fez. A exceção é o Telegram, quando alguém aperta o botão, no informativo e no briefing (`envio-telegram.md`).
 
 ## O que foi feito
 
@@ -14,6 +14,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 6 | Aviso meteorológico (nº/AAAA, vigência, SMS/TV Idap) | Produção → Meteorologia → Aviso | registro publicado; arte nova publicada em 24/12/2026 |
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado; versão em duas seções no ar desde 28/12/2026 |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
+| 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | no ar desde 29/12/2026 (ver `docs/briefing-e-tendencia.md`) |
 
 Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
@@ -28,7 +29,7 @@ Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrá
 * **Livro de ocorrências:** `core.OcorrenciaPlantao` (um por turno), no formato dos e-mails reais (`docs/livro-ocorrencias-base-conhecimento.md`): duas seções (07h-19h e 19h-07h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno, Obs. e assinatura fixa. **Os e-mails dos destinatários não estão no código**: ficam, com a assinatura, em Admin → Configuração do plantão. `GET/POST /api/plantao/livro/`.
   * Linhas automáticas (`core/livro.py`): informativos, avisos, Idap (validação do informativo, marca "SMS enviado" por região e aviso) e marcas do checklist. Continuam entrando depois de salvo: o banco guarda só as correções do técnico (`ajustes`, por linha: hora, texto, ocultar), não o texto congelado.
   * Marca do checklist feita fora do turno entra sem hora, para o técnico informar (a hora do clique não é a do envio).
-  * Briefing e tendência: o técnico digita o número no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
+  * Briefing e tendência: o técnico digita o número na tela de cada um (`docs/briefing-e-tendencia.md`) ou no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
   * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
   * Envio sem informativo nem aviso: "Registrar envio" cria uma linha livre com `envio` {canal, assunto, regioes, municipios} (sem tabela própria). Em "municípios não autônomos de regiões", a tela mostra quem fica de fora conforme o canal: a lista de autônomos no SMS para "Idap (SMS)" e "Idap (SMS+TV)", a do Cell Broadcast para "Cell Broadcast" (`autonomos_sms` e `autonomos` na resposta de `/api/plantao/livro/`; editáveis em Produção → Contatos). A Capital não entra na escolha por região: o único município dela é autônomo.
   * Pendências técnicas (`core.PendenciaTecnica`, `/api/plantao/pendencias/`): entram no e-mail de todo turno, a partir do registro, até serem resolvidas; o turno em que foi resolvida informa a solução. Gravam na hora, sem "Salvar registro do turno". Nada é apagado; correção de texto só no Admin.
@@ -70,6 +71,7 @@ Livro em duas seções (25/12/2026): 14 testes novos no mesmo arquivo (`LivroLin
 ## Como publicar sem o Suporte (enquanto não for aprovado)
 
 O `lazy` atrás de `NEXT_PUBLIC_MET_EXPERIMENTAL` impede que o Suporte apareça, mas o bundler ainda gera o código dele num pacote separado (nunca carregado). Para o código nem subir, no **build de produção** (cópia em `C:/Users/antho/tmp-build/.../frontend`) substituir antes de compilar **só** `SuporteMeteorologia.tsx` por um stub (`export default function Stub(_props: Record<string, unknown>) { return null; }`); depois do deploy, copiar de volta o original. **Não** substituir mais `AcumuladosArte.tsx` e `AvisoArte.tsx` nem apagar `public/arte/`: as artes foram aprovadas em 24/12/2026.
+As artes do briefing (aprovadas em 28/12/2026) e da tendência (29/12/2026) saem no build normal.
 
 ## Desempenho (aprendizado)
 

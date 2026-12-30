@@ -18,6 +18,7 @@ from django.db.models.functions import TruncHour
 from django.utils import timezone
 
 from core import informativos as inf
+from core.calculo_compartilhado import compartilhado
 from core.models import Previsao, Reading, Station
 from core.municipios import canonico_ou_original
 from core.niveis_monitoramento import municipios_redec
@@ -33,7 +34,9 @@ IDADE_MAX_LEITURA_MIN = 90  # leitura mais velha que isso não conta como "chuva
 IDADE_MAX_LEITURA_POR_FONTE_MIN = {"wunderground": 35}
 JANELA_VERIFICACAO_H = 6
 LIMITE_MODERADA_MM = 5.1
+CHAVE_CHUVA_ATUAL = "informativo:chuva_atual"
 CACHE_S = 120
+TOLERANCIA_S = 300  # idade máxima do valor mostrado enquanto outra requisição recalcula
 
 
 def classe_1h(mm: float | None) -> tuple[str, str] | None:
@@ -95,15 +98,9 @@ def chuva_atual_por_redec(agora: dt.datetime | None = None) -> dict[str, dict]:
 
 def chuva_atual_cacheada(agora: dt.datetime | None = None) -> dict[str, dict]:
     """`chuva_atual_por_redec` com cache curto (o painel consulta a cada minuto e o cálculo lê até 96 h de leituras)."""
-    from django.core.cache import cache
-
     if agora is not None:  # chamada com horário explícito (testes): sem cache
         return chuva_atual_por_redec(agora)
-    dado = cache.get("informativo:chuva_atual")
-    if dado is None:
-        dado = chuva_atual_por_redec()
-        cache.set("informativo:chuva_atual", dado, CACHE_S)
-    return dado
+    return compartilhado(CHAVE_CHUVA_ATUAL, chuva_atual_por_redec, CACHE_S, TOLERANCIA_S)
 
 
 def previsao_do_dia_por_redec(dia: dt.date | None = None) -> dict[str, dict]:

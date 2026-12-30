@@ -39,12 +39,13 @@ export const encontrarGrupos = () => pedir<Achado[]>("encontrar/", undefined, "G
 /** O WhatsApp usa *negrito* e ``` nos textos do painel; o Telegram mostraria os sinais. */
 export const semMarcas = (t: string) => t.replace(/```\n?/g, "").replace(/\*([^*\n]+)\*/g, "$1").trim();
 
-export function enviarImagens(tipo: TipoTelegram, titulo: string, legenda: string, imagens: Blob[], destinos: number[]): Promise<Difusao> {
+export function enviarImagens(tipo: TipoTelegram, titulo: string, legenda: string, imagens: Blob[], destinos: number[], comoArquivo = false): Promise<Difusao> {
   const corpo = new FormData();
   corpo.append("tipo", tipo);
   corpo.append("titulo", titulo);
   corpo.append("legenda", semMarcas(legenda));
   corpo.append("destinos", destinos.join(","));
+  if (comoArquivo) corpo.append("como_arquivo", "true");
   imagens.forEach((i, k) => corpo.append("imagens", i, `${tipo}-${k + 1}.png`));
   return pedir<Difusao>("envios/", corpo, "POST", RAIZ);
 }

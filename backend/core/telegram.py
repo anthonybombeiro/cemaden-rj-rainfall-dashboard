@@ -12,7 +12,9 @@ from django.conf import settings
 LIMITE_CARACTERES = 4096  # máximo do Telegram por mensagem, contado em unidades UTF-16
 LIMITE_IMAGEM = 10 * 1024 * 1024  # máximo do Telegram para foto
 LIMITE_LEGENDA = 1024  # legenda maior segue como mensagem de texto, logo depois da imagem
+PNG = b"\x89"  # primeiro byte de um PNG
 MAX_FOTOS = 10  # imagens por álbum
+ARQUIVO = "doc:"  # antes do file_id de imagem enviada como arquivo, sem a compressão que o Telegram faz nas fotos
 
 
 class FalhaTelegram(Exception):
@@ -43,21 +45,28 @@ def enviar_imagem(chat_id: str, imagem: bytes, legenda: str = "") -> None:
     _chamar("sendPhoto", timeout=(8, 25), data={"chat_id": chat_id, "caption": legenda}, files={"photo": ("informativo.png", imagem)})
 
 
-def enviar_fotos(chat_id: str, fotos: list, legenda: str = "") -> tuple[list[str], str]:
+def enviar_fotos(chat_id: str, fotos: list, legenda: str = "", como_arquivo: bool = False) -> tuple[list[str], str]:
     """De 1 a 10 imagens: `bytes` (envia o arquivo) ou `str` (file_id de uma imagem que o robô já enviou; o Telegram repete a mesma imagem, sem novo envio
-    do arquivo). Devolve os file_ids e um aviso, vazio se tudo chegou."""
+    do arquivo). `como_arquivo`: qualidade original; vale também para os file_ids que começam por `ARQUIVO`. Devolve os file_ids e um aviso, vazio se
+    tudo chegou."""
+    como_arquivo = como_arquivo or (isinstance(fotos[0], str) and fotos[0].startswith(ARQUIVO))
+    tipo, metodo = ("document", "sendDocument") if como_arquivo else ("photo", "sendPhoto")
+    fotos = [f.removeprefix(ARQUIVO) if isinstance(f, str) else f for f in fotos]
     longa = tamanho(legenda) > LIMITE_LEGENDA
     na_foto = "" if longa else legenda
-    arquivos = {f"i{k}": (f"imagem{k + 1}.png", f) for k, f in enumerate(fotos) if isinstance(f, bytes)}
+    arquivos = {f"i{k}": (f"imagem{k + 1}.{'png' if f[:1] == PNG else 'jpg'}", f) for k, f in enumerate(fotos) if isinstance(f, bytes)}
     refs = [f"attach://i{k}" if isinstance(f, bytes) else f for k, f in enumerate(fotos)]
     if len(fotos) == 1:
-        dados = {"chat_id": chat_id, "caption": na_foto, **({} if arquivos else {"photo": fotos[0]})}
-        mensagens = [_chamar("sendPhoto", timeout=(8, 25), data=dados, files={"photo": arquivos["i0"]} if arquivos else None)]
+        dados = {"chat_id": chat_id, "caption": na_foto, **({} if arquivos else {tipo: fotos[0]})}
+        mensagens = [_chamar(metodo, timeout=(8, 25), data=dados, files={tipo: arquivos["i0"]} if arquivos else None)]
     else:
-        media = [{"type": "photo", "media": x} for x in refs]
-        media[0]["caption"] = na_foto
+        media = [{"type": tipo, "media": x} for x in refs]
+        media[-1 if como_arquivo else 0]["caption"] = na_foto  # onde o Telegram mostra a legenda de cada tipo de álbum
         mensagens = _chamar("sendMediaGroup", timeout=(8, 60), data={"chat_id": chat_id, "media": json.dumps(media)}, files=arquivos or None)
-    ids = [m["photo"][-1]["file_id"] for m in mensagens or [] if m and m.get("photo")]
+    if como_arquivo:
+        ids = [ARQUIVO + m["document"]["file_id"] for m in mensagens or [] if m and m.get("document")]
+    else:
+        ids = [m["photo"][-1]["file_id"] for m in mensagens or [] if m and m.get("photo")]
     if longa:
         try:
             enviar_texto(chat_id, legenda)
@@ -73,7 +82,7 @@ def consultar(metodo: str, **parametros):
 
 def baixar(file_id: str) -> bytes:
     """Conteúdo de uma imagem que o robô já enviou."""
-    caminho = (_chamar("getFile", timeout=8, json={"file_id": file_id}) or {}).get("file_path", "")
+    caminho = (_chamar("getFile", timeout=8, json={"file_id": file_id.removeprefix(ARQUIVO)}) or {}).get("file_path", "")
     try:
         r = requests.get(f"https://api.telegram.org/file/bot{settings.AVISOS_TELEGRAM_BOT_TOKEN}/{caminho}", timeout=15)
     except requests.RequestException:
