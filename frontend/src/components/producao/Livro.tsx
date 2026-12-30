@@ -212,7 +212,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
               <PendenciasTecnicas key={resp.data} data={resp.data} itens={resp.pendencias_tecnicas} categorias={resp.categorias_pendencia} onMudou={atualizarLinhas} />
               {registrando ? (
                 <RegistrarEnvio
-                  autonomos={resp.autonomos} horaInicial={turno ? "" : new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} onFechar={() => setRegistrando(false)}
+                  autonomos={resp.autonomos} autonomosSms={resp.autonomos_sms} horaInicial={turno ? "" : new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} onFechar={() => setRegistrando(false)}
                   onRegistrar={(envio, hora) => { set("ocorrencias", [...f.ocorrencias, { tipo: "envio", texto: fraseEnvio(envio), hora, bloco: "", envio }]); setRegistrando(false); }}
                 />
               ) : (

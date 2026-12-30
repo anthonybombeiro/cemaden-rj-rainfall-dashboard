@@ -24,7 +24,7 @@ Os contatos saíram do código e passaram para o banco, cifrados e abertos só c
 - **Conferência:** salvar ou apertar "Conferi, está tudo certo" vale por 90 dias. Dado importado começa como "Nunca conferido".
 - **Registro:** guarda quem mudou, quando e quais campos, nunca os valores.
 - **Duas pessoas ao mesmo tempo:** quem salvar por último com a tela velha é avisado e nada é sobrescrito.
-- **Autonomia:** SMS (Idap) e Cell Broadcast são marcados em separado. A do Cell Broadcast saiu de `municipio_redec.json` e vale também no Nível de Monitoramento e no Livro de ocorrências.
+- **Autonomia:** SMS (Idap) e Cell Broadcast são marcados em separado. A do Cell Broadcast saiu de `municipio_redec.json` e vale também no Nível de Monitoramento. O Livro de ocorrências usa a lista do canal escolhido no registro do envio.
 
 ## Publicação
 1. **Biblioteca de cifra:** o servidor já tem a `cryptography` 36.0.1 (conferido em 28/12/2026); nada a instalar.

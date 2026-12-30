@@ -53,9 +53,10 @@ def hora_valida(valor) -> str:
 CANAIS_ENVIO = ("Idap (SMS)", "Idap (SMS+TV)", "Cell Broadcast")  # iguais aos de lib/producaoMet.ts
 
 
-def municipios_autonomos() -> list[str]:
-    """Municípios que enviam pela própria conta na Idap e no Cell Broadcast (decisão de 27/10/2026). Editável em Produção → Contatos."""
-    return sorted(autonomos("autonomo_dca"))
+def municipios_autonomos(campo: str = "autonomo_dca") -> list[str]:
+    """Municípios que enviam pela própria conta: `autonomo_dca` no Cell Broadcast, `autonomo_sms` na Idap (listas separadas desde 29/12/2026).
+    Editável em Produção → Contatos."""
+    return sorted(autonomos(campo))
 
 
 def nomes_dos_tecnicos() -> list[str]:

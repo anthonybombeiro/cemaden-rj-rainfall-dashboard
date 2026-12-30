@@ -697,7 +697,7 @@ class PlantaoLivroView(APIView):
                 "assinatura": config.assinatura_lo.strip(),
                 # Quem está preenchendo (nome de operador sugerido na tela); quem só consulta não é sugerido.
                 "usuario_atual": _usuario(request) if pode(request, "meteorologia") else "", "tecnicos": livro.nomes_dos_tecnicos(),
-                "autonomos": livro.municipios_autonomos(),
+                "autonomos": livro.municipios_autonomos(), "autonomos_sms": livro.municipios_autonomos("autonomo_sms"),
                 "pendencias_tecnicas": livro.pendencias_tecnicas(data), "categorias_pendencia": [{"id": k, "rotulo": v} for k, v in PendenciaTecnica.Categoria.choices],
             }
         )
