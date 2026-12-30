@@ -1510,6 +1510,24 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr36-site` primeiro (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr36` depois.
 - **Pendências:** abrir o chamado; avisar a Defesa Civil; levar o aviso à aba Nível de Monitoramento, se o usuário quiser.
 
+## 30/12/2026 — Zoom nos mapas de risco, na tela e na imagem compartilhada (PR 37, publicado em 30/12 às 0h25)
+
+- **Pedido do usuário (30/12, 0h01):** ter na Visão Geral e nas abas por risco o mesmo zoom do mapa de Nível de Monitoramento, na tela e ao compartilhar, e também em Produção → Avisos e alertas, onde faltavam os botões Compartilhar e Enviar ao Telegram.
+- **O quê:** zoom pela roda do mouse, por arrastar e pelos botões +, − e "todo"; botão de nomes dos municípios (sem nomes, Alto+, Moderado+, todos). O Compartilhar abre com o zoom e os nomes da tela, e os dois podem ser mudados ali. Buscar um município ou REDEC recomeça o zoom.
+- **Avisos e alertas:** o mapa sai marcado "EM TESTE, sem validade operacional" na imagem, no título e no texto, porque os grupos de "Mapas de risco" são os oficiais. Decisão nossa. Sem boletim vigente, o botão fica desligado.
+- **Celular:** nos mapas de risco, os botões ficam numa barra abaixo do mapa, para não cobri-lo.
+- **Nível de Monitoramento:** passa a usar o mesmo código de zoom. A roda do mouse não rola mais a página junto, e trocar os nomes na imagem não desfaz o zoom.
+- **Sem mudança:** páginas públicas de risco e modo TV continuam sem zoom nos mapas de risco.
+- **Onde:** `components/mapa/zoomSvg.tsx` (novo), `RiskChoroplethMap.tsx`, `ExportMapButton.tsx`, `MapaNiveis.tsx`, `CompartilharNM.tsx`, `AlertsPanel.tsx`, `RiscosOverviewPanel.tsx`, `producao/AvisosRisco.tsx`, `lib/geo.ts`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: zoom, arrastar, clique no município, imagem baixada, formatos 1:1 e 4:3 e envio ao Telegram simulado. Nada foi enviado de verdade.
+- **Imagens:** `docs/modelo-zoom-risco-30-12/`.
+- **Aprovação:** o usuário autorizou por escrito em 30/12, à 0h13 ("autorizo a publicar o pr37").
+- **Publicação (30/12):** código do commit d3e3a34, já com a `main` bef488d (PR 36), em clone novo. O site no ar foi conferido antes, igual ao do PR 36. 0h25min44s a 59s, 165 arquivos, as páginas `.html` por último, stub só no Suporte. Servidor, `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** os 165 arquivos iguais aos enviados; páginas e API pública em 200; textos novos presentes; nada novo no registro de erros até 0h35. O zoom e o Compartilhar não foram testados com login, e nada foi enviado ao Telegram.
+- **Ocorrência:** depois do envio, o servidor recusou conexões SFTP de cerca de 0h26 a 0h35 e voltou sozinho. Causa não confirmada; pode ser bloqueio temporário por muitas conexões seguidas.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr37-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
+- **Pendências:** o usuário conferir com login o zoom e o Compartilhar, e dizer se a marca "EM TESTE" fica.
+
 ## 30/12/2026 — Dias anteriores e Histórico iguais em toda a Produção, e páginas mais leves (não publicado)
 
 - **Pedido do usuário (30/12, 0h12):** todas as abas da Produção com uma forma de ver os dias anteriores, voltar ao atual e ter um histórico, como já havia no Livro, nos Acumulados e no Informativo; melhorar o desempenho no computador e no celular; testar localmente antes da produção.

@@ -62,6 +62,7 @@ As regras ficam em `core/avisos_risco.py`; a situação dos municípios é calcu
 - Ao lado de cada REDEC aparece o que o painel antigo informa, para comparar durante o teste.
 
 ### Telegram e usuários na nossa versão
+- **Mapa do teste** (30/12/2026): zoom, nomes dos municípios e botão Compartilhar (imagem, texto e envio ao Telegram pelos grupos de "Mapas de risco"). A imagem e o texto saem marcados "EM TESTE, sem validade operacional"; ao tirar a tela do teste, remover o `teste` do `ExportMapButton` em `AvisosRisco.tsx`.
 - **Telegram** (`core/avisos_telegram.py`): mesmos textos, com os municípios e, nos boletins, o risco da REDEC. No teste a mensagem só é registrada como "Simulado". Para sair de verdade são necessários o modo `producao`, o token `AVISOS_TELEGRAM_BOT_TOKEN` no `.env` do servidor e o canal ligado. O token nunca aparece na tela, no banco nem nos registros. Falha no Telegram não desfaz o aviso.
 - **Usuários e tipos de acesso:** saíram desta área em 24/12/2026 e valem para o sistema inteiro. Ver `docs/tipos-de-acesso.md`.
 

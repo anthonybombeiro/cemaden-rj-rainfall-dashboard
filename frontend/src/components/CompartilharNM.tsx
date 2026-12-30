@@ -186,5 +186,5 @@ export default function CompartilharNM({ dados, onClose }: { dados: NiveisRespos
     ),
   };
 
-  return <ShareModal key={`${parte}-${minNome}`} data={dadosShare} onClose={onClose} />;
+  return <ShareModal key={parte} data={dadosShare} onClose={onClose} />;
 }
