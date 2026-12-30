@@ -3,6 +3,8 @@
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BotaoCompartilhar from "@/components/BotaoCompartilhar";
+import CompartilharNM from "@/components/CompartilharNM";
 import Etiqueta from "@/components/monitoramento/Etiqueta";
 import GuiaPlantao from "@/components/monitoramento/GuiaPlantao";
 import LancarNivel, { PreLancamento } from "@/components/monitoramento/LancarNivel";
@@ -48,6 +50,8 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
   const [diaHist, setDiaHist] = useState(hojeIso);
   const [buscaHist, setBuscaHist] = useState("");
   const pedidoHist = useRef(0);
+  const [abrindo, setAbrindo] = useState(false);
+  const [compartilhar, setCompartilhar] = useState<NiveisResposta | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -64,6 +68,21 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
     carregar();
     return intervaloVisivel(carregar, 60_000);
   }, [carregar]);
+
+  /** Busca o NM de novo antes de abrir: a imagem tem de trazer o que acabou de ser registrado. */
+  const abrirCompartilhar = async () => {
+    setAbrindo(true);
+    try {
+      const n = await fetchNiveis();
+      setDados(n);
+      setErro(null);
+      setCompartilhar(n);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao carregar.");
+    } finally {
+      setAbrindo(false);
+    }
+  };
 
   const carregarHist = useCallback(async () => {
     const n = ++pedidoHist.current; // trocando de dia rápido, só vale a resposta do último
@@ -116,9 +135,12 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
             <h2 className="text-base font-bold text-gray-800">Produção — Nível de Monitoramento</h2>
             <p className="text-xs text-gray-500">Lançamento do NM por município (PLANCON 2026/2027) · o painel só registra o nível; o envio pela Idap continua manual · atualizado {fmtDataHora(dados.gerado_em)}</p>
           </div>
-          <button type="button" onClick={() => { setAtualizando(true); carregar().finally(() => setAtualizando(false)); }} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
-            <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => { setAtualizando(true); carregar().finally(() => setAtualizando(false)); }} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar
+            </button>
+            <BotaoCompartilhar onClick={abrirCompartilhar} disabled={abrindo} title="Gerar as imagens do Nível de Monitoramento (mapa e cards; tabelas) e o texto para WhatsApp/Telegram" className="py-1.5" />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1 border-b border-gray-200 pb-2" role="tablist">
@@ -175,7 +197,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
               </div>
             </div>
             <div className="min-w-0 rounded-lg border border-gray-200 bg-white p-3">
-              <AreaEdicao area="nivel"><LancarNivel dados={dados} selecionados={selecionados} pre={pre} onLimpar={() => setSelecionados([])} onRegistrado={() => { carregar(); setPre(null); }} /></AreaEdicao>
+              <AreaEdicao area="nivel"><LancarNivel dados={dados} selecionados={selecionados} pre={pre} onLimpar={() => setSelecionados([])} onRegistrado={() => { carregar(); setPre(null); }} onCompartilhar={abrirCompartilhar} /></AreaEdicao>
             </div>
           </div>
         )}
@@ -288,6 +310,7 @@ export default function ProducaoPanel({ selecaoInicial = [] }: { selecaoInicial?
 
         {erro && <p className="text-xs text-red-600">Última atualização falhou ({erro}); mostrando o último dado carregado.</p>}
       </div>
+      {compartilhar && <CompartilharNM dados={compartilhar} onClose={() => setCompartilhar(null)} />}
     </div>
   );
 }

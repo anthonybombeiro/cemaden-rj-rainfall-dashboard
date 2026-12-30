@@ -1541,6 +1541,34 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr38-site` primeiro (sem o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr38` depois (`api/urls.py` primeiro).
 - **Pendências:** o usuário abrir o Histórico com login, no computador e no celular. Briefing, Tendência e Panorama começam quase vazios: só guardam o que foi registrado no painel desde 29/12.
 
+## 30/12/2026 — Nomes em "Muito alto" e "todos" nos mapas de risco, e Compartilhar em Produção → Nível de Monitoramento (PR 40, publicado em 30/12 às 4h03)
+
+- **Pedido do usuário (30/12, 2h18):** nos mapas de risco, poder mostrar os nomes dos municípios em risco muito alto e os de todos; e ter o botão Compartilhar em Produção → Nível de Monitoramento, principalmente depois de registrar um NM.
+- **Nomes:** o botão que trocava a cada clique virou uma lista com todas as opções à vista: sem nomes, Muito alto (só ele, nova), Alto e muito alto, Moderado ou mais, todos. "Alto+" e "Moderado+" já incluíam o muito alto, mas o rótulo não deixava isso claro. As mesmas opções estão na imagem compartilhada. No celular, a lista ocupa uma linha própria abaixo do mapa.
+- **Compartilhar o NM:** botão no alto da tela da Produção e também na mensagem de registro concluído. É a mesma janela de Alertas → Nível de Monitoramento (duas imagens, texto e Telegram). Antes de abrir, o nível é buscado de novo no servidor, para a imagem trazer o que acabou de ser registrado; se a busca falhar, a janela não abre e o erro aparece.
+- **Onde:** `RiskChoroplethMap.tsx`, `mapa/zoomSvg.tsx`, `ProducaoPanel.tsx`, `monitoramento/LancarNivel.tsx`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: quantidade de nomes em cada opção, registro simulado e imagem aberta em seguida já com o nível novo. Nenhum NM foi registrado de verdade.
+- **Aprovação:** o usuário autorizou por escrito em 30/12, às 3h50 ("Autorizo publicar a PR40 em produção e o que mais tiver para publicar faltando").
+- **Publicação (30/12):** código do commit 92e60f1, em clone novo. O site no ar foi conferido antes, igual ao do PR 38. 4h02min46s a 4h03min36s, 210 arquivos, páginas por último, stub só no Suporte. Servidor, `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** os 210 arquivos iguais aos enviados; páginas e API pública em 200; textos novos presentes; tela de login sem erro; registro de erros sem novidade até 4h05. As telas com login não foram abertas, nenhum NM foi registrado e nada foi enviado ao Telegram.
+- **O que mais faltava publicar:** nada mesclado na `main` a50cb85 falta no servidor; as diferenças são testes, scripts de apoio e `requirements.txt` (sem a linha `cryptography==36.0.1`, que a HostGator já traz). O PR 39 (alerta de ressaca) ficou de fora: tem migração e decisões em aberto do usuário. Os 35 testes dele e do Telegram passaram com a `main` a50cb85.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr40-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
+- **Pendências:** o usuário conferir com login a lista de nomes e o Compartilhar.
+
+## 30/12/2026 — Compartilhar logo após registrar em Avisos e alertas (PR 42, publicado em 30/12 às 4h24)
+
+- **Pedido do usuário (30/12, 3h56):** depois de registrar um aviso novo em Produção → Avisos e alertas, ter um botão para compartilhar a atualização ou enviá-la a um grupo já cadastrado, por exemplo o 00 Operações. A ideia dele é que o registro também saia sozinho para um grupo.
+- **O quê:** botão Compartilhar na confirmação do registro, no aviso (hidrológico e geológico) e no boletim (severidade meteorológica e incêndio). Abre a imagem do mapa já atualizado; no aviso, o texto é o do próprio lançamento. O Enviar ao Telegram, na mesma janela, mostra os grupos de "Mapas de risco" para marcar e desmarcar. O botão só liga depois que o mapa foi relido com o lançamento novo.
+- **Continua valendo:** imagem e texto marcados como teste, e o envio automático aos canais das REDECs só simulado (`core/avisos_telegram.py`, `MODO` de teste).
+- **Onde:** `producao/AvisosRisco.tsx`, `ExportMapButton.tsx`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: registrar aviso, mapa e texto do lançamento na imagem, envio simulado ao Telegram, emitir boletim e compartilhar.
+- **Achado:** a foto enviada pelo usuário mostra uma versão do painel anterior ao PR 29 (29/12): o aplicativo no celular ficou aberto com o código antigo. Fechar e abrir de novo resolve.
+- **Aprovação:** o usuário autorizou por escrito em 30/12, às 4h06 ("Pode publicar ou compartilhar dos avisos. Pode publicar tudo dessa aba."). Isso não foi lido como ordem para ligar o envio automático, que segue simulado.
+- **Publicação (30/12):** código do commit 76d691f, em clone novo. O site no ar foi conferido antes, igual ao do PR 40. 4h23min51s a 4h24min37s, 210 arquivos, páginas por último, stub só no Suporte. O servidor recusou a conexão às 4h12, antes de qualquer envio, e voltou às 4h21 (causa não confirmada). Servidor, `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** os 210 arquivos iguais aos enviados; páginas e API pública em 200; API de avisos em 403 sem login, como deve; registro de erros sem novidade. As telas com login não foram abertas, nenhum aviso foi registrado e nada foi enviado ao Telegram.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr42-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
+- **Pendências:** o usuário conferir o botão com login; e decidir quando o envio automático passa a valer, para quais grupos e a partir de que nível.
+
 ## 30/12/2026 — Robô de avisos: mensagem também quando está tudo certo (NÃO publicado)
 
 - **Pedido do usuário (30/12):** receber uma mensagem curta nos dias sem atraso. Antes, o silêncio podia ser "tudo certo" ou "robô parado".

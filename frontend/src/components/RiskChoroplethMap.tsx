@@ -34,8 +34,9 @@ export type Selecao = { tipo: "municipio" | "redec"; valor: string } | null;
 export type NomesRisco = RiskLevel | null;
 export const OPCOES_NOMES: { valor: NomesRisco; rotulo: string }[] = [
   { valor: null, rotulo: "nenhum" },
-  { valor: "alto", rotulo: "Alto+" },
-  { valor: "moderado", rotulo: "Moderado+" },
+  { valor: "muito_alto", rotulo: "Muito alto" },
+  { valor: "alto", rotulo: "Alto e muito alto" },
+  { valor: "moderado", rotulo: "Moderado ou mais" },
   { valor: "muito_baixo", rotulo: "todos" },
 ];
 const ORDEM: RiskLevel[] = ["muito_baixo", "baixo", "moderado", "alto", "muito_alto"];
@@ -195,10 +196,6 @@ const RiskChoroplethMap = forwardRef<
     return <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div>;
   }
 
-  const iNomes = OPCOES_NOMES.findIndex((o) => o.valor === nomes);
-  const proximoNome = OPCOES_NOMES[(iNomes + 1) % OPCOES_NOMES.length];
-  const rotuloNomes = nomes ? `nomes ${OPCOES_NOMES[iNomes].rotulo}` : "sem nomes";
-
   const selecionar = (op: { tipo: "municipio" | "redec"; valor: string }) => {
     setSelecao(op);
     setBusca(op.valor);
@@ -307,7 +304,9 @@ const RiskChoroplethMap = forwardRef<
         </svg>
         {comZoom && !semControles && (
           <BotoesZoom barraNoCelular zoom={zoom} todo={todo}>
-            <button type="button" className={`border-t border-gray-200 px-1.5 py-1 text-[10px] leading-tight hover:bg-gray-100 ${nomes ? "" : "text-gray-400"}`} onClick={() => setNomesInternos(proximoNome.valor)} title="Nomes dos municípios: sem nomes → risco alto ou mais → moderado ou mais → todos" aria-label={`Nomes dos municípios: ${rotuloNomes}`}>{rotuloNomes}</button>
+            <select value={nomes ?? ""} onChange={(e) => setNomesInternos((e.target.value || null) as NomesRisco)} title="Nomes dos municípios no mapa" aria-label="Nomes dos municípios no mapa" className={`w-full min-w-32 max-sm:!basis-full max-sm:!border-t cursor-pointer border-t border-gray-200 bg-white px-1 py-1 text-[10px] leading-tight hover:bg-gray-100 ${nomes ? "" : "text-gray-500"}`}>
+              {OPCOES_NOMES.map((o) => <option key={o.rotulo} value={o.valor ?? ""}>{o.valor ? `nomes: ${o.rotulo}` : "sem nomes"}</option>)}
+            </select>
           </BotoesZoom>
         )}
       </div>
