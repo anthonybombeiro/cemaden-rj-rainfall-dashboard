@@ -67,8 +67,19 @@ class ImportarTelegramTest(Base):
         )
         self.assertEqual([(p["numero"], p["data"], p["periodo"]) for p in produtos], [(130, D(2026, 3, 6), "noite"), (281, D(2026, 5, 20), "dia"), (281, D(2026, 5, 21), "noite"), (300, D(2026, 6, 1), "noite")])
         self.assertIn("Certo.", produtos[-1]["texto"])
-        self.assertEqual([d["problema"].split(":")[0].split(" do que")[0] for d in duvidas], ["reenvio", "número repetido"])
+        self.assertEqual([d["problema"].split(":")[0].split(" do que")[0] for d in duvidas], ["reenvio", "número repetido", "corrige o que saiu em 01/06/2026 19"])
         self.assertEqual(imp.lacunas(produtos)["briefing 2026"][:2], [131, 132])
+
+    def test_outro_produto_no_mesmo_turno_fica_junto(self):
+        produtos, duvidas = self.ler(
+            msg(local(2026, 8, 5, 16), brie("433/2026", "05/08/2026", "16h às 20h", "Vento à tarde.")), msg(local(2026, 8, 5, 19), brie("434/2026", "05/08/2026", "19h às 07h", "Noite calma.")),
+            msg(local(2025, 2, 28, 11), tend("", "Carnaval com sol.").replace("Nº", "")), msg(local(2025, 2, 28, 17), tend("", "Março com frente fria.").replace("Nº", "").replace("31/05", "01/03")),
+        )
+        self.assertEqual([p["numero"] for p in produtos], [None, 434])
+        self.assertIn("Carnaval com sol.", produtos[0]["texto"])
+        self.assertLess(produtos[1]["texto"].index("Noite calma."), produtos[1]["texto"].index("postado em 05/08/2026, às 16:00"))
+        self.assertIn("Vento à tarde.", produtos[1]["texto"])
+        self.assertEqual(sum("guardado junto" in d["problema"] for d in duvidas), 2)
 
     def test_comando_grava_sem_tocar_no_que_existe(self):
         Briefing.objects.create(data=D(2026, 12, 29), periodo="noite", numero=727, ano=2026)
@@ -106,6 +117,8 @@ class ImportarTelegramTest(Base):
         self.assertIsNotNone(Briefing.objects.get().enviado_em)
         h = self.client.get("/api/producao/historico/", {"tipo": "briefing", "busca": "paraty"}).json()
         self.assertEqual((h["primeiro"], h["itens"][0]["situacao"], h["itens"][0]["trecho"]), ("2025-06", "Importado do Telegram", "Ressaca em Paraty."))
+        for ano, n in (("2025", 1), ("2026", 0)):
+            self.assertEqual(self.client.get("/api/producao/historico/", {"tipo": "briefing", "busca": "paraty", "ano": ano}).json()["total"], n)
         t = self.client.get("/api/producao/historico/", {"tipo": "tendencia", "mes": "2022-05"}).json()
         self.assertTrue(t["itens"][0]["trecho"].startswith("Semana quente."))
 

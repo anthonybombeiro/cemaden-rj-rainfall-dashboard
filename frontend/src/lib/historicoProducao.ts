@@ -9,8 +9,8 @@ export type ItemHistorico = {
 /** `primeiro`: mês do registro mais antigo, só nos tipos com histórico de outros anos (a busca vai até ele). `total` maior que o tamanho da lista = só os mais recentes vieram. */
 export type RespostaHistorico = { mes: string; primeiro?: string | null; total: number; itens: ItemHistorico[] };
 
-export const fetchHistorico = (tipo: TipoHistorico, mes: string, busca: string) =>
-  getJson<RespostaHistorico>(`/producao/historico/?${new URLSearchParams({ tipo, mes, ...(busca ? { busca } : {}) })}`);
+export const fetchHistorico = (tipo: TipoHistorico, mes: string, busca: string, ano = "") =>
+  getJson<RespostaHistorico>(`/producao/historico/?${new URLSearchParams({ tipo, mes, ...(busca ? { busca } : {}), ...(busca && ano ? { ano } : {}) })}`);
 
 export const mesDe = (d: Date) => d.toLocaleDateString("sv-SE").slice(0, 7);
 export const somarMeses = (mes: string, n: number) => {

@@ -1,7 +1,8 @@
 """`GET /api/producao/historico/?tipo=&mes=AAAA-MM&busca=`: a mesma lista para todas as abas de Produção → Meteorologia e para o Telegram.
 
 Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings e nas
-tendências, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
+tendências, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
+limita a busca a um ano. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
 
 from __future__ import annotations
 
@@ -218,6 +219,8 @@ class HistoricoProducaoView(APIView):
         primeiro = ANTIGOS[tipo].objects.aggregate(d=Min("data"))["d"] if tipo in ANTIGOS else None
         ini, fim = (min(primeiro or atual, atual.replace(year=atual.year - 1)), _mes_seguinte(_mes_seguinte(atual))) if palavras else (mes, _mes_seguinte(mes))
         itens = buscar(ini, fim)
+        if palavras and (ano := request.query_params.get("ano") or "").isdigit():
+            itens = [i for i in itens if i["dia"][:4] == ano]
         if palavras:
             itens = [i for i in itens if all(p in _simples(i["_busca"]) for p in palavras)]
         return Response({

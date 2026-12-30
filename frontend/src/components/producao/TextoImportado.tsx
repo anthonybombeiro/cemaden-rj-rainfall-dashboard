@@ -6,6 +6,12 @@ import { useState } from "react";
 import { dataLonga } from "@/lib/briefing";
 import { hhmm } from "@/lib/producaoMet";
 
+/** O texto sem as marcas do Telegram: `*negrito*` vira negrito e `_itálico_` perde os traços (sem mexer em @defesacivil_rj). O "Copiar texto" leva o original. */
+function semMarcas(texto: string) {
+  const limpo = texto.replace(/(^|[^\p{L}\d])_+([^_\n]+?)_+(?![\p{L}\d])/gmu, "$1$2");
+  return limpo.split(/\*([^*\n]+)\*/).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t.replaceAll("*", "")));
+}
+
 /** Briefing ou tendência anterior ao painel, trazido do grupo do Telegram: o texto como saiu, só para consulta. */
 export default function TextoImportado({ titulo, numero, ano, em, texto, repetidoEm }: { titulo: string; numero: number | null; ano: number; em: string | null; texto: string; repetidoEm: string | null }) {
   const [copiado, setCopiado] = useState(false);
@@ -29,7 +35,7 @@ export default function TextoImportado({ titulo, numero, ano, em, texto, repetid
       </div>
       <p className="text-xs text-gray-600">{em && <>Postado no grupo em {dataLonga(em.slice(0, 10))}, às {hhmm(em)}. </>}Anterior ao painel: só para consulta, com o texto como saiu.</p>
       {repetidoEm && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">O número {numero} também saiu em {dataLonga(repetidoEm)}. Os dois ficaram como estavam no grupo.</p>}
-      <pre className="whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 font-sans text-sm leading-relaxed">{texto}</pre>
+      <pre className="whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 font-sans text-sm leading-relaxed">{semMarcas(texto)}</pre>
     </article>
   );
 }

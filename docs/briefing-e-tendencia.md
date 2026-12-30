@@ -65,9 +65,9 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * **Origem:** exportação do grupo de operações pelo Telegram Desktop (JSON), feita pelo usuário. O robô não lê mensagens antigas.
 * **Privacidade:** a exportação tem conversas da equipe e **não sai do computador de quem exportou**. O comando separa só os briefings e as tendências, sem remetente, e só esse arquivo limpo vai ao servidor (`core/data/telegram_produtos.json`, fora do repositório, apagado depois).
 * **O que fica guardado:** o texto como saiu (`texto_original`), o número, o turno e a hora da postagem. Nada é reescrito nem deduzido para os campos do painel, e os mapas não são refeitos.
-* **Na tela:** somente leitura, com "Importado do Telegram" e "Copiar texto". No Histórico desses dois produtos há escolha do ano, e a busca vai até o registro mais antigo.
+* **Na tela:** somente leitura, com "Importado do Telegram" e "Copiar texto". No Histórico desses dois produtos há escolha do ano, e a busca vai até o registro mais antigo, em todos os anos ou em um só. As marcas `*` e `_` do Telegram não aparecem na tela, mas vão no "Copiar texto".
 * **Data e período do briefing:** vêm do texto e são conferidos com a postagem. Se não baterem, vale a postagem, e o caso vai para o relatório de dúvidas. Na tendência, vale o turno da postagem.
-* **Repetições:** no mesmo turno vale a última versão. Número usado em dois turnos diferentes fica nos dois, com aviso na tela.
+* **Repetições:** no mesmo turno vale a última versão. Briefing extra da tarde (nº 433 e 442/2026) e duas tendências no mesmo turno (28/02/2025) ficam juntos, em um só registro. Número usado em dois turnos diferentes fica nos dois, com aviso na tela.
 * **O que já está no painel não é tocado**, e o checklist e o livro não mudam. A importação pode ser repetida.
 * **Fora:** o briefing do simulado de sirenes e as tendências só para Petrópolis (02/2022).
 * **Uso:** `manage.py importar_telegram result.json` simula; `--json produtos.json` gera o arquivo limpo; `--gravar` grava. No servidor: `POST /api/admin/importar-telegram/` (superusuário; `{"dry_run": true}` só conta). Regras em `core/importacao_telegram.py`; testes em `api/test_importar_telegram.py`; migração `0066_texto_original_telegram`.

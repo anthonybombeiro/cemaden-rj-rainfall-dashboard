@@ -1603,5 +1603,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
 - **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
 - **Onde:** `core/importacao_telegram.py`, comando `importar_telegram` e `api/test_importar_telegram.py` (novos); `core/models.py`, migração `0066_texto_original_telegram`; `core/briefing.py`, `api/briefing_views.py`, `api/historico_producao.py`, `api/admin_views.py`; no site, `TextoImportado.tsx` (novo), `Briefing.tsx`, `Tendencia.tsx`, `Historico.tsx`. Regras em `docs/briefing-e-tendencia.md`.
+- **Simulação com o arquivo real (30/12):** 1.281 briefings (557 de 2025 e 724 de 2026) e 248 tendências (80 de 2022, 39 de 2023, 42 de 2024, 75 de 2025 e 12 de 2026). O arquivo limpo não tem telefone nem remetente.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.

@@ -17,6 +17,7 @@ export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico
   const [digitado, setDigitado] = useState("");
   const [busca, setBusca] = useState("");
   const [r, setR] = useState<RespostaHistorico | null>(null);
+  const [anoBusca, setAnoBusca] = useState(""); // vazio = todos os anos
   const [primeiro, setPrimeiro] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
@@ -29,11 +30,11 @@ export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setR(null);
     setErro(null);
-    fetchHistorico(tipo, mes, busca).then((x) => { if (vivo) { setR(x); setPrimeiro(x.primeiro ?? null); } }).catch((e) => vivo && setErro(e instanceof Error ? e.message : "Falha ao carregar o histórico."));
+    fetchHistorico(tipo, mes, busca, anoBusca).then((x) => { if (vivo) { setR(x); setPrimeiro(x.primeiro ?? null); } }).catch((e) => vivo && setErro(e instanceof Error ? e.message : "Falha ao carregar o histórico."));
     return () => {
       vivo = false;
     };
-  }, [tipo, mes, busca, vez]);
+  }, [tipo, mes, busca, anoBusca, vez]);
   const anoAtual = Number(atual.slice(0, 4));
   const anoInicial = primeiro ? Number(primeiro.slice(0, 4)) : anoAtual;
   const irAoAno = (ano: string) => {
@@ -43,12 +44,13 @@ export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico
   return (
     <section className="space-y-3" aria-label="Histórico">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <div className={`flex w-full items-center gap-1.5 sm:w-auto ${busca ? "opacity-50" : ""}`}>
+        <div className="flex w-full items-center gap-1.5 sm:w-auto">
           <button type="button" aria-label="Mês anterior" disabled={!!busca || (!!primeiro && mes <= primeiro)} onClick={() => setMes(somarMeses(mes, -1))} className={SETA}><ChevronLeft size={16} /></button>
-          <b className="flex-1 text-center text-sm sm:w-40 sm:flex-none">{mesPorExtenso(mes)}</b>
+          <b className={`flex-1 text-center text-sm sm:w-40 sm:flex-none ${busca ? "opacity-50" : ""}`}>{mesPorExtenso(mes)}</b>
           <button type="button" aria-label="Próximo mês" disabled={!!busca || mes >= atual} onClick={() => setMes(somarMeses(mes, 1))} className={SETA}><ChevronRight size={16} /></button>
           {anoInicial < anoAtual && (
-            <select value={mes.slice(0, 4)} disabled={!!busca} aria-label="Ano" onChange={(e) => irAoAno(e.target.value)} className="h-9 rounded border border-gray-300 bg-white px-2 text-sm sm:h-8">
+            <select value={busca ? anoBusca : mes.slice(0, 4)} aria-label="Ano" onChange={(e) => (busca ? setAnoBusca(e.target.value) : irAoAno(e.target.value))} className="h-9 rounded border border-gray-300 bg-white px-2 text-sm sm:h-8">
+              {busca && <option value="">Todos os anos</option>}
               {Array.from({ length: anoAtual - anoInicial + 1 }, (_, i) => anoAtual - i).map((a) => <option key={a}>{a}</option>)}
             </select>
           )}
@@ -58,7 +60,7 @@ export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico
           <input value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Buscar por número ou palavra" aria-label="Buscar no histórico" className="h-9 w-full rounded border border-gray-300 px-8 text-sm sm:h-8" />
           {digitado && <button type="button" aria-label="Limpar a busca" onClick={() => { setDigitado(""); setBusca(""); }} className="absolute right-1 rounded p-1.5 text-gray-500 hover:bg-gray-100"><X size={14} /></button>}
         </label>
-        {r && <span className="text-gray-600">{r.total === 1 ? "1 registro" : `${r.total} registros`}{!busca ? "" : r.primeiro ? ` desde ${mesPorExtenso(r.primeiro)}` : " nos últimos 12 meses"}{r.total > r.itens.length ? ` · mostrando os ${r.itens.length} mais recentes` : ""}</span>}
+        {r && <span className="text-gray-600">{r.total === 1 ? "1 registro" : `${r.total} registros`}{!busca ? "" : anoBusca ? ` em ${anoBusca}` : r.primeiro ? ` desde ${mesPorExtenso(r.primeiro)}` : " nos últimos 12 meses"}{r.total > r.itens.length ? ` · mostrando os ${r.itens.length} mais recentes` : ""}</span>}
       </div>
       {dica && <p className="text-xs text-gray-600">{dica}</p>}
       {erro && (

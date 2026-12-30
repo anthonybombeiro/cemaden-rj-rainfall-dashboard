@@ -22,6 +22,7 @@ from core.models import Briefing, ItemPlantao, Tendencia
 
 ARQUIVO = Path(__file__).resolve().parent / "data" / "telegram_produtos.json"  # só existe durante a importação; não vai para o repositório
 ORIGEM = "Grupo do Telegram"
+SEPARADOR = "―" * 12
 MODELO = {"briefing": Briefing, "tendencia": Tendencia}
 
 _INVISIVEIS = re.compile("[\u200b\u200e\u200f\u2060\ufeff]")
@@ -30,6 +31,7 @@ _TENDENCIA = re.compile(r"TEND[ÊE]NCIA\s+METEOROL[ÓO]GICA(.{0,90})", re.I | re
 _NUMERO = re.compile(r"N\s*[°ºo]\.?\s*(\d{1,4})(?:\s*/\s*(\d{4}))?", re.I)
 _DATA = re.compile(r"^\s*Data\s*:\s*(\d{1,2})/(\d{1,2})/(\d{4})", re.I | re.M)
 _RODADA = re.compile(r"^\s*(?:Rodada|Horário)\s*:\s*(\d{1,2})\s*h", re.I | re.M)
+_DIA = re.compile(r"\b\d\d/\d\d\b(?!/)")
 
 
 def _texto(m: dict) -> str:
@@ -83,7 +85,7 @@ def reconhecer(m: dict) -> dict | None:
         chave = {"data": _turno(dia, periodo), "periodo": periodo}
         do_texto = {"data": _turno(pelo_texto[1], pelo_texto[0]), "periodo": pelo_texto[0]}
         ano_certo = dia.year
-    elif (t := _TENDENCIA.search(limpo[:450])) and "PARA A CIDADE" not in t[1].upper() and re.search(r"\d\d/\d\d", limpo[t.end(1) - 40:]):
+    elif (t := _TENDENCIA.search(limpo[:450])) and "PARA A CIDADE" not in t[1].upper() and _DIA.search(limpo[t.start():]):
         tipo, (numero, ano) = "tendencia", _numero(t[1])
         chave = do_texto = {"data": plantao.turno_de(postada), "periodo": ""}
         ano_certo = chave["data"].year
@@ -100,13 +102,19 @@ def _parecidos(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() > 0.9
 
 
+def _mesmos_dias(a: str, b: str) -> bool:
+    """Sem número, é o conjunto de dias previstos que diz se a segunda tendência corrige a primeira ou é outra."""
+    return set(_DIA.findall(a)) == set(_DIA.findall(b))
+
+
 def _nome(p: dict) -> str:
     rotulo = {"dia": "Briefing (manhã)", "noite": "Briefing (noite)", "": "Tendência"}[p["periodo"]]
     return f"{rotulo} nº {p['numero'] or 's/n'}/{p['ano']}"
 
 
 def ler(mensagens: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Produtos em ordem de postagem, um por turno, e as dúvidas [{data, produto, problema}]. No mesmo turno vale a última versão."""
+    """Produtos em ordem de postagem, um por turno, e as dúvidas [{data, produto, problema}]. No mesmo turno vale a última versão; um produto
+    diferente no mesmo turno vai no fim do texto."""
     por_turno: dict[tuple, dict] = {}
     por_numero: dict[tuple, dict] = {}
     duvidas: list[dict] = []
@@ -130,8 +138,13 @@ def ler(mensagens: list[dict]) -> tuple[list[dict], list[dict]]:
         ocupado = por_turno.get(turno)
         if ocupado and ocupado["texto"] == p["texto"]:
             continue  # repetido na hora: vale a primeira postagem
-        if ocupado and ocupado["numero"] != p["numero"]:
-            anotar(ocupado, f"ficou de fora: no mesmo turno saiu depois o nº {p['numero'] or 's/n'}/{p['ano']}")
+        if ocupado:
+            quando = timezone.localtime(ocupado["enviado_em"])
+            if ocupado["numero"] == p["numero"] and (p["numero"] or _mesmos_dias(ocupado["texto"], p["texto"])):
+                anotar(p, f"corrige o que saiu em {quando:%d/%m/%Y %H:%M}; ficou a última versão")
+            else:  # outro produto (briefing extra da tarde): o painel guarda um registro por turno, então os textos vão juntos
+                anotar(ocupado, f"guardado junto com o {_nome(p)}, que saiu depois no mesmo turno")
+                p["texto"] += f"\n\n{SEPARADOR}\nTambém neste turno, postado em {quando:%d/%m/%Y}, às {quando:%H:%M}:\n\n{ocupado['texto']}"
         if p["duvida"]:
             anotar(p, p["duvida"])
         por_turno[turno] = p
