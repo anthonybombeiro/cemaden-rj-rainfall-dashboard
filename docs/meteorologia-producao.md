@@ -55,7 +55,7 @@ Pedido do usuário: todas as abas da Produção com a mesma forma de ver dias an
 
 * Fora do dia atual aparece uma faixa âmbar com o dia aberto e "Voltar para hoje", para ninguém alterar o dia errado sem perceber.
 * "Hoje" é o plantão em andamento (antes das 07 h, o da véspera); no Panorama e nos Acumulados é o dia em que o produto sai.
-* **Rota:** `GET /api/producao/historico/?tipo=plantao|panorama|briefing|tendencia|acumulados|aviso|livro|telegram&mes=AAAA-MM&busca=` (`api/historico_producao.py`, só com login, só leitura). Sem busca, devolve o mês; com busca, os últimos 12 meses, sem distinguir acento nem maiúscula. Até 100 itens.
+* **Rota:** `GET /api/producao/historico/?tipo=plantao|panorama|briefing|tendencia|acumulados|aviso|livro|telegram&mes=AAAA-MM&busca=` (`api/historico_producao.py`, só com login, só leitura). Sem busca, devolve o mês; com busca, os últimos 12 meses (nos briefings e nas tendências, desde o registro mais antigo), sem distinguir acento nem maiúscula. Até 100 itens.
 * **"Só no checklist":** briefing ou tendência feitos fora do painel. Há só o número e a hora marcados, não o texto.
 * **Acumulados:** o Histórico lista os dias marcados no checklist. A tabela não é guardada: é recalculada ao abrir. Qualquer outro dia abre pela barra.
 * **Código:** `components/producao/BarraDias.tsx`, `components/producao/Historico.tsx` e `lib/historicoProducao.ts`. Aba nova da Produção deve usar esses componentes. Testes: `api/test_historico_producao.py`.

@@ -1597,3 +1597,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Observação:** no navegador da conferência, o `sw.js` (aplicativo instalado) não registrou. O arquivo responde 200 e é igual ao que já estava no ar; causa não confirmada.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr43-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir os menus com login, no computador e no celular, e abrir o aplicativo instalado uma vez.
+
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (não publicado)
+
+- **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
+- **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
+- **Onde:** `core/importacao_telegram.py`, comando `importar_telegram` e `api/test_importar_telegram.py` (novos); `core/models.py`, migração `0066_texto_original_telegram`; `core/briefing.py`, `api/briefing_views.py`, `api/historico_producao.py`, `api/admin_views.py`; no site, `TextoImportado.tsx` (novo), `Briefing.tsx`, `Tendencia.tsx`, `Historico.tsx`. Regras em `docs/briefing-e-tendencia.md`.
+- **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.

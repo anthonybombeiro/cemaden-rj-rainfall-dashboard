@@ -6,8 +6,8 @@ export type RefHistorico = { data?: string; periodo?: "dia" | "noite"; inicio?: 
 export type ItemHistorico = {
   chave: string; dia: string; titulo: string; situacao: string; cor: "ok" | "pendente" | "neutro"; por: string; em: string | null; trecho: string; ref: RefHistorico;
 };
-/** `total` maior que o tamanho da lista = só os mais recentes vieram. */
-export type RespostaHistorico = { mes: string; total: number; itens: ItemHistorico[] };
+/** `primeiro`: mês do registro mais antigo, só nos tipos com histórico de outros anos (a busca vai até ele). `total` maior que o tamanho da lista = só os mais recentes vieram. */
+export type RespostaHistorico = { mes: string; primeiro?: string | null; total: number; itens: ItemHistorico[] };
 
 export const fetchHistorico = (tipo: TipoHistorico, mes: string, busca: string) =>
   getJson<RespostaHistorico>(`/producao/historico/?${new URLSearchParams({ tipo, mes, ...(busca ? { busca } : {}) })}`);

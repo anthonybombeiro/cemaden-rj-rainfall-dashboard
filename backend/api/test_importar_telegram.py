@@ -1,0 +1,113 @@
+import datetime as dt
+import json
+import os
+import tempfile
+from io import StringIO
+from unittest import mock
+
+from django.core.management import call_command
+
+from api.test_meteorologia import Base, local
+from core import briefing, importacao_telegram as imp
+from core.models import Briefing, ItemPlantao, Tendencia
+
+D = dt.date
+
+
+def msg(quando, texto, **extra):
+    return {"type": "message", "date_unixtime": str(int(quando.timestamp())), "from": "Fulano de Tal", "from_id": "user99", "text": texto, **extra}
+
+
+def brie(numero, data, rodada, futuro="Céu claro.", rotulo="Rodada"):
+    return f"*SEDEC-RJ*\n_CEMADEN-RJ_ \n\n\n\nBRIEFING DAS CONDIÇÕES METEOROLÓGICAS n° {numero}\nData: {data} \n{rotulo}: {rodada}\n\n*CENÁRIO ATUAL*\n\nSem chuva.\n\n*CENÁRIO FUTURO*\n\nPANORAMA METEOROLÓGICO\n\n{futuro}"
+
+
+def tend(numero, resumo="Semana quente."):
+    return f"SEDEC-RJ\nCEMADEN-RJ\n\n🌧 PREVISÃO E TENDÊNCIA METEOROLÓGICA PARA OS PRÓXIMOS DIAS Nº{numero}\u00a0  \n   \n{resumo}\n\n31/05 – Chuva fraca, de forma isolada, em todo o estado."
+
+
+class ImportarTelegramTest(Base):
+    def ler(self, *mensagens):
+        return imp.ler(list(mensagens))
+
+    def test_le_so_briefings_e_tendencias_sem_remetente(self):
+        produtos, duvidas = self.ler(
+            msg(local(2025, 3, 25, 6, 42), brie("02/2025", "25/03/2025", "07h")),
+            msg(local(2025, 5, 12, 19), ["*SEDEC-RJ*\n\n", {"type": "bold", "text": brie("096/2025", "12/05/2025", "19h às 07h", rotulo="Horário")}]),
+            msg(local(2022, 5, 30, 17), tend("033/2022")),
+            msg(local(2025, 5, 12, 20), "Pessoal, o briefing das condições meteorológicas n° 96/2025 já saiu?"),
+            msg(local(2025, 11, 29, 9), brie("01/2025", "29/11/2025", "07h").replace("GICAS n°", "GICAS DO SIMULADO DE SIRENES n°")),
+            msg(local(2022, 2, 20, 17), tend("9/2022").replace("OS PRÓXIMOS DIAS", "A CIDADE DE PETRÓPOLIS")),
+            {"type": "service", "action": "join"},
+        )
+        self.assertEqual(duvidas, [])
+        self.assertEqual([(p["tipo"], p["data"], p["periodo"], p["numero"], p["ano"]) for p in produtos], [
+            ("tendencia", D(2022, 5, 30), "", 33, 2022), ("briefing", D(2025, 3, 24), "dia", 2, 2025), ("briefing", D(2025, 5, 12), "noite", 96, 2025),
+        ])
+        self.assertNotIn("Fulano", imp.para_json(produtos))
+        self.assertIn("nº033/2022".upper()[1:], produtos[0]["texto"].upper())
+        self.assertNotIn("\n\n\n", produtos[0]["texto"])
+        self.assertEqual(imp.de_json(imp.para_json(produtos))[1]["enviado_em"], local(2025, 3, 25, 6, 42))
+
+    def test_quando_o_texto_e_a_postagem_nao_batem_vale_a_postagem(self):
+        produtos, duvidas = self.ler(
+            msg(local(2026, 11, 5, 18, 28), brie("619/2026", "06/11/2026", "18h às 06h")),
+            msg(local(2025, 10, 25, 7), brie("429/2025", "25/10/2025", "19h às 07h")),
+        )
+        self.assertEqual([(p["data"], p["periodo"]) for p in produtos], [(D(2025, 10, 24), "dia"), (D(2026, 11, 5), "noite")])
+        self.assertEqual(len(duvidas), 2)
+        self.assertIn("o texto diz 06/11/2026, noite; foi postado em 05/11/2026 18:28", duvidas[1]["problema"])
+
+    def test_reenvio_correcao_e_numero_repetido(self):
+        original = brie("130/2026", "06/03/2026", "19h às 07h")
+        produtos, duvidas = self.ler(
+            msg(local(2026, 3, 6, 19), original), msg(local(2026, 3, 19, 19, 59), original),  # reenviado 13 dias depois
+            msg(local(2026, 5, 21, 7), brie("281/2026", "21/05/2026", "07h às 19h")), msg(local(2026, 5, 21, 19), brie("281/2026", "21/05/2026", "19h às 07h", "Chuva forte.")),
+            msg(local(2026, 6, 1, 19), brie("300/2026", "01/06/2026", "19h às 07h", "Erado.")), msg(local(2026, 6, 1, 19, 30), brie("300/2026", "01/06/2026", "19h às 07h", "Certo.")),
+        )
+        self.assertEqual([(p["numero"], p["data"], p["periodo"]) for p in produtos], [(130, D(2026, 3, 6), "noite"), (281, D(2026, 5, 20), "dia"), (281, D(2026, 5, 21), "noite"), (300, D(2026, 6, 1), "noite")])
+        self.assertIn("Certo.", produtos[-1]["texto"])
+        self.assertEqual([d["problema"].split(":")[0].split(" do que")[0] for d in duvidas], ["reenvio", "número repetido"])
+        self.assertEqual(imp.lacunas(produtos)["briefing 2026"][:2], [131, 132])
+
+    def test_comando_grava_sem_tocar_no_que_existe(self):
+        Briefing.objects.create(data=D(2026, 12, 29), periodo="noite", numero=727, ano=2026)
+        ItemPlantao.objects.create(data=D(2026, 12, 28), codigo="briefing_noite", numero=700)
+        pasta = tempfile.mkdtemp()
+        arq = os.path.join(pasta, "result.json")
+        with open(arq, "w", encoding="utf-8") as f:
+            json.dump({"messages": [msg(local(2026, 12, 28, 18), brie("725/2026", "28/12/2026", "18h às 06h")), msg(local(2026, 12, 29, 18), brie("727/2026", "29/12/2026", "18h às 06h")), msg(local(2026, 10, 8, 16), tend("81/2026"))]}, f)
+
+        def rodar(*args):
+            saida = StringIO()
+            call_command("importar_telegram", arq, *args, "--relatorio", os.path.join(pasta, "r.csv"), stdout=saida)
+            return saida.getvalue()
+
+        self.assertIn("checklist diz 700", rodar())
+        self.assertEqual(Briefing.objects.count(), 1)
+        limpo = os.path.join(pasta, "p.json")
+        rodar("--gravar", "--json", limpo)
+        rodar("--gravar")  # repetível
+        self.assertEqual((Briefing.objects.count(), Tendencia.objects.count(), ItemPlantao.objects.count()), (2, 1, 1))
+        self.assertEqual(Briefing.objects.get(numero=727).texto_original, "")
+        with mock.patch.object(imp, "ARQUIVO", imp.Path(limpo)):
+            self.assertEqual(imp.importar_do_arquivo(dry_run=True)["novos"], {"briefing": 0, "tendencia": 0})
+
+    def test_importado_e_so_leitura_e_entra_no_historico(self):
+        imp.importar(self.ler(msg(local(2025, 6, 10, 19), brie("150/2025", "10/06/2025", "19h às 07h", "Ressaca em Paraty.")), msg(local(2022, 5, 30, 17), tend("33/2022")))[0])
+        chave = {"data": "2025-06-10", "periodo": "noite"}
+        r = self.client.get("/api/briefings/", chave).json()
+        self.assertIn("Ressaca em Paraty.", r["registro"]["texto_original"])
+        self.assertNotIn("sugestao", r)
+        self.assertEqual(self.client.post("/api/briefings/", {**chave, "numero": "9"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post("/api/briefings/envio/", {**chave, "enviado": False}, format="json").status_code, 400)
+        self.assertEqual(self.client.post("/api/tendencias/", {"data": "2022-05-30", "resumo": "x"}, format="json").status_code, 400)
+        briefing.do_checklist(D(2025, 6, 10), "briefing_noite", None)
+        self.assertIsNotNone(Briefing.objects.get().enviado_em)
+        h = self.client.get("/api/producao/historico/", {"tipo": "briefing", "busca": "paraty"}).json()
+        self.assertEqual((h["primeiro"], h["itens"][0]["situacao"], h["itens"][0]["trecho"]), ("2025-06", "Importado do Telegram", "Ressaca em Paraty."))
+        t = self.client.get("/api/producao/historico/", {"tipo": "tendencia", "mes": "2022-05"}).json()
+        self.assertTrue(t["itens"][0]["trecho"].startswith("Semana quente."))
+
+    def test_rota_do_servidor_so_para_superusuario(self):
+        self.assertIn(self.client.post("/api/admin/importar-telegram/", {}, format="json").status_code, (403, 404))

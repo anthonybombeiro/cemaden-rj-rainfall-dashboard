@@ -10,13 +10,14 @@ const COR: Record<ItemHistorico["cor"], string> = { ok: "bg-emerald-100 text-eme
 const SETA = "flex h-9 w-10 shrink-0 items-center justify-center rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 sm:h-8 sm:w-8";
 const semana = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
 
-/** Lista do que já foi feito em uma aba de Produção, por mês ou por busca (últimos 12 meses). Uma linha no computador, um cartão no celular. */
+/** Lista do que já foi feito em uma aba de Produção, por mês ou por busca (últimos 12 meses, ou desde o começo nos tipos com registros antigos). Uma linha no computador, um cartão no celular. */
 export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico; dica?: string; onAbrir: (i: ItemHistorico) => void }) {
   const atual = mesDe(new Date());
   const [mes, setMes] = useState(atual);
   const [digitado, setDigitado] = useState("");
   const [busca, setBusca] = useState("");
   const [r, setR] = useState<RespostaHistorico | null>(null);
+  const [primeiro, setPrimeiro] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
   useEffect(() => {
@@ -28,25 +29,36 @@ export default function Historico({ tipo, dica, onAbrir }: { tipo: TipoHistorico
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setR(null);
     setErro(null);
-    fetchHistorico(tipo, mes, busca).then((x) => vivo && setR(x)).catch((e) => vivo && setErro(e instanceof Error ? e.message : "Falha ao carregar o histórico."));
+    fetchHistorico(tipo, mes, busca).then((x) => { if (vivo) { setR(x); setPrimeiro(x.primeiro ?? null); } }).catch((e) => vivo && setErro(e instanceof Error ? e.message : "Falha ao carregar o histórico."));
     return () => {
       vivo = false;
     };
   }, [tipo, mes, busca, vez]);
+  const anoAtual = Number(atual.slice(0, 4));
+  const anoInicial = primeiro ? Number(primeiro.slice(0, 4)) : anoAtual;
+  const irAoAno = (ano: string) => {
+    const alvo = `${ano}-${mes.slice(5)}`;
+    setMes(alvo > atual ? atual : primeiro && alvo < primeiro ? primeiro : alvo);
+  };
   return (
     <section className="space-y-3" aria-label="Histórico">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className={`flex w-full items-center gap-1.5 sm:w-auto ${busca ? "opacity-50" : ""}`}>
-          <button type="button" aria-label="Mês anterior" disabled={!!busca} onClick={() => setMes(somarMeses(mes, -1))} className={SETA}><ChevronLeft size={16} /></button>
+          <button type="button" aria-label="Mês anterior" disabled={!!busca || (!!primeiro && mes <= primeiro)} onClick={() => setMes(somarMeses(mes, -1))} className={SETA}><ChevronLeft size={16} /></button>
           <b className="flex-1 text-center text-sm sm:w-40 sm:flex-none">{mesPorExtenso(mes)}</b>
           <button type="button" aria-label="Próximo mês" disabled={!!busca || mes >= atual} onClick={() => setMes(somarMeses(mes, 1))} className={SETA}><ChevronRight size={16} /></button>
+          {anoInicial < anoAtual && (
+            <select value={mes.slice(0, 4)} disabled={!!busca} aria-label="Ano" onChange={(e) => irAoAno(e.target.value)} className="h-9 rounded border border-gray-300 bg-white px-2 text-sm sm:h-8">
+              {Array.from({ length: anoAtual - anoInicial + 1 }, (_, i) => anoAtual - i).map((a) => <option key={a}>{a}</option>)}
+            </select>
+          )}
         </div>
         <label className="relative flex w-full items-center sm:w-80">
           <Search size={15} className="pointer-events-none absolute left-2 text-gray-500" />
           <input value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Buscar por número ou palavra" aria-label="Buscar no histórico" className="h-9 w-full rounded border border-gray-300 px-8 text-sm sm:h-8" />
           {digitado && <button type="button" aria-label="Limpar a busca" onClick={() => { setDigitado(""); setBusca(""); }} className="absolute right-1 rounded p-1.5 text-gray-500 hover:bg-gray-100"><X size={14} /></button>}
         </label>
-        {r && <span className="text-gray-600">{r.total === 1 ? "1 registro" : `${r.total} registros`}{busca ? " nos últimos 12 meses" : ""}{r.total > r.itens.length ? ` · mostrando os ${r.itens.length} mais recentes` : ""}</span>}
+        {r && <span className="text-gray-600">{r.total === 1 ? "1 registro" : `${r.total} registros`}{!busca ? "" : r.primeiro ? ` desde ${mesPorExtenso(r.primeiro)}` : " nos últimos 12 meses"}{r.total > r.itens.length ? ` · mostrando os ${r.itens.length} mais recentes` : ""}</span>}
       </div>
       {dica && <p className="text-xs text-gray-600">{dica}</p>}
       {erro && (

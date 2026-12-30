@@ -23,7 +23,8 @@ export type Parte = { conteudo: Partial<Record<CampoBriefing, string>>; mapas: P
 export type ParteSalva = Parte & { por: string; em: string | null };
 export type DiaTendencia = { data: string; texto: string; tmax: number | null; tmin: number | null; icone: string };
 
-type Envio = { numero: number | null; enviado_em: string | null; enviado_por: string; atualizado_por: string; atualizado_em: string };
+/** `texto_original`: só nos importados do Telegram, que são somente leitura. */
+type Envio = { numero: number | null; texto_original: string; enviado_em: string | null; enviado_por: string; atualizado_por: string; atualizado_em: string };
 /** O que briefing e tendência têm em comum na resposta. `sugestao` só vem ao abrir (GET). */
 export type Produto<Conteudo, Sugestao> = {
   data: string; ano: number; registro: (Envio & Conteudo) | null;

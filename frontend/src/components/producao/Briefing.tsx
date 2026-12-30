@@ -8,6 +8,7 @@ import BarraProduto from "@/components/producao/BarraProduto";
 import Historico from "@/components/producao/Historico";
 import MapaRiscoBriefing from "@/components/producao/MapaRiscoBriefing";
 import { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
+import TextoImportado from "@/components/producao/TextoImportado";
 import {
   Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES,
   textoBriefing, validarParte,
@@ -140,7 +141,8 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
       <div className={historico ? "hidden" : "space-y-3"}>
       {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
       {!r && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
-      {r && (
+      {r?.registro?.texto_original && <TextoImportado titulo="Briefing" numero={r.registro.numero} ano={r.ano} em={r.registro.enviado_em} texto={r.registro.texto_original} repetidoEm={r.numeracao.repetido_em} />}
+      {r && !r.registro?.texto_original && (
         <>
           <BarraProduto
             titulo="Briefing" resposta={r} numero={numero} texto={texto} ocupado={ocupado} sujo={numeroNovo !== null} rotuloSalvar="Salvar número" onNumero={setNumeroNovo}

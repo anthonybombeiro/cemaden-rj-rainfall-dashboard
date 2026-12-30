@@ -89,7 +89,7 @@ def produto(codigo: str, data: dt.date) -> Briefing | Tendencia | None:
 def do_checklist(data: dt.date, codigo: str, item: ItemPlantao | None, numero_digitado: bool = False) -> None:
     """O técnico mexeu no checklist: o produto acompanha (marcado = enviado; o número digitado lá, mesmo apagado, vale aqui)."""
     p = produto(codigo, data)
-    if not p:
+    if not p or p.texto_original:  # o importado do Telegram fica como saiu
         return
     if isinstance(p, Briefing):
         if not item:
