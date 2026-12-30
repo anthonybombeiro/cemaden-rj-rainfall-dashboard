@@ -1623,3 +1623,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.
+
+## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
+
+- **Pedido do usuário (30/12, 17h33):** separar os alertas enviados pela Idap, principalmente SMS e Cell Broadcast, em arquivos `.md` no repositório, para um relatório, para consulta e para uso futuro no painel. Depois, investigar as mensagens para ver o que falta no painel.
+- **O quê:** pasta `docs/historico-telegram/`, com 908 envios (466 SMS, 141 deles também na TV, e 442 Cell Broadcast), por mês e em CSV. À parte, 17 simulados, 10 recomendações e 14 confirmações sem texto.
+- **Como:** leitura das exportações dos grupos 00 e 10 no computador do usuário; as exportações não saíram dele. Regra do que conta como envio e limites no `README.md` da pasta.
+- **Conferência:** SMS e Cell Broadcast comparados por horário com a exportação oficial da Idap (até 01/12/2026), só para medir. O grupo não tem todos os envios; para contar, usar a oficial. Ela não entrou no repositório.
+- **Privacidade:** varredura por nomes de remetentes, telefones, e-mails, links e números de identificação, no computador e de novo aqui, sem achados. Ficaram nomes de ruas, escolas e pontos de apoio, que fazem parte do texto público.
+- **Pendências:** 44 SMS de 2021 a 2024 sem confirmação de envio e 123 Cell Broadcast sem o órgão; dezembro de 2026 sem conferência; levantamento do que falta no painel.
