@@ -100,9 +100,9 @@ class PublicoChuvaTest(Base):
     """Página pública /chuva (03/12/2026): sem login, sem as estações com chuva suspensa."""
 
     def test_sem_login_e_sem_suspensas(self):
-        from django.core.cache import cache
+        from core.calculo_compartilhado import esquecer
 
-        cache.delete("publico:chuva")
+        esquecer("publico:chuva")
         a = self.estacao("inmet", "Piraí A", "Piraí")
         b = self.estacao("inmet", "Mangaratiba B", "Mangaratiba")
         agora = timezone.now()
@@ -118,3 +118,24 @@ class PublicoChuvaTest(Base):
         e = next(x for x in r.data["estacoes"] if x["name"] == "Piraí A")
         self.assertNotIn("latitude", e)
         self.assertEqual(e["acumulado_1h_mm"], 12.0)
+
+    def test_calculo_guardado_entre_processos_e_refeito_apos_suspensao(self):
+        """O cache padrão some a cada chamada na hospedagem; o de arquivo, não. Suspender uma estação refaz a tabela na hora."""
+        from unittest import mock
+
+        from django.core.cache import cache
+
+        from api import publico_chuva_views as pub
+        from api.suspensoes_views import _limpar_caches
+        from core.calculo_compartilhado import esquecer
+
+        esquecer(pub.CHAVE_CACHE)
+        self.addCleanup(esquecer, pub.CHAVE_CACHE)
+        with mock.patch.object(pub, "montar", return_value={"estacoes": []}) as montar:
+            self.client.get("/api/publico/chuva/")
+            cache.clear()  # o que acontece quando o processo termina
+            self.client.get("/api/publico/chuva/")
+            self.assertEqual(montar.call_count, 1)
+            _limpar_caches()
+            self.client.get("/api/publico/chuva/")
+            self.assertEqual(montar.call_count, 2)

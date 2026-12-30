@@ -1494,3 +1494,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Mantido:** os backups dos arquivos do servidor e os dos PRs 27, 28 e 29.
 - **Conferido antes:** o que diferia da `main` eram etapas já superadas, arquivos provisórios e registros de publicação.
 - **Pendência:** `tmp-build\cemaden-rj-painel`, em uso por outra sessão.
+
+## 29/12/2026 — Segunda pane, efeito do PR 35 e aviso de risco desatualizado (aviso e página da chuva: ainda não publicados)
+
+- **Segunda pane:** a API voltou a dar 500 das 20h25 às 20h42 e se recuperou sozinha (às 20h37 falharam as 59 chamadas do minuto). Como na das 15h49 às 16h08, coincidiu com varreduras de robôs em outros sites da mesma conta. Às 16h14 houve varredura parecida sem pane: a causa (excesso de processos) continua provável, não confirmada. Texto de chamado para a HostGator entregue ao usuário.
+- **Efeito do PR 35:** as 4 execuções seguintes de `sync_risk_alerts` (22h40 às 23h25) terminaram em 200, de 110 a 143 s. Em 3 delas, pela demora, o hidrológico por município pode não ter sido renovado: a resposta só traz contagens.
+- **Aviso no painel:** o painel mantém o último risco quando a fonte falha, e a tela mostrava só a hora do navegador. Agora, se o risco de uma aba (por REDEC ou por município) não é lido na fonte há mais de 45 min (três rodadas), aparece uma faixa com a hora da última leitura e o pedido de confirmar na Defesa Civil. A imagem e o texto compartilhados levam o mesmo aviso, no lugar de "Atualizado em". `RiscoDefasado.tsx` (novo), `AlertsPanel.tsx`, `RiscosOverviewPanel.tsx`, `ExportMapButton.tsx`, `lib/api.ts`; no servidor, `RiskAlertSerializer` passa a devolver `ingested_at`, que já existia.
+- **Página pública da chuva:** `/api/publico/chuva/` levava de 13 a 15 s por chamada, sem login, porque o cache de 2 min se perdia a cada processo. Passa a usar o cache em arquivo, como no PR 32; suspender ou reativar uma estação refaz a tabela na hora. `publico_chuva_views.py`, `suspensoes_views.py`.
+- **Verificado:** 452 testes do servidor, com um novo para o cache; tipos do site; e a tela no navegador com dados simulados (atrasado mostra a faixa, em dia não mostra). O texto copiado não foi conferido na tela.
+- **Decisão nossa:** limite de 45 min. **Limite conhecido:** a aba Nível de Monitoramento usa os mesmos riscos e não mostra o aviso.
+- **Sem migração.** Publicar o servidor antes do site.
+- **Pendências:** autorização do usuário para publicar; abrir o chamado; avisar a Defesa Civil.

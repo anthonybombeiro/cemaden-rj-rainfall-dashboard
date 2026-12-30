@@ -93,6 +93,7 @@ class RiskAlertSerializer(serializers.ModelSerializer):
             "criado_em",
             "atualizado_em",
             "fonte",
+            "ingested_at",
         ]
 
     def to_representation(self, instance):
