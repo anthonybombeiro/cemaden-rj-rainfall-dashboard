@@ -8,7 +8,7 @@ import { hhmm } from "@/lib/producaoMet";
 
 /** O texto sem as marcas do Telegram: `*negrito*` vira negrito e `_itálico_` perde os traços (sem mexer em @defesacivil_rj). O "Copiar texto" leva o original. */
 function semMarcas(texto: string) {
-  const limpo = texto.replace(/(^|[^\p{L}\d])_+([^_\n]+?)_+(?![\p{L}\d])/gmu, "$1$2");
+  const limpo = texto.replace(/_+(?![\p{L}\d_])/gu, "").replace(/(^|[^\p{L}\d])_+/gu, "$1"); // sobra só o que está no meio da palavra
   return limpo.split(/\*([^*\n]+)\*/).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t.replaceAll("*", "")));
 }
 
@@ -33,7 +33,7 @@ export default function TextoImportado({ titulo, numero, ano, em, texto, repetid
           {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
         </button>
       </div>
-      <p className="text-xs text-gray-600">{em && <>Postado no grupo em {dataLonga(em.slice(0, 10))}, às {hhmm(em)}. </>}Anterior ao painel: só para consulta, com o texto como saiu.</p>
+      <p className="text-xs text-gray-600">{em && <>Postado no grupo em {dataLonga(em.slice(0, 10))}, às {hhmm(em)}. </>}Anterior ao painel: só para consulta.</p>
       {repetidoEm && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">O número {numero} também saiu em {dataLonga(repetidoEm)}. Os dois ficaram como estavam no grupo.</p>}
       <pre className="whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 font-sans text-sm leading-relaxed">{semMarcas(texto)}</pre>
     </article>
