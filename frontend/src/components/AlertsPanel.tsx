@@ -13,6 +13,7 @@ import {
   RiskAlertTipo,
   RiskLevel,
 } from "@/lib/api";
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ExportMapButton from "@/components/ExportMapButton";
 import RiscoDefasado, { textoRiscoDefasado } from "@/components/RiscoDefasado";
 import MonitoramentoPanel from "@/components/MonitoramentoPanel";
@@ -376,13 +377,14 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
 
   return (
     <div className="h-full w-full overflow-auto bg-white p-4">
-      <div className="mb-4 flex flex-wrap gap-2">
+      <BarraDeslizante ativo={tipo} className="mb-4" linha="gap-2" rotulo="Alertas">
         {/* "Visão Geral" (ex-aba "Riscos" do topo) vem sempre 1ª — pedido do
             usuário (2026-09-24). */}
         {ABAS.map(({ key, label }) => (
           <button
             key={key}
             type="button"
+            data-ativo={tipo === key}
             onClick={() => setTipo(key)}
             className={`rounded-full px-3 py-1.5 text-sm font-medium ${
               tipo === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -391,7 +393,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
             {label}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
 
       {tipo === "nivel" ? (
         <MonitoramentoPanel onLancar={onLancar} />
@@ -415,7 +417,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
                 a.localeCompare(b),
               )}
             />
-            <div className="flex items-center gap-2">
+            <BarraDeslizante linha="gap-2">
               {atualizadoEm && (
                 <span title="A página busca de novo sozinha a cada 5 minutos">
                   Painel atualizado às {atualizadoEm.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" })}
@@ -449,7 +451,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
               >
                 {atualizandoManual ? "Atualizando…" : "↻ Atualizar agora"}
               </button>
-            </div>
+            </BarraDeslizante>
           </div>
 
           {error && (

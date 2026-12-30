@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import CondicoesDia from "@/components/CondicoesDia";
 import PraiaMedicoes from "@/components/PraiaMedicoes";
 import Previsao7Dias from "@/components/Previsao7Dias";
@@ -130,13 +131,6 @@ export default function MaresPanel({ stations = [], praiaInicial = null }: { sta
       {dados && p && (
         <>
           <div className="mb-2 flex flex-wrap items-center gap-1.5 text-sm">
-            <select aria-label="Porto" value={porto} onChange={(e) => { setPorto(Number(e.target.value)); setPraia(null); }} className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 sm:w-auto" title="Porto da tábua da Marinha">
-              {dados.portos.map((x, i) => (
-                <option key={x.codigo} value={i}>
-                  {x.nome}
-                </option>
-              ))}
-            </select>
             <div className="relative w-full sm:w-64">
               <input
                 type="search"
@@ -165,26 +159,35 @@ export default function MaresPanel({ stations = [], praiaInicial = null }: { sta
                 </ul>
               )}
             </div>
-            {praia && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">
-                🏖 {praia.n} · {praia.m}
-                <button type="button" onClick={() => setPraia(null)} aria-label="Limpar praia" className="ml-1 text-blue-500 hover:text-blue-900">
-                  ✕
-                </button>
-              </span>
-            )}
-            <button type="button" aria-label="Dia anterior" onClick={() => setDia(somaDias(dia, -1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200">
-              <ChevronLeft size={16} />
-            </button>
-            <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} className="rounded border border-gray-300 bg-white px-2 py-1" />
-            <button type="button" aria-label="Próximo dia" onClick={() => setDia(somaDias(dia, 1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200">
-              <ChevronRight size={16} />
-            </button>
-            {!ehHoje && (
-              <button type="button" onClick={() => setDia(hoje.data)} className="rounded bg-blue-600 px-2.5 py-1.5 font-medium text-white hover:bg-blue-700">
-                Hoje
+            <BarraDeslizante className="[--barra-fundo:var(--color-gray-50)]">
+              <select aria-label="Porto" value={porto} onChange={(e) => { setPorto(Number(e.target.value)); setPraia(null); }} className="max-w-[14rem] rounded border border-gray-300 bg-white px-2 py-1.5 sm:max-w-none" title="Porto da tábua da Marinha">
+                {dados.portos.map((x, i) => (
+                  <option key={x.codigo} value={i}>
+                    {x.nome}
+                  </option>
+                ))}
+              </select>
+              {praia && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">
+                  🏖 {praia.n} · {praia.m}
+                  <button type="button" onClick={() => setPraia(null)} aria-label="Limpar praia" className="ml-1 text-blue-500 hover:text-blue-900">
+                    ✕
+                  </button>
+                </span>
+              )}
+              <button type="button" aria-label="Dia anterior" onClick={() => setDia(somaDias(dia, -1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200">
+                <ChevronLeft size={16} />
               </button>
-            )}
+              <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} className="rounded border border-gray-300 bg-white px-2 py-1" />
+              <button type="button" aria-label="Próximo dia" onClick={() => setDia(somaDias(dia, 1))} className="rounded bg-gray-100 p-1.5 hover:bg-gray-200">
+                <ChevronRight size={16} />
+              </button>
+              {!ehHoje && (
+                <button type="button" onClick={() => setDia(hoje.data)} className="rounded bg-blue-600 px-2.5 py-1.5 font-medium text-white hover:bg-blue-700">
+                  Hoje
+                </button>
+              )}
+            </BarraDeslizante>
           </div>
 
           <details className="mb-2 rounded-lg border border-gray-200 bg-white shadow-sm" open={verMapa} onToggle={(e) => setVerMapa((e.target as HTMLDetailsElement).open)}>

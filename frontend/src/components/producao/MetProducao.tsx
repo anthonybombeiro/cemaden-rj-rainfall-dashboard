@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import type { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
 import { tela } from "@/lib/tela";
 
@@ -50,13 +51,13 @@ export default function MetProducao() {
   };
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex shrink-0 gap-1.5 px-4 pt-2 text-xs overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+      <BarraDeslizante ativo={sub} className="shrink-0" linha="gap-1.5 px-4 pt-2 text-xs" rotulo="Meteorologia">
         {SUBS.map((s) => (
-          <button key={s.key} type="button" onPointerEnter={() => s.key !== "suporte" && void CARREGAR[s.key]().catch(() => {})} onClick={(e) => { abrir(s.key); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 sm:py-1 font-semibold ${sub === s.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+          <button key={s.key} type="button" data-ativo={sub === s.key} onPointerEnter={() => s.key !== "suporte" && void CARREGAR[s.key]().catch(() => {})} onClick={() => abrir(s.key)} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 sm:py-1 font-semibold ${sub === s.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {s.rotulo}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {sub === "plantao" && <Plantao onAbrir={abrir} />}
         {sub === "informativo" && <InformativoPanel />}

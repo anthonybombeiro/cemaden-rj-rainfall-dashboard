@@ -6,6 +6,9 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from "r
  * de baixo, em vez de flutuar por cima deles e ser cortada pela borda do painel (correção de 22/12/2026). */
 export const MultiSelectEmbutido = createContext(false);
 
+/** Dentro de uma BarraDeslizante a lista abre em posição fixa, senão seria cortada pela barra. */
+export const MultiSelectNaBarra = createContext(false);
+
 /** Só uma lista aberta por vez: ao abrir uma, as outras fecham. */
 const EVENTO_ABERTO = "multiselect-aberto";
 
@@ -20,7 +23,7 @@ export default function MultiSelectFilter({
   selected,
   onChange,
   inline = false,
-  flutuante = false,
+  flutuante: pedeFlutuante = false,
 }: {
   label: string;
   options: { value: string; label: string }[];
@@ -34,6 +37,8 @@ export default function MultiSelectFilter({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const embutido = useContext(MultiSelectEmbutido);
+  const naBarra = useContext(MultiSelectNaBarra);
+  const flutuante = pedeFlutuante || naBarra;
   const id = useId();
 
   useEffect(() => {
@@ -70,7 +75,7 @@ export default function MultiSelectFilter({
       window.removeEventListener("scroll", fecha, true);
       window.removeEventListener("resize", fecha);
     };
-  }, [open, flutuante]);
+  }, [open, flutuante, embutido]);
 
   useEffect(() => {
     if (!open) return;

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import type { AuthUser } from "@/lib/api";
 import { usePode } from "@/lib/permissoes";
 import { tela } from "@/lib/tela";
@@ -23,12 +24,11 @@ export default function ProducaoHub({ selecaoInicial = [], onUserUpdated }: { se
   const equipe = (escolhida === "usuarios" && !administra) || (escolhida === "contatos" && !editaContatos) ? "nm" : escolhida;
   return (
     <div className="flex h-full w-full flex-col bg-white">
-      {/* no celular, uma linha que rola para o lado: sobra tela para o conteúdo */}
-      <div className="flex shrink-0 gap-1.5 px-4 pt-3 text-xs overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+      <BarraDeslizante ativo={equipe} className="shrink-0" linha="gap-1.5 px-4 pt-3 text-xs" rotulo="Equipes">
         {([["nm", "Nível de Monitoramento"], ["met", "Meteorologia"], ["avisos", "Avisos e alertas (teste)"], ["telegram", "Telegram"], ...(editaContatos ? [["contatos", "Contatos"]] : []), ...(administra ? [["usuarios", "Usuários"]] : [])] as [Equipe, string][]).map(([k, t]) => (
-          <button key={k} type="button" onClick={(e) => { setEquipe(k); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 font-semibold ${equipe === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>{t}</button>
+          <button key={k} type="button" data-ativo={equipe === k} onClick={() => setEquipe(k)} className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 font-semibold ${equipe === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>{t}</button>
         ))}
-      </div>
+      </BarraDeslizante>
       <div className="min-h-0 flex-1">{equipe === "nm" ? <ProducaoPanel selecaoInicial={selecaoInicial} /> : equipe === "met" ? <MetProducao /> : equipe === "contatos" ? <Contatos /> : equipe === "telegram" ? <Telegram /> : equipe === "usuarios" ? <Usuarios onUserUpdated={onUserUpdated} /> : <AvisosRisco />}</div>
     </div>
   );

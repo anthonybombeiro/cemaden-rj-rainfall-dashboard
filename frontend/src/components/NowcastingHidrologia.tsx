@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Copy, FileText, Image as IconeImagem, Info, Ref
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import CompartilharNowcasting, { rotuloLocal } from "@/components/CompartilharNowcasting";
 import {
   COTA_ESTILOS,
@@ -218,7 +219,7 @@ export default function NowcastingHidrologia() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-gray-50">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-200 bg-white px-3 py-2 text-xs sm:text-sm">
+      <BarraDeslizante className="shrink-0 border-b border-gray-200 bg-white" linha="gap-x-3 px-3 py-2 text-xs sm:text-sm">
         <div className="flex overflow-hidden rounded-full border border-gray-300 text-xs" role="tablist" aria-label="Produto">
           {([["informes", "Informes"], ["resumo", "Resumo"], ["nota", "Nota Hidrológica"]] as const).map(([k, r]) => (
             <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={`px-3 py-1 font-semibold ${aba === k ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-50"}`}>{r}</button>
@@ -246,7 +247,7 @@ export default function NowcastingHidrologia() {
           </>
         )}
         <span className="text-[11px] text-gray-500">{informes.length} município(s){idade != null ? ` · há ${idade} min` : ""} · estações automáticas com leitura de até 3 h</span>
-      </div>
+      </BarraDeslizante>
 
       {erro && <div className="m-3 rounded bg-red-50 p-2 text-xs text-red-600">Não foi possível gerar o texto ({erro}).</div>}
       {!dados && !erro && <div className="p-6 text-sm text-gray-500">Carregando…</div>}

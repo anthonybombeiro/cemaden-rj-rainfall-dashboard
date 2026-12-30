@@ -1,5 +1,6 @@
 "use client";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ImagemZoom from "@/components/ui/ImagemZoom";
 import type { Map as LeafletMap } from "leaflet";
 import { Maximize, Pause, Play } from "lucide-react";
@@ -121,7 +122,7 @@ export default function PainelCarta({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
-      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 text-sm">
+      <BarraDeslizante className="mb-2 shrink-0" linha="gap-1.5 text-sm">
         <div className="flex overflow-hidden rounded border border-gray-300" role="group" aria-label="Fonte da carta">
           {(["marinha", "inmet"] as const).map((f) => (
             <button
@@ -176,7 +177,7 @@ export default function PainelCarta({
             </label>
           </>
         )}
-      </div>
+      </BarraDeslizante>
 
       {marinha && atualM ? (
         <div className="relative h-[calc(100dvh-17rem)] min-h-[20rem] w-full">

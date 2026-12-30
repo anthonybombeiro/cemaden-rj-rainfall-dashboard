@@ -3,6 +3,7 @@
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
 import CompartilharNM from "@/components/CompartilharNM";
 import Etiqueta from "@/components/monitoramento/Etiqueta";
@@ -67,7 +68,7 @@ export default function MonitoramentoPanel({ onLancar }: { onLancar?: (municipio
           <h2 className="text-base font-bold text-gray-800">Nível de Monitoramento — PLANCON 2026/2027</h2>
           <p className="text-xs text-gray-500">Por município · vale o nível mais alto entre meteorologia, hidrologia e geologia · atualizado {fmtDataHora(dados.gerado_em)}. O lançamento do nível fica na aba <b>Produção</b>.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <BarraDeslizante linha="gap-2 text-xs">
           <a href="/publico" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50">
             <ExternalLink size={13} aria-hidden /> Página pública (sem login)
           </a>
@@ -76,7 +77,7 @@ export default function MonitoramentoPanel({ onLancar }: { onLancar?: (municipio
             <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar
           </button>
           <BotaoCompartilhar onClick={() => setCompartilhando(true)} title="Gerar as imagens do Nível de Monitoramento (mapa e cards; tabelas) e o texto para WhatsApp/Telegram" className="py-1.5" />
-        </div>
+        </BarraDeslizante>
       </div>
 
       {/* contagem por nível: clicar destaca os municípios daquele nível no mapa */}

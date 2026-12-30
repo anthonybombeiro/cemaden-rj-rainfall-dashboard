@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { Entregas, EscolhaGrupos } from "@/components/EnvioTelegram";
 import Historico from "@/components/producao/Historico";
 import { fmtDataHora } from "@/lib/nivelMonitoramento";
@@ -29,11 +30,11 @@ export default function Telegram() {
   const aba = escolhida === "destinos" && !administra ? "envios" : escolhida;
   return (
     <div className="h-full space-y-4 overflow-y-auto p-4 text-sm">
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      <BarraDeslizante ativo={aba} linha="gap-1.5 text-xs" rotulo="Telegram">
           {([["envios", "Envios e aprovação"], ["historico", "Histórico"], ...(administra ? [["destinos", "Destinos"]] as const : [])] as const).map(([k, r]) => (
-            <button key={k} type="button" onClick={() => setAba(k)} className={`rounded-full px-3 py-1.5 font-medium ${aba === k ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{r}</button>
+            <button key={k} type="button" data-ativo={aba === k} onClick={() => setAba(k)} className={`rounded-full px-3 py-1.5 font-medium ${aba === k ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{r}</button>
           ))}
-      </div>
+      </BarraDeslizante>
       {aba === "destinos" ? <Destinos /> : aba === "historico" ? <Historico tipo="telegram" dica="Tocar em um envio abre a primeira imagem." onAbrir={(i) => i.ref.id && window.open(urlImagemEnvio(i.ref.id, 0), "_blank", "noopener")} /> : <Envios />}
     </div>
   );

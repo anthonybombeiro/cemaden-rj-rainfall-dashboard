@@ -3,6 +3,7 @@
 import { RefreshCw, Search, Share2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
 import PrecipitationTable from "@/components/PrecipitationTable";
 import { TableExportHandle } from "@/components/tableExportHandle";
@@ -83,7 +84,7 @@ export default function PublicoChuva() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-white px-3 py-2 text-xs sm:px-4 sm:text-sm">
+      <BarraDeslizante className="border-b border-gray-200 bg-white" linha="gap-x-3 px-3 py-2 text-xs sm:px-4 sm:text-sm">
         <div className="flex min-w-[180px] flex-1 items-center gap-1.5 rounded-md border border-gray-300 px-2 py-1 sm:max-w-xs">
           <Search size={14} className="shrink-0 text-gray-400" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Estação ou município" className="w-full outline-none" />
@@ -127,7 +128,7 @@ export default function PublicoChuva() {
             <Share2 size={14} /> Compartilhar
           </button>
         </div>
-      </div>
+      </BarraDeslizante>
 
       {erro && <div className="bg-red-50 px-4 py-2 text-xs text-red-700">{erro}</div>}
 

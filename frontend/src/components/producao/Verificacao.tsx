@@ -3,6 +3,7 @@
 import { FileSpreadsheet, Image as ImageIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { exportarPng, exportarXlsx } from "@/lib/exportacao";
 import { nomeRegiao } from "@/lib/producaoMet";
 import {
@@ -181,18 +182,18 @@ export default function Verificacao() {
   const th = "px-1 py-1 text-[10px] font-semibold text-gray-600";
   return (
     <div className="mx-auto max-w-[1400px] space-y-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
+      <BarraDeslizante ativo={aba} linha="gap-2">
         <input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} className="rounded border border-gray-300 bg-white px-2 py-1" aria-label="Mês" />
-        <div className="flex flex-wrap gap-1">
+        <div className="flex gap-1">
           {ABAS.map((a) => (
-            <button key={a.key} type="button" onClick={() => setAba(a.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ${aba === a.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{a.rotulo}</button>
+            <button key={a.key} type="button" data-ativo={aba === a.key} onClick={() => setAba(a.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ${aba === a.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{a.rotulo}</button>
           ))}
         </div>
         <span className="ml-auto flex gap-1.5">
           <button type="button" onClick={xlsx} disabled={!d} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><FileSpreadsheet size={13} /> XLSX</button>
           <button type="button" onClick={() => alvo.current && void exportarPng(alvo.current, `verificacao-${mes}-${aba}.png`)} disabled={!d} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><ImageIcon size={13} /> PNG</button>
         </span>
-      </div>
+      </BarraDeslizante>
       {erro && <p className="text-xs text-red-600">{erro}</p>}
       {!d && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
       {d && (

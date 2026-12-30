@@ -3,6 +3,7 @@
 import { Copy, Download, FileSpreadsheet, FileText, Image as ImageIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { baixarArquivo, exportarPng, exportarXlsx } from "@/lib/exportacao";
 import { dataBrCurta, faixasDeDatas, fetchRelatorioSistemas, MESES, RelatorioSistemas, textoRelatorio, tituloPeriodo } from "@/lib/sistemasRelatorio";
 
@@ -52,20 +53,20 @@ export default function SistemasRelatorio() {
   const sel = "rounded border border-gray-300 bg-white px-2 py-1 text-sm";
   return (
     <div className="mx-auto max-w-5xl space-y-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
+      <BarraDeslizante linha="gap-2">
         <select value={mes ?? 0} onChange={(e) => setMes(Number(e.target.value) || undefined)} className={sel} aria-label="Mês">
           <option value={0}>Ano inteiro</option>
           {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
         </select>
         <input type="number" value={ano} onChange={(e) => setAno(Number(e.target.value) || ano)} className={`${sel} w-20`} aria-label="Ano" />
         <label className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={analitico} onChange={(e) => setAnalitico(e.target.checked)} /> Analítico (dia a dia)</label>
-        <span className="ml-auto flex flex-wrap gap-1.5">
+        <span className="ml-auto flex gap-1.5">
           <button type="button" onClick={copiar} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><Copy size={13} /> Copiar texto</button>
           <button type="button" onClick={() => baixarArquivo(`${nome}.md`, texto, "text/markdown;charset=utf-8")} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><FileText size={13} /> MD</button>
           <button type="button" onClick={xlsx} disabled={!r} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><FileSpreadsheet size={13} /> XLSX</button>
           <button type="button" onClick={() => alvo.current && void exportarPng(alvo.current, `${nome}.png`)} disabled={!r} className="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs hover:bg-gray-50"><ImageIcon size={13} /> PNG</button>
         </span>
-      </div>
+      </BarraDeslizante>
       {aviso && <p className="text-xs text-emerald-700">{aviso}</p>}
       {erro && <p className="text-xs text-red-600">{erro}</p>}
       {!r && !erro && <p className="text-xs text-gray-500">Carregando…</p>}

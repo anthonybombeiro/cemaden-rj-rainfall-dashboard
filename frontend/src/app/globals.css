@@ -104,3 +104,75 @@ body {
   font-size: 0 !important;
   transition: transform 0.15s;
 }
+
+/* Menus e barras de botões que correm para o lado (components/ui/BarraDeslizante.tsx, 30/12/2026). As cores de fundo do
+   esmaecido e das setas vêm de --barra-fundo (branco, se a barra não disser outra). */
+@layer components {
+  .barra-deslizante {
+    position: relative;
+    min-width: 0;
+  }
+  .barra-deslizante-linha {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .barra-deslizante-linha::-webkit-scrollbar {
+    display: none;
+  }
+  .barra-deslizante::before,
+  .barra-deslizante::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 2rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .barra-deslizante::before {
+    left: 0;
+    background: linear-gradient(to right, var(--barra-fundo, #fff), transparent);
+  }
+  .barra-deslizante::after {
+    right: 0;
+    background: linear-gradient(to left, var(--barra-fundo, #fff), transparent);
+  }
+  .barra-deslizante[data-antes]::before,
+  .barra-deslizante[data-depois]::after {
+    opacity: 1;
+  }
+  .barra-deslizante-seta {
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--barra-fundo, #fff);
+    color: var(--barra-seta, #374151);
+  }
+}
+/* Fora das camadas do Tailwind de propósito: na barra, nenhum item encolhe nem quebra a linha. */
+.barra-deslizante-linha > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.barra-deslizante-linha .fixed {
+  white-space: normal;
+}
+/* Setas só para quem usa mouse; no toque basta puxar com o dedo. */
+@media (hover: hover) and (pointer: fine) {
+  .barra-deslizante[data-antes] > .barra-deslizante-seta.left-0,
+  .barra-deslizante[data-depois] > .barra-deslizante-seta.right-0 {
+    display: flex;
+  }
+}

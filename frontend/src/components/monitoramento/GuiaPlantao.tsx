@@ -3,6 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { corTextoSobre, ESCALA_NM } from "@/lib/nivelMonitoramento";
 
 /** Guia do Plantão (Suporte da aba Produção): Portaria MIDR nº 2.458/2026 e PLANCON 2026/2027, itens 2.5, 2.5.1, 2.6 e Anexo III.
@@ -294,11 +295,11 @@ function Equipes() {
   return (
     <div className="space-y-3">
       <Titulo sub="O que se fazia até a temporada 2025/2026 e o que passa a valer.">O que muda na rotina de cada equipe</Titulo>
-      <div className="flex flex-wrap gap-1" role="tablist">
+      <BarraDeslizante ativo={eq} linha="gap-1" role="tablist">
         {([["met", "Meteorologia"], ["hid", "Hidrologia"], ["geo", "Geologia"]] as [Equipe, string][]).map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={eq === k} onClick={() => setEq(k)} className={`rounded-full px-3 py-1 text-xs font-medium ${eq === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{t}</button>
         ))}
-      </div>
+      </BarraDeslizante>
       <Tabela cabecalho={["Antes", "Agora", "Por quê"]} linhas={EQ_LINHAS[eq]} />
       {eq === "met" && (
         <div className="grid gap-3 md:grid-cols-3">
@@ -446,11 +447,11 @@ function Mensagens() {
   return (
     <div className="space-y-3">
       <Titulo sub={<><b>Proposta para validação da Direção.</b> Seguem o padrão do POP atual (“Defesa Civil RJ: alerta… ação… emergência”). Troque os campos entre colchetes; o contador avisa quando passa do limite. O limite de caracteres do DCA na Idap ainda precisa ser confirmado.</>}>Mensagens modelo</Titulo>
-      <div className="flex flex-wrap gap-1" role="tablist">
+      <BarraDeslizante ativo={eq} linha="gap-1" role="tablist">
         {[["geo", "Geologia"], ["hid", "Hidrologia"], ["met", "Meteorologia"], ["fim", "Encerramento"]].map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={eq === k} onClick={() => setEq(k)} className={`rounded-full px-3 py-1 text-xs font-medium ${eq === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{t}</button>
         ))}
-      </div>
+      </BarraDeslizante>
       <div className="grid gap-3 md:grid-cols-2">
         {MSG[eq].map((m, i) => <CartaoMensagem key={`${eq}-${i}`} m={m} />)}
       </div>
@@ -552,13 +553,13 @@ export default function GuiaPlantao({ onAssistente }: { onAssistente?: () => voi
         <p className="text-xs text-gray-500">Passo a passo para meteorologia, hidrologia e geologia aplicarem a Portaria MIDR nº 2.458/2026: como escolher o nível, quando o Severo e o Extremo podem ir para o celular (DCA) e o que muda na rotina de cada equipe.</p>
         <p className="mt-1 text-[11px] text-gray-400">Base: Portaria MIDR nº 2.458/2026 (DOU 03/08/2026) e PLANCON 2026/2027, itens 2.5, 2.5.1, 2.6 e Anexo III · Versão: 28/10/2026 · para capacitação das equipes · mensagens modelo: proposta, sujeita à validação da Direção</p>
       </div>
-      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Seções do guia">
+      <BarraDeslizante ativo={secao} linha="gap-1" role="tablist" rotulo="Seções do guia">
         {SECOES.map(([k, t], i) => (
           <button key={k} type="button" role="tab" aria-selected={secao === k} onClick={() => setSecao(k)} className={`rounded-full px-3 py-1 text-xs font-medium ${secao === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {i + 1}. {t}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
       <section aria-label={SECOES.find(([k]) => k === secao)?.[1]}>
         {secao === "mudou" && <Mudou />}
         {secao === "niveis" && <Niveis />}

@@ -3,6 +3,7 @@
 import { Filter } from "lucide-react";
 import { ReactNode, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import RefreshNowButton from "@/components/RefreshNowButton";
 
 /** Barra de filtro flutuante (pedido do usuário, 2026-09-23: "quase metade
@@ -42,7 +43,7 @@ export default function FilterToggleBar({
 
   return (
     <div className="relative border-b border-gray-200 bg-white px-3 py-1.5 sm:py-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3">
+      <BarraDeslizante linha="gap-x-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -53,7 +54,7 @@ export default function FilterToggleBar({
         </button>
         <RefreshNowButton onDone={onRefreshDone} />
         {extraSummary}
-        <span className="order-last w-full text-[10px] leading-tight text-gray-500 sm:order-none sm:w-auto sm:text-xs">{statusText}</span>
+        <span className="text-[10px] leading-tight max-sm:order-last text-gray-500 sm:text-xs">{statusText}</span>
         {onShare && (
           <button
             type="button"
@@ -72,7 +73,7 @@ export default function FilterToggleBar({
         >
           ⬇ <span className="max-sm:hidden">Exportar </span>CSV
         </button>
-      </div>
+      </BarraDeslizante>
       {errors}
       {open && (
         <div className="absolute left-3 right-3 top-full z-40 mt-1 flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 shadow-lg sm:left-3 sm:right-auto sm:w-auto">
