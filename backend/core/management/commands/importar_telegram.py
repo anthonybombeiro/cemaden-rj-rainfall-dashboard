@@ -33,13 +33,15 @@ class Command(BaseCommand):
         produtos, duvidas = [], []
         for n, arquivo in enumerate(arquivos):
             lidos, problemas = imp.ler(js.loads(Path(arquivo).read_text(encoding="utf-8"))["messages"])
+            if n == 0:  # o principal entra inteiro, inclusive sem número e com número repetido
+                produtos, duvidas = lidos, problemas
+                continue
             antes = len(produtos)
             produtos, disputas = imp.completar(produtos, lidos)
             entraram = {id(p) for p in produtos}
             nomes = {(imp._nome(p), imp.timezone.localtime(p["enviado_em"]).strftime("%d/%m/%Y %H:%M")) for p in lidos if id(p) in entraram}
-            duvidas += [d for d in problemas if n == 0 or (d["produto"], d["data"]) in nomes] + disputas
-            if n:
-                self.stdout.write(f"do arquivo {n + 1}: {len(produtos) - antes} que faltavam")
+            duvidas += [d for d in problemas if (d["produto"], d["data"]) in nomes] + disputas
+            self.stdout.write(f"do arquivo {n + 1}: {len(produtos) - antes} que faltavam")
         if extras:
             antes = len(produtos)
             produtos, disputas = imp.completar(produtos, imp.de_json(Path(extras).read_text(encoding="utf-8")))

@@ -33,13 +33,16 @@ _DATA = re.compile(r"^\s*Data\s*:\s*(\d{1,2})/(\d{1,2})/(\d{4})", re.I | re.M)
 _RODADA = re.compile(r"^\s*(?:Rodada|Horário)\s*:\s*(\d{1,2})\s*h", re.I | re.M)
 _DIA = re.compile(r"\b\d\d/\d\d(?!\d)")
 
+# anotação interna para quem faz a arte, no fim de algumas tendências: "terça - min Serrana e máxima Metropolitana"
+_ANOTACAO = re.compile(r"(?:\n\s*(?:segunda|terça|quarta|quinta|sexta|s[áa]bado|domingo)(?:-feira)?\s*[-–]\s*m[ií]n[^\n]*m[áa]x[^\n]*)+\s*$", re.I)
+
 
 def _texto(m: dict) -> str:
     partes = m.get("text")
     partes = partes if isinstance(partes, list) else [partes]
     txt = "".join(p if isinstance(p, str) else str((p or {}).get("text") or "") for p in partes)
     txt = _INVISIVEIS.sub("", txt).replace("\u00a0", " ")
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(linha.rstrip() for linha in txt.splitlines())).strip()
+    return _ANOTACAO.sub("", re.sub(r"\n{3,}", "\n\n", "\n".join(linha.rstrip() for linha in txt.splitlines())).strip()).strip()
 
 
 def _postada(m: dict) -> dt.datetime:

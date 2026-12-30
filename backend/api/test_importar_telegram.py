@@ -95,6 +95,21 @@ class ImportarTelegramTest(Base):
         disputa = imp.completar(base, self.ler(msg(local(2026, 1, 5, 18), tend("3/2026")))[0])
         self.assertEqual((len(disputa[0]), len(disputa[1])), (1, 1))
 
+    def test_varios_arquivos_o_principal_entra_inteiro(self):
+        pasta = tempfile.mkdtemp()
+        nota = "\n\nSigam o perfil @defesacivil_rj.\n\nterça - min Serrana e máxima Metropolitana\nQuarta - mín Serrana e máx Capital "
+        arquivos = {
+            "a.json": [msg(local(2025, 6, 12, 19), brie("161/2025", "12/06/2025", "19h às 07h")), msg(local(2025, 6, 13, 7), brie("161/2025", "13/06/2025", "07h às 19h", "Chuva.")), msg(local(2024, 9, 15, 21), tend("").replace("Nº", ""))],
+            "b.json": [msg(local(2026, 6, 25, 16), tend("50/2026") + nota), msg(local(2026, 6, 29, 16), tend("").replace("Nº", ""))],
+        }
+        for nome, m in arquivos.items():
+            with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
+                json.dump({"messages": m}, f)
+        call_command("importar_telegram", *(os.path.join(pasta, n) for n in arquivos), "--gravar", "--relatorio", os.path.join(pasta, "r.csv"), stdout=StringIO())
+        self.assertEqual(list(Briefing.objects.values_list("numero", flat=True)), [161, 161])
+        self.assertEqual(list(Tendencia.objects.order_by("data").values_list("numero", flat=True)), [None, 50])
+        self.assertTrue(Tendencia.objects.get(numero=50).texto_original.endswith("@defesacivil_rj."))
+
     def test_comando_grava_sem_tocar_no_que_existe(self):
         Briefing.objects.create(data=D(2026, 12, 29), periodo="noite", numero=727, ano=2026)
         ItemPlantao.objects.create(data=D(2026, 12, 28), codigo="briefing_noite", numero=700)
