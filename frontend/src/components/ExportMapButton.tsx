@@ -71,6 +71,7 @@ export default function ExportMapButton({
   selecao = null,
   teste = false,
   disabled = false,
+  texto,
 }: {
   mapa: () => RiskMapHandle | null;
   titulo: string;
@@ -85,6 +86,8 @@ export default function ExportMapButton({
   selecao?: Selecao;
   teste?: boolean;
   disabled?: boolean;
+  /** Texto que vai com a imagem no lugar da lista de riscos (ex.: o do aviso que acabou de ser registrado). */
+  texto?: string;
 }) {
   const [inicial, setInicial] = useState<ReturnType<RiskMapHandle["estado"]> | null>(null);
   const [nomes, setNomes] = useState<NomesRisco>(null);
@@ -133,7 +136,7 @@ export default function ExportMapButton({
           </div>
         </div>
       ),
-      textoPronto: `*${nomeTitulo}*
+      textoPronto: texto ?? `*${nomeTitulo}*
 ${emDia ? atualizadoTexto : `⚠️ Pode estar desatualizado. ${atualizadoTexto}.`}
 
 ${linhasDeRisco(tipo, redecAlerts, municipioAlerts)}${teste ? "\n\nEm teste, sem validade operacional." : ""}`,

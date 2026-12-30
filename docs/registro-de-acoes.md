@@ -1554,3 +1554,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O que mais faltava publicar:** nada mesclado na `main` a50cb85 falta no servidor; as diferenças são testes, scripts de apoio e `requirements.txt` (sem a linha `cryptography==36.0.1`, que a HostGator já traz). O PR 39 (alerta de ressaca) ficou de fora: tem migração e decisões em aberto do usuário. Os 35 testes dele e do Telegram passaram com a `main` a50cb85.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr40-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir com login a lista de nomes e o Compartilhar.
+
+## 30/12/2026 — Compartilhar logo após registrar em Avisos e alertas (não publicado)
+
+- **Pedido do usuário (30/12, 3h56):** depois de registrar um aviso novo em Produção → Avisos e alertas, ter um botão para compartilhar a atualização ou enviá-la a um grupo já cadastrado, por exemplo o 00 Operações. A ideia dele é que o registro também saia sozinho para um grupo.
+- **O quê:** botão Compartilhar na confirmação do registro, no aviso (hidrológico e geológico) e no boletim (severidade meteorológica e incêndio). Abre a imagem do mapa já atualizado; no aviso, o texto é o do próprio lançamento. O Enviar ao Telegram, na mesma janela, mostra os grupos de "Mapas de risco" para marcar e desmarcar. O botão só liga depois que o mapa foi relido com o lançamento novo.
+- **Continua valendo:** imagem e texto marcados como teste, e o envio automático aos canais das REDECs só simulado (`core/avisos_telegram.py`, `MODO` de teste).
+- **Onde:** `producao/AvisosRisco.tsx`, `ExportMapButton.tsx`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: registrar aviso, mapa e texto do lançamento na imagem, envio simulado ao Telegram, emitir boletim e compartilhar.
+- **Achado:** a foto enviada pelo usuário mostra uma versão do painel anterior ao PR 29 (29/12): o aplicativo no celular ficou aberto com o código antigo. Fechar e abrir de novo resolve.
+- **Pendências:** publicar; o usuário decidir quando o envio automático passa a valer e para quais grupos.
