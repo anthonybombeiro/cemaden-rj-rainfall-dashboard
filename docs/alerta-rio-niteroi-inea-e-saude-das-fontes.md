@@ -55,6 +55,10 @@ própria, testar, documentar). Relacionados: `fontes-de-dados.md`,
 
 ## 4. INEA (`inea`)
 
+> **29/12/2026:** o XML abaixo saiu do ar em 22/12 e voltou em 29/12 (em uso no painel desde as 15h00). O conector tenta o XML primeiro e, se
+> falhar, lê as 9 tabelas por região. Nos dois caminhos, linha com última leitura de mais de 3 dias não vira leitura
+> (`MAX_DIAS_LINHA_REGIAO`). A API nova (`api.alertadecheias.com.br`) não é usada: estava fora do ar em 29/12 e, em 23/12, só trazia 51% das leituras.
+
 O XML público (`alertadecheias/dados.xml`) traz `chuva_1h`, `chuva_4h`, `chuva_24h`,
 `chuva_96h` e `chuva_30d`; passam a ser guardados como retrato oficial (chaves
 `1`, `4`, `24`, `96`, `720`) e 1/24/96 h em `AcumuladoOficial`. A gravação de chuva

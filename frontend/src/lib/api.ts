@@ -147,6 +147,8 @@ export type Station = {
   name: string;
   municipality: string;
   station_type: string;
+  /** CEMADEN Nacional: "A/B" pluviométrica, "H" hidrológica, "G" geotécnica; vazio nas outras fontes. */
+  tipo_cemaden?: string;
   status: string;
   latitude: number;
   longitude: number;
@@ -891,6 +893,13 @@ export const STATION_TYPE_LABELS: Record<string, string> = {
   sirene: "Sirene/Alarme",
   outro: "Outro",
 };
+
+/** Tipo por extenso. As hidrológicas e geotécnicas do CEMADEN Nacional chegam como "outro": a fonte só publica a chuva delas. */
+export function rotuloTipoEstacao(s: Pick<Station, "station_type" | "tipo_cemaden">): string {
+  if (s.tipo_cemaden === "H") return "Hidrológica (só chuva)";
+  if (s.tipo_cemaden === "G") return "Geotécnica (só chuva)";
+  return STATION_TYPE_LABELS[s.station_type] ?? s.station_type;
+}
 
 export const SOURCE_LABELS: Record<string, string> = {
   inmet: "INMET",
