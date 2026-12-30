@@ -1,3 +1,5 @@
+from html import escape
+
 from django.contrib import admin
 
 from .models import AlertEvent, AlertRule, GatilhoPluviometrico, Reading, RiskAlert, Source, Station
@@ -263,6 +265,10 @@ class PendenciaTecnicaAdmin(admin.ModelAdmin):
 
 @admin.register(ConfiguracaoPlantao)
 class ConfiguracaoPlantaoAdmin(admin.ModelAdmin):
+    def get_form(self, request, obj=None, **kwargs):
+        ajuda = "Assinatura no fim do e-mail do L.O., abaixo do logotipo do CEMADEN-RJ. Escreva <nome do técnico> onde deve entrar o nome de quem está logado e envia."
+        return super().get_form(request, obj, help_texts={"assinatura_lo": escape(ajuda)}, **kwargs)
+
     def has_add_permission(self, request):
         return not ConfiguracaoPlantao.objects.exists()
 

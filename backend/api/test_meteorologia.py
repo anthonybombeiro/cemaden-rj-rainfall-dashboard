@@ -1,6 +1,7 @@
 import datetime as dt
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -692,6 +693,31 @@ class LivroLinhasTest(Base):
         self.assertEqual((r["usuario_atual"], r["tecnicos"]), ("Técnico", ["Ana Souza", "Técnico"]))
         self.client.force_authenticate(geologo)
         self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["usuario_atual"], "")
+
+    def test_email_com_logotipo_e_assinatura(self):
+        c = ConfiguracaoPlantao.obter()
+        c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "<nome do tecnico>\r\nRua X, s/n\r\n\r\n(21) 0000"
+        c.save()
+        corpo = {"data": "2026-11-03", "assunto": "x", "reenviar": True}
+        nome = self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["usuario_atual"]
+        self.assertTrue(nome)
+        texto = "Data: 03/11/2026\n- Vento > 60 km/h & chuva.\n\nAna Souza\nRua X, s/n\n\n(21) 0000"
+        self.assertEqual(self.client.post("/api/plantao/livro/enviar/", {**corpo, "texto": texto}, format="json").status_code, 200)
+        m = mail.outbox[-1]
+        html = m.alternatives[0][0]
+        self.assertEqual(m.body, texto.replace("Ana Souza", nome))  # a tela era de outra pessoa: vale quem está logado e envia
+        self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["registro"]["texto_enviado"], m.body)
+        self.assertIn("<li>Vento &gt; 60 km/h &amp; chuva.</li>", html)
+        self.assertLess(html.index("cid:assinatura-cemadenrj"), html.index(nome))
+        bruto = m.message()
+        self.assertEqual(bruto.get_content_type(), "multipart/related")
+        self.assertIn("<assinatura-cemadenrj>", [p["Content-ID"] for p in bruto.walk()])
+        # texto sem a assinatura do Admin (livro antigo): vai inteiro, sem logotipo
+        self.client.post("/api/plantao/livro/enviar/", {**corpo, "texto": "texto antigo"}, format="json")
+        self.assertNotIn("cid:", mail.outbox[-1].alternatives[0][0])
+        self.assertEqual(mail.outbox[-1].attachments, [])
+        self.client.force_login(get_user_model().objects.create_superuser("adm", password="x"))
+        self.assertContains(self.client.get(f"/admin/core/configuracaoplantao/{c.pk}/change/"), "&lt;nome do técnico&gt;")
 
     def test_assinatura_e_texto_enviado(self):
         c = ConfiguracaoPlantao.obter()

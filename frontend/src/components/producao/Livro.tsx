@@ -116,7 +116,9 @@ export default function Livro() {
 
   const antigo = f.formato === 1 && !!f.texto; // livro salvo antes das duas seções
   const linhas = useMemo(() => (resp ? linhasLivro(f, resp.linhas) : []), [resp, f]);
-  const texto = useMemo(() => (!resp ? "" : antigo ? f.texto : textoLivro(f, resp)), [resp, f, antigo]);
+  const texto = useMemo(() => (!resp ? "" : antigo ? f.texto : textoLivro(f, resp, resp.usuario_atual)), [resp, f, antigo]);
+  // Para saber se mudou depois do envio, a assinatura é a de quem enviou, não a de quem está olhando.
+  const mudou = !!resp && !!f.enviado_em && !!f.texto_enviado && f.texto_enviado.trim() !== (antigo ? texto : textoLivro(f, resp, f.enviado_por ?? "")).trim();
   const pendencias = useMemo(() => (resp && !antigo ? pendenciasLivro(f, resp) : []), [resp, f, antigo]);
   const assunto = resp ? assuntoLivro(resp.data) : "";
   const set = <K extends keyof RegistroLivro>(k: K, v: RegistroLivro[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -263,6 +265,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             <textarea rows={antigo ? 14 : 20} aria-label="Texto do e-mail" readOnly={!antigo} value={texto} onChange={(e) => set("texto", e.target.value)} className={`${CAMPO} font-mono text-xs leading-snug ${antigo ? "" : "bg-gray-50"}`} />
             <p className="mt-1 text-[11px] text-gray-500">
               {antigo ? "" : "Para mudar o texto, edite as linhas acima. "}
+              {!antigo && resp.assinatura ? "No e-mail, o logotipo do CEMADEN-RJ entra acima da assinatura. " : ""}
               {resp.destinatarios.length ? `${resp.destinatarios.length} destinatário(s) configurado(s) no Admin.` : "Destinatários e assinatura do e-mail: cadastre em Admin → Configuração do plantão."} Depois de enviar, cole o corpo no arquivo “Livro de ocorrências – mês”.
             </p>
           </div>
@@ -281,7 +284,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             <SePode area="meteorologia"><button type="button" disabled={enviando} onClick={() => enviar(false)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><Mail size={13} /> {enviando ? "Enviando…" : "Enviar por e-mail"}</button></SePode>
             <SePode area="meteorologia"><button type="button" disabled={enviando} onClick={() => enviar(true)} className="rounded border px-2 py-1.5 hover:bg-gray-50 disabled:opacity-50" title="Manda este texto só para o e-mail de teste (Admin → Configuração do plantão), para conferir como chega">Enviar teste</button></SePode>
             {f.enviado_em && <span className="text-gray-600">Enviado em {hhmmData(f.enviado_em)} por {f.enviado_por}{f.enviado_para?.length ? ` para ${f.enviado_para.length} destinatário(s)` : ""}.</span>}
-            {f.enviado_em && f.texto_enviado && f.texto_enviado.trim() !== texto.trim() && <span className="font-semibold text-amber-700">O texto mudou depois do envio.</span>}
+            {mudou && <span className="font-semibold text-amber-700">O texto mudou depois do envio.</span>}
             {aviso && <span className={aviso.tom === "ok" ? "text-emerald-700" : "text-red-700"}>{aviso.msg}</span>}
           </div>
         </>
