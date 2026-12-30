@@ -4,8 +4,9 @@ import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AvisosTelegram, { ListaEnvios } from "@/components/producao/AvisosTelegram";
-import RiskChoroplethMap from "@/components/RiskChoroplethMap";
-import { normalizeMunicipioName, RISK_LEGEND_ITEMS, RISK_LEVEL_COLORS, RISK_LEVEL_LABELS, RiskAlert, RiskAlertTipo, RiskLevel, rotuloGrupoRedec } from "@/lib/api";
+import ExportMapButton from "@/components/ExportMapButton";
+import RiskChoroplethMap, { RiskMapHandle } from "@/components/RiskChoroplethMap";
+import { normalizeMunicipioName, RISK_ALERT_TIPO_LABELS, RISK_LEGEND_ITEMS, RISK_LEVEL_COLORS, RISK_LEVEL_LABELS, RiskAlert, RiskAlertTipo, RiskLevel, rotuloGrupoRedec } from "@/lib/api";
 import {
   abrirAviso,
   atualizarAviso,
@@ -244,7 +245,7 @@ function Paginas({ dados, onIr }: { dados: Pagina<unknown> | null; onIr: (p: num
   );
 }
 
-function PainelAvisos({ tipo, dados, pode, versao, onSalvo }: { tipo: TipoAviso; pode: boolean; dados: Situacao["avisos"][TipoAviso]; versao: number; onSalvo: () => Promise<void> }) {
+function PainelAvisos({ tipo, dados, geradoEm, pode, versao, onSalvo }: { geradoEm: string; tipo: TipoAviso; pode: boolean; dados: Situacao["avisos"][TipoAviso]; versao: number; onSalvo: () => Promise<void> }) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<AvisoSalvo | null>(null);
   const sit = dados.redecs.find((r) => r.redec === aberta);
@@ -280,7 +281,7 @@ function PainelAvisos({ tipo, dados, pode, versao, onSalvo }: { tipo: TipoAviso;
             </section>
           )}
           {sit && <EditorAviso key={`${tipo}-${sit.redec}`} tipo={tipo} sit={sit} onFechar={() => setAberta(null)} onSalvo={(a) => { setAberta(null); setUltimo(a); onSalvo(); }} />}
-          <Mapa tipo={tipo} redecs={dados.redecs.map((r) => ({ redec: r.redec, risco: r.risco_maximo }))} grupos={dados.redecs} />
+          <Mapa geradoEm={geradoEm} tipo={tipo} redecs={dados.redecs.map((r) => ({ redec: r.redec, risco: r.risco_maximo }))} grupos={dados.redecs} />
         </div>
       </div>
       <HistoricoAvisos tipo={tipo} versao={versao} redecs={dados.redecs.map((r) => r.redec)} />
@@ -288,7 +289,7 @@ function PainelAvisos({ tipo, dados, pode, versao, onSalvo }: { tipo: TipoAviso;
   );
 }
 
-function Mapa({ tipo, redecs, grupos }: { tipo: RiskAlertTipo; redecs: { redec: string; risco: RiskLevel }[]; grupos: SituacaoRedec[] }) {
+function Mapa({ tipo, redecs, grupos, geradoEm }: { geradoEm: string; tipo: RiskAlertTipo; redecs: { redec: string; risco: RiskLevel }[]; grupos: SituacaoRedec[] }) {
   const { porRedec, porMunicipio, mapa } = useMemo(() => {
     const base = { id: 0, tipo, numero_externo: "", responsavel: "", criado_em: null, atualizado_em: null, fonte: "teste" };
     const mapa: Record<string, string> = {};
@@ -299,10 +300,14 @@ function Mapa({ tipo, redecs, grupos }: { tipo: RiskAlertTipo; redecs: { redec: 
     }
     return { mapa, porMunicipio, porRedec: redecs.map((r) => ({ ...base, redec: r.redec, municipio: "", risco: r.risco })) };
   }, [tipo, redecs, grupos]);
+  const mapaRef = useRef<RiskMapHandle>(null);
   return (
     <section>
-      <h3 className="mb-1 text-sm font-semibold text-gray-700">Mapa do teste</h3>
-      <div className="h-72 xl:h-96"><RiskChoroplethMap compact tipo={tipo} redecAlerts={porRedec} municipioAlerts={porMunicipio} municipioRedecMap={mapa} /></div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-gray-700">Mapa do teste</h3>
+        <ExportMapButton teste disabled={!redecs.length} mapa={() => mapaRef.current} titulo={RISK_ALERT_TIPO_LABELS[tipo]} tipo={tipo} legendaItens={RISK_LEGEND_ITEMS} atualizadoTexto={`Atualizado em ${fmtDataHora(geradoEm)}`} redecAlerts={porRedec} municipioAlerts={porMunicipio} municipioRedecMap={mapa} />
+      </div>
+      <div className="h-72 xl:h-96"><RiskChoroplethMap ref={mapaRef} compact zoom tipo={tipo} redecAlerts={porRedec} municipioAlerts={porMunicipio} municipioRedecMap={mapa} /></div>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600">
         {RISK_LEGEND_ITEMS.map((i) => <li key={i.rotulo} className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm border border-gray-400" style={{ background: i.cor }} />{i.rotulo}</li>)}
       </ul>
@@ -311,7 +316,7 @@ function Mapa({ tipo, redecs, grupos }: { tipo: RiskAlertTipo; redecs: { redec: 
 }
 
 // ---------------------------------------------------------------- severidade meteorológica e incêndio
-function PainelBoletim({ tipo, dados, grupos, pode, versao, onSalvo }: { tipo: TipoBoletim; pode: boolean; dados: Situacao["boletins"][TipoBoletim]; grupos: SituacaoRedec[]; versao: number; onSalvo: () => Promise<void> }) {
+function PainelBoletim({ tipo, dados, geradoEm, grupos, pode, versao, onSalvo }: { geradoEm: string; tipo: TipoBoletim; pode: boolean; dados: Situacao["boletins"][TipoBoletim]; grupos: SituacaoRedec[]; versao: number; onSalvo: () => Promise<void> }) {
   const fogo = tipo === "incendio";
   const { vigente, oficial } = dados;
   const [riscos, setRiscos] = useState<Record<string, RiskLevel>>({});
@@ -398,7 +403,7 @@ function PainelBoletim({ tipo, dados, grupos, pode, versao, onSalvo }: { tipo: T
         </section>
         <div className="min-w-0">
           <p className="mb-2 text-xs text-gray-600">{vigente ? `Boletim vigente no teste: nº ${vigente.numero} · ${fmtDataHora(vigente.registrado_em)} · ${vigente.registrado_por}` : "Ainda não há boletim no teste."}</p>
-          <Mapa tipo={tipo} redecs={mapaRedecs} grupos={grupos} />
+          <Mapa geradoEm={geradoEm} tipo={tipo} redecs={mapaRedecs} grupos={grupos} />
         </div>
       </div>
       <section>
@@ -446,7 +451,7 @@ export default function AvisosRisco() {
           <h2 className="text-base font-bold text-gray-800">Produção — Avisos e alertas</h2>
           <button type="button" className={`${BOTAO} inline-flex items-center gap-1`} onClick={() => { setAtualizando(true); salvo().finally(() => setAtualizando(false)); }}><RefreshCw size={13} className={atualizando ? "animate-spin" : ""} aria-hidden /> Atualizar</button>
         </div>
-        <p className="rounded border-2 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Em teste, sem validade operacional.</b> O que for lançado aqui não muda a aba Alertas, o Nível de Monitoramento nem as páginas públicas. O lançamento que vale continua no painel antigo. Nenhuma mensagem sai para o Telegram.</p>
+        <p className="rounded border-2 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Em teste, sem validade operacional.</b> O que for lançado aqui não muda a aba Alertas, o Nível de Monitoramento nem as páginas públicas. O lançamento que vale continua no painel antigo. Nenhum aviso sai sozinho para o Telegram: só vai o mapa que alguém enviar pelo botão Compartilhar, marcado como teste.</p>
         <div className="flex flex-wrap gap-1 border-b border-gray-200 pb-2" role="tablist">
           {[...ABAS, ...(pode("administracao") ? ABAS_ADMIN : [])].map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={`rounded-full px-3 py-1 text-sm font-medium ${aba === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{t}</button>)}
         </div>
@@ -454,8 +459,8 @@ export default function AvisosRisco() {
         {dados && aba !== "telegram" && !pode(`aviso_${aba}`) && <p className="text-xs text-gray-600">O seu tipo de acesso só consulta este tipo de aviso.</p>}
         {!dados ? !erro.length && <p className="p-6 text-center text-sm text-gray-500">Carregando…</p>
           : aba === "telegram" && pode("administracao") ? <AvisosTelegram key={versao} />
-          : ehAviso(aba) ? <PainelAvisos key={aba} tipo={aba} pode={pode(`aviso_${aba}`)} dados={dados.avisos[aba]} versao={versao} onSalvo={salvo} />
-          : <PainelBoletim key={aba} tipo={aba as TipoBoletim} dados={dados.boletins[aba as TipoBoletim]} pode={pode(`aviso_${aba as TipoBoletim}`)} grupos={dados.avisos.hidrologico.redecs} versao={versao} onSalvo={salvo} />}
+          : ehAviso(aba) ? <PainelAvisos key={aba} tipo={aba} pode={pode(`aviso_${aba}`)} dados={dados.avisos[aba]} geradoEm={dados.gerado_em} versao={versao} onSalvo={salvo} />
+          : <PainelBoletim key={aba} tipo={aba as TipoBoletim} dados={dados.boletins[aba as TipoBoletim]} geradoEm={dados.gerado_em} pode={pode(`aviso_${aba as TipoBoletim}`)} grupos={dados.avisos.hidrologico.redecs} versao={versao} onSalvo={salvo} />}
       </div>
     </div>
   );

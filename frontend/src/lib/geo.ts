@@ -90,3 +90,15 @@ export function geometryToPath(
     .map((poly) => poly.map(ringToPath).join(" "))
     .join(" ");
 }
+
+/** Ponto onde vai o nome do município: média dos vértices do maior contorno. */
+export function centroFeature(f: GeoJsonFeature, p: (lon: number, lat: number) => [number, number]): [number, number] {
+  const aneis = f.geometry.type === "Polygon" ? [(f.geometry.coordinates as number[][][])[0]] : (f.geometry.coordinates as number[][][][]).map((poly) => poly[0]);
+  const maior = aneis.reduce((a, b) => (b.length > a.length ? b : a), aneis[0]);
+  let sx = 0, sy = 0;
+  for (const [lon, lat] of maior) {
+    sx += lon;
+    sy += lat;
+  }
+  return p(sx / maior.length, sy / maior.length);
+}

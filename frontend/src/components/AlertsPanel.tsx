@@ -426,7 +426,9 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
                   todas as abas: com uma REDEC/município buscado, exporta só
                   o "mapa menor" já filtrado/com zoom aplicado. */}
               <ExportMapButton
-                getSvgElement={() => mapRef.current?.getSvgElement() ?? null}
+                mapa={() => mapRef.current}
+                municipioRedecMap={municipioRedecMap}
+                selecao={selecao}
                 titulo={RISK_ALERT_TIPO_LABELS[tipo]}
                 tipo={tipo}
                 redecAlerts={redecAlerts}
@@ -475,6 +477,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
                 busca={busca}
                 onBuscaChange={setBusca}
                 hideSearchUI
+                zoom
               />
               {/* Legenda saiu do topo da página (pedido do usuário, 2026-09-24)
                   e foi pro meio, entre o mapa e a tabela de município — texto
