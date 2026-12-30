@@ -10,6 +10,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 
+# Logotipo padrão do painel (public/logo-cemadenrj.png) sobre o fundo escuro do cabeçalho: o nome é branco e sumiria no fundo claro do e-mail.
 LOGO = Path(__file__).resolve().parent / "data" / "assinatura-cemadenrj.png"
 LOGO_CID = "assinatura-cemadenrj"
 # Marca que a assinatura do Admin pode trazer; a tela troca pelo nome do técnico (`textoLivro`, em producaoMet.ts).
@@ -44,8 +45,8 @@ def html_livro(corpo: list[str], assinatura: list[str]) -> str:
     fechar_lista()
     if assinatura:
         partes.append(
-            f'<div style="margin-top:8px"><img src="cid:{LOGO_CID}" width="268" height="59" alt="CEMADEN-RJ: Centro Estadual de Monitoramento e Alerta de '
-            'Desastres Naturais" style="display:block;border:0"></div>'
+            f'<div style="margin-top:8px"><img src="cid:{LOGO_CID}" width="260" height="74" alt="CEMADEN-RJ" '
+            'style="display:block;border:0;border-radius:6px;margin-bottom:6px"></div>'
             + "".join(f'<div style="color:#444444">{escape(l) or "&nbsp;"}</div>' for l in assinatura)
         )
     return (

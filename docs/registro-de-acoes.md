@@ -1586,7 +1586,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** o e-mail do Livro de ocorrências passa a terminar com o logotipo do CEMADEN-RJ, o nome do técnico, o endereço, o e-mail institucional e o telefone, como nos e-mails que a equipe já envia. As linhas saem como lista. O texto que se copia da tela continua em texto puro.
 - **Por quê:** a assinatura estava vazia no Admin e o usuário passou o texto e o modelo em 30/12 às 07h02.
 - **Nome do técnico:** a marca `<nome do técnico>` na assinatura vira o nome de quem encerra o turno, que é quem fecha o livro.
-- **Logotipo:** o do modelo é de baixa resolução; a imagem foi refeita com o selo do painel e a mesma frase. Vai dentro da mensagem, sem depender de imagem externa.
+- **Logotipo:** o padrão do painel, a pedido do usuário (30/12 às 07h09), sobre o fundo escuro do cabeçalho, porque o nome é branco e sumiria no fundo claro. Vai dentro da mensagem, sem depender de imagem externa.
 - **Onde:** `core/livro_email.py` e `core/data/assinatura-cemadenrj.png` (novos), `api/meteorologia_views.py`, `core/admin.py`, `lib/producaoMet.ts` e `producao/Livro.tsx`. Sem migração.
 - **Verificado:** 463 testes do servidor (1 novo), build do site e o e-mail aberto no navegador com dados fictícios. Nenhum e-mail enviado.
 - **Pendências:** aprovação do usuário; publicar; gravar a assinatura em Admin → Configuração do plantão; "Enviar teste" para ver a chegada no Gmail.
