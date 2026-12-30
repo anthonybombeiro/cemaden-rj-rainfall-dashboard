@@ -31,7 +31,7 @@ _TENDENCIA = re.compile(r"TEND[ÊE]NCIA\s+METEOROL[ÓO]GICA(.{0,90})", re.I | re
 _NUMERO = re.compile(r"N\s*[°ºo]\.?\s*(\d{1,4})(?:\s*/\s*(\d{4}))?", re.I)
 _DATA = re.compile(r"^\s*Data\s*:\s*(\d{1,2})/(\d{1,2})/(\d{4})", re.I | re.M)
 _RODADA = re.compile(r"^\s*(?:Rodada|Horário)\s*:\s*(\d{1,2})\s*h", re.I | re.M)
-_DIA = re.compile(r"\b\d\d/\d\d\b(?!/)")
+_DIA = re.compile(r"\b\d\d/\d\d(?!\d)")
 
 
 def _texto(m: dict) -> str:
