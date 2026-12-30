@@ -273,8 +273,8 @@ export function comOperadorPadrao(f: RegistroLivro, nome: string, emAndamento: b
 }
 const MARCA_NOME = /<\s*nome d[oa] t[ée]cnic[oa]\s*>/gi;
 /** Texto do e-mail do L.O. no formato dos e-mails reais da equipe: duas seções, linhas em ordem de hora, frases de troca, pendências técnicas, Obs. e
- * assinatura, com a marca <nome do técnico> trocada pelo nome de quem encerra o turno (a mesma marca é reconhecida em core/livro_email.py). */
-export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "linhas" | "assinatura" | "pendencias_tecnicas">): string {
+ * assinatura, com a marca <nome do técnico> trocada por `assinante`, quem está logado e envia (o servidor confere em core/livro_email.py). */
+export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "linhas" | "assinatura" | "pendencias_tecnicas">, assinante: string): string {
   const { data, linhas: automaticas, assinatura } = r;
   const linhas = linhasLivro(f, automaticas).filter((l) => !l.oculta && l.texto.trim());
   const dia = f.operador.trim() || "—";
@@ -288,7 +288,7 @@ export function textoLivro(f: RegistroLivro, r: Pick<LivroResposta, "data" | "li
   return [
     ...secao("dia", "07h-19h", dia, noite, "19h-07h"), "", ...secao("noite", "19h-07h", noite, f.tecnico_inicia.trim() || "—", "07h-19h"),
     ...(r.pendencias_tecnicas.length ? ["", "Pendências técnicas:", ...r.pendencias_tecnicas.map(linhaPendencia)] : []),
-    ...(f.observacao.trim() ? [`Obs.: ${f.observacao.trim()}`] : []), ...(assinatura ? ["", assinatura.replace(MARCA_NOME, () => noite)] : []),
+    ...(f.observacao.trim() ? [`Obs.: ${f.observacao.trim()}`] : []), ...(assinatura ? ["", assinatura.replace(MARCA_NOME, () => assinante || "—")] : []),
   ].join("\n");
 }
 /** O que conferir antes de enviar (só avisa). Número: não vale para linha oculta ou com o texto já corrigido pelo técnico. */

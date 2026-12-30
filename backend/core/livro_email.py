@@ -13,7 +13,7 @@ from django.core.mail import EmailMultiAlternatives
 # Logotipo padrão do painel (public/logo-cemadenrj.png) sobre o fundo escuro do cabeçalho: o nome é branco e sumiria no fundo claro do e-mail.
 LOGO = Path(__file__).resolve().parent / "data" / "assinatura-cemadenrj.png"
 LOGO_CID = "assinatura-cemadenrj"
-# Marca que a assinatura do Admin pode trazer; a tela troca pelo nome do técnico (`textoLivro`, em producaoMet.ts).
+# Marca que a assinatura do Admin pode trazer; vira o nome de quem está logado e envia (na tela: `textoLivro`, em producaoMet.ts).
 MARCA_NOME = re.compile(r"<\s*nome d[oa] t[ée]cnic[oa]\s*>", re.IGNORECASE)
 
 
@@ -26,6 +26,15 @@ def separar_assinatura(texto: str, modelo: str) -> tuple[list[str], list[str]]:
     if not n or len(linhas) < n or not all(re.fullmatch(e, l) for e, l in zip(esperado, linhas[-n:])):
         return linhas, []
     return linhas[:-n], linhas[-n:]
+
+
+def assinar(texto: str, modelo: str, nome: str) -> str:
+    """O texto com a assinatura do Admin no nome de quem envia. A tela já manda assim; aqui vale para a tela deixada aberta por outra pessoa no mesmo
+    computador, em que o login mudou e o texto não."""
+    corpo, assinatura = separar_assinatura(texto, modelo)
+    if not assinatura:
+        return texto
+    return "\n".join(corpo + [MARCA_NOME.sub(lambda _: nome, l.rstrip()) for l in modelo.strip().splitlines()])
 
 
 def html_livro(corpo: list[str], assinatura: list[str]) -> str:

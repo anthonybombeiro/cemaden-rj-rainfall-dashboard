@@ -792,7 +792,7 @@ class PlantaoLivroEnviarView(APIView):
 
     def post(self, request):
         from django.conf import settings
-        from core.livro_email import mensagem_livro
+        from core.livro_email import assinar, mensagem_livro
 
         dados = request.data if isinstance(request.data, dict) else {}
         try:
@@ -828,8 +828,10 @@ class PlantaoLivroEnviarView(APIView):
             destinatarios = [l.strip() for l in ConfiguracaoPlantao.obter().destinatarios_lo.splitlines() if l.strip()]
             if not destinatarios:
                 return Response({"detail": "Nenhum destinatário configurado (Admin → Configuração do plantão)."}, status=400)
+        modelo = ConfiguracaoPlantao.obter().assinatura_lo
+        texto = assinar(texto, modelo, _usuario(request))
         try:
-            mensagem_livro(assunto, texto, destinatarios, ConfiguracaoPlantao.obter().assinatura_lo).send(fail_silently=False)
+            mensagem_livro(assunto, texto, destinatarios, modelo).send(fail_silently=False)
         except Exception as e:  # noqa: BLE001 - qualquer falha de SMTP vira aviso ao técnico, sem derrubar a página
             return Response({"detail": f"Não foi possível enviar o e-mail ({type(e).__name__}). Tente de novo; se persistir, avise o administrador."}, status=502)
         if not teste:

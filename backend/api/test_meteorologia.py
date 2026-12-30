@@ -699,13 +699,16 @@ class LivroLinhasTest(Base):
         c.destinatarios_lo, c.assinatura_lo = "a@exemplo.org", "<nome do tecnico>\r\nRua X, s/n\r\n\r\n(21) 0000"
         c.save()
         corpo = {"data": "2026-11-03", "assunto": "x", "reenviar": True}
+        nome = self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["usuario_atual"]
+        self.assertTrue(nome)
         texto = "Data: 03/11/2026\n- Vento > 60 km/h & chuva.\n\nAna Souza\nRua X, s/n\n\n(21) 0000"
         self.assertEqual(self.client.post("/api/plantao/livro/enviar/", {**corpo, "texto": texto}, format="json").status_code, 200)
         m = mail.outbox[-1]
         html = m.alternatives[0][0]
-        self.assertEqual(m.body, texto)
+        self.assertEqual(m.body, texto.replace("Ana Souza", nome))  # a tela era de outra pessoa: vale quem está logado e envia
+        self.assertEqual(self.client.get("/api/plantao/livro/", {"data": "2026-11-03"}).data["registro"]["texto_enviado"], m.body)
         self.assertIn("<li>Vento &gt; 60 km/h &amp; chuva.</li>", html)
-        self.assertLess(html.index("cid:assinatura-cemadenrj"), html.index("Ana Souza"))
+        self.assertLess(html.index("cid:assinatura-cemadenrj"), html.index(nome))
         bruto = m.message()
         self.assertEqual(bruto.get_content_type(), "multipart/related")
         self.assertIn("<assinatura-cemadenrj>", [p["Content-ID"] for p in bruto.walk()])
