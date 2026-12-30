@@ -1598,12 +1598,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr43-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir os menus com login, no computador e no celular, e abrir o aplicativo instalado uma vez.
 
-## 30/12/2026 — Assinatura com logotipo e nome do técnico no e-mail do livro (NÃO publicado)
+## 30/12/2026 — Assinatura com logotipo e nome do técnico no e-mail do livro (PR 44, publicado às 13h25)
 
 - **O quê:** o e-mail do Livro de ocorrências passa a terminar com o logotipo do CEMADEN-RJ, o nome do técnico, o endereço, o e-mail institucional e o telefone, como nos e-mails que a equipe já envia. As linhas saem como lista. O texto que se copia da tela continua em texto puro.
 - **Por quê:** a assinatura estava vazia no Admin e o usuário passou o texto e o modelo em 30/12 às 07h02.
 - **Nome do técnico:** a marca `<nome do técnico>` na assinatura vira sempre o nome de quem está logado e envia (decisão do usuário, 30/12 às 13h19). O servidor confere, para o caso de a tela ter ficado aberta por outra pessoa.
 - **Logotipo:** o padrão do painel, a pedido do usuário (30/12 às 07h09), sobre o fundo escuro do cabeçalho, porque o nome é branco e sumiria no fundo claro. Vai dentro da mensagem, sem depender de imagem externa.
 - **Onde:** `core/livro_email.py` e `core/data/assinatura-cemadenrj.png` (novos), `api/meteorologia_views.py`, `core/admin.py`, `lib/producaoMet.ts` e `producao/Livro.tsx`. Sem migração.
-- **Verificado:** 463 testes do servidor (1 novo), build do site e o e-mail aberto no navegador com dados fictícios. Nenhum e-mail enviado.
-- **Pendências:** aprovação do usuário; publicar; gravar a assinatura em Admin → Configuração do plantão; "Enviar teste" para ver a chegada no Gmail.
+- **Verificado:** 463 testes do servidor (1 novo), build do site e o e-mail aberto no navegador com dados fictícios. Nenhum e-mail enviado nessa etapa.
+- **Aprovação:** "corrija isso e dps publique o que falta", do usuário, em 30/12 às 13h19, depois de escolher "Publicar e enviar um teste" às 07h11.
+- **Publicação (30/12):** código do commit 2098336. 13h23, 4 arquivos do servidor (`core/data/assinatura-cemadenrj.png`, `core/livro_email.py`, `core/admin.py`, `api/meteorologia_views.py`; os dois existentes foram conferidos antes, iguais à `main` fb223b3); 13h24 a 13h25, site (213 arquivos, stub só no Suporte). Assinatura gravada em Admin → Configuração do plantão; nenhum outro campo mudou.
+- **Conferido em produção:** arquivos idênticos, páginas e API pública em 200, assinatura na tela com o nome de quem está logado e um "Enviar teste" às 13h28, só para o e-mail de teste do Admin. O painel confirmou o envio; a chegada e o logotipo na caixa ainda não foram conferidos.
+- **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
+- **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
