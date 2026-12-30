@@ -4,27 +4,14 @@ import { AlertTriangle, Bell, BellOff, BookOpen, ClipboardCheck, ClipboardList, 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import AlertsPanel from "@/components/AlertsPanel";
-import ProducaoHub from "@/components/ProducaoHub";
 import DataTable, { METEOROLOGICAL_READING_TYPES } from "@/components/DataTable";
 import FilterToggleBar from "@/components/FilterToggleBar";
-import AcionamentosMunicipioPanel from "@/components/AcionamentosMunicipioPanel";
-import PrevisaoMapa from "@/components/PrevisaoMapa";
-import GatilhosEmAndamento from "@/components/GatilhosEmAndamento";
-import RecomendacaoForm from "@/components/RecomendacaoForm";
-import RecomendacoesPanel from "@/components/RecomendacoesPanel";
 import Footer from "@/components/Footer";
 import HidrologicaTable from "@/components/HidrologicaTable";
-import MonitoramentoRios from "@/components/MonitoramentoRios";
-import NowcastingHidrologia from "@/components/NowcastingHidrologia";
-import MaresPanel from "@/components/MaresPanel";
 import type { Praia } from "@/lib/praias";
-import MeteorologiaPanel from "@/components/MeteorologiaPanel";
 import MultiSelectFilter, { MultiSelectEmbutido } from "@/components/MultiSelectFilter";
 import CemadenNacionalTable from "@/components/CemadenNacionalTable";
 import RedeTable from "@/components/RedeTable";
-import FloodHubPanel from "@/components/FloodHubPanel";
-import ResumoPanel from "@/components/ResumoPanel";
 import { EventosFHResposta, PostoFH, fetchFloodHub, fetchFloodHubEventos } from "@/lib/floodhub";
 import PrevisaoAmanhaBanner from "@/components/PrevisaoAmanhaBanner";
 import FaixaInformativo from "@/components/FaixaInformativo";
@@ -34,16 +21,11 @@ import AvisosRecolhiveis from "@/components/AvisosRecolhiveis";
 import { lerModoSalvo, ModoMapa, salvarModo } from "@/lib/mapaModos";
 import { PreRecomendacao, preDeSirene } from "@/lib/recomendacoes";
 import PrecipitationTable from "@/components/PrecipitationTable";
-import Profile from "@/components/Profile";
 import SirenesTable from "@/components/SirenesTable";
-import ShareModal from "@/components/ShareModal";
-import StationHistoryPanel from "@/components/StationHistoryPanel";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import { ShareData } from "@/lib/shareExport";
 import VentosTable from "@/components/VentosTable";
 import { AreaEdicao, PermissoesProvider, usePode } from "@/lib/permissoes";
-import SuspenderEstacaoModal from "@/components/SuspenderEstacaoModal";
-import SuspensoesPanel from "@/components/SuspensoesPanel";
 import { SuspensoesProvider, useSuspensoes, VariavelSuspensao } from "@/lib/suspensoes";
 import {
   agirComo,
@@ -76,6 +58,27 @@ import {
   Station,
 } from "@/lib/api";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
+import { tela } from "@/lib/tela";
+
+// Só o que aparece ao abrir o painel vem junto; o código das outras telas é baixado quando elas são abertas.
+const ProducaoHub = tela(() => import("@/components/ProducaoHub"));
+const AlertsPanel = tela(() => import("@/components/AlertsPanel"));
+const MeteorologiaPanel = tela(() => import("@/components/MeteorologiaPanel"));
+const MaresPanel = tela(() => import("@/components/MaresPanel"));
+const FloodHubPanel = tela(() => import("@/components/FloodHubPanel"));
+const ResumoPanel = tela(() => import("@/components/ResumoPanel"));
+const StationHistoryPanel = tela(() => import("@/components/StationHistoryPanel"));
+const ShareModal = tela(() => import("@/components/ShareModal"));
+const RecomendacoesPanel = tela(() => import("@/components/RecomendacoesPanel"));
+const RecomendacaoForm = tela(() => import("@/components/RecomendacaoForm"));
+const AcionamentosMunicipioPanel = tela(() => import("@/components/AcionamentosMunicipioPanel"));
+const PrevisaoMapa = tela(() => import("@/components/PrevisaoMapa"));
+const SuspensoesPanel = tela(() => import("@/components/SuspensoesPanel"));
+const Profile = tela(() => import("@/components/Profile"));
+const NowcastingHidrologia = tela(() => import("@/components/NowcastingHidrologia"));
+const MonitoramentoRios = tela(() => import("@/components/MonitoramentoRios"));
+const SuspenderEstacaoModal = tela(() => import("@/components/SuspenderEstacaoModal"));
+const GatilhosEmAndamento = tela(() => import("@/components/GatilhosEmAndamento"));
 
 const BaciasRios = dynamic(() => import("@/components/BaciasRios"), {
   ssr: false,
@@ -1055,7 +1058,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
       <header className="shrink-0 bg-gray-900 text-white shadow-lg">
         <div className="flex items-center justify-between gap-3 px-4 py-2">
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/logo-cemadenrj.png" alt="CEMADEN-RJ" className="h-8 w-auto shrink-0" />
+            <img src="/logo-cemadenrj-leve.webp" alt="CEMADEN-RJ" className="h-8 w-auto shrink-0" />
             <div className="min-w-0" title={TITULO_TOOLTIP}>
               <h1 className="truncate text-sm font-bold sm:text-base">Painel Integrado de Monitoramento</h1>
               <p className="truncate text-[11px] text-gray-400">CEMADEN-RJ / SEDEC</p>

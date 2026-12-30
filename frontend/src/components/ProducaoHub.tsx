@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 
-import AvisosRisco from "@/components/producao/AvisosRisco";
-import Contatos from "@/components/producao/Contatos";
-import MetProducao from "@/components/producao/MetProducao";
-import Telegram from "@/components/producao/Telegram";
-import Usuarios from "@/components/producao/Usuarios";
-import ProducaoPanel from "@/components/ProducaoPanel";
 import type { AuthUser } from "@/lib/api";
 import { usePode } from "@/lib/permissoes";
+import { tela } from "@/lib/tela";
+
+const AvisosRisco = tela(() => import("@/components/producao/AvisosRisco"));
+const Contatos = tela(() => import("@/components/producao/Contatos"));
+const MetProducao = tela(() => import("@/components/producao/MetProducao"));
+const Telegram = tela(() => import("@/components/producao/Telegram"));
+const Usuarios = tela(() => import("@/components/producao/Usuarios"));
+const ProducaoPanel = tela(() => import("@/components/ProducaoPanel"));
 
 type Equipe = "nm" | "met" | "avisos" | "contatos" | "telegram" | "usuarios";
 
@@ -21,9 +23,10 @@ export default function ProducaoHub({ selecaoInicial = [], onUserUpdated }: { se
   const equipe = (escolhida === "usuarios" && !administra) || (escolhida === "contatos" && !editaContatos) ? "nm" : escolhida;
   return (
     <div className="flex h-full w-full flex-col bg-white">
-      <div className="flex shrink-0 flex-wrap gap-1.5 px-4 pt-3 text-xs">
+      {/* no celular, uma linha que rola para o lado: sobra tela para o conteúdo */}
+      <div className="flex shrink-0 gap-1.5 px-4 pt-3 text-xs overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
         {([["nm", "Nível de Monitoramento"], ["met", "Meteorologia"], ["avisos", "Avisos e alertas (teste)"], ["telegram", "Telegram"], ...(editaContatos ? [["contatos", "Contatos"]] : []), ...(administra ? [["usuarios", "Usuários"]] : [])] as [Equipe, string][]).map(([k, t]) => (
-          <button key={k} type="button" onClick={() => setEquipe(k)} className={`rounded-md border px-3 py-1.5 font-semibold ${equipe === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>{t}</button>
+          <button key={k} type="button" onClick={(e) => { setEquipe(k); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 font-semibold ${equipe === k ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>{t}</button>
         ))}
       </div>
       <div className="min-h-0 flex-1">{equipe === "nm" ? <ProducaoPanel selecaoInicial={selecaoInicial} /> : equipe === "met" ? <MetProducao /> : equipe === "contatos" ? <Contatos /> : equipe === "telegram" ? <Telegram /> : equipe === "usuarios" ? <Usuarios onUserUpdated={onUserUpdated} /> : <AvisosRisco />}</div>

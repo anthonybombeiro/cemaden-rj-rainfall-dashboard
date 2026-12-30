@@ -41,6 +41,25 @@ Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrá
 * **Arte dos acumulados:** mapa com os municípios numerados, maior acumulado em destaque e os 10 maiores com barras. O município é ligado ao mapa por `normalizeMunicipioName` (`lib/api.ts`), que aceita outras grafias, nunca comparando o nome direto.
 * **Arte do aviso:** é um **resumo** (`AvisoMeteorologico.resumo`: título, frase, até 4 itens de "O que esperar" e 3 de "O que fazer"). O **texto original** (`texto`) continua sendo o oficial e vai **sempre na legenda da publicação**: o botão "Baixar imagem e copiar legenda" entrega os dois juntos, e a arte não sai sem o texto original. O resumo é editado no quadro "Editar o resumo da imagem", ao lado da arte, que muda enquanto se digita. "Sugerir a partir do texto" monta um rascunho com frases do próprio aviso e as orientações do protocolo, para conferir (`lib/resumoAviso.ts`). Limites em `LIMITES_RESUMO` e `_resumo_aviso` (manter iguais): acima deles nada é salvo nem baixado. O resumo pode ser editado depois de emitido; o texto oficial, não. Ícone novo: `calor`.
 
+## Dias anteriores e Histórico (30/12/2026, ainda não publicado)
+
+Pedido do usuário: todas as abas da Produção com a mesma forma de ver dias anteriores, voltar ao atual e consultar o histórico. Telas em `docs/modelo-historico-30-12/`.
+
+| Aba | Barra de datas (◀ data ▶ · Hoje) | Histórico |
+|---|---|---|
+| Plantão, Panorama, Briefing, Tendência, Acumulados, Livro | sim | por mês, com busca |
+| Aviso, Telegram | não (são por número ou envio) | por mês, com busca |
+| Informativo | não | o que já existia, agora com busca e em cartões no celular |
+| Nível de Monitoramento | no próprio Histórico | últimas 24 h, 7 dias ou um dia, com busca |
+| Contatos, Usuários | não se aplica | não se aplica |
+
+* Fora do dia atual aparece uma faixa âmbar com o dia aberto e "Voltar para hoje", para ninguém alterar o dia errado sem perceber.
+* "Hoje" é o plantão em andamento (antes das 07 h, o da véspera); no Panorama e nos Acumulados é o dia em que o produto sai.
+* **Rota:** `GET /api/producao/historico/?tipo=plantao|panorama|briefing|tendencia|acumulados|aviso|livro|telegram&mes=AAAA-MM&busca=` (`api/historico_producao.py`, só com login, só leitura). Sem busca, devolve o mês; com busca, os últimos 12 meses, sem distinguir acento nem maiúscula. Até 100 itens.
+* **"Só no checklist":** briefing ou tendência feitos fora do painel. Há só o número e a hora marcados, não o texto.
+* **Acumulados:** o Histórico lista os dias marcados no checklist. A tabela não é guardada: é recalculada ao abrir. Qualquer outro dia abre pela barra.
+* **Código:** `components/producao/BarraDias.tsx`, `components/producao/Historico.tsx` e `lib/historicoProducao.ts`. Aba nova da Produção deve usar esses componentes. Testes: `api/test_historico_producao.py`.
+
 ## Banco
 
 Migração `core/0035_meteorologia_producao`: `AvisoMeteorologico`, `OcorrenciaPlantao`, `ItemPlantao`, `ConfiguracaoPlantao`. Todas novas, nada alterado nas existentes.
@@ -76,3 +95,14 @@ As artes do briefing (aprovadas em 28/12/2026) e da tendência (29/12/2026) saem
 ## Desempenho (aprendizado)
 
 Consultas em `Reading` **sem filtro de estação** varrem a tabela inteira no MySQL (o índice é por estação + tipo + hora): o calendário levou 84 s e os limiares passaram de 100 s. Com `station_id__in=<estações do RJ>` caíram para ~1 s (calendário de um mês cheio: ~12 s). Sempre filtrar por estação.
+
+**Peso do site (30/12/2026, ainda não publicado).** O código de quase todas as abas vinha na abertura. Agora cada uma chega quando é aberta, por `tela()` (`lib/tela.tsx`). Celular lento simulado (150 ms, 1,6 Mbit/s, processador 4 vezes mais lento), mediana de 3 aberturas em ambiente local:
+
+| | Antes | Depois |
+|---|---|---|
+| Tela de login pronta | 3,7 s, 783 KB | 2,2 s, 322 KB |
+| Painel aberto, com login | 3,8 s | 2,7 s |
+
+* Com login, o total baixado até o mapa ficar pronto não caiu (604 KB antes, 642 KB depois): o painel aparece antes, e o mapa termina de chegar em seguida.
+* **Logo:** cabeçalho, rodapé e login usam `logo-cemadenrj-leve.webp` (31 KB). As artes e as imagens compartilhadas seguem com o `logo-cemadenrj.png` original (275 KB), pela qualidade.
+* **Ao publicar:** quem está com o painel aberto pode pedir um arquivo que já saiu do servidor. Nesse caso a aba mostra "Recarregar o painel". Tela pesada nova deve entrar por `tela()`.

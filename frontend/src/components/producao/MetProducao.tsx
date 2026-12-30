@@ -2,20 +2,33 @@
 
 import { lazy, Suspense, useState } from "react";
 
-import InformativoPanel from "@/components/informativo/InformativoPanel";
-import Acumulados from "@/components/producao/Acumulados";
-import Aviso from "@/components/producao/Aviso";
-import Briefing from "@/components/producao/Briefing";
-import Livro from "@/components/producao/Livro";
-import Panorama from "@/components/producao/Panorama";
-import Plantao, { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
-import Tendencia from "@/components/producao/Tendencia";
+import type { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
+import { tela } from "@/lib/tela";
 
 /** Produção → Meteorologia: balcão do plantão da meteorologia. O Suporte (IDAP, Cell Broadcast, severidade) só aparece com
  * `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (feito localmente, ainda não publicado). */
 const EXPERIMENTAL = process.env.NEXT_PUBLIC_MET_EXPERIMENTAL === "1";
 // Import condicional: sem a flag o bundle de produção nem inclui o código do Suporte.
 const SuporteMeteorologia = EXPERIMENTAL ? lazy(() => import("@/components/producao/SuporteMeteorologia")) : null;
+/** Cada aba só baixa o seu código quando é aberta (ou quando o mouse passa por ela, para abrir na hora). */
+const CARREGAR = {
+  plantao: () => import("@/components/producao/Plantao"),
+  informativo: () => import("@/components/informativo/InformativoPanel"),
+  panorama: () => import("@/components/producao/Panorama"),
+  briefing: () => import("@/components/producao/Briefing"),
+  tendencia: () => import("@/components/producao/Tendencia"),
+  acumulados: () => import("@/components/producao/Acumulados"),
+  aviso: () => import("@/components/producao/Aviso"),
+  livro: () => import("@/components/producao/Livro"),
+};
+const Plantao = tela(CARREGAR.plantao);
+const InformativoPanel = tela(CARREGAR.informativo);
+const Panorama = tela(CARREGAR.panorama);
+const Briefing = tela(CARREGAR.briefing);
+const Tendencia = tela(CARREGAR.tendencia);
+const Acumulados = tela(CARREGAR.acumulados);
+const Aviso = tela(CARREGAR.aviso);
+const Livro = tela(CARREGAR.livro);
 const SUBS: { key: SubMet; rotulo: string }[] = [
   { key: "plantao", rotulo: "Plantão" },
   { key: "informativo", rotulo: "Informativo" },
@@ -37,9 +50,9 @@ export default function MetProducao() {
   };
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex shrink-0 flex-wrap gap-1.5 px-4 pt-2 text-xs">
+      <div className="flex shrink-0 gap-1.5 px-4 pt-2 text-xs overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
         {SUBS.map((s) => (
-          <button key={s.key} type="button" onClick={() => abrir(s.key)} className={`rounded-full px-3 py-1 font-semibold ${sub === s.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+          <button key={s.key} type="button" onPointerEnter={() => s.key !== "suporte" && void CARREGAR[s.key]().catch(() => {})} onClick={(e) => { abrir(s.key); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 sm:py-1 font-semibold ${sub === s.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
             {s.rotulo}
           </button>
         ))}

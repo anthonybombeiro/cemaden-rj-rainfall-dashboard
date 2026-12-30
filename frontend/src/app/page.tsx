@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 
 import ConfirmarCadastro from "@/components/ConfirmarCadastro";
-import Dashboard from "@/components/Dashboard";
 import Login from "@/components/Login";
 import { AuthUser, fetchMe, logout as apiLogout } from "@/lib/api";
+import { tela } from "@/lib/tela";
+
+// Baixa em paralelo com a conferência do login: a tela de entrada não espera o código do painel, e quem já entrou não espera duas vezes.
+const baixarPainel = () => import("@/components/Dashboard");
+const Dashboard = tela(baixarPainel);
 
 /** Painel inteiro exige login (pedido do usuário, 2026-09-23) — este
  * componente só decide "logado ou não" e mostra a tela certa; toda a
@@ -22,6 +26,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
+    void baixarPainel().catch(() => {});
     // eslint-disable-next-line react-hooks/set-state-in-effect -- o endereço só existe no navegador (site estático)
     setConvite(location.hash.match(/^#confirmar=([\w-]+\.[\w-]+)$/)?.[1] ?? null);
     fetchMe()

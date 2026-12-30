@@ -2,12 +2,15 @@
 
 import { lazy, Suspense, useMemo, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
 import BarraProduto from "@/components/producao/BarraProduto";
+import Historico from "@/components/producao/Historico";
 import { OrigemChecklist } from "@/components/producao/Plantao";
 import { useProduto } from "@/components/producao/useProduto";
-import { CorpoTendencia, dataLonga, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
+import { CorpoTendencia, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
+import { plantaoAtual } from "@/lib/producaoMet";
 
 /** Tendência meteorológica dos próximos dias (segunda e quinta). Os dias que já têm previsão cadastrada vêm preenchidos; o resto o técnico completa. */
 const TendenciaArte = lazy(() => import("@/components/producao/TendenciaArte"));
@@ -40,17 +43,24 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
     tipo: "tendencia" as const, titulo: `Tendência nº ${p.numero}/${r.ano}`, legenda: texto,
     impedido: p.numero ? undefined : "Digite o número da tendência primeiro.", aviso: vazios ? `Sem texto: ${vazios}.` : undefined, antes: p.gravarAntes,
   } : undefined;
+  const [historico, setHistorico] = useState(false);
+  const atual = plantaoAtual();
+  const irPara = (dia: string | undefined) => {
+    const novo = dia === atual ? undefined : dia;
+    if (novo !== data && !p.podeSair()) return;
+    setHistorico(false);
+    setData(novo);
+  };
   const botao = "rounded border px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-50";
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
-      {r && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-gray-600">Turno de <b>{dataLonga(r.data)}</b> · sai às segundas e quintas</span>
-          <button type="button" onClick={() => p.podeSair() && setData(somarDias(r.data, -1))} className={`${botao} ml-auto`}>Turno anterior</button>
-          {data && <button type="button" onClick={() => p.podeSair() && setData(undefined)} className={botao}>Turno atual</button>}
-        </div>
-      )}
+      <BarraDias
+        rotulo="Plantão de" dia={data ?? atual} hoje={atual} onIr={irPara} historico={historico} onHistorico={setHistorico}
+        detalhe="A tendência sai às segundas e quintas."
+      />
+      {historico && <Historico tipo="tendencia" onAbrir={(i) => irPara(i.ref.data)} />}
+      <div className={historico ? "hidden" : "space-y-3"}>
       {p.erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{p.erro}</p>}
       {!r && !p.erro && <p className="text-xs text-gray-500">Carregando…</p>}
       {r && form && (
@@ -110,6 +120,7 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

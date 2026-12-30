@@ -3,9 +3,12 @@
 import { Bold, Check, Clipboard, Plus } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { BotaoHistorico } from "@/components/producao/BarraDias";
+import Historico from "@/components/producao/Historico";
+import { ItemHistorico } from "@/lib/historicoProducao";
 import { fetchSistemasDia, REDECS, SistemaCatalogo } from "@/lib/api";
 import {
-  acaoAvisoMet, AvisoMet, criarAvisoMet, EntradaAviso, fetchAvisosMet, hhmm, nomeRegiao, numeroAviso, paraInputLocal, RESUMO_VAZIO, ResumoAviso, salvarAvisoMet, textoAviso, vigenciaAviso,
+  acaoAvisoMet, AvisoMet, criarAvisoMet, EntradaAviso, fetchAvisoMet, fetchAvisosMet, hhmm, nomeRegiao, numeroAviso, paraInputLocal, RESUMO_VAZIO, ResumoAviso, salvarAvisoMet, textoAviso, vigenciaAviso,
 } from "@/lib/producaoMet";
 import { sugerirResumo } from "@/lib/resumoAviso";
 import { usePode } from "@/lib/permissoes";
@@ -18,6 +21,8 @@ const COR_ESTADO: Record<string, string> = { rascunho: "bg-gray-200 text-gray-70
 
 const Contador = ({ n, max }: { n: number; max: number }) => <span className={`text-[11px] ${n > max ? "font-bold text-red-600" : "text-gray-500"}`}>{n}/{max}</span>;
 
+const RECENTES = 8; // na lista ao lado; o resto fica no Histórico
+
 export default function Aviso() {
   const edita = usePode("meteorologia");
   const [lista, setLista] = useState<AvisoMet[]>([]);
@@ -27,6 +32,7 @@ export default function Aviso() {
   const [aviso, setAviso] = useState<AvisoMet | null>(null);
   const [form, setForm] = useState<EntradaAviso>({});
   const [ocupado, setOcupado] = useState(false);
+  const [historico, setHistorico] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -74,6 +80,12 @@ export default function Aviso() {
       setOcupado(false);
     }
   };
+  const abrirDoHistorico = ({ ref }: ItemHistorico) => {
+    if (!ref.id) return;
+    setHistorico(false);
+    if (lista.some((a) => a.id === ref.id)) setSel(ref.id);
+    else fetchAvisoMet(ref.id).then((a) => { setLista((l) => [...l, a]); setSel(a.id); }).catch((e) => setErro(e instanceof Error ? e.message : "Falha ao abrir o aviso."));
+  };
   const novo = () => executar(() => criarAvisoMet({}));
   const salvar = () => aviso && executar(() => salvarAvisoMet(aviso.id, form));
   const emitir = () => aviso && executar(async () => { await salvarAvisoMet(aviso.id, form); return acaoAvisoMet(aviso.id, "emitir"); });
@@ -106,13 +118,16 @@ export default function Aviso() {
   const campo = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 
   return (
-    <div className="mx-auto grid max-w-[1400px] gap-4 lg:grid-cols-[220px_1fr]">
+    <div className="mx-auto max-w-[1400px] space-y-3">
+    <BotaoHistorico aberto={historico} onMudar={setHistorico} />
+    {historico && <Historico tipo="aviso" dica="Pela data de início do aviso." onAbrir={abrirDoHistorico} />}
+    <div className={historico ? "hidden" : "grid gap-4 lg:grid-cols-[220px_1fr]"}>
       <aside className="space-y-2">
         {edita && <button type="button" onClick={novo} disabled={ocupado} className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
           <Plus size={14} /> Novo aviso
         </button>}
         <ul className="space-y-1">
-          {lista.map((a) => (
+          {lista.filter((a, i) => i < RECENTES || a.id === sel).map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => setSel(a.id)} className={`w-full rounded border px-2 py-1.5 text-left text-xs ${sel === a.id ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-white hover:bg-gray-50"}`}>
                 <span className="font-bold">Nº {numeroAviso(a)}</span>
@@ -121,7 +136,8 @@ export default function Aviso() {
               </button>
             </li>
           ))}
-          {!lista.length && <li className="text-xs text-gray-500">Nenhum aviso neste ano.</li>}
+          {lista.length > RECENTES && <li className="text-[11px] text-gray-500">Os mais antigos estão no Histórico.</li>}
+          {!lista.length && <li className="text-xs text-gray-500">Nenhum aviso ainda.</li>}
         </ul>
       </aside>
 
@@ -220,6 +236,7 @@ export default function Aviso() {
           </>
         )}
       </section>
+    </div>
     </div>
   );
 }
