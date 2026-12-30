@@ -171,7 +171,8 @@ export default function RiscosOverviewPanel() {
                   <div className="flex shrink-0 items-center gap-1 text-[10px] text-gray-400">
                     <span className="hidden sm:inline">{horaAtualizacao}</span>
                     <ExportMapButton
-                      getSvgElement={() => mapRefs.current[tipo]?.getSvgElement() ?? null}
+                      mapa={() => mapRefs.current[tipo]}
+                      municipioRedecMap={municipioRedecMap}
                       titulo={RISK_ALERT_TIPO_LABELS[tipo]}
                       tipo={tipo}
                       redecAlerts={dados[tipo].redec}
@@ -199,6 +200,7 @@ export default function RiscosOverviewPanel() {
                   municipioAlerts={dados[tipo].municipio}
                   municipioRedecMap={municipioRedecMap}
                   compact
+                  zoom
                 />
               </div>
             ))}

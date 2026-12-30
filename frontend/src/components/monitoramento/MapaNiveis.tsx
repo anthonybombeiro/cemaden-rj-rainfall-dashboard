@@ -1,9 +1,10 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
 
+import { BotoesZoom, useZoomSvg } from "@/components/mapa/zoomSvg";
 import { normalizeMunicipioName } from "@/lib/api";
-import { computeBBox, geometryToPath, GeoJsonFeature, GeoJsonFeatureCollection, makeProjector } from "@/lib/geo";
+import { centroFeature, computeBBox, geometryToPath, GeoJsonFeature, GeoJsonFeatureCollection, makeProjector } from "@/lib/geo";
 import { corTextoSobre, ESCALA_NM, fmtDataHora, NivelMunicipio } from "@/lib/nivelMonitoramento";
 
 const W = 900;
@@ -33,19 +34,17 @@ const MapaNiveis = forwardRef<
     escalaRotulo?: number;
   }
 >(function MapaNiveis({ niveis, selecionados, onClique, rotuloMin = 3, altura = "min(70vh, 640px)", semControles = false, escalaRotulo = 1 }, ref) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  useImperativeHandle(ref, () => ({ getSvgElement: () => svgRef.current }));
+  const { svgRef, ligarSvg, vista, zoom, todo, posicao: posicaoSvg, arrastou, eventos, transform, classeToque } = useZoomSvg(W, H);
+  useImperativeHandle(ref, () => ({ getSvgElement: () => svgRef.current }), [svgRef]);
   const [mun, setMun] = useState<GeoJsonFeatureCollection | null>(cacheMun);
   const [redec, setRedec] = useState<GeoJsonFeatureCollection | null>(cacheRedec);
   const [dica, setDica] = useState<{ x: number; y: number; n: NivelMunicipio } | null>(null);
-  const [vista, setVista] = useState({ k: 1, x: 0, y: 0 });
   // Nomes dos municípios (22/12/2026): o botão "Nomes" alterna NM 3+ → NM 4+ → sem nomes, para o mapa não ficar poluído em dia de muitos municípios em NM alto.
   const [minNome, setMinNome] = useState(rotuloMin);
   const [minNomeProp, setMinNomeProp] = useState(rotuloMin);
   if (rotuloMin !== minNomeProp) { setMinNomeProp(rotuloMin); setMinNome(rotuloMin); }
   const proximoNome = () => setMinNome((m) => (m <= 3 ? 4 : m === 4 ? 99 : 3));
   const rotuloBotaoNome = minNome >= 99 ? "sem nomes" : `nomes NM ${minNome}+`;
-  const arrasto = useRef<{ x: number; y: number; vx: number; vy: number; moveu: boolean } | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -63,7 +62,7 @@ const MapaNiveis = forwardRef<
   const caminhos = useMemo(() => {
     if (!mun || !projetor) return [];
     return mun.features.map((f: GeoJsonFeature) => {
-      const [x, y] = centro(f, projetor);
+      const [x, y] = centroFeature(f, projetor);
       return { chave: f.properties.nomeNormalizado, nome: f.properties.nome, d: geometryToPath(f.geometry, projetor), cx: x, cy: y };
     });
   }, [mun, projetor]);
@@ -71,48 +70,16 @@ const MapaNiveis = forwardRef<
 
   if (!mun || !projetor) return <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div>;
 
-  const zoom = (fator: number, cx = W / 2, cy = H / 2) =>
-    setVista((v) => {
-      const k = Math.min(10, Math.max(1, v.k * fator));
-      const f = k / v.k;
-      return limita({ k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f });
-    });
-  const posicaoSvg = (e: { clientX: number; clientY: number }) => {
-    const r = svgRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
-  };
-
   return (
     <div className="relative w-full select-none overflow-hidden rounded-lg border border-gray-200 bg-sky-50" style={{ aspectRatio: `${W} / ${H}`, maxHeight: altura }}>
       <svg
-        ref={svgRef}
+        ref={ligarSvg}
         viewBox={`0 0 ${W} ${H}`}
-        className={`h-full w-full ${vista.k > 1 ? "touch-none" : "touch-pan-y"}`}
+        className={`h-full w-full ${classeToque}`}
         role="img"
         aria-label="Mapa do Nível de Monitoramento por município do Estado do Rio de Janeiro"
         preserveAspectRatio="xMidYMid meet"
-        onWheel={(e) => {
-          e.preventDefault();
-          const p = posicaoSvg(e);
-          zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y);
-        }}
-        onPointerDown={(e) => {
-          // Sem capturar o ponteiro aqui: com a captura, o navegador de mesa entrega o "click" ao mapa e não ao município (não dava para selecionar).
-          arrasto.current = { x: e.clientX, y: e.clientY, vx: vista.x, vy: vista.y, moveu: false };
-        }}
-        onPointerMove={(e) => {
-          const a = arrasto.current;
-          if (a && vista.k > 1) {
-            const r = svgRef.current!.getBoundingClientRect();
-            const dx = ((e.clientX - a.x) / r.width) * W, dy = ((e.clientY - a.y) / r.height) * H;
-            if (!a.moveu && Math.abs(dx) + Math.abs(dy) > 3) {
-              a.moveu = true;
-              (e.currentTarget as Element).setPointerCapture?.(e.pointerId); // só ao começar a arrastar de verdade
-            }
-            if (a.moveu) setVista((v) => limita({ ...v, x: a.vx + dx, y: a.vy + dy }));
-          }
-        }}
-        onPointerUp={() => setTimeout(() => (arrasto.current = null), 0)}
+        {...eventos}
         onPointerLeave={() => setDica(null)}
       >
         <defs>
@@ -121,7 +88,7 @@ const MapaNiveis = forwardRef<
             <line x1="0" y1="0" x2="0" y2="8" stroke="#111827" strokeWidth="2.5" />
           </pattern>
         </defs>
-        <g transform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`}>
+        <g transform={transform}>
           {caminhos.map((c) => {
             const n = porNome.get(c.chave);
             const nivel = n?.nivel ?? 0;
@@ -138,7 +105,7 @@ const MapaNiveis = forwardRef<
                   onPointerEnter={(e) => n && setDica({ ...posicaoSvg(e), n })}
                   onPointerMove={(e) => n && setDica({ ...posicaoSvg(e), n })}
                   onClick={(e) => {
-                    if (arrasto.current?.moveu) return;
+                    if (arrastou()) return;
                     if (n && onClique) onClique(n.municipio, e);
                   }}
                 />
@@ -161,12 +128,9 @@ const MapaNiveis = forwardRef<
           })}
         </g>
       </svg>
-      {!semControles && <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded border border-gray-300 bg-white text-gray-700 shadow">
-        <button type="button" className="px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1.4)} aria-label="Ampliar o mapa">+</button>
-        <button type="button" className="border-t border-gray-200 px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1 / 1.4)} aria-label="Reduzir o mapa">−</button>
-        <button type="button" className="border-t border-gray-200 px-2 py-1 text-[10px] leading-none hover:bg-gray-100" onClick={() => setVista({ k: 1, x: 0, y: 0 })} aria-label="Ver o estado todo">todo</button>
+      {!semControles && <BotoesZoom zoom={zoom} todo={todo}>
         <button type="button" className={`border-t border-gray-200 px-1.5 py-1 text-[10px] leading-tight hover:bg-gray-100 ${minNome >= 99 ? "text-gray-400" : ""}`} onClick={proximoNome} title="Nomes dos municípios: NM 3 ou mais → NM 4 ou mais → sem nomes" aria-label={`Nomes dos municípios: ${rotuloBotaoNome}`}>{rotuloBotaoNome}</button>
-      </div>}
+      </BotoesZoom>}
       {dica && (
         <div className="pointer-events-none absolute z-10 max-w-[14rem] rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${Math.min((dica.x / W) * 100, 70)}%`, top: `${Math.min((dica.y / H) * 100 + 3, 85)}%` }}>
           <p className="font-semibold text-gray-800">{dica.n.municipio}</p>
@@ -183,20 +147,3 @@ const MapaNiveis = forwardRef<
 });
 
 export default MapaNiveis;
-
-/** Mantém o mapa dentro da moldura ao dar zoom/arrastar. */
-function limita(v: { k: number; x: number; y: number }) {
-  const minX = W - W * v.k, minY = H - H * v.k;
-  return { k: v.k, x: Math.min(0, Math.max(minX, v.x)), y: Math.min(0, Math.max(minY, v.y)) };
-}
-
-function centro(f: GeoJsonFeature, p: (lon: number, lat: number) => [number, number]): [number, number] {
-  const aneis = f.geometry.type === "Polygon" ? [(f.geometry.coordinates as number[][][])[0]] : (f.geometry.coordinates as number[][][][]).map((poly) => poly[0]);
-  const maior = aneis.reduce((a, b) => (b.length > a.length ? b : a), aneis[0]);
-  let sx = 0, sy = 0;
-  for (const [lon, lat] of maior) {
-    sx += lon;
-    sy += lat;
-  }
-  return p(sx / maior.length, sy / maior.length);
-}

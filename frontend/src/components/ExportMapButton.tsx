@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { RefObject, useRef, useState } from "react";
 
 import BotaoCompartilhar from "@/components/BotaoCompartilhar";
+import RiskChoroplethMap, { NomesRisco, OPCOES_NOMES, RiskMapHandle, Selecao } from "@/components/RiskChoroplethMap";
 import ShareModal from "@/components/ShareModal";
 import { RISK_ALERT_TIPO_FILE_CODE, RiskAlert, RiskAlertTipo } from "@/lib/api";
 import { ShareData } from "@/lib/shareExport";
@@ -35,19 +36,43 @@ function linhasDeRisco(tipo: RiskAlertTipo, redecAlerts: RiskAlert[], municipioA
   return linhas.join("\n");
 }
 
+const CHIP = "rounded-full px-3 py-1 font-semibold";
+const CHIP_SOLTO = "bg-gray-100 text-gray-700 hover:bg-gray-200";
+
+/** Zoom e nomes do mapa da imagem: ficam acima da prévia, fora do cartão exportado. */
+function ControlesImagem({ mapa, nomes, onNomes }: { mapa: RefObject<RiskMapHandle | null>; nomes: NomesRisco; onNomes: (n: NomesRisco) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-gray-500">Zoom:</span>
+      <button type="button" aria-label="Reduzir o mapa" onClick={() => mapa.current?.zoom(1 / 1.4)} className={`${CHIP} ${CHIP_SOLTO}`}>−</button>
+      <button type="button" aria-label="Ampliar o mapa" onClick={() => mapa.current?.zoom(1.4)} className={`${CHIP} ${CHIP_SOLTO}`}>+</button>
+      <button type="button" onClick={() => mapa.current?.todo()} className={`${CHIP} ${CHIP_SOLTO}`}>estado todo</button>
+      <span className="ml-1 text-gray-500">Nomes:</span>
+      {OPCOES_NOMES.map((o) => (
+        <button key={o.rotulo} type="button" aria-pressed={nomes === o.valor} onClick={() => onNomes(o.valor)} className={`${CHIP} ${nomes === o.valor ? "bg-blue-600 text-white" : CHIP_SOLTO}`}>{o.rotulo}</button>
+      ))}
+    </div>
+  );
+}
+
 /** Botão "Exportar" dos mapas de risco: abre o mesmo modal "Compartilhar" das demais artes (informativo, recomendação, tabelas),
  * com cabeçalho azul e logos, mapa no corpo, legenda e rodapé padrão; dali baixa/copia a imagem, copia o texto ou compartilha.
- * O mapa é copiado na hora do clique, já com o zoom/seleção de REDEC ou município aplicados. */
+ * O mapa abre com o zoom, os nomes e a seleção de REDEC ou município que estão na tela, e dá para mudar o zoom e os nomes ali mesmo (roda, arrastar
+ * ou botões) antes de baixar, copiar ou enviar. `teste`: mapa de Produção → Avisos e alertas, que sai marcado como sem validade operacional. */
 export default function ExportMapButton({
-  getSvgElement,
+  mapa,
   titulo,
   tipo,
   legendaItens,
   atualizadoTexto,
   redecAlerts,
   municipioAlerts,
+  municipioRedecMap,
+  selecao = null,
+  teste = false,
+  disabled = false,
 }: {
-  getSvgElement: () => SVGSVGElement | null;
+  mapa: () => RiskMapHandle | null;
   titulo: string;
   /** Usado só pro nome do arquivo baixado (código curto: hidro/geo/meteoro/fogo). */
   tipo: RiskAlertTipo;
@@ -56,27 +81,28 @@ export default function ExportMapButton({
   /** Alertas por REDEC e por município do tipo exportado: servem para listar, no texto, quem está em risco alto e muito alto. */
   redecAlerts: RiskAlert[];
   municipioAlerts: RiskAlert[];
+  municipioRedecMap: Record<string, string>;
+  selecao?: Selecao;
+  teste?: boolean;
+  disabled?: boolean;
 }) {
-  const [svgHtml, setSvgHtml] = useState<string | null>(null);
+  const [inicial, setInicial] = useState<ReturnType<RiskMapHandle["estado"]> | null>(null);
+  const [nomes, setNomes] = useState<NomesRisco>(null);
+  const mapaImagem = useRef<RiskMapHandle>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const abrir = () => {
-    const svgEl = getSvgElement();
-    if (!svgEl) { setErro("Mapa ainda não carregou"); return; }
-    const copia = svgEl.cloneNode(true) as SVGSVGElement;
-    copia.removeAttribute("class");
-    copia.setAttribute("width", "100%");
-    copia.setAttribute("height", "100%");
-    copia.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    copia.setAttribute("style", "display:block;background:#fff");
+    const estado = mapa()?.estado();
+    if (!estado) { setErro("Mapa ainda não carregou"); return; }
     setErro(null);
-    setSvgHtml(copia.outerHTML);
+    setNomes(estado.nomes);
+    setInicial(estado);
   };
 
-  const dados: ShareData | null = svgHtml === null ? null : (() => {
+  const dados: ShareData | null = inicial === null ? null : (() => {
     const agora = new Date();
     const stamp = [agora.getFullYear(), pad2(agora.getMonth() + 1), pad2(agora.getDate()), pad2(agora.getHours()), pad2(agora.getMinutes())].join("-");
-    const nomeTitulo = `Monitoramento ${tipo === "meteorologico" ? "da" : "do"} ${titulo}`; // "da Severidade Meteorológica", "do Risco …"
+    const nomeTitulo = `${teste ? "TESTE: " : ""}Monitoramento ${tipo === "meteorologico" ? "da" : "do"} ${titulo}`; // "da Severidade Meteorológica", "do Risco …"
     const dataHora = atualizadoTexto.replace(/^Atualizado em\s*/i, "");
     return {
       titulo: nomeTitulo,
@@ -84,15 +110,18 @@ export default function ExportMapButton({
       rotuloData: "Atualizado em",
       colunas: [],
       linhas: [],
-      fonteTexto: "Fonte: CEMADEN-RJ - SEDEC",
-      telegram: { tipo: "risco" },
-      nomeArquivo: `cemaden-rj-${RISK_ALERT_TIPO_FILE_CODE[tipo]}-${stamp}`,
+      fonteTexto: teste ? "CEMADEN-RJ - SEDEC · ambiente de teste, sem validade operacional" : "Fonte: CEMADEN-RJ - SEDEC",
+      telegram: { tipo: "risco", ...(teste ? { aviso: "Este mapa é do ambiente de teste e sai marcado assim na imagem e no texto. Confira os grupos antes de enviar." } : {}) },
+      nomeArquivo: `cemaden-rj-${RISK_ALERT_TIPO_FILE_CODE[tipo]}${teste ? "-teste" : ""}-${stamp}`,
       proporcoes: ["1:1", "4:3"],
       semRolagem: true,
       textoComImagem: true,
       corpoPor: () => (
         <div className="flex h-full flex-col">
-          <div className="min-h-0 flex-1" dangerouslySetInnerHTML={{ __html: svgHtml }} />
+          {teste && <p className="mb-2 shrink-0 rounded border-2 border-amber-500 bg-amber-50 py-1 text-center text-[17px] font-bold text-amber-900">EM TESTE, sem validade operacional</p>}
+          <div className="min-h-0 flex-1">
+            <RiskChoroplethMap ref={mapaImagem} compact zoom semControles tipo={tipo} redecAlerts={redecAlerts} municipioAlerts={municipioAlerts} municipioRedecMap={municipioRedecMap} selecao={selecao} onSelecaoChange={() => {}} vistaInicial={inicial.vista} nomes={nomes} escalaRotulo={1.35} />
+          </div>
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-2 text-[15px] text-gray-700">
             {legendaItens.map((l) => (
               <span key={l.rotulo} className="flex items-center gap-1.5">
@@ -106,15 +135,16 @@ export default function ExportMapButton({
       textoPronto: `*${nomeTitulo}*
 ${atualizadoTexto}
 
-${linhasDeRisco(tipo, redecAlerts, municipioAlerts)}`,
+${linhasDeRisco(tipo, redecAlerts, municipioAlerts)}${teste ? "\n\nEm teste, sem validade operacional." : ""}`,
+      topo: <ControlesImagem mapa={mapaImagem} nomes={nomes} onNomes={setNomes} />,
     };
   })();
 
   return (
     <div className="relative">
-      <BotaoCompartilhar onClick={abrir} title="Gerar imagem e texto deste mapa para compartilhar no Telegram/WhatsApp" />
+      <BotaoCompartilhar disabled={disabled} onClick={abrir} title="Gerar imagem e texto deste mapa para compartilhar no Telegram/WhatsApp" />
       {erro && <div className="absolute right-0 z-30 mt-1 w-44 rounded bg-red-50 p-1.5 text-[10px] text-red-600 shadow">{erro}</div>}
-      {dados && <ShareModal data={dados} onClose={() => setSvgHtml(null)} />}
+      {dados && <ShareModal data={dados} onClose={() => setInicial(null)} />}
     </div>
   );
 }

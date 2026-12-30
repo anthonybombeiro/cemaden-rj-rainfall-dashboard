@@ -1494,3 +1494,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Mantido:** os backups dos arquivos do servidor e os dos PRs 27, 28 e 29.
 - **Conferido antes:** o que diferia da `main` eram etapas já superadas, arquivos provisórios e registros de publicação.
 - **Pendência:** `tmp-build\cemaden-rj-painel`, em uso por outra sessão.
+
+## 30/12/2026 — Zoom nos mapas de risco, na tela e na imagem compartilhada (não publicado)
+
+- **Pedido do usuário (30/12, 0h01):** ter na Visão Geral e nas abas por risco o mesmo zoom do mapa de Nível de Monitoramento, na tela e ao compartilhar, e também em Produção → Avisos e alertas, onde faltavam os botões Compartilhar e Enviar ao Telegram.
+- **O quê:** zoom pela roda do mouse, por arrastar e pelos botões +, − e "todo"; botão de nomes dos municípios (sem nomes, Alto+, Moderado+, todos). O Compartilhar abre com o zoom e os nomes da tela, e os dois podem ser mudados ali. Buscar um município ou REDEC recomeça o zoom.
+- **Avisos e alertas:** o mapa sai marcado "EM TESTE, sem validade operacional" na imagem, no título e no texto, porque os grupos de "Mapas de risco" são os oficiais. Decisão nossa. Sem boletim vigente, o botão fica desligado.
+- **Celular:** nos mapas de risco, os botões ficam numa barra abaixo do mapa, para não cobri-lo.
+- **Nível de Monitoramento:** passa a usar o mesmo código de zoom. A roda do mouse não rola mais a página junto, e trocar os nomes na imagem não desfaz o zoom.
+- **Sem mudança:** páginas públicas de risco e modo TV continuam sem zoom nos mapas de risco.
+- **Onde:** `components/mapa/zoomSvg.tsx` (novo), `RiskChoroplethMap.tsx`, `ExportMapButton.tsx`, `MapaNiveis.tsx`, `CompartilharNM.tsx`, `AlertsPanel.tsx`, `RiscosOverviewPanel.tsx`, `producao/AvisosRisco.tsx`, `lib/geo.ts`. Só o site: sem servidor nem migração.
+- **Verificado:** build do site e navegador automático, em tamanho de computador e de celular, com dados fictícios: zoom, arrastar, clique no município, imagem baixada, formatos 1:1 e 4:3 e envio ao Telegram simulado. Nada foi enviado de verdade.
+- **Imagens:** `docs/modelo-zoom-risco-30-12/`.
+- **Pendências:** publicar, com autorização do usuário e depois do PR 36, que mexe nos mesmos arquivos.

@@ -1,7 +1,8 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
 
+import { BotoesZoom, useZoomSvg, Vista } from "@/components/mapa/zoomSvg";
 import {
   normalizeMunicipioName,
   RISK_LEVEL_COLORS,
@@ -10,7 +11,8 @@ import {
   RiskAlertTipo,
   RiskLevel,
 } from "@/lib/api";
-import { computeBBox, geometryToPath, GeoJsonFeatureCollection, makeProjector } from "@/lib/geo";
+import { centroFeature, computeBBox, geometryToPath, GeoJsonFeatureCollection, makeProjector } from "@/lib/geo";
+import { corTextoSobre } from "@/lib/nivelMonitoramento";
 
 const VIEW_W = 640;
 const VIEW_H = 560;
@@ -28,11 +30,19 @@ let geoCache: GeoJsonFeatureCollection | null = null;
 
 export type Selecao = { tipo: "municipio" | "redec"; valor: string } | null;
 
-/** Exposto via ref pra permitir exportar o mapa como imagem (pedido do
- * usuário, 2026-09-24) — ver ExportMapButton.tsx/exportMapImage.ts. Só o
- * elemento `<svg>` já renderizado (com zoom/seleção aplicados de
- * verdade), sem duplicar a lógica de desenho dos municípios. */
-export type RiskMapHandle = { getSvgElement: () => SVGSVGElement | null };
+/** Municípios que têm o nome escrito no mapa: do nível indicado para cima, ou nenhum. "muito_baixo" mostra todos. */
+export type NomesRisco = RiskLevel | null;
+export const OPCOES_NOMES: { valor: NomesRisco; rotulo: string }[] = [
+  { valor: null, rotulo: "nenhum" },
+  { valor: "alto", rotulo: "Alto+" },
+  { valor: "moderado", rotulo: "Moderado+" },
+  { valor: "muito_baixo", rotulo: "todos" },
+];
+const ORDEM: RiskLevel[] = ["muito_baixo", "baixo", "moderado", "alto", "muito_alto"];
+
+/** Exposto via ref: o "Compartilhar" (ExportMapButton.tsx) abre a imagem com o zoom e os nomes que estão na tela, e os botões dele, que ficam fora
+ * da imagem, comandam o mapa. */
+export type RiskMapHandle = { estado: () => { vista: Vista; nomes: NomesRisco }; zoom: (fator: number) => void; todo: () => void };
 
 const RiskChoroplethMap = forwardRef<
   RiskMapHandle,
@@ -49,6 +59,16 @@ const RiskChoroplethMap = forwardRef<
     busca?: string;
     onBuscaChange?: (s: string) => void;
     hideSearchUI?: boolean;
+    /** Liga o zoom (roda, arrastar e botões) e o botão dos nomes, como no mapa do Nível de Monitoramento. */
+    zoom?: boolean;
+    /** Zoom sem os botões por cima do mapa: na imagem compartilhada eles ficam fora do cartão. */
+    semControles?: boolean;
+    /** Zoom com que o mapa abre. */
+    vistaInicial?: Vista;
+    /** Nomes dos municípios: valor inicial ou, sem os controles, o que mostrar. */
+    nomes?: NomesRisco;
+    /** Multiplica o tamanho dos nomes (a imagem compartilhada precisa de letra maior). */
+    escalaRotulo?: number;
   }
 >(function RiskChoroplethMap(
   {
@@ -70,11 +90,18 @@ const RiskChoroplethMap = forwardRef<
     // Esconde o <h3>/campo de busca internos — usado por AlertsPanel, que
     // agora tem UMA busca só, renderizada por fora, acima dos cards.
     hideSearchUI = false,
+    zoom: comZoom = false,
+    semControles = false,
+    vistaInicial,
+    nomes: nomesProp = null,
+    escalaRotulo = 1,
   },
   ref,
 ) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  useImperativeHandle(ref, () => ({ getSvgElement: () => svgRef.current }));
+  const { ligarSvg, vista, zoom, todo, eventos, transform, classeToque } = useZoomSvg(VIEW_W, VIEW_H, { inicial: vistaInicial, ativo: comZoom });
+  const [nomesInternos, setNomesInternos] = useState<NomesRisco>(nomesProp);
+  const nomes = semControles ? nomesProp : nomesInternos;
+  useImperativeHandle(ref, () => ({ estado: () => ({ vista, nomes }), zoom, todo }), [vista, nomes, zoom, todo]);
 
   const [geo, setGeo] = useState<GeoJsonFeatureCollection | null>(geoCache);
   const [buscaInterna, setBuscaInterna] = useState("");
@@ -84,6 +111,11 @@ const RiskChoroplethMap = forwardRef<
   const busca = controlado ? (buscaControlada ?? "") : buscaInterna;
   const setSelecao = onSelecaoChange ?? setSelecaoInterna;
   const setBusca = onBuscaChange ?? setBuscaInterna;
+
+  // A busca já reenquadra o mapa na região escolhida: o zoom manual recomeça dali.
+  const alvo = selecao ? `${selecao.tipo}:${selecao.valor}` : "";
+  const [alvoAnterior, setAlvoAnterior] = useState(alvo);
+  if (alvo !== alvoAnterior) { setAlvoAnterior(alvo); todo(); }
 
   useEffect(() => {
     if (geoCache) return;
@@ -163,6 +195,10 @@ const RiskChoroplethMap = forwardRef<
     return <div className="p-6 text-center text-sm text-gray-400">Carregando mapa…</div>;
   }
 
+  const iNomes = OPCOES_NOMES.findIndex((o) => o.valor === nomes);
+  const proximoNome = OPCOES_NOMES[(iNomes + 1) % OPCOES_NOMES.length];
+  const rotuloNomes = nomes ? `nomes ${OPCOES_NOMES[iNomes].rotulo}` : "sem nomes";
+
   const selecionar = (op: { tipo: "municipio" | "redec"; valor: string }) => {
     setSelecao(op);
     setBusca(op.valor);
@@ -222,41 +258,59 @@ const RiskChoroplethMap = forwardRef<
         </>
       )}
 
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        preserveAspectRatio="xMidYMid meet"
-        className={
-          compact
-            ? "min-h-0 w-full flex-1 rounded border border-gray-200 bg-white"
-            : "w-full max-w-2xl rounded border border-gray-200 bg-white"
-        }
-        role="img"
-        aria-label={`Mapa do Rio de Janeiro por município — ${tipo}`}
-      >
-        {geo.features.map((feature) => {
-          const nomeNorm = feature.properties.nomeNormalizado;
-          const risco = corPorMunicipioNorm.get(nomeNorm);
-          const destacado = emSelecao(nomeNorm, feature.properties.nome);
-          const fill = !destacado ? DIMMED_COLOR : risco ? RISK_LEVEL_COLORS[risco] : NO_DATA_COLOR;
+      <div className={compact ? "relative flex min-h-0 w-full flex-1 flex-col" : "relative flex w-full max-w-2xl flex-col"}>
+        <svg
+          ref={ligarSvg}
+          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          preserveAspectRatio="xMidYMid meet"
+          className={`${compact ? "min-h-0 w-full flex-1" : "w-full"} rounded border border-gray-200 bg-white select-none ${classeToque}`}
+          role="img"
+          aria-label={`Mapa do Rio de Janeiro por município — ${tipo}`}
+          {...eventos}
+        >
+          <g transform={transform}>
+            {geo.features.map((feature) => {
+              const nomeNorm = feature.properties.nomeNormalizado;
+              const risco = corPorMunicipioNorm.get(nomeNorm);
+              const destacado = emSelecao(nomeNorm, feature.properties.nome);
+              const fill = !destacado ? DIMMED_COLOR : risco ? RISK_LEVEL_COLORS[risco] : NO_DATA_COLOR;
 
-          return (
-            <path
-              key={feature.properties.codarea}
-              d={geometryToPath(feature.geometry, project)}
-              fill={fill}
-              stroke={selecao && destacado ? "#1f3864" : "#4b5563"}
-              strokeWidth={selecao && destacado ? 1.4 : 0.5}
-              strokeLinejoin="round"
-            >
-              <title>
-                {feature.properties.nome}
-                {risco ? ` — ${RISK_LEVEL_LABELS[risco]}` : " — sem dado"}
-              </title>
-            </path>
-          );
-        })}
-      </svg>
+              return (
+                <path
+                  key={feature.properties.codarea}
+                  d={geometryToPath(feature.geometry, project)}
+                  fill={fill}
+                  stroke={selecao && destacado ? "#1f3864" : "#4b5563"}
+                  strokeWidth={(selecao && destacado ? 1.4 : 0.5) / vista.k}
+                  strokeLinejoin="round"
+                >
+                  <title>
+                    {feature.properties.nome}
+                    {risco ? ` — ${RISK_LEVEL_LABELS[risco]}` : " — sem dado"}
+                  </title>
+                </path>
+              );
+            })}
+            {nomes && geo.features.map((feature) => {
+              const { nomeNormalizado, nome, codarea } = feature.properties;
+              const risco = corPorMunicipioNorm.get(nomeNormalizado);
+              if (!emSelecao(nomeNormalizado, nome) || (risco ? ORDEM.indexOf(risco) : 0) < ORDEM.indexOf(nomes)) return null;
+              const [x, y] = centroFeature(feature, project);
+              const cor = corTextoSobre(risco ? RISK_LEVEL_COLORS[risco] : NO_DATA_COLOR);
+              return (
+                <text key={`t-${codarea}`} x={x} y={y} textAnchor="middle" fontSize={(8 * escalaRotulo) / Math.sqrt(vista.k)} fontWeight={700} fill={cor} stroke={cor === "#ffffff" ? "#00000066" : "#ffffff99"} strokeWidth={2 / vista.k} paintOrder="stroke" pointerEvents="none">
+                  {nome}
+                </text>
+              );
+            })}
+          </g>
+        </svg>
+        {comZoom && !semControles && (
+          <BotoesZoom barraNoCelular zoom={zoom} todo={todo}>
+            <button type="button" className={`border-t border-gray-200 px-1.5 py-1 text-[10px] leading-tight hover:bg-gray-100 ${nomes ? "" : "text-gray-400"}`} onClick={() => setNomesInternos(proximoNome.valor)} title="Nomes dos municípios: sem nomes → risco alto ou mais → moderado ou mais → todos" aria-label={`Nomes dos municípios: ${rotuloNomes}`}>{rotuloNomes}</button>
+          </BotoesZoom>
+        )}
+      </div>
     </div>
   );
 });
