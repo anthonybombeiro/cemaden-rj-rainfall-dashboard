@@ -1495,7 +1495,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido antes:** o que diferia da `main` eram etapas já superadas, arquivos provisórios e registros de publicação.
 - **Pendência:** `tmp-build\cemaden-rj-painel`, em uso por outra sessão.
 
-## 29/12/2026 — Segunda pane, efeito do PR 35 e aviso de risco desatualizado (aviso e página da chuva: ainda não publicados)
+## 29/12/2026 — Segunda pane, efeito do PR 35 e aviso de risco desatualizado (PR 36, publicado em 30/12 às 0h14)
 
 - **Segunda pane:** a API voltou a dar 500 das 20h25 às 20h42 e se recuperou sozinha (às 20h37 falharam as 59 chamadas do minuto). Como na das 15h49 às 16h08, coincidiu com varreduras de robôs em outros sites da mesma conta. Às 16h14 houve varredura parecida sem pane: a causa (excesso de processos) continua provável, não confirmada. Texto de chamado para a HostGator entregue ao usuário.
 - **Efeito do PR 35:** as 4 execuções seguintes de `sync_risk_alerts` (22h40 às 23h25) terminaram em 200, de 110 a 143 s. Em 3 delas, pela demora, o hidrológico por município pode não ter sido renovado: a resposta só traz contagens.
@@ -1503,5 +1503,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Página pública da chuva:** `/api/publico/chuva/` levava de 13 a 15 s por chamada, sem login, porque o cache de 2 min se perdia a cada processo. Passa a usar o cache em arquivo, como no PR 32; suspender ou reativar uma estação refaz a tabela na hora. `publico_chuva_views.py`, `suspensoes_views.py`.
 - **Verificado:** 452 testes do servidor, com um novo para o cache; tipos do site; e a tela no navegador com dados simulados (atrasado mostra a faixa, em dia não mostra). O texto copiado não foi conferido na tela.
 - **Decisão nossa:** limite de 45 min. **Limite conhecido:** a aba Nível de Monitoramento usa os mesmos riscos e não mostra o aviso.
-- **Sem migração.** Publicar o servidor antes do site.
-- **Pendências:** autorização do usuário para publicar; abrir o chamado; avisar a Defesa Civil.
+- **Aprovação:** o usuário autorizou por escrito em 30/12, à 0h05 ("pode publicar o pr36").
+- **Publicação (30/12):** código do commit 011ddb3, em clone novo, sem migração. Servidor e site conferidos antes, iguais à `main` 1e99b97. 0h13, servidor (3 arquivos, com nome provisório e renomeados); 0h14, site (165 arquivos, stub só no Suporte). `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos do servidor e do site iguais aos enviados; páginas e API pública em 200; `/api/risk-alerts/` em 403 sem login; nada novo no registro de erros. A faixa não foi vista com login.
+- **Efeito na página da chuva:** 6 chamadas seguidas: 13,1 s na primeira e de 0,8 a 1,7 s nas demais. Cada vez que os 2 min vencem, uma chamada volta a levar uns 13 s; as simultâneas recebem a tabela anterior, se tiver menos de 5 min.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr36-site` primeiro (sem devolver o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr36` depois.
+- **Pendências:** abrir o chamado; avisar a Defesa Civil; levar o aviso à aba Nível de Monitoramento, se o usuário quiser.
