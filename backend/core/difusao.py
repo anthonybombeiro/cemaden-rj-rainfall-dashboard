@@ -43,6 +43,8 @@ TIPOS: dict[str, Tipo] = {
     "tendencia": Tipo("Tendência", "meteorologia", True),
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
+    # 30/12/2026: só texto, montado pelo robô (core/alertas_ressaca.py); sempre passa pela revisão antes de ir aos demais grupos.
+    "ressaca": Tipo("Alerta de ressaca", "nivel", True, 0),
 }
 
 
@@ -88,7 +90,10 @@ def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuar
     """Manda a cada destino e anota o resultado em `entregas` (uma linha por destino e etapa). A falha de um não impede os outros. Não grava no banco.
     Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
     legenda = f"🔎 PARA REVISÃO\n\n{d.legenda or d.titulo}" if etapa == REVISAO else d.legenda
-    imagens = list(d.imagens or fotos)
+    imagens = list(d.imagens or fotos or [])
+    if not imagens:  # mensagem só de texto (alerta de ressaca)
+        _entregar_texto(d, etapa, alvos, usuario, legenda or d.titulo)
+        return
     partes = lotes(len(imagens))
     texto_no_fim = telegram.tamanho(legenda) > telegram.LIMITE_LEGENDA
     for alvo in alvos:
@@ -111,6 +116,29 @@ def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuar
         ]
     if all(isinstance(i, str) for i in imagens):
         d.imagens = imagens
+
+
+def _entregar_texto(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuario: str, texto: str) -> None:
+    for alvo in alvos:
+        erro, ok = "", True
+        try:
+            _enviar_texto(alvo, texto)
+        except telegram.FalhaTelegram as exc:
+            erro, ok = str(exc), False
+        d.entregas = [e for e in d.entregas if (e["destino"], e["etapa"]) != (alvo.id, etapa)] + [
+            {"destino": alvo.id, "nome": alvo.nome, "etapa": etapa, "ok": ok, "erro": erro, "em": timezone.now().isoformat(), "por": usuario, "enviadas": 0}
+        ]
+
+
+def _enviar_texto(alvo: DestinoTelegram, texto: str) -> None:
+    try:
+        telegram.enviar_texto(alvo.chat_id, texto[: telegram.LIMITE_CARACTERES])
+    except telegram.FalhaTelegram as exc:
+        if not exc.novo_chat or DestinoTelegram.objects.filter(chat_id=exc.novo_chat).exists():
+            raise
+        alvo.chat_id = exc.novo_chat
+        alvo.save(update_fields=["chat_id"])
+        telegram.enviar_texto(alvo.chat_id, texto[: telegram.LIMITE_CARACTERES])
 
 
 def lotes(n: int) -> list[tuple[int, int]]:
