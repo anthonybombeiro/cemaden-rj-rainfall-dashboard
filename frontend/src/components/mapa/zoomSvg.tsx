@@ -103,7 +103,7 @@ export function useZoomSvg(largura: number, altura: number, { inicial = VISTA_TO
  * logo abaixo do mapa (os mapas pequenos ficariam cobertos); o pai precisa ser flex em coluna. */
 export function BotoesZoom({ zoom, todo, barraNoCelular = false, children }: { zoom: (fator: number) => void; todo: () => void; barraNoCelular?: boolean; children?: ReactNode }) {
   return (
-    <div className={`absolute right-2 top-2 flex flex-col overflow-hidden rounded border border-gray-300 bg-white text-gray-700 shadow ${barraNoCelular ? "max-sm:static max-sm:mt-1 max-sm:shrink-0 max-sm:flex-row max-sm:*:min-h-9 max-sm:*:flex-1 max-sm:*:border-t-0 max-sm:*:px-0.5" : ""}`}>
+    <div className={`absolute right-2 top-2 flex flex-col overflow-hidden rounded border border-gray-300 bg-white text-gray-700 shadow ${barraNoCelular ? "max-sm:static max-sm:mt-1 max-sm:shrink-0 max-sm:flex-row max-sm:flex-wrap max-sm:*:min-h-9 max-sm:*:flex-1 max-sm:*:border-t-0 max-sm:*:px-0.5" : ""}`}>
       <button type="button" className="px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1.4)} aria-label="Ampliar o mapa">+</button>
       <button type="button" className="border-t border-gray-200 px-2.5 py-1 text-base leading-none hover:bg-gray-100" onClick={() => zoom(1 / 1.4)} aria-label="Reduzir o mapa">−</button>
       <button type="button" className="border-t border-gray-200 px-2 py-1 text-[10px] leading-none hover:bg-gray-100" onClick={todo} aria-label="Ver o estado todo">todo</button>
