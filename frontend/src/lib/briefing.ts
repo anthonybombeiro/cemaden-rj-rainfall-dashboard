@@ -13,8 +13,8 @@ export const PANORAMA_VAZIO: ConteudoPanorama = {
   atual_temperatura: "", atual_ventos: "", atual_umidade_max: "", atual_umidade_min: "", atual_texto: "", atual_chuvas: "", atual_icone: "",
   futuro_temperatura: "", futuro_ventos: "", futuro_chuvas: "", futuro_texto: "", futuro_icone: "", chamada: "",
 };
-/** O que o painel sabe, para usar ou não. `origem`: de onde veio cada valor (estação e município). `chuva`: região → a maior chuva de 1 h agora. */
-export type SugestaoDoPanorama = { conteudo: ConteudoPanorama; origem: Partial<ConteudoPanorama>; chuva: Record<string, ChuvaRegiao>; faltas: string[] };
+/** O que o painel sabe, para usar ou não. `origem`: de onde veio cada valor (estação e município). `chuva`: região → a maior chuva de 1 h agora; nulo em panorama de outro horário ou sem leitura. */
+export type SugestaoDoPanorama = { conteudo: ConteudoPanorama; origem: Partial<ConteudoPanorama>; chuva: Record<string, ChuvaRegiao> | null; faltas: string[] };
 export type PanoramaResposta = {
   inicio: string; fim: string; registro: { conteudo: ConteudoPanorama; por: string; em: string } | null;
   recentes: { inicio: string; fim: string; por: string }[]; sugestao?: SugestaoDoPanorama;
@@ -32,11 +32,14 @@ export type DiaTendencia = { data: string; texto: string; tmax: number | null; t
 
 /** `texto_original`: só nos importados do Telegram, que são somente leitura. */
 type Envio = { numero: number | null; texto_original: string; enviado_em: string | null; enviado_por: string; atualizado_por: string; atualizado_em: string };
+type Saida = { data: string; periodo: Periodo | "" };
+/** Número gerado pelo painel. `sem_registro`: saídas que não estão no painel e entraram na conta. `numero` nulo: não dá para saber, a pessoa digita. */
+export type ProximoNumero = { numero: number | null; anterior: (Saida & { numero: number }) | null; sem_registro: Saida[] };
 /** O que briefing e tendência têm em comum na resposta. `sugestao` só vem ao abrir (GET). */
 export type Produto<Conteudo, Sugestao> = {
   data: string; ano: number; registro: (Envio & Conteudo) | null;
   no_checklist: { numero: number | null; em: string; por: string } | null;
-  numeracao: { ultimo: number | null; repetido_em: string | null }; sugestao?: Sugestao;
+  numeracao: { ultimo: number | null; repetido_em: string | null; proximo: ProximoNumero }; sugestao?: Sugestao;
 };
 export type CorpoTendencia = { resumo: string; dias: DiaTendencia[] };
 export type BriefingResposta = Produto<{ partes: Partial<Record<Area, ParteSalva>> }, Record<Area, Parte>> & {
@@ -67,6 +70,9 @@ export const somarDias = (iso: string, n: number) => {
 export const diaDoBriefing = (data: string, periodo: Periodo) => (periodo === "dia" ? somarDias(data, 1) : data);
 export const dataLonga = (iso: string) => meioDia(iso).toLocaleDateString("pt-BR");
 export const diaMes = (iso: string) => dataLonga(iso).slice(0, 5);
+export const numeroGravado = (r: Produto<unknown, unknown>) => r.registro?.numero ?? r.no_checklist?.numero ?? null;
+/** O gravado ou, sem ele, o gerado pelo painel. */
+export const numeroDoProduto = (r: Produto<unknown, unknown>) => String(numeroGravado(r) ?? r.numeracao.proximo.numero ?? "");
 export const diaSemana = (iso: string) => {
   const s = meioDia(iso).toLocaleDateString("pt-BR", { weekday: "long" });
   return s.charAt(0).toUpperCase() + s.slice(1);

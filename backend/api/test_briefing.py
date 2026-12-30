@@ -91,16 +91,43 @@ class BriefingTest(Base):
         ItemPlantao.objects.create(data=dt.date(2026, 12, 23), codigo="briefing_dia", numero=716)  # digitado só no checklist
         ItemPlantao.objects.create(data=dt.date(2026, 12, 21), codigo="tendencia", numero=900)  # outra numeração
         r = self.client.get(self.URL, self.CHAVE)
-        self.assertEqual(r.data["numeracao"], {"ultimo": 716, "repetido_em": None})
+        self.assertEqual((r.data["numeracao"]["ultimo"], r.data["numeracao"]["repetido_em"]), (716, None))
         r = self.salvar(numero=716)
         self.assertEqual(r.status_code, 200)  # avisa, não impede
         self.assertEqual(r.data["numeracao"]["repetido_em"], "2026-12-24")
+
+    def proximo(self, data, periodo):
+        r = self.client.get(self.URL, {"data": data, "periodo": periodo}).data["numeracao"]["proximo"]
+        return r["numero"], [(x["data"], x["periodo"]) for x in r["sem_registro"]]
+
+    def test_numero_continua_a_sequencia(self):
+        Briefing.objects.create(data=dt.date(2026, 12, 23), periodo="noite", ano=2026, numero=715)
+        ItemPlantao.objects.create(data=dt.date(2026, 12, 23), codigo="briefing_dia", numero=716)  # sai em 24/12, às 06 h
+        self.assertEqual(self.proximo("2026-12-24", "noite"), (717, []))
+        self.assertEqual(self.client.get(self.URL, self.CHAVE).data["numeracao"]["proximo"]["anterior"], {"numero": 716, "data": "2026-12-24", "periodo": "dia"})
+        # o das 18 h de 24/12 ainda não está no painel: conta com ele e avisa
+        self.assertEqual(self.proximo("2026-12-24", "dia"), (718, [("2026-12-24", "noite")]))
+        self.assertEqual(self.proximo("2026-12-23", "noite"), (None, []))  # o seguinte ao anterior já foi usado depois
+        self.assertEqual(self.proximo("2027-06-01", "noite"), (None, []))  # longe demais para supor
+
+    def test_numero_recomeca_no_ano_novo(self):
+        Briefing.objects.create(data=dt.date(2026, 12, 31), periodo="noite", ano=2026, numero=731)
+        self.assertEqual(self.proximo("2026-12-31", "dia"), (1, []))
+        self.assertEqual(self.proximo("2027-01-01", "noite"), (2, [("2027-01-01", "dia")]))
+
+    def test_checklist_recebe_o_numero_sozinho(self):
+        ItemPlantao.objects.create(data=dt.date(2026, 12, 23), codigo="briefing_dia", numero=716)
+        url = "/api/plantao/checklist/"
+        r = self.client.post(url, {"data": "2026-12-24", "codigo": "briefing_noite", "feito": True}, format="json")
+        self.assertEqual(r.data["feito"]["numero"], 717)
+        r = self.client.post(url, {"data": "2026-12-25", "codigo": "briefing_noite", "feito": True}, format="json")
+        self.assertIsNone(r.data["feito"]["numero"])  # falta o das 06 h de 25/12: a pessoa confere
 
     def test_briefing_da_manha_de_1o_de_janeiro_conta_no_ano_novo(self):
         Briefing.objects.create(data=dt.date(2026, 12, 31), periodo="noite", ano=2026, numero=731)
         r = self.client.post(self.URL, {"data": "2026-12-31", "periodo": "dia", "numero": 1}, format="json")
         self.assertEqual((r.data["ano"], r.data["numeracao"]["ultimo"]), (2027, None))
-        self.assertEqual(briefing.numeracao("briefing_noite", dt.date(2026, 12, 30), 731), {"ultimo": 731, "repetido_em": "2026-12-31"})
+        self.assertEqual(briefing.numeracao("briefing_noite", dt.date(2026, 12, 30), 731)["repetido_em"], "2026-12-31")
 
     def test_validacoes(self):
         self.assertEqual(self.client.get(self.URL, {"data": "x", "periodo": "dia"}).status_code, 400)
@@ -244,6 +271,7 @@ class PanoramaTest(Base):
             (rio, 16, 12, C), (rio, 17, 3.4, C), (pirai, 16, 4, C), (pirai, 9, 30, C), (amador, 16, 90, C),
         ):
             self.chuva(est, local(2026, 12, 24, h, 30), v, t)
+        self.chuva(pirai, local(2026, 12, 25, 5, 50), 0)
         self.chuva(rio, local(2026, 12, 23, 22), 45, T)  # fora das últimas 12 h
         for r in Previsao.REGIOES:
             previsao(dt.date(2026, 12, 25), r, tmax=42 if r == "CAPITAL" else 35, tmin=18 if r.startswith("SERRANA") else 22)
@@ -307,13 +335,29 @@ class PanoramaTest(Base):
         self.assertTrue(all(len(x) <= 60 for par in panorama.CHAMADAS.values() for x in par))
         for r in Previsao.REGIOES:
             previsao(dt.date(2026, 12, 24), r, icone=raios)
+        self.chuva(self.estacao("inmet", "Rio", "Rio de Janeiro"), local(2026, 12, 24, 18), 0)
         for chuva, icone, texto in (({}, "ceuParcialmenteNublado", "Sem chuva significativa"), ({"CAPITAL": {"rotulo": "Forte", "max_1h_mm": 30.0, "estacao": "Tijuca", "municipio": "Rio de Janeiro"}}, "ceuParcialmenteNubladoChuva", "Chuva forte na região Capital")):
             with mock.patch("core.informativo_apoio.chuva_atual_cacheada", return_value=chuva):
                 s = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10))
             c = s["conteudo"]
-            self.assertEqual((s["chuva"], s["origem"]["atual_chuvas"]), (chuva, "Tijuca (Rio de Janeiro): 30 mm em 1 h" if chuva else "Nenhuma estação com chuva agora"))
+            self.assertEqual((s["chuva"], s["origem"]["atual_chuvas"]), (chuva, "Tijuca (Rio de Janeiro): 30 mm em 1 h" if chuva else "Nenhuma das 1 estações com leitura agora marca chuva"))
             self.assertEqual((c["atual_icone"], c["atual_chuvas"]), (icone, texto))
         self.assertEqual(panorama.limpar_conteudo({"futuro_icone": "outra", "atual_icone": claro})["futuro_icone"], "")
+
+    def test_sem_leitura_nao_diz_que_nao_choveu(self):
+        for r in Previsao.REGIOES:
+            previsao(dt.date(2026, 12, 24), r)
+        noite = local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10)
+        s = panorama.sugerir(*noite)
+        self.assertEqual({s["conteudo"][x] for x in ("atual_texto", "atual_chuvas", "atual_icone")}, {""})
+        self.assertIsNone(s["chuva"])
+        self.assertIn("chuva registrada antes do panorama", s["faltas"])
+        self.assertIn("chuva de agora", s["faltas"])
+        self.chuva(self.estacao("inmet", "Rio", "Rio de Janeiro"), local(2026, 12, 24, 15, 30), 0)  # mediu à tarde e parou
+        s = panorama.sugerir(*noite)
+        self.assertEqual((s["conteudo"]["atual_texto"], s["conteudo"]["atual_chuvas"]), ("Nas últimas 3 horas, não houve registro significativo de chuva.", ""))
+        self.assertEqual(s["origem"]["atual_texto"], "Nenhuma das 1 estações com leitura chegou a 1 mm")
+        self.assertIn("chuva de agora", s["faltas"])
 
     def test_lista_de_regioes_nao_sai_cortada(self):
         seca = "ceuClaro"
@@ -330,6 +374,13 @@ class PanoramaTest(Base):
 
 class TendenciaTest(Base):
     URL = "/api/tendencias/"
+
+    def test_numero_continua_a_sequencia(self):
+        ItemPlantao.objects.create(data=dt.date(2026, 12, 21), codigo="tendencia", numero=102)  # segunda
+        ItemPlantao.objects.create(data=dt.date(2026, 12, 21), codigo="briefing_noite", numero=711)  # outra sequência
+        for dia, numero, faltam in (("2026-12-24", 103, []), ("2026-12-25", 103, []), ("2026-12-28", 104, ["2026-12-24"]), ("2026-12-31", 105, ["2026-12-24", "2026-12-28"])):
+            x = self.client.get(self.URL, {"data": dia}).data["numeracao"]["proximo"]
+            self.assertEqual((x["numero"], [f["data"] for f in x["sem_registro"]]), (numero, faltam), dia)
 
     def dias(self, n=4, **extra):
         return [{"data": (TURNO + dt.timedelta(days=i)).isoformat(), "texto": "Céu claro.", "tmax": 40, "tmin": 18, "icone": "ceuClaro", **extra} for i in range(1, n + 1)]

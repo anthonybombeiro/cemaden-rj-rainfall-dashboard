@@ -24,7 +24,7 @@ Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve soz
 | Chamada da capa | frase curta tirada da imagem do cenário futuro; com máxima de 37 °C ou mais, fala do calor |
 | Cenário futuro | previsão das REDECs e texto geral do dia em que a validade termina; mínima se virar a noite, senão a máxima |
 
-Os ventos do cenário atual são digitados.
+Os ventos do cenário atual são digitados. Sem nenhuma leitura de chuva no período, o painel não diz que não choveu: deixa o campo de fora da sugestão e avisa que falta.
 
 **Imagens do tempo (pedido do usuário em 25/12/2026):** cada cenário tem a imagem que melhor o representa, escolhida entre as 11 da previsão do painel. A do cenário futuro vai na capa do briefing. São desenhos vetoriais (`IconeTempo.tsx`), porque as originais têm 91 px; à noite, o sol vira lua.
 
@@ -55,7 +55,10 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 
 ## Número e checklist (briefing e tendência)
 
-* O número é o da equipe e quem digita é o técnico (decisão do usuário em 24/12/2026). O painel mostra o maior já usado no ano e avisa, sem impedir, se repetir.
+* **O painel gera o número (pedido do usuário em 30/12/2026; antes, o técnico digitava).** Conta a partir do último que saiu antes deste no mesmo ano e mostra de onde veio. "Corrigir" abre o campo; apagar o número e salvar volta ao gerado. Número repetido é avisado, sem impedir. O pedido foi para o briefing; a tendência segue igual por decisão nossa, a confirmar.
+* **O número só é gravado** ao salvar, marcar como enviado, enviar ao Telegram ou marcar o item no checklist. Até lá, é recalculado.
+* **Saída que não está no painel:** entra na conta (dois briefings por dia; tendência às segundas e quintas) e a tela diz qual falta. Nesse caso, o item marcado no checklist fica sem número, para a pessoa conferir.
+* **O painel não supõe o número**, e a pessoa digita, quando faltam mais de seis saídas no intervalo ou quando o número já foi usado em um produto mais novo. Todo ano recomeça do 1.
 * O briefing das 06 h pertence ao turno que começou na véspera; a data e o ano do número são os do dia em que ele sai.
 * A marca de enviado é a mesma do checklist, nos dois sentidos, e a linha do livro de ocorrências sai dela.
 
@@ -99,4 +102,4 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * Teste do usuário e autorização para publicar.
 * Aprovação da arte e do texto da tendência.
 * Ao publicar, registrar a tendência nº 104 no turno de 28/12/2026, para o painel mostrar o último número certo.
-* Numeração automática.
+* Confirmar com o usuário se o número automático vale também para a tendência.

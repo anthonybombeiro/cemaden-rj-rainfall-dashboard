@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { Produto } from "@/lib/briefing";
+import { numeroDoProduto, Produto } from "@/lib/briefing";
 
 type Acoes<R, F> = {
   buscar: () => Promise<R>;
@@ -22,7 +22,7 @@ export function useProduto<C, S, R extends Produto<C, S>, F>(acoes: Acoes<R, F>)
   const abrir = useCallback((r: R) => {
     setResposta(r);
     setForm(acoes.montar(r));
-    setNumero(String((r.registro ?? r.no_checklist)?.numero ?? ""));
+    setNumero(numeroDoProduto(r));
     setSujo(false);
     setErro(null);
   }, [acoes]);
@@ -57,7 +57,7 @@ export function useProduto<C, S, R extends Produto<C, S>, F>(acoes: Acoes<R, F>)
     desfazerEnvio: () => executar((r) => acoes.marcar(r, false)),
     /** Grava o que mudou antes de mandar a arte ao Telegram. A falha sobe para quem chamou. */
     gravarAntes: async () => {
-      if (resposta && form && (sujo || !resposta.registro)) abrir({ ...(await acoes.salvar(resposta, numero, form)), sugestao: resposta.sugestao });
+      if (resposta && form && (sujo || !resposta.registro?.numero)) abrir({ ...(await acoes.salvar(resposta, numero, form)), sugestao: resposta.sugestao });
     },
     /** Antes de trocar de turno ou período. */
     podeSair: () => !sujo || window.confirm("Há alterações não salvas. Sair assim mesmo?"),

@@ -42,6 +42,7 @@ CALOR_NA_CHAMADA = 37  # máxima a partir da qual a chamada do dia fala do calor
 FONTES_EXTREMOS = ("inmet", "redemet", "alerta_rio")
 FAIXA_TEMP = (-5.0, 48.0)
 JANELA_EXTREMOS = dt.timedelta(hours=12)
+JANELA_CHUVA_AGORA = dt.timedelta(minutes=90)
 CHUVA_MINIMA_MM = 1.0  # menos que isso no período não é "registro significativo"
 VALIDADE_MAX = dt.timedelta(hours=24)
 
@@ -85,16 +86,18 @@ def validade(inicio, fim) -> tuple[dt.datetime, dt.datetime]:
     return a, b
 
 
-def _acumulados(inicio: dt.datetime, fim: dt.datetime) -> list[tuple[float, str, str]]:
-    """Maior chuva de cada município no período e a estação, da maior para a menor, com as mesmas estações da arte dos acumulados."""
+def _acumulados(inicio: dt.datetime, fim: dt.datetime) -> tuple[list[tuple[float, str, str]], int]:
+    """Maior chuva de cada município no período e a estação, da maior para a menor, e quantas estações tiveram leitura (zero: não dá para dizer que não
+    choveu). São as mesmas estações da arte dos acumulados."""
     from api.meteorologia_views import _estacoes_rj, _totais_da_janela  # import tardio: evita ciclo no carregamento
 
     estacoes = _estacoes_rj()
     por: dict[str, tuple[float, str]] = {}
-    for sid, mm in _totais_da_janela(estacoes, inicio, fim).items():
+    totais = _totais_da_janela(estacoes, inicio, fim)
+    for sid, mm in totais.items():
         m = estacoes[sid]["municipio"]
         por[m] = max(por.get(m, (0, "")), (mm, estacoes[sid]["estacao"]))
-    return sorted(((v, m, estacao) for m, (v, estacao) in por.items() if v >= CHUVA_MINIMA_MM), key=lambda x: (-x[0], x[1]))
+    return sorted(((v, m, estacao) for m, (v, estacao) in por.items() if v >= CHUVA_MINIMA_MM), key=lambda x: (-x[0], x[1])), len(totais)
 
 
 def _nomes(regioes) -> str:
@@ -172,7 +175,7 @@ def frase_chuva_passada(acumulados: list[tuple[float, str, str]], manha: bool) -
 
 def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = None) -> dict:
     """O que o painel sabe, para o meteorologista usar ou não: {"conteudo": valor de cada campo, "origem": de onde veio cada um (estação e município, para
-    reconhecer a que está fora do padrão), "chuva": a chuva de agora por REDEC, "faltas": o que ele precisa completar}."""
+    reconhecer a que está fora do padrão), "chuva": a chuva de agora por REDEC (None: panorama de outro horário ou sem leitura), "faltas": o que ele precisa completar}."""
     from core.informativo_apoio import chuva_atual_cacheada
 
     agora = agora or timezone.now()
@@ -180,7 +183,7 @@ def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = N
     manha = ini.hour < 12
     c = dict.fromkeys(CAMPOS, "")
     origem: dict[str, str] = {}
-    chuva: dict[str, dict] = {}
+    chuva: dict[str, dict] | None = None
     faltas = ["ventos do cenário atual"]
 
     ref = min(agora, inicio + dt.timedelta(hours=2))
@@ -199,19 +202,28 @@ def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = N
         faltas.append("umidade registrada")
     desde = ini.replace(hour=0, minute=0, second=0, microsecond=0) if manha else inicio - dt.timedelta(hours=3)
     if agora >= inicio - dt.timedelta(hours=1):
-        acumulados = _acumulados(desde, min(agora, inicio))
-        frases = [frase_chuva_passada(acumulados, manha)]
-        origem["atual_texto"] = "; ".join(f"{estacao} ({m}): {_numero_pt(mm)} mm" for mm, m, estacao in acumulados[:3]) or f"Nenhuma estação com {_numero_pt(CHUVA_MINIMA_MM)} mm ou mais"
+        # sem nenhuma leitura no período (rede parada), não se afirma que não choveu
+        frases = []
+        acumulados, com_leitura = _acumulados(desde, min(agora, inicio))
+        if com_leitura:
+            frases.append(frase_chuva_passada(acumulados, manha))
+            origem["atual_texto"] = "; ".join(f"{estacao} ({m}): {_numero_pt(mm)} mm" for mm, m, estacao in acumulados[:3]) or f"Nenhuma das {com_leitura} estações com leitura chegou a {_numero_pt(CHUVA_MINIMA_MM)} mm"
+        else:
+            faltas.append("chuva registrada antes do panorama")
         if agora - inicio <= dt.timedelta(hours=4):  # a chuva "de agora" não serve para um panorama de outro horário
-            chuva = chuva_atual_cacheada()
-            frases.append(frase_chuva_agora(chuva))
-            ordem = ("Muito forte", "Forte", "Moderada", "Fraca")
-            maior = next((r for r in ordem if any(x["rotulo"] == r for x in chuva.values())), None)
-            c["atual_chuvas"] = f"Chuva {maior.lower()} {inf.onde([r for r, x in chuva.items() if x['rotulo'] == maior])}" if maior else "Sem chuva significativa"
-            origem["atual_chuvas"] = "; ".join(f"{x['estacao']} ({x['municipio']}): {_numero_pt(x['max_1h_mm'])} mm em 1 h" for x in chuva.values() if x["rotulo"] == maior) or "Nenhuma estação com chuva agora"
+            medindo = _acumulados(agora - JANELA_CHUVA_AGORA, agora)[1]
+            maior = None
+            if medindo:
+                chuva = chuva_atual_cacheada()
+                maior = next((r for r in ("Muito forte", "Forte", "Moderada", "Fraca") if any(x["rotulo"] == r for x in chuva.values())), None)
+                frases.append(frase_chuva_agora(chuva))
+                c["atual_chuvas"] = f"Chuva {maior.lower()} {inf.onde([r for r, x in chuva.items() if x['rotulo'] == maior])}" if maior else "Sem chuva significativa"
+                origem["atual_chuvas"] = "; ".join(f"{x['estacao']} ({x['municipio']}): {_numero_pt(x['max_1h_mm'])} mm em 1 h" for x in chuva.values() if x["rotulo"] == maior) or f"Nenhuma das {medindo} estações com leitura agora marca chuva"
+            else:
+                faltas.append("chuva de agora")
             # O painel não mede nuvens: usa a imagem prevista para o dia, com ou sem chuva conforme o que está sendo medido.
             previsto = icone_dominante(Previsao.objects.filter(data=ini.date()).values_list("icone", flat=True)).split("Chuva")[0]
-            c["atual_icone"] = (f"{previsto if previsto in ('ceuParcialmenteNublado', 'ceuEncoberto') else 'ceuNublado'}Chuva") if maior else previsto
+            c["atual_icone"] = (f"{previsto if previsto in ('ceuParcialmenteNublado', 'ceuEncoberto') else 'ceuNublado'}Chuva") if maior else previsto if medindo else ""
             origem["atual_icone"] = f"Previsão de {ini:%d/%m} e a chuva medida agora; o painel não mede nuvens"
         c["atual_texto"] = " ".join(frases)[: CAMPOS["atual_texto"]]
     else:

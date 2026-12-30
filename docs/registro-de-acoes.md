@@ -1642,3 +1642,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Corrigido junto:** a lista de regiões do campo "Chuvas" era cortada em 100 letras e podia sair incompleta; agora cabe inteira.
 - **Onde:** `core/panorama.py`, `core/briefing.py`; no site, `SugestaoPanorama.tsx` e `ChipsChuva.tsx` (novos), `Panorama.tsx`, `Briefing.tsx`, `BriefingArte.tsx`, `ApoioChuva.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46, junto com os briefings e as tendências antigos.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (não publicado)
+
+- **Pedido do usuário (30/12, 20h53):** o número do briefing não precisa ser digitado; com o histórico no painel, o sistema gera o correto.
+- **O quê:** a tela já abre com o número seguinte ao último registrado, diz de onde ele veio e tem "Corrigir". Se falta alguma saída no painel, ela entra na conta e a tela mostra qual é. O item marcado no checklist também recebe o número.
+- **Decisão nossa, a confirmar:** a tendência segue a mesma regra.
+- **Corrigido junto:** sem nenhuma leitura de chuva no período, a sugestão do panorama dizia "não houve registro significativo de chuva". O erro apareceu no painel de teste, que está sem leituras recentes. Agora esses campos ficam de fora, e o quadro avisa que falta a chuva.
+- **Onde:** `core/briefing.py` (`proximo_numero`, `numerar_item`), `core/panorama.py`, `api/meteorologia_views.py`; no site, `BarraProduto.tsx`, `Briefing.tsx`, `useProduto.ts`, `SugestaoPanorama.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46: o número certo depende dos briefings antigos, que entram na mesma publicação.
+- **Verificado:** 479 testes do servidor, tipos e build do site; no navegador, computador e celular: gerar, corrigir, apagar, enviar, checklist e tendência.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.

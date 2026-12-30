@@ -76,7 +76,7 @@ export default function SugestaoPanorama({ sugestao, inicio, fim, form, validado
       {aberto && (
         <>
           <p className="text-sky-800">{!usou && "Nada disso está no panorama. "}O botão completa só os campos vazios; “Usar” leva um de cada vez.</p>
-          <ChipsChuva chuva={sugestao.chuva} />
+          {sugestao.chuva && <ChipsChuva chuva={sugestao.chuva} />}
           <div className="grid gap-x-6 gap-y-3 lg:grid-cols-2">{grupo("Cenário atual", ATUAL)}{grupo("Cenário futuro", FUTURO)}</div>
           {!!sugestao.faltas.length && <p>O painel não tem: {sugestao.faltas.join("; ")}.</p>}
         </>
