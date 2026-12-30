@@ -263,6 +263,7 @@ ${lista.join("\n")}${jaEnviado}`)) return;
             <textarea rows={antigo ? 14 : 20} aria-label="Texto do e-mail" readOnly={!antigo} value={texto} onChange={(e) => set("texto", e.target.value)} className={`${CAMPO} font-mono text-xs leading-snug ${antigo ? "" : "bg-gray-50"}`} />
             <p className="mt-1 text-[11px] text-gray-500">
               {antigo ? "" : "Para mudar o texto, edite as linhas acima. "}
+              {!antigo && resp.assinatura ? "No e-mail, o logotipo do CEMADEN-RJ entra acima da assinatura. " : ""}
               {resp.destinatarios.length ? `${resp.destinatarios.length} destinatário(s) configurado(s) no Admin.` : "Destinatários e assinatura do e-mail: cadastre em Admin → Configuração do plantão."} Depois de enviar, cole o corpo no arquivo “Livro de ocorrências – mês”.
             </p>
           </div>
