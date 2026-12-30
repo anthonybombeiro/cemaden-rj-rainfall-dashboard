@@ -5,18 +5,19 @@ from __future__ import annotations
 
 import datetime as dt
 
-from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.calculo_compartilhado import compartilhado
 from core.models import Reading, RiskAlert, Station
 from core.municipios import _chave, canonico_ou_original
 from core.suspensoes import ids_suspensos
 
 CHAVE_CACHE = "publico:chuva"
 CACHE_S = 120
+TOLERANCIA_S = 300
 
 # Municípios de MG com estações incluídas a pedido (mesma regra de fetchMunicipioRedecMap no front)
 REDEC_EXTRA = {
@@ -48,11 +49,7 @@ class PublicoChuvaView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        dados = cache.get(CHAVE_CACHE)
-        if dados is None:
-            dados = montar()
-            cache.set(CHAVE_CACHE, dados, CACHE_S)
-        resposta = Response(dados)
+        resposta = Response(compartilhado(CHAVE_CACHE, montar, CACHE_S, TOLERANCIA_S))
         resposta["Cache-Control"] = "public, max-age=60"
         return resposta
 

@@ -32,4 +32,5 @@ Pedido do usuário em 24/12/2026. Panorama, briefing e tendência publicados em 
 * Rajada "muito forte" (76 × 100 km/h) e escala única de chuva.
 * Envio ao Telegram (PR 15): publicado em 28/12/2026 com o grupo de teste. Primeiro envio real confirmado pelo usuário em 28/12. Envio da imagem no lugar do texto (PR 28): publicado em 28/12, envio real confirmado pelo usuário em 29/12.
 * Destinos do Telegram, com revisão da direção e botão em todas as telas de imagem (29/12/2026): publicado em 29/12 (PR 29). Falta o usuário cadastrar os quatro grupos na tela e marcar o que vai para onde. Briefing e tendência já usam essa tela (PR 17, publicado em 29/12/2026).
+* Aviso de risco desatualizado e página pública da chuva mais leve (PR 36): publicados em 30/12/2026. Falta abrir o chamado na HostGator sobre as panes de 29/12 e avisar a Defesa Civil das falhas do risco hidrológico por município.
 * WhatsApp: decidir se entra o botão que copia o texto e abre o WhatsApp para colar no canal (não há conexão oficial para canais).
