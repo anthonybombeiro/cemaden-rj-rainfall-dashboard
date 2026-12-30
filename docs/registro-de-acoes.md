@@ -1633,3 +1633,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Privacidade:** varredura por nomes de remetentes, telefones, e-mails, links e números de identificação, no computador do usuário, e outra, sem a lista de nomes, depois do envio; sem dados pessoais da equipe. Ficaram nomes de ruas, escolas e pontos de apoio, que fazem parte do texto público.
 - **Pendências:** 44 SMS de 2021 a 2024 sem confirmação de envio e 123 Cell Broadcast sem o órgão; dezembro de 2026 sem conferência.
 - **Segunda parte, no mesmo dia:** inventário do que a equipe produz pelos dois grupos (`produtos-da-equipe.md`), comparado com o código do painel, e a lista do que falta ou precisa de acerto (`o-que-falta-no-painel.md`, resumida em `docs/lista-de-tarefas.md`, item 4). Só documentação; nada mudou no painel.
+
+## 30/12/2026 — Panorama em branco, com a sugestão à parte (não publicado)
+
+- **Pedido do usuário (30/12, 20h45):** o panorama já abria preenchido, e a Meteorologia tinha de apagar valores, principalmente de estações fora do padrão. Fazer como no informativo: sugestão em um quadro azul, separada, com um botão para preencher.
+- **O quê:** o panorama abre em branco. O quadro mostra a chuva de agora por região, o valor sugerido para cada campo e a estação de onde veio. "Preencher o panorama" completa só os campos vazios; "Usar" leva um de cada vez; dá para desfazer.
+- **Decisão nossa:** o briefing também deixa de usar a sugestão quando ninguém validou o panorama. Ele avisa que falta validar e não gera as folhas dos cenários em branco.
+- **Corrigido junto:** a lista de regiões do campo "Chuvas" era cortada em 100 letras e podia sair incompleta; agora cabe inteira.
+- **Onde:** `core/panorama.py`, `core/briefing.py`; no site, `SugestaoPanorama.tsx` e `ChipsChuva.tsx` (novos), `Panorama.tsx`, `Briefing.tsx`, `BriefingArte.tsx`, `ApoioChuva.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46, junto com os briefings e as tendências antigos.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.

@@ -157,8 +157,13 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
                   <Situacao por={r.panorama.validado?.por} em={r.panorama.validado?.em} enviado={enviado} />
                   <button type="button" onClick={() => onAbrir("panorama", doPanorama)} className="ml-auto rounded border px-2 py-1 font-semibold hover:bg-gray-50">Abrir o panorama</button>
                 </div>
-                <p><b>Cenário atual:</b> {r.panorama.conteudo.atual_texto || "sem texto"}</p>
-                <p><b>Cenário futuro ({faixaHoras(r.inicio, r.fim)}):</b> {r.panorama.conteudo.futuro_texto || "sem texto"}</p>
+                {!r.panorama.validado && !enviado && <p className="rounded bg-amber-50 px-2 py-1 text-amber-800">Falta validar o panorama deste horário. Sem ele, o briefing sai sem os cenários e sem a imagem da capa.</p>}
+                {(r.panorama.validado || enviado) && (
+                  <>
+                    <p><b>Cenário atual:</b> {r.panorama.conteudo.atual_texto || "sem texto"}</p>
+                    <p><b>Cenário futuro ({faixaHoras(r.inicio, r.fim)}):</b> {r.panorama.conteudo.futuro_texto || "sem texto"}</p>
+                  </>
+                )}
               </section>
               {AREAS.map(({ area, titulo, quem }) => {
                 const edita = pode(ACESSO[area]);

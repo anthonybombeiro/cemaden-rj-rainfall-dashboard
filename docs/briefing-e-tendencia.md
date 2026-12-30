@@ -8,7 +8,10 @@ Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve soz
 
 * Horários fixos: **06 h** (vale até as 18 h) e **18 h** (vale até as 06 h). "Outro horário" abre um panorama com início e fim livres, de até 24 h.
 * **Cenário atual:** o momento e o que acabou de acontecer. De manhã, a madrugada; no resto do dia, as últimas 3 h. **Cenário futuro:** do início ao fim da validade.
-* Abre preenchido pelo painel; "Validar" grava com nome e hora. O briefing do mesmo horário copia o texto.
+* **Abre em branco** (pedido do usuário, 30/12/2026: a Meteorologia tinha de apagar valores de estações fora do padrão). Um quadro azul, à parte, traz a **sugestão pelas estações e pela previsão do dia**, com a estação e o município de onde veio cada valor.
+  * **Preencher o panorama** completa só os campos vazios, como no informativo. **Usar** leva um campo, mesmo que já tenha texto. **Desfazer** volta atrás. **Atualizar** lê as estações de novo.
+  * Depois de validado, o quadro abre recolhido.
+* "Validar" grava com nome e hora. O briefing do mesmo horário copia o texto **validado**. Sem validação, o briefing avisa e sai sem os cenários e sem a imagem da capa: a sugestão não vai para ele sozinha.
 
 | Campo sugerido | Fonte |
 |---|---|
@@ -89,7 +92,7 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. O envio ao Telegram usa a rota comum (`api/telegram_views.py`). Testes: `api/test_briefing.py` e `api/test_telegram_destinos.py`.
 * Dias anteriores: barra de datas e Histórico, iguais aos das outras abas (`docs/meteorologia-producao.md`).
 * Banco: `core/0065_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0064_destinos_telegram`.
-* Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
+* Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,SugestaoPanorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto
 

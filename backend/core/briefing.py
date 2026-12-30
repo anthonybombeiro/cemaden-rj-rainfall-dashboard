@@ -334,12 +334,13 @@ def sugerir_briefing(data: dt.date, periodo: str, agora: dt.datetime | None = No
 
 
 def panorama_do_briefing(data: dt.date, periodo: str) -> dict:
-    """O panorama do mesmo horário: o validado pelo meteorologista ou, sem ele, a sugestão do painel."""
+    """O panorama do mesmo horário, se o meteorologista já validou. Sem isso vem vazio: a sugestão do painel só entra pela mão dele (pedido do usuário,
+    30/12/2026)."""
     inicio, fim = janela(data, periodo)
     p = PanoramaMeteorologico.objects.filter(inicio=inicio).first()
     if p:
         return {"conteudo": panorama.limpar_conteudo(p.conteudo), "validado": {"por": p.validado_por, "em": p.validado_em.isoformat()}}
-    return {"conteudo": panorama.sugerir(inicio, fim)["conteudo"], "validado": None}
+    return {"conteudo": panorama.limpar_conteudo({}), "validado": None}
 
 
 def sugerir_tendencia(data: dt.date) -> dict:

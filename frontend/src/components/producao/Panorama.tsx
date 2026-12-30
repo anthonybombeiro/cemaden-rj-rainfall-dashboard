@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clipboard, RefreshCw } from "lucide-react";
+import { Check, Clipboard } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import BarraDeslizante from "@/components/ui/BarraDeslizante";
@@ -8,13 +8,15 @@ import BarraDias from "@/components/producao/BarraDias";
 import Historico from "@/components/producao/Historico";
 import IconeTempo from "@/components/producao/IconeTempo";
 import { OrigemChecklist } from "@/components/producao/Plantao";
-import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
+import SugestaoPanorama from "@/components/producao/SugestaoPanorama";
+import { CampoPanorama, ConteudoPanorama, diaDoBriefing, extremosDoPeriodo, faixaHoras, fetchPanorama, horarioFixo, PANORAMA_VAZIO, PanoramaResposta, somarDias, textoPanorama, validarPanorama } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
 import { usePode } from "@/lib/permissoes";
 import { dataBr, hhmm, paraInputLocal } from "@/lib/producaoMet";
 
 /** Panorama meteorológico: a previsão de curto prazo (nowcasting) do meteorologista, com cenário atual e cenário futuro. Horários fixos às 06 h e às
- * 18 h, que o briefing copia, e outro horário quando precisar. Abre preenchido com os dados do painel; validar grava com nome e hora. */
+ * 18 h, que o briefing copia, e outro horário quando precisar. Abre em branco, com a sugestão do painel à parte (`SugestaoPanorama`); validar grava com
+ * nome e hora. */
 const CAMPO = "w-full rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100 disabled:text-gray-600";
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 type Periodo = { inicio: string; fim: string };
@@ -29,6 +31,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
   const [form, setForm] = useState<ConteudoPanorama | null>(null);
   const [sujo, setSujo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [historico, setHistorico] = useState(false);
@@ -41,7 +44,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
       .then((x) => {
         if (!vivo) return;
         setR(x);
-        setForm(x.registro?.conteudo ?? x.sugestao?.conteudo ?? null);
+        setForm(x.registro?.conteudo ?? PANORAMA_VAZIO);
         setSujo(false);
         setErro(null);
       })
@@ -59,6 +62,18 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
     if (!mesmoInstante(p.inicio, periodo.inicio)) setPeriodo(p);
   };
   const irDia = (d: string | undefined) => ir(horarioFixo(d ?? hoje(), d ? new Date(periodo.inicio).getHours() < 12 : new Date().getHours() < 12));
+  const atualizarSugestao = async () => {
+    setAtualizando(true);
+    try {
+      const x = await fetchPanorama(periodo.inicio, periodo.fim);
+      setR((v) => v && mesmoInstante(v.inicio, x.inicio) ? { ...v, sugestao: x.sugestao } : v);
+      setErro(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao atualizar a sugestão.");
+    } finally {
+      setAtualizando(false);
+    }
+  };
   const validar = async () => {
     if (!r || !form) return;
     setOcupado(true);
@@ -157,15 +172,11 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
             <div className="min-w-0 flex-1 max-sm:basis-full">
               <h2 className="text-sm font-bold">Panorama meteorológico · {dataBr(r.inicio)}, {faixaHoras(r.inicio, r.fim)}</h2>
               <p className="text-xs text-gray-600">
-                {r.registro ? <b className="text-emerald-700">Validado por {r.registro.por} às {hhmm(r.registro.em)}.</b> : <b className="text-amber-700">Ainda não validado: são os dados do painel.</b>}
+                {r.registro ? <b className="text-emerald-700">Validado por {r.registro.por} às {hhmm(r.registro.em)}.</b> : <b className="text-amber-700">Ainda não validado.</b>}
                 {ehFixo && " O briefing deste horário usa este texto."}
-                {!r.registro && !!r.sugestao?.faltas.length && <> O painel não tem: {r.sugestao.faltas.join("; ")}.</>}
                 {sujo && <b className="ml-1 text-amber-700">Alterações não validadas.</b>}
               </p>
             </div>
-            <button type="button" onClick={() => r.sugestao && window.confirm("Trocar todo o texto pelos dados do painel?") && (setForm(r.sugestao.conteudo), setSujo(true))} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">
-              <RefreshCw size={13} /> Dados do painel
-            </button>
             <button type="button" onClick={copiar} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">
               {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
             </button>
@@ -173,6 +184,12 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
               <Check size={13} /> {r.registro ? "Validar correção" : "Validar"}
             </button>}
           </div>
+          {edita && r.sugestao && (
+            <SugestaoPanorama
+              key={r.inicio} sugestao={r.sugestao} inicio={r.inicio} fim={r.fim} form={form} validado={!!r.registro} atualizando={atualizando}
+              onAplicar={(x) => { setForm(x); setSujo(true); }} onAtualizar={atualizarSugestao}
+            />
+          )}
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário atual <span className="font-normal text-gray-500">(agora e o que acabou de acontecer)</span></legend>
@@ -184,7 +201,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
                 {curto("atual_umidade_max", "Umidade máxima", 10)}
                 {curto("atual_umidade_min", "Umidade mínima", 10)}
               </div>
-              {curto("atual_chuvas", "Chuvas")}
+              {curto("atual_chuvas", "Chuvas", 140)}
             </fieldset>
             <fieldset disabled={!edita} className="space-y-2 rounded-lg border border-gray-200 p-3">
               <legend className="px-1 text-xs font-bold">Cenário futuro <span className="font-normal text-gray-500">({faixaHoras(r.inicio, r.fim)})</span></legend>
@@ -192,10 +209,10 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
               {curto("chamada", "Chamada da capa do briefing (frase curta, até 60 letras)", 60)}
               {longo("futuro_texto", 800)}
               <div className="grid gap-2 sm:grid-cols-2">
-                {curto("futuro_temperatura", `Temperatura ${ext.futuro} prevista`, 60)}
+                {curto("futuro_temperatura", `Temperatura ${ext.futuro} prevista`, 140)}
                 {curto("futuro_ventos", "Ventos")}
               </div>
-              {curto("futuro_chuvas", "Chuvas", 100)}
+              {curto("futuro_chuvas", "Chuvas", 140)}
             </fieldset>
           </div>
         </>

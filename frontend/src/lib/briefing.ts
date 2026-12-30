@@ -1,6 +1,7 @@
 /** Panorama meteorológico (previsão de curto prazo), briefing (06 h e 18 h) e tendência (segunda e quinta): contrato da API e textos prontos para
  * copiar. O número é o da equipe, digitado pelo técnico. Regras no backend (core/panorama.py e core/briefing.py). Documentação: docs/briefing-e-tendencia.md. */
 import { getJson, RiskLevel } from "@/lib/api";
+import type { ChuvaRegiao } from "@/lib/informativo";
 import { enviar } from "@/lib/producaoMet";
 
 export type Periodo = "noite" | "dia";
@@ -8,9 +9,15 @@ export type CampoPanorama =
   | "atual_temperatura" | "atual_ventos" | "atual_umidade_max" | "atual_umidade_min" | "atual_texto"
   | "atual_chuvas" | "atual_icone" | "futuro_temperatura" | "futuro_ventos" | "futuro_chuvas" | "futuro_texto" | "futuro_icone" | "chamada";
 export type ConteudoPanorama = Record<CampoPanorama, string>;
+export const PANORAMA_VAZIO: ConteudoPanorama = {
+  atual_temperatura: "", atual_ventos: "", atual_umidade_max: "", atual_umidade_min: "", atual_texto: "", atual_chuvas: "", atual_icone: "",
+  futuro_temperatura: "", futuro_ventos: "", futuro_chuvas: "", futuro_texto: "", futuro_icone: "", chamada: "",
+};
+/** O que o painel sabe, para usar ou não. `origem`: de onde veio cada valor (estação e município). `chuva`: região → a maior chuva de 1 h agora. */
+export type SugestaoDoPanorama = { conteudo: ConteudoPanorama; origem: Partial<ConteudoPanorama>; chuva: Record<string, ChuvaRegiao>; faltas: string[] };
 export type PanoramaResposta = {
   inicio: string; fim: string; registro: { conteudo: ConteudoPanorama; por: string; em: string } | null;
-  recentes: { inicio: string; fim: string; por: string }[]; sugestao?: { conteudo: ConteudoPanorama; faltas: string[] };
+  recentes: { inicio: string; fim: string; por: string }[]; sugestao?: SugestaoDoPanorama;
 };
 
 export type Area = "met" | "hidro" | "geo";
@@ -118,7 +125,9 @@ function cenarios(inicio: string, fim: string, c: ConteudoPanorama): string[] {
   const ext = extremosDoPeriodo(inicio, fim);
   const medidos = [...linha(`Temperatura ${ext.atual} registrada`, c.atual_temperatura), ...linha("Ventos", c.atual_ventos), ...linha("Umidade relativa do ar", umidade(c)), ...linha("Chuvas", (c.atual_chuvas ?? "").replace(/^Chuva /, ""))];
   const previstos = [...linha(`Temperatura ${ext.futuro} prevista`, c.futuro_temperatura), ...linha("Ventos", c.futuro_ventos), ...linha("Chuvas", c.futuro_chuvas.replace(/^Chuva /, ""))];
-  return ["*CENÁRIO ATUAL*", paragrafos([c.atual_texto, medidos.join("\n")]), "", "*CENÁRIO FUTURO*", paragrafos([c.futuro_texto, previstos.join("\n")]), ""];
+  // sem panorama validado os campos vêm vazios: o título sozinho não sai
+  const secao = (titulo: string, texto: string, linhas: string[]) => (texto.trim() || linhas.length ? [titulo, paragrafos([texto, linhas.join("\n")]), ""] : []);
+  return [...secao("*CENÁRIO ATUAL*", c.atual_texto, medidos), ...secao("*CENÁRIO FUTURO*", c.futuro_texto, previstos)];
 }
 
 export function textoPanorama(inicio: string, fim: string, c: ConteudoPanorama): string {

@@ -258,6 +258,12 @@ class PanoramaTest(Base):
         self.assertEqual(c["futuro_temperatura"], "18°C Serrana I e Serrana II")
         self.assertEqual((c["futuro_ventos"], c["futuro_chuvas"], c["futuro_texto"]), ("SE-NE fracos a moderados", "Sem chuva significativa", "Céu claro a com poucas nuvens."))
         self.assertEqual(noite["faltas"], ["ventos do cenário atual"])
+        # a origem diz a estação, para reconhecer a que está fora do padrão
+        self.assertTrue(noite["origem"]["atual_temperatura"].startswith("Rio (Rio de Janeiro), "))
+        self.assertTrue(noite["origem"]["atual_umidade_max"].startswith("Piraí (Piraí), "))
+        self.assertEqual(noite["origem"]["atual_texto"], "Rio (Rio de Janeiro): 15,4 mm; Piraí (Piraí): 4 mm")
+        self.assertEqual((noite["origem"]["futuro_ventos"], noite["origem"]["futuro_texto"]), ("Previsão de 25/12, por região", "Texto geral da previsão de 25/12"))
+        self.assertNotIn("atual_ventos", noite["origem"])
         self.assertEqual(manha["futuro_temperatura"], "42°C Capital")
         self.assertTrue(manha["atual_texto"].startswith("Durante a madrugada, não houve registro significativo de chuva."))
 
@@ -270,7 +276,14 @@ class PanoramaTest(Base):
         self.assertEqual(PanoramaMeteorologico.objects.count(), 1)
         r = self.client.get("/api/briefings/", {"data": "2026-12-24", "periodo": "noite"})
         self.assertEqual((r.data["panorama"]["conteudo"]["futuro_texto"], r.data["panorama"]["validado"]["por"]), ("Corrigido.", "Técnico"))
-        self.assertIsNone(self.client.get("/api/briefings/", {"data": "2026-12-24", "periodo": "dia"}).data["panorama"]["validado"])
+
+    def test_sem_validacao_o_briefing_nao_usa_a_sugestao(self):
+        for r in Previsao.REGIOES:
+            previsao(dt.date(2026, 12, 25), r)
+        self.assertTrue(self.client.get(self.URL, self.NOITE).data["sugestao"]["conteudo"]["futuro_temperatura"])
+        p = self.client.get("/api/briefings/", {"data": "2026-12-24", "periodo": "noite"}).data["panorama"]
+        self.assertIsNone(p["validado"])
+        self.assertEqual(set(p["conteudo"].values()), {""})
 
     def test_outro_horario(self):
         r = self.client.post(self.URL, {"inicio": "2026-12-24T13:00:00-03:00", "fim": "2026-12-24T18:00:00-03:00", "conteudo": self.TEXTOS}, format="json")
@@ -294,11 +307,21 @@ class PanoramaTest(Base):
         self.assertTrue(all(len(x) <= 60 for par in panorama.CHAMADAS.values() for x in par))
         for r in Previsao.REGIOES:
             previsao(dt.date(2026, 12, 24), r, icone=raios)
-        for chuva, icone, texto in (({}, "ceuParcialmenteNublado", "Sem chuva significativa"), ({"CAPITAL": {"rotulo": "Forte"}}, "ceuParcialmenteNubladoChuva", "Chuva forte na região Capital")):
+        for chuva, icone, texto in (({}, "ceuParcialmenteNublado", "Sem chuva significativa"), ({"CAPITAL": {"rotulo": "Forte", "max_1h_mm": 30.0, "estacao": "Tijuca", "municipio": "Rio de Janeiro"}}, "ceuParcialmenteNubladoChuva", "Chuva forte na região Capital")):
             with mock.patch("core.informativo_apoio.chuva_atual_cacheada", return_value=chuva):
-                c = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10))["conteudo"]
+                s = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 18, 10))
+            c = s["conteudo"]
+            self.assertEqual((s["chuva"], s["origem"]["atual_chuvas"]), (chuva, "Tijuca (Rio de Janeiro): 30 mm em 1 h" if chuva else "Nenhuma estação com chuva agora"))
             self.assertEqual((c["atual_icone"], c["atual_chuvas"]), (icone, texto))
         self.assertEqual(panorama.limpar_conteudo({"futuro_icone": "outra", "atual_icone": claro})["futuro_icone"], "")
+
+    def test_lista_de_regioes_nao_sai_cortada(self):
+        seca = "ceuClaro"
+        for r in Previsao.REGIOES:
+            previsao(dt.date(2026, 12, 25), r, icone=seca if r in ("CAPITAL", "NORTE", "SUL I", "SUL II") else "ceuNubladoChuvaRaios")
+        c = panorama.sugerir(local(2026, 12, 24, 18), local(2026, 12, 25, 6), local(2026, 12, 24, 12))["conteudo"]
+        self.assertGreater(len(c["futuro_chuvas"]), 100)
+        self.assertRegex(c["futuro_chuvas"], r"^Chuva com raios nas regiões .+ e \S.+$")
 
     def test_frase_da_chuva(self):
         f = panorama.frase_chuva_agora({"CAPITAL": {"rotulo": "Moderada"}, "SUL II": {"rotulo": "Fraca"}, "COSTA VERDE": {"rotulo": "Moderada"}})

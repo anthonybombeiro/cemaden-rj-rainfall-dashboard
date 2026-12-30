@@ -1,7 +1,8 @@
 """Panorama meteorológico: previsão de curto prazo (nowcasting) do estado, com cenário atual e cenário futuro.
 
 Os horários fixos são 06 h (vale até as 18 h) e 18 h (vale até as 06 h); o meteorologista pode abrir outro horário quando precisar, com início e fim
-livres. O painel sugere a partir das estações e da previsão do dia; quem valida é o meteorologista. O briefing do mesmo horário copia o panorama.
+livres. O painel sugere a partir das estações e da previsão do dia, com a origem de cada valor, mas não preenche: quem escolhe e valida é o
+meteorologista. O briefing do mesmo horário copia o panorama validado.
 - Cenário atual: o momento e o que acabou de acontecer (de manhã, a madrugada; no resto do dia, as últimas 3 h).
 - Cenário futuro: do início ao fim da validade."""
 
@@ -16,10 +17,10 @@ from django.utils import timezone
 from core import informativos as inf
 from core.models import Previsao, PrevisaoDia, Reading, Station
 
-# campo -> tamanho máximo
+# campo -> tamanho máximo (140: cabem sete regiões pelo nome; com mais, a frase vira "todas as regiões, exceto…")
 CAMPOS = {
     "atual_temperatura": 60, "atual_ventos": 80, "atual_umidade_max": 10, "atual_umidade_min": 10, "atual_texto": 600,
-    "atual_chuvas": 80, "futuro_temperatura": 60, "futuro_ventos": 80, "futuro_chuvas": 100, "futuro_texto": 800,
+    "atual_chuvas": 140, "futuro_temperatura": 140, "futuro_ventos": 80, "futuro_chuvas": 140, "futuro_texto": 800,
     "chamada": 60, "atual_icone": 40, "futuro_icone": 40,  # capa do briefing e imagem do tempo de cada cenário (as da previsão)
 }
 # imagem do tempo -> chamada da capa (de dia, à noite)
@@ -84,16 +85,16 @@ def validade(inicio, fim) -> tuple[dt.datetime, dt.datetime]:
     return a, b
 
 
-def _acumulados(inicio: dt.datetime, fim: dt.datetime) -> list[tuple[float, str]]:
-    """Maior chuva de cada município no período, da maior para a menor, com as mesmas estações da arte dos acumulados."""
+def _acumulados(inicio: dt.datetime, fim: dt.datetime) -> list[tuple[float, str, str]]:
+    """Maior chuva de cada município no período e a estação, da maior para a menor, com as mesmas estações da arte dos acumulados."""
     from api.meteorologia_views import _estacoes_rj, _totais_da_janela  # import tardio: evita ciclo no carregamento
 
     estacoes = _estacoes_rj()
-    por: dict[str, float] = {}
+    por: dict[str, tuple[float, str]] = {}
     for sid, mm in _totais_da_janela(estacoes, inicio, fim).items():
         m = estacoes[sid]["municipio"]
-        por[m] = max(por.get(m, 0), mm)
-    return sorted(((v, m) for m, v in por.items() if v >= CHUVA_MINIMA_MM), key=lambda x: (-x[0], x[1]))
+        por[m] = max(por.get(m, (0, "")), (mm, estacoes[sid]["estacao"]))
+    return sorted(((v, m, estacao) for m, (v, estacao) in por.items() if v >= CHUVA_MINIMA_MM), key=lambda x: (-x[0], x[1]))
 
 
 def _nomes(regioes) -> str:
@@ -105,7 +106,8 @@ def _numero_pt(v: float) -> str:
 
 
 def extremos(inicio: dt.datetime, fim: dt.datetime) -> dict:
-    """Maior e menor temperatura (com a REDEC) e umidade do estado no período, nas redes da planilha de Tmax/Tmin."""
+    """{tmax, tmin, umax, umin}: maior e menor temperatura e umidade do estado no período, nas redes da planilha de Tmax/Tmin. Cada um é
+    (valor, REDEC, id da estação) ou None."""
     from core.verificacao import mapa_regioes  # import tardio: evita ciclo no carregamento
     from core.suspensoes import ids_suspensos
 
@@ -123,15 +125,15 @@ def extremos(inicio: dt.datetime, fim: dt.datetime) -> dict:
     )
     maxs, mins, umax, umin = [], [], [], []
     for x in linhas:
-        t, reg = x["reading_type"], regioes[x["station_id"]]
+        t, onde = x["reading_type"], (regioes[x["station_id"]], x["station_id"])
         if t in (R.TEMPERATURA_C, R.TEMPERATURA_MAX_C):
-            maxs.append((x["mx"], reg))
+            maxs.append((x["mx"], *onde))
         if t in (R.TEMPERATURA_C, R.TEMPERATURA_MIN_C):
-            mins.append((x["mn"], reg))
+            mins.append((x["mn"], *onde))
         if t in (R.UMIDADE_PCT, R.UMIDADE_MAX_PCT):
-            umax.append(x["mx"])
+            umax.append((x["mx"], *onde))
         if t in (R.UMIDADE_PCT, R.UMIDADE_MIN_PCT):
-            umin.append(x["mn"])
+            umin.append((x["mn"], *onde))
     return {"tmax": max(maxs, default=None), "tmin": min(mins, default=None), "umax": max(umax, default=None), "umin": min(umin, default=None)}
 
 
@@ -160,47 +162,57 @@ def frase_ventos(previsoes: list[Previsao]) -> str:
     return f"{direcao} {vento}" if n >= 4 else vento.capitalize()
 
 
-def frase_chuva_passada(acumulados: list[tuple[float, str]], manha: bool) -> str:
+def frase_chuva_passada(acumulados: list[tuple[float, str, str]], manha: bool) -> str:
     quando = "Durante a madrugada" if manha else "Nas últimas 3 horas"
     if not acumulados:
         return f"{quando}, não houve registro significativo de chuva."
-    maiores = inf.lista_pt([f"{_numero_pt(mm)} mm em {m}" for mm, m in acumulados[:3]])
+    maiores = inf.lista_pt([f"{_numero_pt(mm)} mm em {m}" for mm, m, _ in acumulados[:3]])
     return f"{quando}, os maiores acumulados foram de {maiores}." if len(acumulados) > 1 else f"{quando}, o maior acumulado foi de {maiores}."
 
 
 def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = None) -> dict:
-    """{"conteudo": campos preenchidos com o que o painel sabe, "faltas": o que o meteorologista precisa completar}."""
+    """O que o painel sabe, para o meteorologista usar ou não: {"conteudo": valor de cada campo, "origem": de onde veio cada um (estação e município, para
+    reconhecer a que está fora do padrão), "chuva": a chuva de agora por REDEC, "faltas": o que ele precisa completar}."""
     from core.informativo_apoio import chuva_atual_cacheada
 
     agora = agora or timezone.now()
     ini, ate = timezone.localtime(inicio), timezone.localtime(fim - dt.timedelta(minutes=1))
     manha = ini.hour < 12
     c = dict.fromkeys(CAMPOS, "")
+    origem: dict[str, str] = {}
+    chuva: dict[str, dict] = {}
     faltas = ["ventos do cenário atual"]
 
     ref = min(agora, inicio + dt.timedelta(hours=2))
     ex = extremos(ref - JANELA_EXTREMOS, ref)
     temp = ex["tmin"] if manha else ex["tmax"]
+    medidos = {"atual_temperatura": temp, "atual_umidade_max": ex["umax"], "atual_umidade_min": ex["umin"]}
+    nomes = {s["id"]: f"{s['name']} ({s['municipality']}), {s['source__name']}" for s in Station.objects.filter(id__in=[x[2] for x in medidos.values() if x]).values("id", "name", "municipality", "source__name")}
+    origem.update({campo: f"{nomes[x[2]]}, últimas 12 h" for campo, x in medidos.items() if x})
     if temp:
         c["atual_temperatura"] = f"{_numero_pt(temp[0])}°C {inf.nome_bonito(temp[1])}"
     else:
         faltas.append("temperatura registrada")
     if ex["umax"] is not None:
-        c["atual_umidade_max"], c["atual_umidade_min"] = f"{ex['umax']:.0f}%", f"{ex['umin']:.0f}%"
+        c["atual_umidade_max"], c["atual_umidade_min"] = f"{ex['umax'][0]:.0f}%", f"{ex['umin'][0]:.0f}%"
     else:
         faltas.append("umidade registrada")
     desde = ini.replace(hour=0, minute=0, second=0, microsecond=0) if manha else inicio - dt.timedelta(hours=3)
     if agora >= inicio - dt.timedelta(hours=1):
-        frases = [frase_chuva_passada(_acumulados(desde, min(agora, inicio)), manha)]
+        acumulados = _acumulados(desde, min(agora, inicio))
+        frases = [frase_chuva_passada(acumulados, manha)]
+        origem["atual_texto"] = "; ".join(f"{estacao} ({m}): {_numero_pt(mm)} mm" for mm, m, estacao in acumulados[:3]) or f"Nenhuma estação com {_numero_pt(CHUVA_MINIMA_MM)} mm ou mais"
         if agora - inicio <= dt.timedelta(hours=4):  # a chuva "de agora" não serve para um panorama de outro horário
             chuva = chuva_atual_cacheada()
             frases.append(frase_chuva_agora(chuva))
             ordem = ("Muito forte", "Forte", "Moderada", "Fraca")
             maior = next((r for r in ordem if any(x["rotulo"] == r for x in chuva.values())), None)
             c["atual_chuvas"] = f"Chuva {maior.lower()} {inf.onde([r for r, x in chuva.items() if x['rotulo'] == maior])}" if maior else "Sem chuva significativa"
+            origem["atual_chuvas"] = "; ".join(f"{x['estacao']} ({x['municipio']}): {_numero_pt(x['max_1h_mm'])} mm em 1 h" for x in chuva.values() if x["rotulo"] == maior) or "Nenhuma estação com chuva agora"
             # O painel não mede nuvens: usa a imagem prevista para o dia, com ou sem chuva conforme o que está sendo medido.
             previsto = icone_dominante(Previsao.objects.filter(data=ini.date()).values_list("icone", flat=True)).split("Chuva")[0]
             c["atual_icone"] = (f"{previsto if previsto in ('ceuParcialmenteNublado', 'ceuEncoberto') else 'ceuNublado'}Chuva") if maior else previsto
+            origem["atual_icone"] = f"Previsão de {ini:%d/%m} e a chuva medida agora; o painel não mede nuvens"
         c["atual_texto"] = " ".join(frases)[: CAMPOS["atual_texto"]]
     else:
         faltas.append("chuva do cenário atual")
@@ -212,17 +224,22 @@ def sugerir(inicio: dt.datetime, fim: dt.datetime, agora: dt.datetime | None = N
     if prev:
         campo = "temperatura_minima" if vira else "temperatura_maxima"
         valor = (min if vira else max)(getattr(p, campo) for p in prev)
+        origem.update(dict.fromkeys(("futuro_temperatura", "futuro_ventos", "futuro_chuvas", "futuro_icone"), f"Previsão de {alvo:%d/%m}, por região"))
+        origem["chamada"] = "Tirada da imagem do cenário futuro"
         c["futuro_temperatura"] = f"{valor}°C {_nomes(p.regiao for p in prev if getattr(p, campo) == valor)}"
         c["futuro_ventos"] = frase_ventos(prev)
         c["futuro_icone"] = icone_dominante(p.icone for p in prev)
         c["chamada"] = sugerir_chamada(c["futuro_icone"], vira, None if vira else valor)
         com_chuva = [p for p in prev if "Chuva" in p.icone]
         raios = any("Raio" in p.icone for p in com_chuva)
-        c["futuro_chuvas"] = f"Chuva{' com raios' if raios else ''} {inf.onde(p.regiao for p in com_chuva)}"[: CAMPOS["futuro_chuvas"]] if com_chuva else "Sem chuva significativa"
+        c["futuro_chuvas"] = f"Chuva{' com raios' if raios else ''} {inf.onde(p.regiao for p in com_chuva)}" if com_chuva else "Sem chuva significativa"
     else:
         faltas.append(f"previsão de {alvo:%d/%m} (ainda não cadastrada)")
     geral = PrevisaoDia.objects.filter(data=alvo).first()
     c["futuro_texto"] = geral.texto_geral if geral else ""
-    if not c["futuro_texto"]:
+    if c["futuro_texto"]:
+        origem["futuro_texto"] = f"Texto geral da previsão de {alvo:%d/%m}"
+    else:
         faltas.append("texto do cenário futuro")
-    return {"conteudo": limpar_conteudo(c), "faltas": faltas}
+    conteudo = limpar_conteudo(c)
+    return {"conteudo": conteudo, "origem": {k: v for k, v in origem.items() if conteudo[k]}, "chuva": chuva, "faltas": faltas}
