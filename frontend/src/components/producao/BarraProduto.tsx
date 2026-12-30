@@ -3,6 +3,7 @@
 import { Check, Clipboard, Send } from "lucide-react";
 import { useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { dataLonga, Produto } from "@/lib/briefing";
 import { usePode } from "@/lib/permissoes";
 import { hhmm } from "@/lib/producaoMet";
@@ -40,7 +41,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
           /{ano}
         </label>
         <span className="text-xs text-gray-600">{numeracao.ultimo ? `maior número já usado em ${ano}: ${numeracao.ultimo}` : `nenhum número registrado em ${ano}`}</span>
-        <span className="ml-auto flex flex-wrap gap-1.5">
+        <BarraDeslizante className="sm:ml-auto" linha="gap-1.5">
           <button type="button" onClick={copiar} className={`${botao} border hover:bg-gray-50`}>
             {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
           </button>
@@ -50,7 +51,7 @@ export default function BarraProduto({ titulo, resposta, numero, texto, ocupado,
               <Send size={13} /> Marcar como enviado
             </button>
           )}
-        </span>
+        </BarraDeslizante>
       </div>
       {numeracao.repetido_em && !sujo && (
         <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">O número {registro?.numero} já foi usado em {dataLonga(numeracao.repetido_em)}. Confira antes de enviar.</p>

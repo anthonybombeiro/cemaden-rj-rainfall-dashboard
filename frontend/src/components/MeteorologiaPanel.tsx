@@ -4,6 +4,7 @@ import { Activity, ChartLine, ChevronLeft, ChevronRight, ClipboardList, CloudSun
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import CartasSinoticasPanel from "@/components/CartasSinoticasPanel";
 import ClimaPanel from "@/components/ClimaPanel";
 import MeteogramasPanel from "@/components/MeteogramasPanel";
@@ -209,41 +210,43 @@ function PrevisaoDiaria() {
 
   return (
     <div className="h-full w-full overflow-auto bg-gray-50 p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-base font-bold text-gray-800">Previsão do tempo por região</h2>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setData(somaDias(data, -1))}
-            className="rounded border border-gray-300 bg-white p-1.5 text-gray-700 hover:bg-gray-100"
-            aria-label="Dia anterior"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <input
-            type="date"
-            value={data}
-            onChange={(e) => e.target.value && setData(e.target.value)}
-            className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900"
-          />
-          <button
-            type="button"
-            onClick={() => setData(somaDias(data, 1))}
-            className="rounded border border-gray-300 bg-white p-1.5 text-gray-700 hover:bg-gray-100"
-            aria-label="Próximo dia"
-          >
-            <ChevronRight size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setData(hojeISO())}
-            className="ml-1 rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
-          >
-            Hoje
-          </button>
-        </div>
-        <span className="text-sm text-gray-600">{dataExtenso(data)}</span>
-        {atualizadoEm && <span className="ml-auto text-xs text-gray-500">Atualizado em {atualizadoEm}</span>}
+        <BarraDeslizante className="flex-1 max-sm:basis-full [--barra-fundo:var(--color-gray-50)]" linha="gap-3">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setData(somaDias(data, -1))}
+              className="rounded border border-gray-300 bg-white p-1.5 text-gray-700 hover:bg-gray-100"
+              aria-label="Dia anterior"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <input
+              type="date"
+              value={data}
+              onChange={(e) => e.target.value && setData(e.target.value)}
+              className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900"
+            />
+            <button
+              type="button"
+              onClick={() => setData(somaDias(data, 1))}
+              className="rounded border border-gray-300 bg-white p-1.5 text-gray-700 hover:bg-gray-100"
+              aria-label="Próximo dia"
+            >
+              <ChevronRight size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setData(hojeISO())}
+              className="ml-1 rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
+            >
+              Hoje
+            </button>
+          </div>
+          <span className="text-sm text-gray-600">{dataExtenso(data)}</span>
+          {atualizadoEm && <span className="ml-auto text-xs text-gray-500">Atualizado em {atualizadoEm}</span>}
+        </BarraDeslizante>
       </div>
 
       {error && <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-600">{error}</div>}
@@ -465,24 +468,22 @@ export default function MeteorologiaPanel({ abrirCadastro = null }: { abrirCadas
   const [sub, setSub] = useState<(typeof SUBABAS)[number]["key"]>(abrirCadastro ? "cadastro" : "previsao");
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1.5 sm:px-3 [scrollbar-width:none]">
+      <BarraDeslizante ativo={sub} className="shrink-0 border-b border-gray-200 bg-white" linha="gap-1 px-2 py-1 sm:px-3 sm:py-1.5" rotulo="Meteorologia">
         {SUBABAS.map(({ key, label, Icone }) => (
           <button
             key={key}
             type="button"
+            data-ativo={sub === key}
             onClick={() => setSub(key)}
-            title={label}
-            aria-label={label}
-            className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 py-1 text-sm font-medium max-sm:flex-1 sm:shrink-0 sm:px-2.5 ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${
               sub === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
           >
-            <Icone size={18} className="shrink-0" />
-            {/* Linha única (19/11/2026): a aba ativa mostra o nome desde sm; as demais só mostram o nome em telas largas (xl), com ícone + dica (title) nas menores. */}
-            <span className={sub === key ? "hidden sm:inline" : "hidden xl:inline"}>{label}</span>
+            <Icone size={14} aria-hidden />
+            {label}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
       <div className="min-h-0 flex-1">
         {sub === "previsao" ? <PrevisaoDiaria /> : sub === "previsaoinmet" ? <PrevisaoInmetPanel /> : sub === "clima" ? <ClimaPanel /> : sub === "avisos" ? <AvisosMauTempoPainel /> : sub === "cartas" ? (
           <CartasSinoticasPanel />

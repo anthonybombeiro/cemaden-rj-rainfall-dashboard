@@ -3,6 +3,7 @@
 import { Clipboard, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import AcompanhamentoGeral from "@/components/AcompanhamentoGeral";
 import { fetchResumo24h, Resumo24h, ResumoItem, ResumoMunicipio, ResumoRegiao } from "@/lib/api";
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
@@ -219,7 +220,7 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
     <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-gray-50 p-3 pb-6 md:p-4">
       {sub !== "acompanhamento" && <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 text-base font-bold">Resumo — {rotuloPeriodo || "…"}</h2>
-        <div className="flex w-full flex-wrap items-center gap-2 text-xs md:ml-auto md:w-auto">
+        <BarraDeslizante className="w-full md:ml-auto md:w-auto [--barra-fundo:var(--color-gray-50)]" linha="gap-2 text-xs">
           <button
             type="button"
             onClick={() => setDia("")}
@@ -243,21 +244,22 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
           <button type="button" onClick={copiar} disabled={!dados} className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1">
             <Clipboard size={12} /> {copiado ? "Copiado!" : "Copiar resumo"}
           </button>
-        </div>
+        </BarraDeslizante>
       </div>}
 
-      <div className="mb-3 flex flex-wrap gap-1.5">
+      <BarraDeslizante ativo={sub} className="mb-3 [--barra-fundo:var(--color-gray-50)]" linha="gap-1.5" rotulo="Resumo">
         {SUBS.map((x) => (
           <button
             key={x.key}
             type="button"
+            data-ativo={sub === x.key}
             onClick={() => setSub(x.key)}
             className={`rounded-full px-3 py-1 text-sm font-medium ${sub === x.key ? "bg-blue-600 text-white" : "bg-white text-gray-700 shadow-sm"}`}
           >
             {x.label}
           </button>
         ))}
-      </div>
+      </BarraDeslizante>
 
       <div className="mb-3 empty:hidden">
         <FaixaLimiares compacta />
@@ -370,7 +372,7 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
 
       {dados && sub === "cidades" && (
         <div>
-          <div className="mb-2 flex flex-wrap gap-1.5 text-xs">
+          <BarraDeslizante ativo={filtroCidade} className="mb-2 [--barra-fundo:var(--color-gray-50)]" linha="gap-1.5 text-xs" rotulo="Cidades">
             {(
               [
                 ["chuva", "Cidades com chuva"],
@@ -381,6 +383,7 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
               <button
                 key={k}
                 type="button"
+                data-ativo={filtroCidade === k}
                 onClick={() => setFiltroCidade(k)}
                 className={`rounded-full border px-3 py-1 font-medium ${filtroCidade === k ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 bg-white"}`}
               >
@@ -388,7 +391,7 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
               </button>
             ))}
             <span className="self-center text-gray-500">{cidades.length} município(s)</span>
-          </div>
+          </BarraDeslizante>
           <TabelaCidades cidades={cidades} />
           <p className="mt-2 text-[11px] text-gray-500">
             Intensidade da chuva no município (maior valor entre as estações): Fraca 0,2–10 mm · Moderada 10–30 · Forte 30–70 · Muito forte ≥ 70 mm no período.

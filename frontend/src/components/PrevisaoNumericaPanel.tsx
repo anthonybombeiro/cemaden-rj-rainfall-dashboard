@@ -1,5 +1,6 @@
 "use client";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ImagemZoom from "@/components/ui/ImagemZoom";
 import { Pause, Play, StepBack, StepForward } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -469,7 +470,7 @@ export default function PrevisaoNumericaPanel() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-auto bg-gray-50 p-2 sm:p-3">
-      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+      <BarraDeslizante className="mb-2 shrink-0 [--barra-fundo:var(--color-gray-50)]" linha="gap-x-3 text-sm">
         <h2 className="font-bold text-gray-800">Previsão numérica</h2>
         <div className="flex overflow-hidden rounded border border-gray-300" role="group" aria-label="Número de quadros">
           {Array.from({ length: MAX_QUADROS }, (_, i) => i + 1).map((k) => (
@@ -485,7 +486,7 @@ export default function PrevisaoNumericaPanel() {
           </label>
         )}
         {!largo && n > 1 && (
-          <div className="flex min-w-0 flex-1 overflow-hidden rounded border border-gray-300" role="tablist" aria-label="Quadros">
+          <div className="flex overflow-hidden rounded border border-gray-300" role="tablist" aria-label="Quadros">
             {Array.from({ length: n }, (_, i) => (
               <button key={i} type="button" role="tab" aria-selected={nAtivo === i} onClick={() => setAtivo(i)} className={`flex-1 px-2 py-1 text-sm font-medium ${nAtivo === i ? "bg-blue-600 text-white" : "bg-white text-gray-700"}`}>
                 Quadro {i + 1}
@@ -493,7 +494,7 @@ export default function PrevisaoNumericaPanel() {
             ))}
           </div>
         )}
-      </div>
+      </BarraDeslizante>
 
       <div className={`grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] gap-2 ${colunas}`}>
         {Array.from({ length: n }, (_, i) => (

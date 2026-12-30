@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, BellOff, BookOpen, ClipboardCheck, ClipboardList, 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import DataTable, { METEOROLOGICAL_READING_TYPES } from "@/components/DataTable";
 import FilterToggleBar from "@/components/FilterToggleBar";
 import Footer from "@/components/Footer";
@@ -1132,11 +1133,13 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
         {/* Menu horizontal — só desktop/tablet largo (pedido do usuário,
             2026-09-29: no celular/tablet estreito vira barra inferior fixa,
             ver <nav> logo após o </header>, mais parecido com app nativo). */}
-        <nav className="hidden flex-wrap gap-1 border-t border-gray-800 px-3 py-1.5 md:!flex">
+        <nav className="hidden border-t border-gray-800 md:!block">
+          <BarraDeslizante ativo={viewMode} className="[--barra-fundo:var(--color-gray-900)] [--barra-seta:#fff]" linha="gap-1 px-3 py-1.5">
           {VIEW_MODES.map(({ key, label }) => (
             <button
               key={key}
               type="button"
+              data-ativo={viewMode === key}
               onClick={() => setViewMode(key)}
               title={key === "meteorologia" && previsaoAmanhaPendente ? "Previsão de amanhã incompleta" : undefined}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -1147,6 +1150,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
               {key === "meteorologia" && previsaoAmanhaPendente && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-400" aria-label="Previsão de amanhã incompleta" />}
             </button>
           ))}
+          </BarraDeslizante>
         </nav>
       </header>
 
@@ -1240,7 +1244,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           />
         )}
         {viewMode === "geologia" && (
-          <div className="flex shrink-0 flex-wrap gap-1 border-b border-gray-200 bg-white px-3 py-1.5">
+          <BarraDeslizante ativo={geoSub} className="shrink-0 border-b border-gray-200 bg-white" linha="gap-1 px-3 py-1.5" rotulo="Geologia">
             {(
               [
                 ["sirenes", "Sirenes"],
@@ -1252,13 +1256,14 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
               <button
                 key={k}
                 type="button"
+                data-ativo={geoSub === k}
                 onClick={() => setGeoSub(k)}
                 className={`rounded-full px-3 py-1 text-sm font-medium ${geoSub === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
               >
                 {l}
               </button>
             ))}
-          </div>
+          </BarraDeslizante>
         )}
         {/* Filtros próprios da aba Sirenes (Município/REDEC/Status/
             Acionamento não existem nas outras abas) — mesmo padrão. */}
@@ -1270,7 +1275,11 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             onExport={() => sirenesTableRef.current?.exportar()}
             onShare={() => sirenesTableRef.current?.compartilhar?.()}
             extraSummary={
-              <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+              <div className="flex items-center gap-3 text-xs text-gray-600">
+                <span className="flex items-center gap-1 font-semibold text-red-600">
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-600" />
+                  {sirenesTocando} tocando agora
+                </span>
                 <span className="flex items-center gap-1">
                   <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-600" />
                   {sirenesOnline} online
@@ -1278,10 +1287,6 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                 <span className="flex items-center gap-1">
                   <span className="inline-block h-2.5 w-2.5 rounded-full bg-gray-400" />
                   {sirenesOffline} offline
-                </span>
-                <span className="flex items-center gap-1 font-semibold text-red-600">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-600" />
-                  {sirenesTocando} tocando agora
                 </span>
               </div>
             }
@@ -1300,7 +1305,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             // `isolate`: contém os z-index do Leaflet e dos controles (até 1000) dentro do mapa, para o painel
             // de histórico da estação (z-40) ficar POR CIMA dele (antes o mapa aparecia sobre os dados).
             <div className="isolate flex h-full w-full flex-col">
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
+              <BarraDeslizante ativo={mapaSub} className="shrink-0 border-b border-gray-200 bg-white" linha="gap-1 px-2 py-1 sm:px-3 sm:py-1.5" rotulo="Mapa">
                 {([
                   ["estacoes", "Estações", MapPin],
                   ["hidrologia", "Hidrologia", Waves],
@@ -1310,6 +1315,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                   <button
                     key={k}
                     type="button"
+                    data-ativo={mapaSub === k}
                     onClick={() => setMapaSub(k)}
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${
                       mapaSub === k ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -1319,7 +1325,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                     {l}
                   </button>
                 ))}
-              </div>
+              </BarraDeslizante>
               {mapaSub === "hidrologia" ? (
                 <div className="min-h-0 flex-1">
                   <MapaHidrologia
@@ -1379,11 +1385,12 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           )}
           {viewMode === "dados" && (
             <div className="flex h-full w-full flex-col">
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
+              <BarraDeslizante ativo={dadosSub} className="shrink-0 border-b border-gray-200 bg-white" linha="gap-1 px-2 py-1 sm:px-3 sm:py-1.5" rotulo="Dados">
                 {DADOS_SUBS.map(({ key, label }) => (
                   <button
                     key={key}
                     type="button"
+                    data-ativo={dadosSub === key}
                     onClick={() => setDadosSub(key)}
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${
                       dadosSub === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -1393,7 +1400,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                     {key === "suspensas" && suspensasAtivas.length > 0 && ` (${suspensasAtivas.length})`}
                   </button>
                 ))}
-              </div>
+              </BarraDeslizante>
               <div className="min-h-0 flex-1">
                 {dadosSub === "precipitacao" && (
                   <PrecipitationTable
@@ -1465,18 +1472,19 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           )}
           {viewMode === "hidrologia" && (
             <div className="flex h-full w-full flex-col">
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 sm:px-3 sm:py-1.5">
+              <BarraDeslizante ativo={hidroSub} className="shrink-0 border-b border-gray-200 bg-white" linha="gap-1 px-2 py-1 sm:px-3 sm:py-1.5" rotulo="Hidrologia">
                 {([["rios", "Monitoramento dos rios"], ["nowcasting", "Nowcasting"], ["bacias", "Bacias e rios"], ["estacoes", "Estações hidrológicas"], ["praias", "Praias e mar"], ["aguas", "Rios, lagoas e reservatórios"]] as const).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
+                    data-ativo={hidroSub === key}
                     onClick={() => setHidroSub(key)}
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm ${hidroSub === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
                   >
                     {label}
                   </button>
                 ))}
-              </div>
+              </BarraDeslizante>
               <div className="min-h-0 flex-1">
                 {hidroSub === "rios" ? (
                   <MonitoramentoRios />

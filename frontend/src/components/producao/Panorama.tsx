@@ -3,6 +3,7 @@
 import { Check, Clipboard, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import BarraDias from "@/components/producao/BarraDias";
 import Historico from "@/components/producao/Historico";
 import IconeTempo from "@/components/producao/IconeTempo";
@@ -122,7 +123,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
       <BarraDias rotulo="Dia" dia={dia} hoje={hoje()} max={somarDias(hoje(), 1)} onIr={irDia} historico={historico} onHistorico={setHistorico} />
       {historico && <Historico tipo="panorama" dica="Só aparecem os panoramas validados." onAbrir={({ ref: x }) => x.inicio && x.fim && ir({ inicio: x.inicio, fim: x.fim })} />}
       <div className={historico ? "hidden" : "space-y-3"}>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <BarraDeslizante linha="gap-2 text-xs">
         {fixos.map((f) => <button key={f.inicio} type="button" onClick={() => ir(f)} className={aba(!outro && mesmoInstante(f.inicio, periodo.inicio))}>{faixaHoras(f.inicio, f.fim)}</button>)}
         {extras.map((x) => <button key={x.inicio} type="button" onClick={() => ir(x)} className={aba(!outro && mesmoInstante(x.inicio, periodo.inicio))}>{dataBr(x.inicio).slice(0, 5)} {faixaHoras(x.inicio, x.fim)}</button>)}
         {!ehFixo && !extras.some((x) => mesmoInstante(x.inicio, periodo.inicio)) && <span className={aba(true)}>{faixaHoras(periodo.inicio, periodo.fim)}</span>}
@@ -136,7 +137,7 @@ export default function Panorama({ origem }: { origem?: OrigemChecklist }) {
         >
           Outro horário
         </button>
-      </div>
+      </BarraDeslizante>
       {outro && (
         <form
           className="flex flex-wrap items-end gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs"

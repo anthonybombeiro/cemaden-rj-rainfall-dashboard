@@ -1,5 +1,6 @@
 "use client";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ImagemZoom from "@/components/ui/ImagemZoom";
 import { useEffect, useMemo, useState } from "react";
 
@@ -89,7 +90,7 @@ export default function MeteogramasPanel() {
         <span className="font-bold">Meteogramas do RJ</span>
         <span className="text-xs text-gray-500"> · Marinha (ICON-LAM 6,5 km) e INMET (COSMO 2,8 km)</span>
       </h2>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      <BarraDeslizante className="mb-2 [--barra-fundo:var(--color-gray-50)]" linha="gap-2 text-sm">
         <select aria-label="Local" value={valor} onChange={(e) => { setValor(e.target.value); setErroMar({}); }} className={`${campo} max-w-[16rem] sm:max-w-none`}>
           <optgroup label="Cidades (INMET)">
             {(cidades.length ? cidades : [{ sigla: "00212", nome: "Rio de Janeiro" }]).map((c) => (
@@ -126,7 +127,7 @@ export default function MeteogramasPanel() {
           </>
         )}
         <span className="text-xs text-gray-500">★ = local com os dois modelos. A data de referência está no cabeçalho de cada gráfico.</span>
-      </div>
+      </BarraDeslizante>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {pontoMarinha && (

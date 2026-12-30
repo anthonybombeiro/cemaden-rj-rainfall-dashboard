@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { LinhaSerie, num, SeletorPeriodo } from "@/components/mapa/GraficosFicha";
 import { cabecalhoBoia, fmtHoraBoia, serieBoia, valorBoia } from "@/components/mapa/FichaBoia";
 import { BoiaDados, BoiaHistorico, fetchBoiaHistorico, VARIAVEIS_BOIA } from "@/lib/boias";
@@ -75,7 +76,7 @@ export default function PaginaBoia({ codigo }: { codigo: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl p-4">
+    <div className="mx-auto w-full max-w-6xl p-4">
       <Link href="/" className="text-sm text-sedec-600 hover:underline">
         ← Voltar ao painel
       </Link>
@@ -102,14 +103,14 @@ export default function PaginaBoia({ codigo }: { codigo: string }) {
         </section>
       )}
 
-      <section className="mb-4 flex flex-wrap items-center gap-2">
+      <BarraDeslizante className="mb-4" linha="gap-2">
         <SeletorPeriodo
           opcoes={[["24", "24 h"], ["72", "72 h"], ["168", "7 dias"], ["720", "30 dias"], ["personalizado", "Escolher datas"]]}
           valor={preset}
           onValor={setPreset}
         />
         {preset === "personalizado" && (
-          <span className="flex flex-wrap items-center gap-1.5 text-xs text-gray-700">
+          <span className="flex items-center gap-1.5 text-xs text-gray-700">
             de <input type="date" value={de} max={ate} onChange={(e) => setDe(e.target.value)} className="rounded border border-gray-300 px-1.5 py-0.5" />
             até <input type="date" value={ate} max={hoje} onChange={(e) => setAte(e.target.value)} className="rounded border border-gray-300 px-1.5 py-0.5" />
             {periodoInvalido && <span className="text-red-600">Escolha de 1 a {MAX_DIAS} dias.</span>}
@@ -118,7 +119,7 @@ export default function PaginaBoia({ codigo }: { codigo: string }) {
         <button type="button" onClick={exportar} disabled={!h?.serie.length} className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
           <Download size={14} /> Exportar CSV
         </button>
-      </section>
+      </BarraDeslizante>
       {carregando && <p className="mb-2 text-xs text-gray-400">Carregando…</p>}
       {erro && <p className="mb-2 rounded bg-red-50 p-2 text-xs text-red-700">Não foi possível carregar: {erro}</p>}
       {h && h.serie.length === 0 && !carregando && <p className="mb-2 rounded bg-gray-50 p-2 text-xs text-gray-600">Sem medições gravadas neste período.</p>}

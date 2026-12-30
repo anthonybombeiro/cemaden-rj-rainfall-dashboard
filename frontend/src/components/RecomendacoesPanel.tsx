@@ -3,6 +3,7 @@
 import { Download, LayoutGrid, Pencil, Send, Table2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import RecomendacaoForm from "@/components/RecomendacaoForm";
 import RecomendacaoMensagem from "@/components/RecomendacaoMensagem";
 import { downloadCsv } from "@/lib/csvExport";
@@ -269,7 +270,7 @@ export default function RecomendacoesPanel({ admin, responsavelPadrao, recarrega
         </div>
       )}
 
-      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5">
+      <BarraDeslizante className="mb-2 shrink-0 [--barra-fundo:var(--color-gray-50)]" linha="gap-1.5">
         <select aria-label="Ano" value={filtro.ano ?? ""} onChange={(e) => set("ano", e.target.value)} className={campo}>
           <option value="">Todos os anos</option>
           {anos.map((a) => (
@@ -338,7 +339,7 @@ export default function RecomendacoesPanel({ admin, responsavelPadrao, recarrega
             <Download size={15} /> CSV
           </button>
         </div>
-      </div>
+      </BarraDeslizante>
 
       {erro && <div className="mb-2 rounded bg-red-50 p-2 text-sm text-red-600">{erro}</div>}
       {!itens && !erro ? (

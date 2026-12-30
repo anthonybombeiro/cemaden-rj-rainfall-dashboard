@@ -1554,3 +1554,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O que mais faltava publicar:** nada mesclado na `main` a50cb85 falta no servidor; as diferenças são testes, scripts de apoio e `requirements.txt` (sem a linha `cryptography==36.0.1`, que a HostGator já traz). O PR 39 (alerta de ressaca) ficou de fora: tem migração e decisões em aberto do usuário. Os 35 testes dele e do Telegram passaram com a `main` a50cb85.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr40-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir com login a lista de nomes e o Compartilhar.
+
+## 30/12/2026 — Menus que correm para o lado em todo o painel (só o site; ainda NÃO publicado)
+
+- **Pedido do usuário (30/12, 4h03):** os menus do alto, que na Hidrologia correm para o lado, quebravam em até 4 linhas nas outras abas e tiravam espaço da tela. Fazer uma varredura e deixar todo o sistema igual, no celular e no computador.
+- **Varredura:** navegador automático em 65 telas do painel, em largura de celular (412 px): 57 tinham alguma barra em mais de uma linha. Depois, nenhum menu de abas quebra. Em 26 telas ainda há algo em mais de uma linha: título com os botões na linha de baixo, cartões e escolhas de formulário (ex.: sistemas atuantes no Cadastro), deixados à vista de propósito.
+- **O quê:** um componente único, `components/ui/BarraDeslizante.tsx`: uma linha só, que corre com o dedo, arrastando com o mouse, pela roda do mouse, por setas nas pontas (só com mouse) e pelo teclado. A ponta esmaece quando há mais itens, e a aba escolhida vem para o meio.
+- **Onde:** menu principal do computador; sub-abas de Mapa, Meteorologia, Dados, Geologia, Hidrologia, Alertas, Produção (todas as áreas, inclusive o Guia do Plantão) e Resumo; barras de filtros e botões dessas abas; detalhe da estação; páginas públicas da chuva, dos rios e da boia.
+- **Mudanças que aparecem:** as sub-abas da Meteorologia voltam a mostrar o nome no celular (desde 19/11 eram só ícones). Na Geologia, "tocando agora" vem antes de online e offline, para ficar à vista. Na barra de filtros do celular, a contagem de estações vai para o fim, depois de Compartilhar e CSV. No Briefing, a escolha Noite ou Manhã fica em linha própria no celular.
+- **Regra para telas novas:** menu ou barra de botões usa `BarraDeslizante`, nunca `flex-wrap`. Lista que abre dentro da barra precisa de posição fixa (`MultiSelectFilter` já faz isso sozinho).
+- **Verificado:** tipos e build do site; no navegador, com dados fictícios, em 412, 768 e 1280 px: dedo, arrastar sem trocar de aba, roda, setas, clique, lista de REDEC aberta inteira, janela Compartilhar. Não testado em aparelho real nem com os dados de produção.
+- **Imagens:** `docs/modelo-menus-deslizantes-30-12/`.
+- **Pendências:** autorização do usuário para publicar.

@@ -6,7 +6,7 @@ Decisões do usuário (19/10/2026) que guiaram esta entrega:
 * Do Nowcasting do CPTEC, implementar o item 1 (**Sondagem**) e **manter** a sondagem numérica de Wyoming (CAPE/CIN).
 * **Previsão INMET** em sub-aba própria; a atual vira **Previsão CEMADEN-RJ**. **Clima** numa sub-aba única (anomalias, chuva acumulada, subsazonal, sazonal).
 
-## 1. Sub-abas de Meteorologia (10; só ícones no celular, em uma linha)
+## 1. Sub-abas de Meteorologia (em uma linha que corre para o lado; nome e ícone também no celular desde 30/12/2026)
 Previsão CEMADEN-RJ · **Previsão INMET** · Avisos · Cartas · **Previsão numérica** · Meteogramas · **Sondagem** · Marés · **Clima** · Cadastro.
 
 ## 2. Previsão INMET (`PrevisaoInmetPanel.tsx`)
