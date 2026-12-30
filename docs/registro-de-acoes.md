@@ -1461,3 +1461,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr34` (`api/serializers.py` primeiro; `wunderground_bairros.py` pode ficar) e site em `backup-pr34-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor). Nomes e posições voltam na coleta seguinte; a chuva da UHE, pelos valores guardados em `BaldeCorrigido`.
 - **Pendências:** conferir se o histórico da UHE foi recalculado; comparar a UHE com as vizinhas após a próxima chuva forte. Cinco estações antigas do CEMADEN, que já não estão na fonte (3742, 13759, 3724, 9655 e 3558), continuam no centro do município.
 - **Achado, anterior a este envio:** algumas leituras do CEMADEN Nacional chegam com horário à frente do relógio (23h20, visto às 22h24). Causa não investigada.
+
+## 29/12/2026 — Alertas oficiais de risco: a rodada cabe no tempo da hospedagem (PR 35, publicado às 22h30)
+
+- **Efeito do PR 33:** das 17h25 às 18h25, 4 de 5 execuções deram certo, e a resposta de 84 bytes não apareceu mais. A das 17h55 foi cortada perto de 180 s, com resposta vazia (404).
+- **Causa do corte:** o hidrológico por município. Em duas rodadas medidas do computador do usuário, o endereço `atualizacao_municipio_hidro.php` falhou em 18 de 20 chamadas, cerca de 8,5 s cada; a que dá certo leva perto de 25 s (117 MB). As outras cinco fontes somaram de 7 a 17 s. O prazo de 150 s contava só essa fonte, que rodava primeiro.
+- **Correção:** as cinco fontes rápidas rodam antes, e os prazos contam do início da rodada: as rápidas param de insistir em 60 s, e o hidrológico por município não começa tentativa nova depois de 135 s. Se ele falhar, vale o alerta anterior. Só `ingestion/connectors/cemaden_rj_alertas.py`, sem migração, sem mudança no site nem no cron.
+- **Verificado:** suíte do servidor sem falha, com testes novos de ordem, prazo e fonte fora do ar.
+- **Limite:** a fonte continua instável, e em algumas rodadas o risco hidrológico por município não será atualizado. A solução definitiva depende da Defesa Civil.
+- **Aprovação:** o usuário autorizou por escrito às 22h20 ("pode publicar o que falta aqui").
+- **Publicação (29/12, 22h30):** só esse arquivo, do commit 6039a03; o do servidor foi conferido antes, igual à `main`. Depois, arquivo idêntico ao enviado e API pública em 200. Foi durante a publicação do PR 34, sem arquivo em comum.
+- **Para desfazer:** reenviar o arquivo de `C:\Users\antho\tmp-build\backup-pr35`.
+- **Pendências:** conferir as execuções seguintes; avisar a Defesa Civil sobre as falhas do endereço.
