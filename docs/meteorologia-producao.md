@@ -41,7 +41,7 @@ Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrá
 * **Arte dos acumulados:** mapa com os municípios numerados, maior acumulado em destaque e os 10 maiores com barras. O município é ligado ao mapa por `normalizeMunicipioName` (`lib/api.ts`), que aceita outras grafias, nunca comparando o nome direto.
 * **Arte do aviso:** é um **resumo** (`AvisoMeteorologico.resumo`: título, frase, até 4 itens de "O que esperar" e 3 de "O que fazer"). O **texto original** (`texto`) continua sendo o oficial e vai **sempre na legenda da publicação**: o botão "Baixar imagem e copiar legenda" entrega os dois juntos, e a arte não sai sem o texto original. O resumo é editado no quadro "Editar o resumo da imagem", ao lado da arte, que muda enquanto se digita. "Sugerir a partir do texto" monta um rascunho com frases do próprio aviso e as orientações do protocolo, para conferir (`lib/resumoAviso.ts`). Limites em `LIMITES_RESUMO` e `_resumo_aviso` (manter iguais): acima deles nada é salvo nem baixado. O resumo pode ser editado depois de emitido; o texto oficial, não. Ícone novo: `calor`.
 
-## Dias anteriores e Histórico (30/12/2026, ainda não publicado)
+## Dias anteriores e Histórico (no ar desde 30/12/2026, PR 38)
 
 Pedido do usuário: todas as abas da Produção com a mesma forma de ver dias anteriores, voltar ao atual e consultar o histórico. Telas em `docs/modelo-historico-30-12/`.
 
@@ -96,7 +96,7 @@ As artes do briefing (aprovadas em 28/12/2026) e da tendência (29/12/2026) saem
 
 Consultas em `Reading` **sem filtro de estação** varrem a tabela inteira no MySQL (o índice é por estação + tipo + hora): o calendário levou 84 s e os limiares passaram de 100 s. Com `station_id__in=<estações do RJ>` caíram para ~1 s (calendário de um mês cheio: ~12 s). Sempre filtrar por estação.
 
-**Peso do site (30/12/2026, ainda não publicado).** O código de quase todas as abas vinha na abertura. Agora cada uma chega quando é aberta, por `tela()` (`lib/tela.tsx`). Celular lento simulado (150 ms, 1,6 Mbit/s, processador 4 vezes mais lento), mediana de 3 aberturas em ambiente local:
+**Peso do site (no ar desde 30/12/2026, PR 38).** O código de quase todas as abas vinha na abertura. Agora cada uma chega quando é aberta, por `tela()` (`lib/tela.tsx`). Celular lento simulado (150 ms, 1,6 Mbit/s, processador 4 vezes mais lento), mediana de 3 aberturas em ambiente local:
 
 | | Antes | Depois |
 |---|---|---|

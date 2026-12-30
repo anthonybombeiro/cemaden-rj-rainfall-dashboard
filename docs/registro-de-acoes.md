@@ -1528,11 +1528,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, reenviar `backup-pr37-site` (sem o `.htaccess` nem os três `.json` gerados pelo servidor).
 - **Pendências:** o usuário conferir com login o zoom e o Compartilhar, e dizer se a marca "EM TESTE" fica.
 
-## 30/12/2026 — Dias anteriores e Histórico iguais em toda a Produção, e páginas mais leves (não publicado)
+## 30/12/2026 — Dias anteriores e Histórico iguais em toda a Produção, e páginas mais leves (PR 38, publicado em 30/12 às 2h15)
 
 - **Pedido do usuário (30/12, 0h12):** todas as abas da Produção com uma forma de ver os dias anteriores, voltar ao atual e ter um histórico, como já havia no Livro, nos Acumulados e no Informativo; melhorar o desempenho no computador e no celular; testar localmente antes da produção.
 - **O quê:** mesma barra de datas e mesmo Histórico nas abas da Meteorologia; Histórico também no Telegram; busca no do Informativo; escolha do dia e busca no do Nível de Monitoramento. No celular, as abas ficam em uma linha que rola para o lado e as listas viram cartões. Cada aba só é baixada quando aberta; logo e ícone menores.
 - **Onde:** servidor: `api/historico_producao.py` (novo), `api/urls.py`, `api/monitoramento_views.py` (filtro `dia`). Site: `BarraDias.tsx`, `Historico.tsx`, `lib/historicoProducao.ts`, `lib/tela.tsx` (novos) e as telas da Produção. Sem migração. Regras e medidas em `docs/meteorologia-producao.md`.
 - **Verificado:** 459 testes do servidor (com a `main` bef488d), tipos e build do site; no navegador, computador e celular, com dados fictícios: as 8 abas da Meteorologia, o Telegram e o Nível de Monitoramento, abrir um item do Histórico, voltar para hoje e buscar. Botões de baixar, copiar, compartilhar e enviar do briefing e da tendência conferidos de novo, com o Telegram simulado.
-- **Decisões nossas, a confirmar pelo usuário:** faixa âmbar ao ver outro dia; Contatos e Usuários sem histórico; busca limitada a 12 meses.
-- **Pendências:** o usuário testar no painel local e autorizar a publicação.
+- **Decisões nossas, vistas pelo usuário no painel de teste:** faixa âmbar ao ver outro dia; Contatos e Usuários sem histórico; busca limitada a 12 meses.
+- **Aprovação:** o usuário testou no painel local e autorizou por escrito em 30/12, às 2h00 ("pode publicar o pr 38 ficou excelente").
+- **Publicação (30/12):** código do commit 9b134e2, já com a `main` 5d7d3e3 (PR 37), em clone novo, sem migração. Servidor e site conferidos antes, iguais à `main` e ao PR 37. 2h13, servidor (3 arquivos, com nome provisório e renomeados, `urls.py` por último); 2h14 a 2h15, site (211 arquivos, páginas por último, stub só no Suporte). `.env`, crontab e `.htaccess` não mudaram. Os arquivos antigos de `_next/static` ficaram no servidor, para quem estava com o painel aberto.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas públicas e logo leve em 200; Histórico e briefing em 403 sem login; tela de login sem erro; `sw.js` instala; registro de erros sem novidade. As telas com login não foram abertas.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr38-site` primeiro (sem o `.htaccess` nem os três `.json` gerados pelo servidor) e servidor em `backup-pr38` depois (`api/urls.py` primeiro).
+- **Pendências:** o usuário abrir o Histórico com login, no computador e no celular. Briefing, Tendência e Panorama começam quase vazios: só guardam o que foi registrado no painel desde 29/12.

@@ -30,7 +30,7 @@ A tabela da tela é que vale: os grupos não estão no código. Só a exigência
 - A falha em um grupo não impede os outros. O painel mostra onde chegou e **Repetir nos que falharam** manda só a esses.
 - A mesma imagem só pode ser reenviada depois de 1 minuto.
 
-### Histórico (30/12/2026, ainda não publicado)
+### Histórico (no ar desde 30/12/2026, PR 38)
 
 Subaba com todos os envios, por mês e com busca, no mesmo modelo das outras abas da Produção (`docs/meteorologia-producao.md`).
 
