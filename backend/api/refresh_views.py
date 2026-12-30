@@ -28,10 +28,12 @@ esse uso (cada thread pega sua própria conexão de banco automaticamente).
 
 from __future__ import annotations
 
+import hmac
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from rest_framework.permissions import IsAuthenticated
+from django.conf import settings
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -130,6 +132,29 @@ class RefreshSirenesView(APIView):
             if idade < SIRENES_INTERVALO_MIN_S:
                 return Response({"ok": True, "pulado": True, "idade_s": idade})
         return Response({"ok": True, "pulado": False, "resultado": _rodar_sirenes()})
+
+
+class SirenesRelogioView(APIView):
+    """POST /api/sirenes/relogio/ — chamada de um agendador EXTERNO (header `X-Relogio-Chave`), porque a hospedagem compartilhada só aceita
+    cron de 15 em 15 min e a linha de 2 min é alterada sozinha (docs/relogio-externo-sirenes.md). A chave própria só serve para isto: o
+    ADMIN_TRIGGER_SECRET, que altera o banco, nunca vai para fora. Portal das sirenes fora do ar responde 200 com `ok: false`: o agendador
+    desliga a tarefa depois de muitas falhas seguidas, e o painel já avisa quando as sirenes passam de 5 min sem atualizar."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        from django.utils import timezone
+
+        esperada = getattr(settings, "SIRENES_RELOGIO_CHAVE", "")
+        recebida = request.headers.get("X-Relogio-Chave", "")
+        if not esperada or not hmac.compare_digest(recebida.encode(), esperada.encode()):
+            return Response({"detail": "Não autorizado."}, status=401)
+        inicio = timezone.now()
+        atualizou = sincronizar_sirenes_se_vencido() is not None
+        ultima = _ultima_sincronizacao_sirenes()
+        em_dia = ultima is not None and (ultima >= inicio or not atualizou and (inicio - ultima).total_seconds() < SIRENES_INTERVALO_MIN_S)
+        return Response({"ok": em_dia, "pulado": not atualizou and em_dia})
 
 
 class RefreshRedemetView(APIView):

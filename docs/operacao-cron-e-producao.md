@@ -255,6 +255,8 @@ quando o aviso do navegador (push) está ativado. Medido no navegador local: 0 r
   Escolhidos esses dois porque seus crons têm timeout longo (120 s e 280 s); o de Alerta Rio tem `-m 25` e não foi usado.
 * Segue valendo conferir o crontab de vez em quando (`fetchcron`, somente leitura) e o aviso vermelho do painel quando o status das sirenes passa de 5 min.
 
+* **30/12/2026:** a linha dedicada mudou outra vez, de `*/2` para cada 24 min, sem alteração registrada pelo projeto. As coletas de 5 min mantiveram as sirenes em dia. Causa provável: mínimo de 15 min da HostGator na hospedagem compartilhada. Alternativa em `relogio-externo-sirenes.md`.
+
 ## Leitura do SEIRHI/INEA de carona no cron de Niterói (24/12/2026)
 * **O que roda:** `ingestion/seirhi.py`, dentro de `ingest niteroi` (`0-59/5`, limite de 280 s). Lê praias e águas interiores a cada 3 h, ou 30 min depois de uma falha. Sem cron, senha ou migração novos; uma falha não derruba a ingestão de Niterói.
 * **Onde grava:** `balneabilidade-inea.json`, `aguas-interiores-inea.json` e `seirhi-estado.json`, na pasta pública do site (`SEIRHI_DIR` em `config/settings.py`).
