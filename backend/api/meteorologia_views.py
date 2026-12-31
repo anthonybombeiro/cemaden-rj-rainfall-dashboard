@@ -635,6 +635,8 @@ class PlantaoChecklistView(APIView):
                 data=data, codigo=codigo,
                 defaults={"feito_por": _usuario(request), "feito_em": timezone.now(), "observacao": str(dados.get("observacao") or "")[:300]},
             )
+            if codigo in plantao.NUMERADOS:
+                briefing.numerar_item(m)
             briefing.do_checklist(data, codigo, m)
             return Response({"codigo": codigo, "feito": {"por": m.feito_por, "em": _local(m.feito_em), "observacao": m.observacao, "numero": m.numero, "instagram_hora": m.instagram_hora}})
         ItemPlantao.objects.filter(data=data, codigo=codigo).delete()

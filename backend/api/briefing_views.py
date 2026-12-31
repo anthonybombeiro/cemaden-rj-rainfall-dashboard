@@ -31,6 +31,11 @@ def _periodo(dados) -> str:
     return p
 
 
+def _recusar_importado(p) -> None:
+    if p and p.texto_original:
+        raise ValueError("Este registro veio do Telegram e fica como saiu: não pode ser alterado no painel.")
+
+
 class _ProdutoView(APIView):
     """GET (registro do turno, sugestão e numeração) e POST (salva), iguais para os dois produtos."""
 
@@ -54,7 +59,7 @@ class _ProdutoView(APIView):
     def corpo(self, chave: dict, p, com_sugestao: bool = False) -> dict:
         codigo = self.codigo(chave)
         registro = p and {
-            "numero": p.numero, **self.campos(p), "enviado_em": _local(p.enviado_em), "enviado_por": p.enviado_por,
+            "numero": p.numero, "texto_original": p.texto_original, **self.campos(p), "enviado_em": _local(p.enviado_em), "enviado_por": p.enviado_por,
             "atualizado_por": p.atualizado_por, "atualizado_em": _local(p.atualizado_em),
         }
         item = None if p else ItemPlantao.objects.filter(data=chave["data"], codigo=codigo).first()
@@ -70,7 +75,8 @@ class _ProdutoView(APIView):
             chave = self.chave(request.query_params)
         except ValueError as e:
             return Response({"detail": str(e)}, status=400)
-        return Response(self.corpo(chave, self.modelo.objects.filter(**chave).first(), com_sugestao=True))
+        p = self.modelo.objects.filter(**chave).first()
+        return Response(self.corpo(chave, p, com_sugestao=not (p and p.texto_original)))
 
     def post(self, request):
         dados = request.data if isinstance(request.data, dict) else {}
@@ -86,6 +92,7 @@ class _ProdutoView(APIView):
         """Trava o registro: duas pessoas podem gravar partes diferentes do mesmo briefing ao mesmo tempo."""
         codigo = self.codigo(chave)
         p = self.modelo.objects.select_for_update().filter(**chave).first()
+        _recusar_importado(p)
         if not p:
             p = self.modelo(**chave, ano=briefing.ano_de(codigo, chave["data"]), criado_por=usuario)
             item = ItemPlantao.objects.filter(data=chave["data"], codigo=codigo).first()
@@ -217,6 +224,10 @@ class _EnvioMixin:
             p = self.modelo.objects.select_for_update().filter(**chave).first()
             if not p:
                 return Response({"detail": "Salve antes de marcar como enviado."}, status=404)
+            try:
+                _recusar_importado(p)
+            except ValueError as e:
+                return Response({"detail": str(e)}, status=400)
             if enviado and not p.numero:
                 return Response({"detail": "Digite o número antes de marcar como enviado."}, status=400)
             if enviado:

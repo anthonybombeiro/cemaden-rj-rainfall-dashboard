@@ -8,7 +8,10 @@ Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve soz
 
 * Horários fixos: **06 h** (vale até as 18 h) e **18 h** (vale até as 06 h). "Outro horário" abre um panorama com início e fim livres, de até 24 h.
 * **Cenário atual:** o momento e o que acabou de acontecer. De manhã, a madrugada; no resto do dia, as últimas 3 h. **Cenário futuro:** do início ao fim da validade.
-* Abre preenchido pelo painel; "Validar" grava com nome e hora. O briefing do mesmo horário copia o texto.
+* **Abre em branco** (pedido do usuário, 30/12/2026: a Meteorologia tinha de apagar valores de estações fora do padrão). Um quadro azul, à parte, traz a **sugestão pelas estações e pela previsão do dia**, com a estação e o município de onde veio cada valor.
+  * **Preencher o panorama** completa só os campos vazios, como no informativo. **Usar** leva um campo, mesmo que já tenha texto. **Desfazer** volta atrás. **Atualizar** lê as estações de novo.
+  * Depois de validado, o quadro abre recolhido.
+* "Validar" grava com nome e hora. O briefing do mesmo horário copia o texto **validado**. Sem validação, o briefing avisa e sai sem os cenários e sem a imagem da capa: a sugestão não vai para ele sozinha.
 
 | Campo sugerido | Fonte |
 |---|---|
@@ -21,7 +24,7 @@ Estrutura definida pelo usuário em 25/12/2026. É do meteorologista e serve soz
 | Chamada da capa | frase curta tirada da imagem do cenário futuro; com máxima de 37 °C ou mais, fala do calor |
 | Cenário futuro | previsão das REDECs e texto geral do dia em que a validade termina; mínima se virar a noite, senão a máxima |
 
-Os ventos do cenário atual são digitados.
+Os ventos do cenário atual são digitados. Sem nenhuma leitura de chuva no período, o painel não diz que não choveu: deixa o campo de fora da sugestão e avisa que falta.
 
 **Imagens do tempo (pedido do usuário em 25/12/2026):** cada cenário tem a imagem que melhor o representa, escolhida entre as 11 da previsão do painel. A do cenário futuro vai na capa do briefing. São desenhos vetoriais (`IconeTempo.tsx`), porque as originais têm 91 px; à noite, o sol vira lua.
 
@@ -52,13 +55,30 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 
 ## Número e checklist (briefing e tendência)
 
-* O número é o da equipe e quem digita é o técnico (decisão do usuário em 24/12/2026). O painel mostra o maior já usado no ano e avisa, sem impedir, se repetir.
+* **O painel gera o número (pedido do usuário em 30/12/2026; antes, o técnico digitava).** Conta a partir do último que saiu antes deste no mesmo ano e mostra de onde veio. "Corrigir" abre o campo; apagar o número e salvar volta ao gerado. Número repetido é avisado, sem impedir. O pedido foi para o briefing; a tendência segue igual por decisão nossa, a confirmar.
+* **O número só é gravado** ao salvar, marcar como enviado, enviar ao Telegram ou marcar o item no checklist. Até lá, é recalculado.
+* **Saída que não está no painel:** entra na conta (dois briefings por dia; tendência às segundas e quintas) e a tela diz qual falta. Nesse caso, o item marcado no checklist fica sem número, para a pessoa conferir.
+* **Briefing extra no mesmo turno** (como os nº 433 e 442/2026, à tarde) não entra na conta: o técnico corrige o número seguinte à mão.
+* **O painel não supõe o número**, e a pessoa digita, quando faltam mais de seis saídas no intervalo ou quando o número já foi usado em um produto mais novo. Todo ano recomeça do 1.
 * O briefing das 06 h pertence ao turno que começou na véspera; a data e o ano do número são os do dia em que ele sai.
 * A marca de enviado é a mesma do checklist, nos dois sentidos, e a linha do livro de ocorrências sai dela.
 
 ## Tendência
 
 Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. Dia sem texto não entra na mensagem, e a tela avisa.
+
+## Registros antigos, trazidos do Telegram (código no ar desde 30/12/2026; registros ainda não carregados em produção)
+
+* **Origem:** exportação do grupo de operações pelo Telegram Desktop (JSON), feita pelo usuário. O robô não lê mensagens antigas.
+* **Privacidade:** a exportação tem conversas da equipe e **não sai do computador de quem exportou**. O comando separa só os briefings e as tendências, sem remetente, e só esse arquivo limpo vai ao servidor (`core/data/telegram_produtos.json`, fora do repositório, apagado depois).
+* **O que fica guardado:** o texto como saiu (`texto_original`), o número, o turno e a hora da postagem. Nada é reescrito nem deduzido para os campos do painel, e os mapas não são refeitos.
+* **Na tela:** somente leitura, com "Importado do Telegram" e "Copiar texto". No Histórico desses dois produtos há escolha do ano, e a busca vai até o registro mais antigo, em todos os anos ou em um só. As marcas `*` e `_` do Telegram não aparecem na tela, mas vão no "Copiar texto".
+* **Data e período do briefing:** vêm do texto e são conferidos com a postagem. Se não baterem, vale a postagem, e o caso vai para o relatório de dúvidas. Na tendência, vale o turno da postagem.
+* **Repetições:** no mesmo turno vale a última versão. Briefing extra da tarde (nº 433 e 442/2026) e duas tendências no mesmo turno (28/02/2025) ficam juntos, em um só registro. Número usado em dois turnos diferentes fica nos dois, com aviso na tela.
+* **O que já está no painel não é tocado**, e o checklist e o livro não mudam. A importação pode ser repetida.
+* **Grupo da meteorologia (10):** muitas tendências só estão nele. O comando aceita mais de um arquivo: o primeiro (operações) é o principal, e dos outros entra só o número que falta, na última versão. O que existe só como arte é transcrito à mão e entra por `--extras`, com o aviso no próprio texto. A anotação interna para a arte, no fim de cinco delas (nº 50 a 54/2026), é retirada.
+* **Fora:** roteiros de vídeo, o briefing do simulado de sirenes e as tendências só para Petrópolis (02/2022).
+* **Uso:** `manage.py importar_telegram result.json` simula; `--json produtos.json` gera o arquivo limpo; `--gravar` grava. No servidor: `POST /api/admin/importar-telegram/` (superusuário; `{"dry_run": true}` só conta). Regras em `core/importacao_telegram.py`; testes em `api/test_importar_telegram.py`; migração `0066_texto_original_telegram`.
 
 ## Modelos
 
@@ -76,11 +96,9 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 * API: `/api/panoramas/`, `/api/briefings/`, `/api/briefings/<met|hidro|geo>/`, `/api/tendencias/` e `POST …/envio/` (`api/briefing_views.py`). Regras: `core/panorama.py` e `core/briefing.py`. O envio ao Telegram usa a rota comum (`api/telegram_views.py`). Testes: `api/test_briefing.py` e `api/test_telegram_destinos.py`.
 * Dias anteriores: barra de datas e Histórico, iguais aos das outras abas (`docs/meteorologia-producao.md`).
 * Banco: `core/0065_briefing_tendencia` (tabelas novas `PanoramaMeteorologico`, `Briefing` e `Tendencia`), depois de `0064_destinos_telegram`.
-* Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
+* Front: `lib/briefing.ts` (textos e ordem das folhas), `components/producao/{Panorama,SugestaoPanorama,Briefing,Tendencia}.tsx`; artes em `BriefingArte.tsx`, `MapaRiscoBriefing.tsx`, `TendenciaArte.tsx` e `Folhas.tsx`.
 
 ## Em aberto
 
-* Teste do usuário e autorização para publicar.
-* Aprovação da arte e do texto da tendência.
-* Ao publicar, registrar a tendência nº 104 no turno de 28/12/2026, para o painel mostrar o último número certo.
-* Numeração automática.
+* Carregar os 1.650 registros antigos em produção: falta o sim do usuário, depois do retorno sobre os repetidos.
+* Confirmar com o usuário se o número automático vale também para a tendência.

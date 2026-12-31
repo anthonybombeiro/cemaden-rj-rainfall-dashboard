@@ -221,8 +221,9 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
       ) : <Icone size={116} color="#fff" strokeWidth={1.5} style={{ position: "relative", flex: "none" }} />}
     </div>
   );
+  /** Sem panorama validado os campos vêm vazios: a folha não sai em branco. */
   const cenario = (nome: string, t: string, Icone: LucideIcon, tempo: string, dados: Dado[], texto: string) =>
-    pagina(nome, titulo(t, Icone, 52, tempo), <><Dados dados={dados} tema={tema} />{texto.trim() && <Texto>{texto.trim()}</Texto>}</>);
+    texto.trim() || dados.some((d) => d.valores.some((v) => v.texto.trim())) ? [pagina(nome, titulo(t, Icone, 52, tempo), <><Dados dados={dados} tema={tema} />{texto.trim() && <Texto>{texto.trim()}</Texto>}</>)] : [];
 
   const temperatura = c.futuro_temperatura.trim().match(/^(-?\d+(?:,\d+)?) ?°C\s*(.*)$/);
   // na capa, só o mais importante: muito alto e transbordo, depois os avisos, depois os riscos altos
@@ -273,13 +274,13 @@ export function folhasBriefing({ resposta, numero, textos, mapas }: Entrada): Fo
         </div>
       </div>
     ), null),
-    cenario("cenario-atual", "Cenário atual", Thermometer, c.atual_icone, [
+    ...cenario("cenario-atual", "Cenário atual", Thermometer, c.atual_icone, [
       { titulo: "Temperatura", Icone: Thermometer, valores: [{ texto: c.atual_temperatura, seta: seta(ext.atual) }] },
       { titulo: "Ventos", Icone: Wind, valores: [{ texto: c.atual_ventos }] },
       // como a equipe faz: de manhã, a chuva; à noite, a umidade
       periodo === "dia" ? { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.atual_chuvas }] } : { titulo: "Umidade", Icone: Droplets, valores: [{ texto: c.atual_umidade_max, seta: "sobe" }, { texto: c.atual_umidade_min, seta: "desce" }] },
     ], c.atual_texto),
-    cenario("cenario-futuro", "Cenário futuro", CloudRain, c.futuro_icone, [
+    ...cenario("cenario-futuro", "Cenário futuro", CloudRain, c.futuro_icone, [
       { titulo: "Temperatura", Icone: Thermometer, valores: [{ texto: c.futuro_temperatura, seta: seta(ext.futuro) }] },
       { titulo: "Ventos", Icone: Wind, valores: [{ texto: c.futuro_ventos }] },
       { titulo: "Chuvas", Icone: CloudRain, valores: [{ texto: c.futuro_chuvas }] },
