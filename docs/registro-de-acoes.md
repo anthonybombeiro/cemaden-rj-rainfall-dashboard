@@ -1667,3 +1667,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** 498 testes do servidor, tipos e build do site; no navegador, com dados fictícios e Telegram simulado: abrir, passar a sugestão, enviar e ver o resultado, no computador e no celular.
 - **Ajustes do usuário (22h04):** aba passa a se chamar "Condições observadas"; o vento forte entra no texto sugerido; o Histórico recebe as mensagens antigas (`core/importacao_resumos.py`).
 - **Aprovação:** por escrito, em 30/12, às 22h23: "pode publicar o PR 48 e carregar os resumos antigos".
+- **Publicação do PR 48 (31/12):** código do commit a553c82. Servidor conferido antes, igual à `main` 3ff3b42, fora dois testes. 01h11, migração `0067_resumo_observado`; 01h12, outros 12 arquivos do servidor; 01h20, site (214 arquivos, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
+- **Antigos:** 2.019 resumos importados, de 25/03/2021 a 30/12/2026; nova simulação deu 0 novos. O arquivo foi apagado do servidor às 01h13 e fica só no computador do usuário.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas abrem; API do resumo recusa quem não tem login; histórico desde março de 2021; registro de erros sem novidade. Destinos do resumo: 00 CEMADEN-RJ Operações e PainelIntegradoCemadenRJ. Nada foi enviado ao Telegram.
+- **Pendência:** primeiro envio real pela equipe.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr48` (`api/urls.py` primeiro) e site em `backup-pr48-site` (páginas por último). A tabela nova pode ficar no banco; os antigos têm `importado=True`.

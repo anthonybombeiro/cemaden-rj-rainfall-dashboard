@@ -52,5 +52,4 @@ Tirado de 2.011 mensagens do grupo 00 (04/2021 a 12/2026). Sem emoji, negrito, f
 
 ## Falta
 
-* Conferência do usuário e autorização para publicar; primeiro envio real.
-* Carregar as mensagens antigas em produção, junto com a publicação.
+* Primeiro envio real pela equipe. (No ar desde 31/12/2026, 01h20, com os 2.019 resumos antigos.)
