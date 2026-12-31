@@ -90,7 +90,7 @@ São 22, em `core/alertas_modelos.py`, editáveis na tela. Doze vêm de textos q
 
 ## 6. Para publicar
 
-Depende de autorização escrita do usuário e do PR 47. Aplicar a migração `0069`, conferir a chave dos contatos no servidor e rodar os dois comandos de importação, primeiro sem `--gravar`.
+Depende de autorização escrita do usuário (o PR 47 já está no ar). Aplicar a migração `0069`, conferir a chave dos contatos no servidor e rodar os dois comandos de importação, primeiro sem `--gravar`.
 
 ## Fontes
 

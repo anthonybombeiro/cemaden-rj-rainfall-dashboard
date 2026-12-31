@@ -1,6 +1,6 @@
 # Boletim extraordinário
 
-Situação: em teste, não publicado. Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0068_boletim_extraordinario`.
+Situação: no ar desde 31/12/2026 (PR 47). Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0068_boletim_extraordinario`.
 
 ## Regras pedidas pelo usuário (30/12/2026)
 
@@ -37,7 +37,7 @@ Seção sem conteúdo não sai no texto. Riscos, sirenes e alertas têm "Corrigi
 
 ## Boletins antigos
 
-`python manage.py importar_boletins arquivo.json` simula; com `--gravar`, grava. Pode repetir sem duplicar. Os arquivos ficam só no computador do usuário.
+`python manage.py importar_boletins arquivo.json` simula; com `--gravar`, grava. Pode repetir sem duplicar. No servidor: enviar o arquivo como `core/data/telegram_boletins.json`, chamar `POST /api/admin/importar-boletins/` (administrador; `{"dry_run": true}` simula) e apagar o arquivo. Os arquivos ficam só no computador do usuário.
 
 ## Onde trocar quando os registros próprios existirem
 
@@ -56,7 +56,7 @@ As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa
 
 ## Migração renumerada (31/12/2026)
 
-A migração nasceu como `0067_boletim_extraordinario` e virou `0068_boletim_extraordinario`, dependendo da `0067_resumo_observado`, publicada antes. Em produção nada muda: ela ainda não foi aplicada lá.
+A migração nasceu como `0067_boletim_extraordinario` e virou `0068_boletim_extraordinario`, dependendo da `0067_resumo_observado`, publicada antes. Em produção só existe a 0068, aplicada em 31/12/2026.
 
 No banco de **teste**, onde a antiga 0067 já foi aplicada, passar assim, com a API parada e uma cópia do banco feita. Nenhum boletim é apagado: só muda a lista de migrações aplicadas.
 

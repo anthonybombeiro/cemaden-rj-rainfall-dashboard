@@ -1,4 +1,7 @@
 import datetime as dt
+import json
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from django.test import override_settings
@@ -217,6 +220,19 @@ class BoletimTest(Base):
     def test_importar_de_novo_com_numero_em_texto_nao_duplica(self):
         item = {"numero": "3", "ano": "2026", "data": "2026-01-23", "hora": "21:00", "texto": "Boletim"}
         self.assertEqual([boletim.importar([item])["novos"], boletim.importar([item])["novos"]], [1, 0])
+
+    def test_importar_no_servidor_so_administrador_e_com_o_arquivo(self):
+        url = "/api/admin/importar-boletins/"
+        self.assertEqual(self.client.post(url, {}, format="json").status_code, 403)
+        chefe = criar_usuario("chefe", "admin", password="x")
+        chefe.is_superuser = True
+        chefe.save()
+        self.client.force_authenticate(chefe)
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(boletim, "ARQUIVO", Path(pasta) / "b.json"):
+            self.assertEqual(self.client.post(url, {}, format="json").status_code, 404)
+            boletim.ARQUIVO.write_text(json.dumps([{"numero": "3", "ano": 2026, "data": "2026-01-23", "hora": "21:00", "texto": "🔴 Boletim"}]), encoding="utf-8")
+            r = [self.client.post(url, corpo, format="json").data["novos"] for corpo in ({"dry_run": True}, {}, {})]
+        self.assertEqual((r, BoletimExtraordinario.objects.count()), ([1, 1, 0], 1))
 
     def test_so_a_meteorologia_grava(self):
         b = self.criar()

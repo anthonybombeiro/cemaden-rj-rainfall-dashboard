@@ -23,6 +23,7 @@ from .admin_views import (
     LimparBaldesDuplicadosSuperuserView,
     AuditoriaChuvaSuperuserView,
     ImportarInformativosSuperuserView,
+    ImportarBoletinsSuperuserView,
     ImportarResumosSuperuserView,
     ImportarTelegramSuperuserView,
     ImportarRecomendacoesSuperuserView,
@@ -46,6 +47,7 @@ from .monitoramento_views import (
 )
 from .dsat_imagery_views import DsatSateliteImageryView
 from .wpc_views import WpcCatalogoView
+from .cemaden_nacional_views import AlertasCemadenNacionalView, PrevisaoRiscoCemadenNacionalView
 from .redemet_imagery_views import RedemetRadarImageryView, RedemetRadarMosaicoView, RedemetSateliteImageryView
 from .floodhub_views import FloodHubEventosView, FloodHubValidacaoView, FloodHubView
 from .previsao_publica_views import PublicoPrevisaoView
@@ -117,6 +119,7 @@ urlpatterns = [
     path("admin/importar-recomendacoes/", ImportarRecomendacoesSuperuserView.as_view(), name="admin-importar-recomendacoes"),
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
     path("admin/importar-resumos/", ImportarResumosSuperuserView.as_view(), name="admin-importar-resumos"),
+    path("admin/importar-boletins/", ImportarBoletinsSuperuserView.as_view(), name="admin-importar-boletins"),
     path("admin/importar-telegram/", ImportarTelegramSuperuserView.as_view(), name="admin-importar-telegram"),
     path("admin/importar-avisos-meteorologicos/", ImportarAvisosMeteorologicosSuperuserView.as_view(), name="admin-importar-avisos-meteorologicos"),
     path("admin/limpar-baldes-duplicados/", LimparBaldesDuplicadosSuperuserView.as_view(), name="admin-limpar-baldes-duplicados"),
@@ -215,6 +218,8 @@ urlpatterns = [
     path("plantao/pendencias/<int:pk>/<str:acao>/", PendenciaTecnicaAcaoView.as_view(), name="plantao-pendencias-acao"),
     path("plantao/livro/enviar/", PlantaoLivroEnviarView.as_view(), name="plantao-livro-enviar"),
     path("sondagem/numerica/", SondagemNumericaView.as_view(), name="sondagem-numerica"),
+    path("cemaden-nacional/alertas/", AlertasCemadenNacionalView.as_view(), name="cemaden-nacional-alertas"),
+    path("cemaden-nacional/previsao/", PrevisaoRiscoCemadenNacionalView.as_view(), name="cemaden-nacional-previsao"),
     path("floodhub/", FloodHubView.as_view(), name="floodhub"),
     path("floodhub/eventos/", FloodHubEventosView.as_view(), name="floodhub-eventos"),
     path("floodhub/validacao/", FloodHubValidacaoView.as_view(), name="floodhub-validacao"),
