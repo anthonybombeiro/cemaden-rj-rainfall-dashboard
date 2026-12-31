@@ -19,6 +19,7 @@ const CARREGAR = {
   briefing: () => import("@/components/producao/Briefing"),
   tendencia: () => import("@/components/producao/Tendencia"),
   acumulados: () => import("@/components/producao/Acumulados"),
+  resumo: () => import("@/components/producao/Resumo0630"),
   aviso: () => import("@/components/producao/Aviso"),
   livro: () => import("@/components/producao/Livro"),
 };
@@ -28,6 +29,7 @@ const Panorama = tela(CARREGAR.panorama);
 const Briefing = tela(CARREGAR.briefing);
 const Tendencia = tela(CARREGAR.tendencia);
 const Acumulados = tela(CARREGAR.acumulados);
+const Resumo0630 = tela(CARREGAR.resumo);
 const Aviso = tela(CARREGAR.aviso);
 const Livro = tela(CARREGAR.livro);
 const SUBS: { key: SubMet; rotulo: string }[] = [
@@ -37,6 +39,7 @@ const SUBS: { key: SubMet; rotulo: string }[] = [
   { key: "briefing", rotulo: "Briefing" },
   { key: "tendencia", rotulo: "Tendência" },
   { key: "acumulados", rotulo: "Acumulados" },
+  { key: "resumo", rotulo: "Resumo 06h30" },
   { key: "aviso", rotulo: "Aviso" },
   { key: "livro", rotulo: "Livro de ocorrências" },
   ...(EXPERIMENTAL ? [{ key: "suporte" as SubMet, rotulo: "Suporte" }] : []),
@@ -65,6 +68,7 @@ export default function MetProducao() {
         {sub === "briefing" && <Briefing origem={origem} onAbrir={abrir} />}
         {sub === "tendencia" && <Tendencia origem={origem} />}
         {sub === "acumulados" && <Acumulados />}
+        {sub === "resumo" && <Resumo0630 origem={origem} />}
         {sub === "aviso" && <Aviso />}
         {sub === "livro" && <Livro />}
         {sub === "suporte" && SuporteMeteorologia && (

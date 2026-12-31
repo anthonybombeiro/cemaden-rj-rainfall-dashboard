@@ -5,6 +5,7 @@ from .historico_producao import HistoricoProducaoView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
+from .resumo_observado_views import ResumoObservadoEnvioView, ResumoObservadoView
 from .telegram_views import TelegramDestinosView, TelegramDestinoView, TelegramEncontrarView, TelegramEnvioAcaoView, TelegramEnvioImagemView, TelegramEnviosView, TelegramTiposView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
 from .nota_hidrologica_views import NotaHidrologicaRascunhoView, NotasHidrologicasView
@@ -183,6 +184,8 @@ urlpatterns = [
     path("briefings/hidro/", BriefingParteView.as_view(area="hidro"), name="briefings-hidro"),
     path("briefings/geo/", BriefingParteView.as_view(area="geo"), name="briefings-geo"),
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
+    path("resumo-observado/", ResumoObservadoView.as_view(), name="resumo-observado"),
+    path("resumo-observado/envio/", ResumoObservadoEnvioView.as_view(), name="resumo-observado-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
