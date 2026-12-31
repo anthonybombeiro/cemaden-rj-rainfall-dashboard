@@ -15,6 +15,7 @@ Entrega dos itens 1 a 8 pedidos em 03/11/2026 a partir do levantamento de protoc
 | 7 | Livro de ocorrências e passagem de plantão | Produção → Meteorologia → Livro de ocorrências | publicado; versão em duas seções no ar desde 28/12/2026 |
 | 8 | Checklist do plantão 07 h → 07 h, compartilhado | Produção → Meteorologia → Plantão | publicado |
 | 9 | Panorama meteorológico, briefing e tendência | Produção → Meteorologia → Panorama, Briefing e Tendência | no ar desde 29/12/2026 (ver `docs/briefing-e-tendencia.md`) |
+| 10 | Resumo das condições observadas, das 06h30 | Produção → Meteorologia → Condições observadas | no ar desde 31/12/2026 (ver `docs/resumo-das-06h30.md`) |
 
 Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrás da variável `NEXT_PUBLIC_MET_EXPERIMENTAL=1` (definida apenas no `frontend-local` do `.claude/launch.json`). Sem ela, o build de produção nem inclui o código (import condicional com `lazy`).
 
@@ -73,7 +74,7 @@ Migrações do livro em duas seções (PR 13, aplicadas em produção em 28/12/2
 * `0054_item_plantao_numero` e `0055_item_plantao_instagram`: `numero` e `instagram_hora` em `ItemPlantao`.
 * `0056_pendencia_tecnica`: tabela `PendenciaTecnica`.
 
-Migração `core/0067_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Ainda não aplicada em produção.
+Migração `core/0068_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Ainda não aplicada em produção.
 
 ## Testes
 

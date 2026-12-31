@@ -16,7 +16,7 @@ def desfazer(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0067_boletim_extraordinario"),
+        ("core", "0068_boletim_extraordinario"),
     ]
 
     operations = [

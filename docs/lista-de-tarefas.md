@@ -28,8 +28,8 @@ Pedido do usuário em 24/12/2026. Panorama, briefing e tendência publicados em 
 
 ### 4. O que a equipe ainda faz só pelo Telegram
 Levantamento de 30/12/2026 nos grupos 00 e 10. Lista completa: `docs/historico-telegram/o-que-falta-no-painel.md`.
-* Maiores faltas: registro dos alertas por SMS e Cell Broadcast com o texto, mensagens de sirene prontas, boletim extraordinário e resumo das 06h30.
-* Boletim extraordinário: feito em 30/12/2026, em teste e não publicado (`docs/boletim-extraordinario.md`). Faltam a conferência do usuário e a ligação com os registros próprios de sirenes e alertas.
+* Maiores faltas: registro dos alertas por SMS e Cell Broadcast com o texto, mensagens de sirene prontas, boletim extraordinário e resumo das 06h30 (no ar desde 31/12/2026: `resumo-das-06h30.md`).
+* Boletim extraordinário: feito em 30/12/2026, em teste e não publicado (`docs/boletim-extraordinario.md`). Faltam a autorização para publicar e a ligação com os registros próprios de sirenes e alertas.
 * Nos demais, o usuário escolhe por qual começar.
 
 ## Pendências de outras entregas

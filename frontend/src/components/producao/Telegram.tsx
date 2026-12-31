@@ -35,7 +35,7 @@ export default function Telegram() {
             <button key={k} type="button" data-ativo={aba === k} onClick={() => setAba(k)} className={`rounded-full px-3 py-1.5 font-medium ${aba === k ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>{r}</button>
           ))}
       </BarraDeslizante>
-      {aba === "destinos" ? <Destinos /> : aba === "historico" ? <Historico tipo="telegram" dica="Tocar em um envio abre a primeira imagem." onAbrir={(i) => i.ref.id && window.open(urlImagemEnvio(i.ref.id, 0), "_blank", "noopener")} /> : <Envios />}
+      {aba === "destinos" ? <Destinos /> : aba === "historico" ? <Historico tipo="telegram" dica="Tocar em um envio abre a primeira imagem, quando há." onAbrir={(i) => i.ref.id && window.open(urlImagemEnvio(i.ref.id, 0), "_blank", "noopener")} /> : <Envios />}
     </div>
   );
 }
@@ -91,10 +91,12 @@ function Cartao({ d, tipos, onMudou }: { d: Difusao; tipos: Tipos; onMudou: () =
   };
   return (
     <article className="flex gap-3 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
-      {d.imagens > 0 && <a href={urlImagemEnvio(d.id, 0)} target="_blank" rel="noreferrer" className="shrink-0" title="Abrir a imagem">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={urlImagemEnvio(d.id, 0)} alt={`Imagem enviada: ${d.titulo}`} crossOrigin="use-credentials" loading="lazy" className="h-32 w-24 rounded border border-gray-200 bg-gray-50 object-contain" />
-      </a>}
+      {d.imagens > 0 && (
+        <a href={urlImagemEnvio(d.id, 0)} target="_blank" rel="noreferrer" className="shrink-0" title="Abrir a imagem">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={urlImagemEnvio(d.id, 0)} alt={`Imagem enviada: ${d.titulo}`} crossOrigin="use-credentials" loading="lazy" className="h-32 w-24 rounded border border-gray-200 bg-gray-50 object-contain" />
+        </a>
+      )}
       <div className="min-w-0 flex-1 space-y-1.5 text-xs">
         <p className="flex flex-wrap items-center gap-2"><b className="text-sm">{d.titulo}</b><span className={`rounded px-1.5 py-0.5 font-medium ${ESTADO[d.estado].cor}`}>{ESTADO[d.estado].rotulo}</span></p>
         <p className="text-gray-600">{d.rotulo}{d.imagens > 1 ? ` · ${d.imagens} imagens` : ""} · {fmtDataHora(d.criado_em)} por {d.criado_por}</p>

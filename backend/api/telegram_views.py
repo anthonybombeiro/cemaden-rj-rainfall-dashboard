@@ -90,7 +90,7 @@ class TelegramEnviosView(APIView):
     def post(self, request):
         d = request.data
         tipo = str(d.get("tipo") or "")
-        if tipo not in difusao.TIPOS or tipo == "informativo":  # o informativo tem a própria ação, que registra o envio
+        if tipo not in difusao.TIPOS or tipo in ("informativo", "resumo"):  # têm a própria ação, que registra o envio
             return _erro("Tipo de mensagem inválido.")
         if not pm.pode(request, difusao.TIPOS[tipo].area):
             return _erro("O seu tipo de acesso não permite enviar esta mensagem.", 403)

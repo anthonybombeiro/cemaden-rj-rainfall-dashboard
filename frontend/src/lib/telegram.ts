@@ -7,7 +7,7 @@ import { usePermissoes } from "@/lib/permissoes";
 /** Telegram do painel (backend: core/difusao.py e api/telegram_views.py): que tipo de mensagem vai para quais grupos, com ou sem revisão da direção. */
 export type TipoTelegram =
   | "informativo" | "previsao" | "radar" | "chuva" | "vento" | "sirenes" | "rios" | "nivel" | "recomendacao" | "risco" | "graficos"
-  | "aviso" | "tendencia" | "briefing" | "boletim" | "acumulados";
+  | "aviso" | "tendencia" | "briefing" | "boletim" | "acumulados" | "resumo";
 export type Etapa = "revisao" | "divulgacao";
 export type Alvo = { id: number; nome: string };
 export type InfoTipo = { tipo: TipoTelegram; rotulo: string; exige_revisao: boolean; pode: boolean; revisao: Alvo[]; divulgacao: Alvo[] };
