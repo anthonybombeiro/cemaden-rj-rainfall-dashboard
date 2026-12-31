@@ -132,6 +132,19 @@ class ConsultaTest(Base):
                          [("aviso", "Barra Mansa", 1, False), ("desligar", "Duque de Caxias", 1, True), ("mobilizacao", "Duque de Caxias", 2, True)])
         self.assertEqual(self.client.get(self.URL + "&tipo=aviso").data["totais"], {"aviso": {"ocorrencias": 1, "comandos": 1}})
 
+    def test_sirene_que_volta_ao_ar_ainda_mobilizada_nao_e_toque_novo(self):
+        """Casos reais de 15/12/2026: o painel reabriu o evento de sirene que continuava mobilizada."""
+        self.acao(self.x, "mobilizacao", h(16, 15, 12))
+        self.evento(self.x, 1, h(16, 58, 4))
+        self.acao(self.x, "espera", h(17, 11, 21))
+        self.acao(self.y, "mobilizacao", h(18, 2, 44))
+        self.evento(self.y, 1, h(18, 34, 49))
+        self.evento(self.y, 1, h(19, 3, 56))
+        self.acao(self.y, "retorno", h(21, 34, 29))
+        self.evento(self.x, 1, h(20))  # depois de parada, sem comando no log: toque que só o painel viu
+        d = self.client.get(self.URL + "&tipo=mobilizacao").data
+        self.assertEqual([(o["inicio"], o["exata"]) for o in d["ocorrencias"]], [(h(20), False), (h(18, 2, 44), True), (h(16, 15, 12), True)])
+
     def test_teste_longo_e_um_so_e_termina_quando_a_ultima_para(self):
         self.acao(self.x, "teste", h(8, 29))
         self.acao(self.x, "espera", h(8, 31))

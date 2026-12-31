@@ -47,11 +47,13 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
     campos = ("station_id", "station__name", "station__municipality")
     lista, vistos = [], {}
     anterior: dict[int, str] = {}  # último comando de cada sirene
+    linha_do_tempo: dict[int, list] = {}
     aberta: dict[int, int] = {}  # posição na lista do último comando de cada sirene
     # o log começa um dia antes de `ini`: para saber o que veio antes de cada "Em Espera." e reconhecer o evento que o painel leu com atraso
     log = AcaoSirene.objects.filter(instante__gt=ini - dt.timedelta(days=1), instante__lte=fim + FOLGA).order_by("instante", "id")
     for sid, nome, municipio, tipo, em in log.values_list(*campos, "tipo", "instante"):
         antes, anterior[sid] = anterior.get(sid), tipo
+        linha_do_tempo.setdefault(sid, []).append((em, tipo))
         if tipo == _T.ESPERA:
             if sid in aberta and em <= fim:
                 lista[aberta[sid]] = lista[aberta[sid]]._replace(parou=em)
@@ -68,7 +70,10 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
     eventos = AlertEvent.objects.filter(rule__name=REGRA, triggered_at__gte=ini, triggered_at__lte=fim)
     for sid, nome, municipio, valor, em in eventos.values_list(*campos, "value", "triggered_at"):
         tipo = tipos.get(int(valor), OUTRO)
-        if not any(em - ATRASO <= x <= em + FOLGA for x in vistos.get((sid, tipo), [])):
+        ultimo = next((t for x, t in reversed(linha_do_tempo.get(sid, [])) if x <= em + FOLGA), None)
+        # o painel leu com atraso, ou a sirene saiu do ar e voltou ainda no mesmo estado: não é comando novo
+        repetido = ultimo == tipo or any(em - ATRASO <= x <= em + FOLGA for x in vistos.get((sid, tipo), []))
+        if not repetido:
             lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em, False))
     return sorted(lista, key=lambda a: (a.em, a.municipio, a.sirene))
 

@@ -1706,5 +1706,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Decisões nossas, a confirmar:** título "SIRENES - RETORNO À NORMALIDADE"; texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
 - **Onde:** `core/sirenes.py`, `api/sirenes_views.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0070_acao_sirene`; no site, `MensagensSirene.tsx` e `lib/acionamentosSirene.ts`. Depende do PR 47.
 - **Verificado:** testes do servidor, tipos e build do site; telas no computador e no celular, com dados fictícios. O formato do log foi conferido em quatro dias reais.
-- **Não verificado:** leitura do log pelo código no portal real e envio real ao Telegram.
+- **Conferido com dados reais, no computador do usuário:** 264 comandos de 15/12 e 205 de 24 a 31/12 lidos do portal, sem repetição; em 27/12, Barra Mansa, 10 sirenes às 15h42 no log e 15h45 na mensagem do grupo. A conferência achou três mobilizações falsas (sirene que saiu do ar e voltou ainda mobilizada), corrigidas e com teste.
+- **Não verificado:** envio real ao Telegram.
 - **Pendências:** instalar no painel de teste, conferência do usuário e autorização para publicar.
