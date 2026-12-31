@@ -1681,4 +1681,5 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor (6 novos) e build do site; no navegador, em 1280 e 412 px, com dados reais de INPE (tempestade de 27/12, 18h10), RINDAT e NOAA, e dados fictícios da REDEMET. A posição da imagem do INPE bateu com o arquivo original do satélite.
 - **Não verificado:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado; painel com login e dados de produção.
 - **Imagens:** `docs/modelo-raios-31-12/`. Detalhes: `raios.md`.
+- **Painel de teste (31/12, 1h59):** instalado por merge, com cópia do banco antes e as mesmas contagens em todas as tabelas depois. Às 6h04, RINDAT e INPE mostravam raios reais em MS e PR, nas mesmas áreas; a NOAA carregou 12 quadros, sem raios na área que ela cobre (RJ e arredores). A REDEMET não funciona ali: falta a chave, e a API do teste ainda não foi religada com a rota nova.
 - **Pendências:** avaliação do usuário, pedido de autorização à RINDAT, consulta ao CPTEC sobre a licença e publicação.
