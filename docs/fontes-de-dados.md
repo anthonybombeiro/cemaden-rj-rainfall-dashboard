@@ -677,12 +677,22 @@ acessível com o login de serviço.
 |---|---|---|---|---|
 | 0 e 4 | Normal / Retorno à normalidade | normal | 0 | código do portal |
 | 1 | Mobilização | mobilização | 68 | 32 de 35 linhas de "sirenes mobilizadas" |
-| 2 | Desmobilização | outro | 28 | usuário; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
+| 2 | Retorno à normalidade | outro | 28 | usuário e log do portal; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
 | 3 | Aviso de simulado | teste | 122 | as 4 mensagens de aviso de simulado, com a quantidade exata |
 | 5 | Teste de manutenção | teste | 1.110 | 82 de 139 linhas de início de teste; só das 8h às 18h |
 | 6 | Aviso de chuva | aviso | 2.090 | 131 de 139 linhas de aviso de chuva |
 | 8 | Teste de Angra dos Reis | teste | 75 | usuário; só aparece em Angra, sem mensagem no grupo |
 
+- **Termo:** "retorno à normalidade" é o nome atual da antiga
+  "desmobilização" (Protocolo SRAAS 2026/2027, seção 4.5). "Desligar" é outra
+  ação: só tira o som, sem mensagem.
+- **Log das Ações do portal:** conferido em 15/12/2026, só leitura. 117 pares
+  com os códigos 1, 2, 5 e 6, sem contradição; atraso mediano da leitura do
+  painel de 22 a 80 segundos, máximo de cerca de 2 minutos. O painel não
+  registrou 16 dos 25 testes de manutenção nem 1 aviso de chuva do dia,
+  provavelmente toques que acabaram entre duas leituras. Angra dos Reis não
+  aparece nesse log.
+- **Código 4:** no portal, o estado depois de cada toque é "Em Espera".
 - **Código 2 não pode ir para a categoria "normal":** o sync ignora os
   códigos normais e deixaria de registrar esse toque.
 - **Simulado geral:** em 14/11/2026 as sirenes passaram também pelos códigos
