@@ -205,12 +205,12 @@ def importar(itens: list[dict], dry_run: bool = False) -> dict:
     for i in itens:
         # postagem: é a única hora que todos têm (o texto traz a sua, às vezes com erro)
         quando = timezone.make_aware(dt.datetime.fromisoformat(f"{i['data']}T{i['hora']}"))
-        numero = i.get("numero") or None
+        numero = int(i.get("numero") or 0) or None  # o arquivo traz o número como texto
         if (numero, quando) in existentes or not str(i["texto"]).strip():
             continue
         existentes.add((numero, quando))
         novos.append(BoletimExtraordinario(
-            numero=numero, ano=i.get("ano") or quando.year, data=quando.date(), referencia=quando, texto_original=i["texto"], enviado_em=quando,
+            numero=numero, ano=int(i.get("ano") or quando.year), data=quando.date(), referencia=quando, texto_original=i["texto"], enviado_em=quando,
             enviado_por="Grupo do Telegram", criado_por="Grupo do Telegram", atualizado_por="Grupo do Telegram",
         ))
     if not dry_run:

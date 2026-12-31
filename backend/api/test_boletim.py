@@ -212,6 +212,10 @@ class BoletimTest(Base):
         self.assertEqual(self.mudar({"id": antigo.id}, numero=1).status_code, 400)
         self.assertNotIn("secoes", self.client.get(f"{URL}{antigo.id}/").data)
 
+    def test_importar_de_novo_com_numero_em_texto_nao_duplica(self):
+        item = {"numero": "3", "ano": "2026", "data": "2026-01-23", "hora": "21:00", "texto": "Boletim"}
+        self.assertEqual([boletim.importar([item])["novos"], boletim.importar([item])["novos"]], [1, 0])
+
     def test_so_a_meteorologia_grava(self):
         b = self.criar()
         self.client.force_authenticate(criar_usuario("hidrologo", "hidro", password="x"))
