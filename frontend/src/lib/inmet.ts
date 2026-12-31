@@ -114,7 +114,9 @@ export async function fetchAvisosInmetRJ(): Promise<AvisoInmet[]> {
       previsto,
     };
   };
-  return [...d.hoje.map((a) => conv(a, false)), ...d.futuro.map((a) => conv(a, true))].filter((a): a is AvisoInmet => a !== null);
+  const avisos = [...d.hoje.map((a) => conv(a, false)), ...d.futuro.map((a) => conv(a, true))].filter((a): a is AvisoInmet => a !== null);
+  // Aviso de vários dias vem nas duas listas do INMET com o mesmo número: fica uma vez só, o de hoje.
+  return avisos.filter((a, i) => avisos.findIndex((b) => b.id_aviso === a.id_aviso) === i);
 }
 
 // ---------------------------------------------------------------- VIME (COSMO)
