@@ -13,6 +13,7 @@ from core import importacao_informativos as planilha
 from core import importacao_textos_informativos as imp
 from core.models import InformativoMeteorologico
 from scripts import separar_textos_informativos as sep
+from scripts.comparar_informativos import comparar
 
 TEXTO = "CEMADEN-RJ\nINFORMATIVO METEOROLÓGICO n°{n}/2022\n📅 Data: 01/02/2022\n\nCENÁRIO ATUAL\n🌧 Núcleos de chuva fraca."
 PENDENTE = {"ano": 2022, "numero": 14, "linhas": [{"regiao": "NORTE", "chuva_prevista": "fraca", "vento_previsto": "", "sms_enviado": False}], "datas_texto": [], "horas": []}
@@ -133,3 +134,35 @@ class SepararTextosTest(TestCase):
     def test_texto_com_telefone_fica_de_fora(self):
         itens, duvidas = self.rodar({1: hora(2, 1, 10)}, msg(1, hora(2, 1, 10), corpo=" Ligue (21) 90000-0000."))
         self.assertEqual((itens, list(duvidas)), ({}, [1]))
+
+
+class CompararTest(TestCase):
+    """A comparação com o que está salvo, feita antes da carga."""
+
+    def linha(self, previsao, salvas, texto="", quando=None):
+        q = hora(2, 1, 10).isoformat()
+        p = {"ano": 2022, "numero": 1, "importado": True, "estado": "enviado", "emitido_em": q, "texto": texto, "regioes": [{"regiao": r, "chuva_prevista": c} for r, c in salvas.items()]}
+        x = {"ano": 2022, "numero": 1, "situacao": "texto", "quando": (quando or hora(2, 1, 10)).isoformat(), "texto": f"INFORMATIVO\n\nPREVISÃO PARA AS PRÓXIMAS 06 HORAS\n{previsao}"}
+        return comparar([p], [x])[0]
+
+    def test_regioes_e_chuva(self):
+        salvas = {"NORTE": "moderada_forte", "SERRANA I": "fraca", "SERRANA II": "fraca"}
+        certo = "⛈️ Pancadas de chuva moderada a forte, com raios, na região Norte.\n🌧 Chuva fraca nas regiões Serrana I e II."
+        self.assertEqual(self.linha(certo, salvas)["regioes"], "iguais")
+        r = self.linha(certo, {**salvas, "CAPITAL": "fraca"})
+        self.assertEqual((r["regioes"], r["detalhe"]), ("regiões diferentes", "Capital: painel fraca, texto não consta"))
+        r = self.linha(certo, {**salvas, "NORTE": "moderada_ocasion_forte"})
+        self.assertEqual((r["regioes"], r["detalhe"]), ("chuva prevista diferente", "Norte: painel moderada a ocasionalmente forte, texto moderada a forte"))
+        self.assertEqual(self.linha("Permanece a condição anterior.", salvas)["regioes"], "texto fora do modelo: conferir à mão")
+
+    def test_texto_salvo_e_data(self):
+        self.assertIn("receberia", self.linha("Chuva fraca na região Norte.", {})["texto"])
+        self.assertIn("DIFERENTE", self.linha("Chuva fraca na região Norte.", {}, texto="outro texto")["texto"])
+        self.assertIn("→ 05/03/2022 10:00", self.linha("Chuva fraca na região Norte.", {}, quando=hora(3, 5, 10))["data"])
+
+    def test_carga_nao_troca_anotacao_da_equipe(self):
+        planilha.gravar({(2022, 1): {"quando": hora(2, 1, 10), "linhas": []}})
+        InformativoMeteorologico.objects.update(observacao="Conferido pela equipe")
+        imp.importar([item(1, "texto", hora(2, 1, 10))])
+        i = InformativoMeteorologico.objects.get()
+        self.assertEqual((i.observacao, i.texto), ("Conferido pela equipe", TEXTO.format(n=1)))

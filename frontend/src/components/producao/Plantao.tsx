@@ -10,7 +10,7 @@ import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem, plantaoAtual } from "@/lib/producaoMet";
 import { usePode } from "@/lib/permissoes";
 
-export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "aviso" | "livro" | "suporte";
+export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "resumo" | "aviso" | "livro" | "suporte";
 /** Turno e item do checklist de onde a tela foi aberta. */
 export type OrigemChecklist = { data: string; codigo: string };
 
@@ -64,7 +64,7 @@ export default function Plantao({ onAbrir }: { onAbrir?: (sub: SubMet, origem?: 
       setErro(e instanceof Error ? e.message : "Falha ao gravar.");
     }
   };
-  const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", briefing_noite: "briefing", briefing_dia: "briefing", tendencia: "tendencia", passagem: "livro" };
+  const atalho: Record<string, SubMet> = { acumulados_criar: "acumulados", acumulados_enviar: "acumulados", briefing_noite: "briefing", briefing_dia: "briefing", tendencia: "tendencia", resumo_plantao: "resumo", passagem: "livro" };
   const feitos = dados?.itens.filter((i) => i.feito).length ?? 0;
   const atual = plantaoAtual();
   const irPara = (dia: string | undefined) => {

@@ -50,7 +50,9 @@ def _aplicar(i: InformativoMeteorologico, item: dict, agora: dt.datetime) -> Non
     if s == "data_corrigida":
         detalhe = f"data era {_hora(i.emitido_em)}; {detalhe}"
         i.emitido_em = i.enviado_em = quando
-    i.texto, i.observacao = item["texto"], OBSERVACAO[s]
+    i.texto = item["texto"]
+    if not i.observacao or i.observacao.startswith("Importado da planilha"):  # anotação da equipe não é trocada
+        i.observacao = OBSERVACAO[s]
     i.historico = [*(i.historico or []), {"em": agora.isoformat(), "por": ORIGEM, "acao": s, "detalhe": detalhe}]
     i.save()
 

@@ -25,6 +25,7 @@ backend/cache_arquivo/
 
 # Briefings e tendências vindos do Telegram: o arquivo só existe durante a importação
 backend/core/data/telegram_produtos.json
+backend/core/data/telegram_resumos.json
 backend/core/data/informativos_textos.json
 importacao_telegram_duvidas.csv
 

@@ -1,7 +1,7 @@
 """`GET /api/producao/historico/?tipo=&mes=AAAA-MM&busca=`: a mesma lista para todas as abas de Produção → Meteorologia e para o Telegram.
 
-Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings e nas
-tendências, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
+Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings, nas
+tendências e nas condições observadas, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
 limita a busca a um ano. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 
 from api.meteorologia_views import _local
 from core import briefing, difusao, plantao
-from core.models import AvisoMeteorologico, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, Tendencia
+from core.models import AvisoMeteorologico, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, ResumoObservado, Tendencia
 
 MAXIMO = 100
 TRECHO = 180
@@ -120,6 +120,21 @@ def _panoramas(ini, fim) -> list[dict]:
     return out
 
 
+def _resumos(ini, fim) -> list[dict]:
+    um = dt.timedelta(days=1)  # o resumo sai na manhã seguinte ao começo do turno
+    out, tem = [], set()
+    for r in ResumoObservado.objects.filter(data__gte=ini - um, data__lt=fim - um):
+        tem.add(r.data)
+        out.append(_item(
+            str(r.data), r.data + um, "Resumo das condições observadas", *(("Importado do Telegram", "neutro") if r.importado else ("Enviado", "ok") if r.enviado_em else ("Salvo, sem envio", "pendente")),
+            r.enviado_por or r.atualizado_por, r.enviado_em or r.atualizado_em, r.texto, {"data": (r.data + um).isoformat()}, [r.texto_enviado],
+        ))
+    for m in ItemPlantao.objects.filter(data__gte=ini - um, data__lt=fim - um, codigo="resumo_plantao"):
+        if m.data not in tem:
+            out.append(_item(str(m.data), m.data + um, "Resumo das condições observadas", "Só no checklist", "neutro", m.feito_por, m.feito_em, "Feito fora do painel: só há a hora do checklist.", {"data": (m.data + um).isoformat()}))
+    return sorted(out, key=lambda x: x["dia"], reverse=True)
+
+
 def _plantoes(ini, fim) -> list[dict]:
     dias: dict[dt.date, list[ItemPlantao]] = {}
     for m in ItemPlantao.objects.filter(data__gte=ini, data__lt=fim).order_by("feito_em"):
@@ -185,18 +200,19 @@ def _envios(ini, fim) -> list[dict]:
         tipo = difusao.TIPOS.get(d.tipo)
         out.append(_item(
             str(d.pk), timezone.localdate(d.criado_em), d.titulo, "Enviado" if d.estado == "divulgado" else d.get_estado_display(), cores[d.estado], d.criado_por, d.criado_em,
-            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}", {"id": d.pk}, [d.legenda],
+            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}",
+            {"id": d.pk} if d.imagens else {}, [d.legenda],
         ))
     return out
 
 
 TIPOS = {
     "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
-    "telegram": _envios,
+    "telegram": _envios, "resumo": _resumos,
 }
 
 
-ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia}  # têm registros de anos anteriores: a busca vai até o começo
+ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia, "resumo": ResumoObservado}  # têm registros de anos anteriores: a busca vai até o começo
 
 
 def _mes_seguinte(d: dt.date) -> dt.date:
