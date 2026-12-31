@@ -47,6 +47,7 @@ Pedido do usuário (31/12, 3h37): o alerta só aparecia na aprovação; faltava 
 - **Compartilhar:** imagem e texto. Não tem Enviar ao Telegram, porque o alerta passa antes pela revisão em Produção → Telegram.
 - **De onde vem:** `GET /api/ressaca/` (com login), a mesma avaliação do robô, guardada por 1 h no cache em arquivo. Funciona com o robô desligado, não
   grava alerta e não envia nada. Se o Open-Meteo não responder, a tela avisa.
+- **Marinha sem leitura recente:** se o último aviso guardado tem mais de 3 dias, a tela não diz "nenhum em vigor"; pede para conferir no site da Marinha.
 
 ## De onde vêm os limites
 - **2,5 m:** valor da Marinha para aviso de ressaca, quando a onda chega à costa (NORMAM-701), conforme citado em dissertação do IAG/USP

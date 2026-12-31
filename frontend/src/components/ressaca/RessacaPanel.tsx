@@ -97,7 +97,9 @@ export default function RessacaPanel() {
   if (!d) return erro ? <p role="alert" className="text-sm text-red-700">{erro} <button type="button" onClick={() => void carregar()} className="underline">Tentar de novo</button></p> : <p className="text-sm text-gray-500">Consultando a previsão de ondas…</p>;
   const r = resumo(d.municipios);
   const destaque = ordenados.filter((m) => ["alto", "atencao"].includes(categoria(m)));
-  const marinha = d.marinha.length ? `Marinha: ${d.marinha.join("; ")}.` : "Marinha: nenhum aviso de ressaca em vigor no painel.";
+  // sem aviso novo guardado há mais de 3 dias, "nenhum em vigor" pode ser só leitura parada
+  const marinhaIncerta = !d.marinha.length && (!d.marinha_lida_em || Date.parse(d.gerado_em) - Date.parse(d.marinha_lida_em) > 3 * 86_400_000);
+  const marinha = d.marinha.length ? `Marinha: ${d.marinha.join("; ")}.` : marinhaIncerta ? "Marinha: avisos sem leitura recente; confira no site da Marinha." : "Marinha: nenhum aviso de ressaca em vigor no painel.";
   const linha = (m: MunicipioRessaca) => `${m.municipio}: onda de até ${num(m.onda_max, 2)} m, período ${num(m.periodo, 0)} s, pico em ${picoTexto(m.pico)}`;
   const titulo = r.nivel === "alto" ? "Previsão de ressaca" : "Previsão de ondas no litoral";
   const share: ShareData = {
@@ -123,10 +125,10 @@ export default function RessacaPanel() {
       {erro && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">Não foi possível atualizar agora: {erro} Os dados são os de {dataHora(d.gerado_em)}.</p>}
       <p className="rounded-lg border-l-4 bg-gray-50 p-3 text-sm font-semibold text-gray-900" style={{ borderLeftColor: CATEGORIAS[r.nivel].cor }}>{r.frase}</p>
       <div className="grid gap-3 text-sm sm:grid-cols-2">
-        <div className={`rounded-lg border p-3 ${d.marinha.length ? "border-red-300 bg-red-50 text-red-900" : "border-gray-200 bg-white text-gray-700"}`}>
+        <div className={`rounded-lg border p-3 ${d.marinha.length ? "border-red-300 bg-red-50 text-red-900" : marinhaIncerta ? "border-amber-300 bg-amber-50 text-amber-900" : "border-gray-200 bg-white text-gray-700"}`}>
           <p className="font-semibold">Aviso de ressaca da Marinha</p>
-          {d.marinha.length ? d.marinha.map((t) => <p key={t}>{t.charAt(0).toUpperCase() + t.slice(1)}.</p>) : <p>Nenhum em vigor no painel.</p>}
-          <p className="mt-1 text-xs opacity-80">{d.marinha_lida_em ? `Avisos lidos pela última vez em ${dataHora(d.marinha_lida_em)}.` : "O painel ainda não leu os avisos da Marinha."}</p>
+          {d.marinha.length ? d.marinha.map((t) => <p key={t}>{t.charAt(0).toUpperCase() + t.slice(1)}.</p>) : <p>{marinhaIncerta ? "Sem leitura recente: não dá para afirmar que não há aviso. Confira no site da Marinha." : "Nenhum em vigor no painel."}</p>}
+          <p className="mt-1 text-xs opacity-80">{d.marinha_lida_em ? `Último aviso guardado em ${dataHora(d.marinha_lida_em)}.` : "O painel ainda não leu os avisos da Marinha."}</p>
         </div>
         <div className="rounded-lg border border-gray-200 bg-white p-3 text-gray-700">
           <p className="font-semibold">Medição no mar</p>
