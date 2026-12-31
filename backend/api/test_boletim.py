@@ -166,7 +166,7 @@ class BoletimTest(Base):
         tocar("S3", "Mangaratiba", 902, h(3), h(2))
         tocar("S4", "Mangaratiba", 903, h(3), h(2))
         tocar("S5", "Mangaratiba", 904, h(3), h(2))
-        tocar("S7", "Barra Mansa", 905, h(3), h(2))  # desmobilização: conhecido, fica fora sem aviso
+        tocar("S7", "Barra Mansa", 905, h(3), h(2))  # retorno à normalidade: conhecido, fica fora sem aviso
         tocar("S6", "Rio de Janeiro", 901, h(40), h(30))  # fora do período
         b = self.criar()
         self.assertEqual((self.secao(b, "mobilizadas")["texto"], self.secao(b, "toque")["texto"]), ("Piraí: 02 sirenes", "Mangaratiba: 01 sirene"))
