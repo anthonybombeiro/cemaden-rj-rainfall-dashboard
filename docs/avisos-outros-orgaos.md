@@ -38,9 +38,9 @@ A mudança é só de tela. A coleta da Marinha (`ingestion/connectors/marinha_av
 banco, não a tela, e não foram alterados. O teste `test_ressaca_da_marinha_segue_igual` confere a rota e o briefing.
 
 ## Ligar os alertas do Cemaden Nacional
-A leitura vem **desligada**: `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env` do servidor liga. Motivo: o `robots.txt` do painel oficial pede que robôs não o leiam
-(`Disallow: /`) e não achamos regra que autorize a leitura automática. Recomendado pedir a concordância do Cemaden antes de ligar em produção. A previsão, no gov.br,
-não tem essa restrição e funciona sempre. Falta testar, a partir do servidor de produção, o acesso aos dois endereços.
+A leitura depende de `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env` do servidor; sem a variável, fica desligada. Motivo: o `robots.txt` do painel oficial pede que robôs
+não o leiam (`Disallow: /`). Em 31/12/2026, às 8h35, o usuário autorizou por escrito ligar em produção, informando que o CEMADEN-RJ tem acordo de cooperação técnica
+ativo com o Cemaden Nacional. A previsão, no gov.br, não tem essa restrição e funciona sempre. Falta testar, a partir do servidor de produção, o acesso aos dois endereços.
 
 ## Arquivos
 `backend/ingestion/connectors/cemaden_nacional_alertas.py`, `backend/api/cemaden_nacional_views.py`, `backend/api/test_cemaden_nacional.py`,

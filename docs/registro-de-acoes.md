@@ -1691,5 +1691,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Ressaca:** a coleta da Marinha, o briefing, o Resumo 24h e o PR 39 usam o banco, não a tela; nada disso mudou.
 - **Onde:** ver `docs/avisos-outros-orgaos.md`. Sem migração. Variável nova no `.env`: `CEMADEN_NACIONAL_ALERTAS_LIGADO` (desligada por padrão).
 - **Verificado:** testes do servidor, build do site e telas no navegador em 1366 e 412 px, com a leitura real do Cemaden Nacional (22 alertas, nenhum no RJ) e com exemplos fictícios para o RJ, o INMET e a Marinha.
-- **Pendências:** o usuário conferir no painel de teste; concordância do Cemaden para a leitura automática; testar o acesso a partir do servidor de produção.
+- **Aprovação:** por escrito, em 31/12, às 8h35: "Pode publicar o pr49", com os alertas do Cemaden Nacional ligados, "visto que como somos o Cemaden-RJ e temos acordo de cooperação técnica ativo com eles".
+- **Pendências:** publicar; testar o acesso às duas fontes a partir do servidor de produção.
 - **Para desfazer:** reverter o PR; no servidor, tirar a variável.
