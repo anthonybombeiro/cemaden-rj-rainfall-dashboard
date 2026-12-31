@@ -17,7 +17,6 @@ from api.meteorologia_views import _local, _usuario
 from api.permissoes import pode
 from core import alertas_idap as ai
 from core import informativos as inf
-from core.contatos import autonomos
 from core.livro import hora_valida
 from core.models import AlertaModelo, AlertaPopulacao
 from core.niveis_monitoramento import NIVEIS, municipios_redec
@@ -391,7 +390,7 @@ class AlertasOpcoesView(APIView):
     """`GET /api/alertas/opcoes/`: listas do portal, municípios por região, autonomia e o preenchimento por nível."""
 
     def get(self, request):
-        sms, dca = autonomos("autonomo_sms"), autonomos("autonomo_dca")
+        sms, dca = ai.autonomos("autonomo_sms"), ai.autonomos("autonomo_dca")
         return Response({
             "categorias": ai.CATEGORIAS, "principais": ai.PRINCIPAIS, "severidades": ai.SEVERIDADES, "urgencias": ai.URGENCIAS, "confiancas": ai.CONFIANCAS, "acoes": ai.ACOES, "lentas": sorted(ai.LENTAS),
             "niveis": [{"nivel": n, "sigla": NIVEIS[n]["sigla"], "nome": NIVEIS[n]["nome"], "cor": NIVEIS[n]["cor"], **v} for n, v in ai.POR_NIVEL.items()],

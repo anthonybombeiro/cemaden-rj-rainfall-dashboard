@@ -1664,3 +1664,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
 - **Não verificado:** envio real ao Telegram.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 31/12/2026 — Alertas pela Idap, pontos de apoio e protocolo das sirenes (não publicado)
+
+- **Pedido do usuário (30/12, 21h59):** registrar no painel os alertas por SMS, TV e Cell Broadcast com todos os campos que a Idap pede, com aprovação e mensagens prontas por tipo no quadro azul; na Geologia, os pontos de apoio e o protocolo das sirenes, para editar e acrescentar. Estudar bem a plataforma e pôr tudo primeiro no teste.
+- **O quê:** Produção → Alertas à população (em andamento, lista do dia, consulta e mensagens prontas) e Geologia → Pontos de apoio e Protocolo das sirenes. Levantamento, regras e fontes em `docs/alertas-idap.md`.
+- **O painel não envia:** a Idap só abre por VPN, com conta individual. O painel prepara, aprova e registra.
+- **Decisões nossas, a confirmar:** quem prepara e quem aprova; dez mensagens propostas; exigências do Severo e do Extremo avisam, sem impedir; responsável pelo ponto de apoio cifrado e sem telefone.
+- **Corrigido junto:** o Guia do plantão dizia que o limite do Cell Broadcast estava a confirmar; é 146, o mesmo do SMS.
+- **Privacidade:** planilhas da Idap e anexos municipais do protocolo ficam fora do repositório e entram por comando.
+- **Onde:** migração `0069_alertas_idap`; arquivos listados em `docs/alertas-idap.md`. Depende dos PRs 46 e 47.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular: preparar, aprovar, copiar, registrar, consultar, baixar planilha, editar ponto e ver o protocolo.
+- **Não verificado:** envio real ao Telegram e fundo do mapa (bloqueado no ambiente de desenvolvimento).
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.

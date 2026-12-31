@@ -177,6 +177,10 @@ class RegrasTest(_Base):
     def test_autonomo_gera_aviso(self):
         self.tem(self.criar(**self.vento(regioes=[], municipios=["Petrópolis"]))["avisos"], "Petrópolis envia SMS pela própria conta")
 
+    def test_data_do_texto_fora_da_vigencia_gera_aviso(self):
+        self.tem(self.criar(**self.vento(inicio="2027-01-01T00:00", fim="2027-01-01T07:00"))["avisos"], "fala em 31/12, fora da vigência")
+        self.assertFalse([x for x in self.criar(**self.vento())["avisos"] if "vigência" in x])
+
     def test_periodo(self):
         p = lambda i, f: ai.periodo(i, f, AGORA)  # noqa: E731
         self.assertEqual(p(local(2026, 12, 31, 0), local(2026, 12, 31, 7)), "na próxima madrugada (31/12)")
@@ -206,6 +210,9 @@ class SugestaoTest(_Base):
         b = self.mudar(a, area_segura="Escola A")
         self.assertTrue(b["sugestao"]["campos"]["texto_sms"].endswith("procure o PTO APOIO Escola A"))
         self.assertEqual(self.client.get(URL, {"aberto": 1}).data["situacoes"][0]["alerta"], a["id"])
+        avulso = {"categoria": "Deslizamentos", "nivel": 4, "municipios": ["Nova Friburgo"]}
+        self.assertEqual(self.criar(**avulso, area="Alto Floresta")["sugestao"]["nome"], "Mobilização de sirene (Cell Broadcast)")
+        self.assertEqual(self.criar(**avulso, area="Centro")["sugestao"]["nome"], "Área de risco sem sirene (Cell Broadcast)")
 
     def test_aviso_que_virou_alerta_sai_uma_vez_no_livro(self):
         av = AvisoMeteorologico.objects.create(

@@ -15,7 +15,7 @@ import re
 from django.utils import timezone
 
 from core import informativos as inf
-from core.contatos import autonomos
+from core.contatos import autonomos as _autonomos
 from core.models import AlertaModelo, AlertaPopulacao, RecomendacaoAlarme, SireneProtocolo
 from core.municipios import canonico_ou_original
 from core.niveis_monitoramento import NIVEIS, VIGENCIA_MAX_H, municipios_redec
@@ -51,6 +51,11 @@ ENVIADOS = (E.ENVIADO, E.ENCERRADO)
 
 
 # ---------------------------------------------------------------- lugar
+def autonomos(campo: str) -> set[str]:
+    """Quem envia pela própria conta, como está na aba Contatos. Sem nenhum marcado lá (contatos ainda não carregados), vale a lista do PLANCON 2026/2027."""
+    return _autonomos(campo) or {"Angra dos Reis", "Petrópolis", "Rio de Janeiro"}
+
+
 def nao_autonomos(regiao: str) -> list[str]:
     """Municípios da região que não enviam o próprio SMS pela Idap."""
     fora = autonomos("autonomo_sms")
@@ -119,11 +124,14 @@ def modelos_da_categoria(categoria: str) -> list[AlertaModelo]:
 
 
 def escolher_modelo(a: AlertaPopulacao, modelos: list[AlertaModelo]) -> AlertaModelo | None:
-    """O que a pessoa escolheu; senão, o do mesmo nível (o de sirene quando nasceu de uma recomendação de mobilização); senão, o de nível mais próximo."""
+    """O que a pessoa escolheu; senão, o do mesmo nível; senão, o de nível mais próximo. O de sirene vale quando o alerta nasceu de uma recomendação de
+    mobilização ou quando, no Severo e no Extremo, a área escrita é atendida por uma sirene do protocolo."""
     escolhido = next((m for m in modelos if m.id == a.referencia.get("modelo")), None)
     if escolhido or not modelos:
         return escolhido
-    sirene = a.referencia.get("tipo") == "recomendacao"
+    sirene = a.referencia.get("tipo") == "recomendacao" or (
+        (a.nivel or 0) >= 4 and any(m.com_sirene for m in modelos) and any(p["perto"] for p in pontos_de_apoio(a))
+    )
     return min(modelos, key=lambda m: (m.com_sirene != sirene, abs(m.nivel - (a.nivel or 2)), m.ordem, m.id))
 
 
@@ -224,6 +232,13 @@ def erros(a: AlertaPopulacao, agora: dt.datetime) -> list[str]:
     return out
 
 
+def _datas_fora(a: AlertaPopulacao, agora: dt.datetime) -> list[str]:
+    """Datas (dd/mm) escritas na mensagem que não caem na vigência: a mensagem pronta foi usada antes de mudar o horário."""
+    ini, fim = timezone.localtime(a.inicio or a.enviado_em or agora).date(), timezone.localtime(a.fim).date()
+    dias = {(ini + dt.timedelta(days=i)).strftime("%d/%m") for i in range(max(0, min((fim - ini).days, 31)) + 1)}
+    return sorted(set(re.findall(r"\b\d{2}/\d{2}\b", f"{a.descricao} {a.texto_sms} {a.texto_tv}")) - dias)
+
+
 def avisos(a: AlertaPopulacao, agora: dt.datetime) -> list[str]:
     """O que quem aprova precisa saber. Não impede."""
     out = []
@@ -252,6 +267,8 @@ def avisos(a: AlertaPopulacao, agora: dt.datetime) -> list[str]:
         proprios = sorted(set(a.municipios) & autonomos(campo)) if usado else []
         if proprios:
             out.append(f"{inf.lista_pt(proprios)} {'envia' if len(proprios) == 1 else 'enviam'} {canal} pela própria conta. Combine com o município antes.")
+    if a.fim and (fora := _datas_fora(a, agora)):
+        out.append(f"A mensagem fala em {inf.lista_pt(fora)}, fora da vigência. Confira a data no texto.")
     if a.fim and a.estado in ENVIADOS and a.estado != E.ENCERRADO and a.fim < agora and a.origem == AlertaPopulacao.Origem.PAINEL:
         out.append("A vigência já terminou. Encerre o registro.")
     return out

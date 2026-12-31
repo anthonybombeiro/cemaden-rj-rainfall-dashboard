@@ -39,6 +39,7 @@ export default function Sugestao({ a, onMudar }: { a: Alerta; onMudar: (d: Mudan
       {antes && <p role="status" className="flex flex-wrap items-center gap-2 rounded bg-white px-2 py-1 font-medium">Preenchido com a mensagem pronta. Confira antes de pedir a aprovação.<button type="button" onClick={() => { onMudar(antes); setAntes(null); }} className="inline-flex items-center gap-1 underline"><Undo2 size={13} /> Desfazer</button></p>}
       {aberto && (
         <>
+          {!a.fim && <p className="rounded bg-white px-2 py-1">Preencha antes a vigência e os municípios: a mensagem usa a data e o lugar.</p>}
           {s.modelos.length > 1 && (
             <label className="flex flex-wrap items-center gap-2">Outra mensagem deste tipo
               <select value={s.modelo ?? ""} onChange={(e) => onMudar({ modelo: Number(e.target.value) })} className="min-w-0 max-w-full rounded border border-sky-300 bg-white px-2 py-1">

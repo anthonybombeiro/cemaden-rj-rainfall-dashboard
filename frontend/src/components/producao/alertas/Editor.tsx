@@ -154,7 +154,7 @@ export default function Editor({ inicial, opcoes, onVoltar, onAbrir }: { inicial
                 <ul className="mt-1 max-h-44 divide-y divide-sky-200 overflow-y-auto">
                   {a.pontos.map((p, i) => (
                     <li key={`${p.sirene}-${p.ponto}-${i}`} className="flex items-start gap-2 py-1.5">
-                      <span className="min-w-0 flex-1"><b>{p.ponto}</b>{p.perto && <span className="ml-1 rounded bg-sky-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">nesta área</span>}<span className="block text-[11px] text-sky-800">Sirene {p.sirene}{p.endereco && ` · ${p.endereco}`}{p.conferir && " · dados a conferir"}</span></span>
+                      <span className="min-w-0 flex-1"><b>{p.ponto}</b>{p.perto && <span className="ml-1 whitespace-nowrap rounded bg-sky-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">nesta área</span>}<span className="block text-[11px] text-sky-800">Sirene {p.sirene}{p.endereco && ` · ${p.endereco}`}{p.conferir && " · dados a conferir"}</span></span>
                       <button type="button" aria-label={`Usar ${p.ponto}`} onClick={() => mudar({ area_segura: p.ponto })} className="shrink-0 rounded border border-sky-300 bg-white px-2.5 py-1 font-medium hover:bg-sky-100">Usar</button>
                     </li>
                   ))}
@@ -192,7 +192,7 @@ export default function Editor({ inicial, opcoes, onVoltar, onAbrir }: { inicial
           )}
         </div>
 
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-0 lg:max-h-[calc(100vh-14rem)] lg:self-start lg:overflow-y-auto">
           {(!!a.erros?.length || !!a.avisos?.length || (a.editavel && !a.erros?.length)) && (
             <section aria-label="Conferência" className={QUADRO}>
               <h3 className="text-sm font-bold">Conferência</h3>
@@ -206,7 +206,7 @@ export default function Editor({ inicial, opcoes, onVoltar, onAbrir }: { inicial
           {a.texto_aprovacao && (a.editavel || a.estado === "cancelado") && (
             <section className={QUADRO}>
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">Texto do pedido de aprovação</h3><Copiar texto={a.texto_aprovacao} /></div>
-              <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-gray-50 p-2 font-sans">{a.texto_aprovacao}</pre>
+              <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded bg-gray-50 p-2 font-sans">{a.texto_aprovacao}</pre>
             </section>
           )}
           <section className={QUADRO}>
