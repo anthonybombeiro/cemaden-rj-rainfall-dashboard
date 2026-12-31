@@ -1611,3 +1611,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos idênticos, páginas e API pública em 200, assinatura na tela com o nome de quem está logado e um "Enviar teste" às 13h28, só para o e-mail de teste do Admin. O painel confirmou o envio; a chegada e o logotipo na caixa ainda não foram conferidos.
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
+
+## 30/12/2026 — Nomes dos códigos de acionamento das sirenes (gravados em produção às 21h50, sem publicação)
+
+- **O quê:** no Admin, em "Tipos de acionamento de sirene": código 2 = Desmobilização, 3 = Aviso de simulado, 5 = Teste de manutenção, 8 = Teste de Angra dos Reis. Os códigos 3, 5 e 8 foram para a categoria "Teste de manutenção"; o 2 ficou em "Outro / a confirmar". Os códigos 0, 1, 4 e 6 já estavam certos.
+- **Por quê:** quatro códigos apareciam como "nome a confirmar". O usuário pediu a correção pelas mensagens do grupo (30/12, 20h47).
+- **Como:** 3.493 acionamentos do banco (23/09 a 30/12) comparados com 195 mensagens de sirene do grupo, por município e horário, com até 40 minutos de diferença. Resultado por código em `fontes-de-dados.md`, seção "Toques de sirene".
+- **Código 2:** fora da categoria "Normal" de propósito, porque a leitura ignora os códigos normais e o toque deixaria de ser registrado.
+- **Aprovação:** por escrito, do usuário, em 30/12 às 21h49, com os quatro nomes. Os códigos 2 e 8 valem pela confirmação dele; os outros, também pelo cruzamento.
+- **Conferido em produção:** tabela relida depois de gravar, com os oito códigos. O nome vale também para os acionamentos antigos, porque o painel busca pelo código. Nenhum arquivo do servidor ou do site mudou.
+- **Pendências:** 8 de 139 linhas de aviso de chuva do grupo não têm acionamento no banco; provável toque curto entre duas leituras, não confirmado. Falta uma categoria própria para a desmobilização, que exige mudança no código.
+- **Para desfazer:** no Admin, voltar os quatro para "Acionamento código N (nome a confirmar)", categoria "Outro / a confirmar". Valores antigos em `D:\Projetos\Claude\historico-telegram\sirenes-codigos\tipos_antes_30-12-2026.csv`.

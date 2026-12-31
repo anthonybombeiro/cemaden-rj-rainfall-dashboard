@@ -668,13 +668,27 @@ acessível com o login de serviço.
   sirene"): `codigo`, `nome`, `categoria` (normal / aviso / teste /
   mobilização / outro), `observacao`. Códigos novos são **criados sozinhos**
   pelo sync como "Acionamento código N (nome a confirmar)". Seed: 0 e 4
-  normais, 1 mobilização; 2 e 3 vieram como "nome a confirmar". **Não
-  consegui ler a tabela em produção** — os nomes atuais dos códigos 5, 6 e 8
-  precisam ser conferidos no Admin.
-- **Validação operacional:** a leitura dos códigos é do JS do portal; o
-  diretor autorizou seguir (23/09) **sem validação linha a linha**. Ainda
-  em aberto: testar/simular um acionamento e ver o código mudar, ou
-  perguntar o significado de cada código.
+  normais, 1 mobilização; 2 e 3 vieram como "nome a confirmar".
+- **Significado dos códigos (em produção desde 30/12/2026):** cruzamento de
+  3.493 acionamentos (23/09 a 30/12/2026) com as mensagens do grupo de
+  operações.
+
+| Código | Nome | Categoria | Eventos | Como foi confirmado |
+|---|---|---|---|---|
+| 0 e 4 | Normal / Retorno à normalidade | normal | 0 | código do portal |
+| 1 | Mobilização | mobilização | 68 | 32 de 35 linhas de "sirenes mobilizadas" |
+| 2 | Desmobilização | outro | 28 | usuário; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
+| 3 | Aviso de simulado | teste | 122 | as 4 mensagens de aviso de simulado, com a quantidade exata |
+| 5 | Teste de manutenção | teste | 1.110 | 82 de 139 linhas de início de teste; só das 8h às 18h |
+| 6 | Aviso de chuva | aviso | 2.090 | 131 de 139 linhas de aviso de chuva |
+| 8 | Teste de Angra dos Reis | teste | 75 | usuário; só aparece em Angra, sem mensagem no grupo |
+
+- **Código 2 não pode ir para a categoria "normal":** o sync ignora os
+  códigos normais e deixaria de registrar esse toque.
+- **Simulado geral:** em 14/11/2026 as sirenes passaram também pelos códigos
+  1 e 6. Contagens por período precisam considerar isso.
+- **Validação operacional:** feita em 30/12/2026 (tabela acima). Antes, valia
+  só a leitura do JS do portal, autorizada pelo diretor em 23/09.
 - **Não chamar comandos de acionamento do portal** (regra de segurança do
   projeto: só leitura).
 - **O que existe em produção (23/09 a 02/10/2026):** 108 eventos, 72
@@ -683,9 +697,9 @@ acessível com o login de serviço.
 | Código | Eventos | Duração observada (mín / média / máx) | Observação |
 |---|---|---|---|
 | 1 (mobilização) | 8 | 6 / 50 / 67 min | |
-| 5 | 23 | 2 / 7 / 30 min | nome a confirmar |
-| 6 | 76 | 5 / 13 / 19 min | nome a confirmar; 70% dos eventos |
-| 8 | 1 | 15 min | nome a confirmar |
+| 5 | 23 | 2 / 7 / 30 min | |
+| 6 | 76 | 5 / 13 / 19 min | 70% dos eventos |
+| 8 | 1 | 15 min | |
 
   Por dia: 23/09 14, 24/09 2, 25/09 5, 28/09 1, 29/09 14, 30/09 25, 01/10 46,
   02/10 1. Hoje (03/10) há 0 sirenes tocando e 9 das 225 estão inativas (5
