@@ -36,7 +36,7 @@ export function Entregas({ entregas }: { entregas: Entrega[] }) {
 }
 
 /** Botão "Enviar ao Telegram" das telas que geram imagem. Mostra os grupos do tipo de mensagem já marcados e só envia no segundo toque. Produtos com revisão vão
- * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `ofereceArquivo`: opção de mandar sem a compressão das fotos. `soTexto`: vai só a `legenda`, sem imagem (o servidor divide o texto longo); `gerar` ainda serve para gravar antes. `enviar` troca o envio padrão (o informativo registra o próprio envio). */
+ * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `ofereceArquivo`: opção de mandar sem a compressão das fotos. `soTexto`: vai só a `legenda`, sem imagem (o servidor divide o texto longo); `gerar` ainda serve para gravar antes. `enviar` troca o envio padrão (o informativo e o resumo das 06h30 registram o próprio envio). */
 export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, impedido, enviar, rotulo = "Enviar ao Telegram", aviso, ofereceArquivo, soTexto }: {
   tipo: TipoTelegram; titulo: string; legenda?: string; gerar?: () => Promise<Blob[]>; impedido?: string | null;
   enviar?: (imagens: Blob[], destinos: number[]) => Promise<Difusao | null>; rotulo?: string; aviso?: string; ofereceArquivo?: boolean; soTexto?: boolean;

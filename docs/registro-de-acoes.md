@@ -1612,17 +1612,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
 
-## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (não publicado)
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros ainda não carregados)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
 - **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
 - **Onde:** `core/importacao_telegram.py`, comando `importar_telegram` e `api/test_importar_telegram.py` (novos); `core/models.py`, migração `0066_texto_original_telegram`; `core/briefing.py`, `api/briefing_views.py`, `api/historico_producao.py`, `api/admin_views.py`; no site, `TextoImportado.tsx` (novo), `Briefing.tsx`, `Tendencia.tsx`, `Historico.tsx`. Regras em `docs/briefing-e-tendencia.md`.
 - **Simulação com o arquivo real (30/12):** 1.281 briefings (557 de 2025 e 724 de 2026) e 248 tendências (80 de 2022, 39 de 2023, 42 de 2024, 75 de 2025 e 12 de 2026). O arquivo limpo não tem telefone nem remetente.
 - **Grupo 10, exportado pelo usuário às 16h16:** traz mais 120 tendências, 118 em texto, a 80/2026 (número conferido pela arte) e a 85/2025 (transcrita da arte). A regra que completa quase descartou 10 registros do grupo principal; a simulação mostrou a diferença, e nada chegou a ser gravado errado.
-- **O que falta:** tendências 1 e 2/2022; briefings 1, 17, 23, 131, 245, 247 e 533/2025 e 115, 266 e 697/2026.
+- **O que falta (corrigido depois da avaliação):** tendências 1 a 6/2022 e 22/2024; briefings 1, 17, 23, 131, 245, 247 e 533/2025 e 115, 266 e 697/2026.
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.
+- **Avaliação dos repetidos (30/12, à noite):** 8 números aparecem em dois registros, todos com textos diferentes; ficam os dois. Em 11 correções da equipe, ficou a última versão. As artes do grupo 10 cobrem 111 tendências, todas com texto; o nº 85/2025 foi transcrito da arte. As fotos do grupo 00 não vieram na exportação.
+- **Pendências:** sim do usuário para carregar os registros em produção, com simulação antes: há turnos que já têm registro ou marca no checklist.
 
 ## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
 
@@ -1634,16 +1635,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** 44 SMS de 2021 a 2024 sem confirmação de envio e 123 Cell Broadcast sem o órgão; dezembro de 2026 sem conferência.
 - **Segunda parte, no mesmo dia:** inventário do que a equipe produz pelos dois grupos (`produtos-da-equipe.md`), comparado com o código do painel, e a lista do que falta ou precisa de acerto (`o-que-falta-no-painel.md`, resumida em `docs/lista-de-tarefas.md`, item 4). Só documentação; nada mudou no painel.
 
-## 30/12/2026 — Panorama em branco, com a sugestão à parte (não publicado)
+## 30/12/2026 — Panorama em branco, com a sugestão à parte (PR 46, publicado em 30/12 às 22h12)
 
 - **Pedido do usuário (30/12, 20h45):** o panorama já abria preenchido, e a Meteorologia tinha de apagar valores, principalmente de estações fora do padrão. Fazer como no informativo: sugestão em um quadro azul, separada, com um botão para preencher.
 - **O quê:** o panorama abre em branco. O quadro mostra a chuva de agora por região, o valor sugerido para cada campo e a estação de onde veio. "Preencher o panorama" completa só os campos vazios; "Usar" leva um de cada vez; dá para desfazer.
 - **Decisão nossa:** o briefing também deixa de usar a sugestão quando ninguém validou o panorama. Ele avisa que falta validar e não gera as folhas dos cenários em branco.
 - **Corrigido junto:** a lista de regiões do campo "Chuvas" era cortada em 100 letras e podia sair incompleta; agora cabe inteira.
 - **Onde:** `core/panorama.py`, `core/briefing.py`; no site, `SugestaoPanorama.tsx` e `ChipsChuva.tsx` (novos), `Panorama.tsx`, `Briefing.tsx`, `BriefingArte.tsx`, `ApoioChuva.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46, junto com os briefings e as tendências antigos.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+- **Pendências:** a equipe usar as telas que gravam; elas não foram testadas em produção.
 
-## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (não publicado)
+## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (PR 46, publicado em 30/12 às 22h12)
 
 - **Pedido do usuário (30/12, 20h53):** o número do briefing não precisa ser digitado; com o histórico no painel, o sistema gera o correto.
 - **O quê:** a tela já abre com o número seguinte ao último registrado, diz de onde ele veio e tem "Corrigir". Se falta alguma saída no painel, ela entra na conta e a tela mostra qual é. O item marcado no checklist também recebe o número.
@@ -1651,7 +1652,26 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Corrigido junto:** sem nenhuma leitura de chuva no período, a sugestão do panorama dizia "não houve registro significativo de chuva". O erro apareceu no painel de teste, que está sem leituras recentes. Agora esses campos ficam de fora, e o quadro avisa que falta a chuva.
 - **Onde:** `core/briefing.py` (`proximo_numero`, `numerar_item`), `core/panorama.py`, `api/meteorologia_views.py`; no site, `BarraProduto.tsx`, `Briefing.tsx`, `useProduto.ts`, `SugestaoPanorama.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46: o número certo depende dos briefings antigos, que entram na mesma publicação.
 - **Verificado:** 479 testes do servidor, tipos e build do site; no navegador, computador e celular: gerar, corrigir, apagar, enviar, checklist e tendência.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+- **Pendências:** a equipe usar as telas que gravam; elas não foram testadas em produção.
+- **Histórico real:** a regra acertou 719 de 724 briefings e 104 de 104 tendências de 2026. Das 5 diferenças, uma é número repetido pela equipe, duas são briefings extras no mesmo turno e duas vêm de um registro de teste.
+- **Aprovação:** por escrito, em 30/12, às 21h47 ("em questão ao panorama já pode publicar"; sobre o número, "a gente poderia colocar").
+- **Publicação do PR 46 (30/12):** código do commit afefb76. Servidor e site conferidos antes, iguais à `main` ce2039c, fora dois testes. 21h58, migração `0066_texto_original_telegram` e 12 arquivos do servidor. A hospedagem recusou a conexão às 21h59; o site (213 arquivos, páginas por último) foi às 22h12. `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas públicas em 200; Produção em 403 sem login; registro de erros sem novidade. Com login, só leitura: panorama com a sugestão à parte, briefings 725 a 729 em sequência, próximo nº 730.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr46-site` (páginas por último) e servidor em `backup-pr46` (`api/urls.py` primeiro). Manter o `core/models.py` novo: sem ele, criar briefing ou tendência pode falhar, porque as colunas da 0066 continuam no banco.
+
+## 30/12/2026 — Resumo das condições observadas, das 06h30 (PR 48)
+
+- **Pedido do usuário (30/12, 21h02):** o painel sugere, em um quadro azul separado, o que aconteceu na noite, na madrugada e na manhã cedo; o técnico passa para o formulário e envia só o texto ao grupo 00, sem revisão. O envio marca o checklist e lança no livro.
+- **O quê:** aba "Condições observadas", com formulário em branco, sugestão por período, envio só de texto e Histórico. Frases tiradas de 2.011 mensagens antigas, lidas no computador do usuário; as exportações não saíram dele.
+- **Onde:** `core/resumo_observado.py`, `api/resumo_observado_views.py`, `core/difusao.py`, migração 0067; no site, `Resumo0630.tsx`, `SugestaoResumo.tsx` e `lib/resumoObservado.ts`. Feito sobre o PR 46.
+- **Verificado:** 498 testes do servidor, tipos e build do site; no navegador, com dados fictícios e Telegram simulado: abrir, passar a sugestão, enviar e ver o resultado, no computador e no celular.
+- **Ajustes do usuário (22h04):** aba passa a se chamar "Condições observadas"; o vento forte entra no texto sugerido; o Histórico recebe as mensagens antigas (`core/importacao_resumos.py`).
+- **Aprovação:** por escrito, em 30/12, às 22h23: "pode publicar o PR 48 e carregar os resumos antigos".
+- **Publicação do PR 48 (31/12):** código do commit a553c82. Servidor conferido antes, igual à `main` 3ff3b42, fora dois testes. 01h11, migração `0067_resumo_observado`; 01h12, outros 12 arquivos do servidor; 01h20, site (214 arquivos, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
+- **Antigos:** 2.019 resumos importados, de 25/03/2021 a 30/12/2026; nova simulação deu 0 novos. O arquivo foi apagado do servidor às 01h13 e fica só no computador do usuário.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas abrem; API do resumo recusa quem não tem login; histórico desde março de 2021; registro de erros sem novidade. Destinos do resumo: 00 CEMADEN-RJ Operações e PainelIntegradoCemadenRJ. Nada foi enviado ao Telegram.
+- **Pendência:** primeiro envio real pela equipe.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr48` (`api/urls.py` primeiro) e site em `backup-pr48-site` (páginas por último). A tabela nova pode ficar no banco; os antigos têm `importado=True`.
 
 ## 30/12/2026 — Boletim extraordinário produzido no painel (não publicado)
 
@@ -1660,19 +1680,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; revisão no grupo 06 antes de divulgar.
 - **Decisão do usuário (30/12, 21h44), depois de ver no teste:** por enquanto, só texto, sem arte.
 - **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
-- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0067_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
+- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0068_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
 - **Não verificado:** envio real ao Telegram.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
 
 ## 30/12/2026 — Alerta de ressaca por município (em teste, desligado)
 - O quê: pedido do usuário para começar pelos alertas de ressaca, a ideia do SeaSpot que faltava. Robô que, de hora em hora, avalia a previsão de onda e vento das próximas 24 h em 90 pontos de praia de 22 municípios, com os mesmos limiares do mapa das praias, e manda uma mensagem de texto ao grupo de revisão do novo tipo "Alerta de ressaca" do Telegram. A divulgação segue o fluxo já existente (aprovar e divulgar). Sem repetição: só avisa ao entrar em Atenção ou Alto, ao subir de nível ou depois de 24 h.
-- Onde: core/ressaca_regras.py, core/alertas_ressaca.py, core/difusao.py (tipo `ressaca`, envio só de texto), migração 0068, api/admin_views.py (ação `alertas_ressaca` em simulação e carona no cron do INEA), api/telegram_views.py (o tipo não aceita envio manual de imagem), config/settings.py (`ALERTAS_RESSACA_LIGADO`, padrão desligado), core/data/litoral_pontos.json, backend/scripts/gerar_litoral_pontos.py, frontend/src/lib/telegram.ts. Documentação: docs/alertas-ressaca.md.
+- Onde: core/ressaca_regras.py, core/alertas_ressaca.py, core/difusao.py (tipo `ressaca`, envio só de texto), migração 0071, api/admin_views.py (ação `alertas_ressaca` em simulação e carona no cron do INEA), api/telegram_views.py (o tipo não aceita envio manual de imagem), config/settings.py (`ALERTAS_RESSACA_LIGADO`, padrão desligado), core/data/litoral_pontos.json, backend/scripts/gerar_litoral_pontos.py, frontend/src/lib/telegram.ts. Documentação: docs/alertas-ressaca.md.
 - Verificação no PR 39 (30/12, com a `main` a50cb85): `makemigrations --check` sem mudanças; testes do alerta e do Telegram (35) passaram; suíte do servidor com 478 testes, 473 OK. Os 5 com erro são de `api/test_importar_informativos.py` e falham igual na `main`, porque o `openpyxl` não está no requirements.txt.
 - Decisão do usuário (30/12): manter os limiares do mapa, o Telegram e a revisão antes de divulgar. Em aberto: e-mail, separar por município e Costa Verde.
-- Junção com o painel atual (30/12, 21h55): montado sobre o PR 47 (boletim), que já tem o envio só de texto, usado aqui no lugar do próprio; a migração passou de 0066 a `0068_alertas_ressaca`, depois da `0067_boletim_extraordinario`. Se a ordem de publicação mudar, renumerar.
+- Junção com o painel atual (30/12, 21h55): montado sobre o PR 47 (boletim), que já tem o envio só de texto, usado aqui no lugar do próprio; a migração deixou de ser a 0066 (número final abaixo).
 - Tela de aprovação: no PR 39, o cartão de Produção → Telegram mostrava uma imagem quebrada e não mostrava o texto do alerta. Agora o texto aparece já aberto enquanto a mensagem espera a aprovação ou a divulgação.
 - Verificação depois da junção (30/12): 516 testes do servidor sem falha, nenhuma migração pendente, tipos e build do site, e a tela de aprovação aberta no navegador com dados fictícios.
 - Painel de teste (31/12, madrugada): instalado, com o robô desligado e sem envio possível (o teste não tem o robô do Telegram configurado). Simulação com a previsão real à 1h12: Atenção em Arraial do Cabo (onda de 1,6 m, vento de 42 km/h) e em Itaguaí (só pelo vento: 37,1 km/h, com onda de 1,1 m); os demais, calmos a moderados. Dos 22 municípios avaliados, 18 podem gerar alerta: os 4 de lagoa ou do fundo da baía nunca geram. Em Produção → Telegram do teste há um cartão "EXEMPLO: alerta de ressaca".
-- Número da migração: 0068 vale para o teste. Os PRs 47 e 48 têm cada um a sua 0067; conferir a ordem e renumerar antes de publicar.
+- Número da migração: passou a `0071_alertas_ressaca` (0068 é do boletim, 0069 do registro de alertas, 0070 das sirenes). No código, depende da `0068_boletim_extraordinario`; ao publicar, apontar para a última da `main`. O banco de teste ainda tem a antiga `0068_alertas_ressaca` aplicada: acertar pela seção "Migração renumerada" de `docs/boletim-extraordinario.md`, com `migrate core 0071_alertas_ressaca --fake` no fim, porque as tabelas já existem.
 - Pendências: usuário conferir no painel de teste e decidir se o vento sozinho gera o alerta, além de Costa Verde, grupos e e-mail; publicar, aplicar a migração, marcar os grupos e ligar no .env, só com a autorização escrita dele.

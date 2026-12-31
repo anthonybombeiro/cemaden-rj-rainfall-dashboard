@@ -45,7 +45,7 @@ Previsão de modelo (Open-Meteo) para os pontos de praia; não substitui a obser
   docs/mares-praia.md).
 
 ## Ligar (só depois do sim do usuário)
-1. Publicar o backend e aplicar a migração `0068_alertas_ressaca`.
+1. Publicar o backend e aplicar a migração `0071_alertas_ressaca`.
 2. Conferir pela simulação, que não grava nem envia: `POST /api/admin/run/` com `{"action": "alertas_ressaca"}` mostra o nível de cada município e
    a mensagem que sairia.
 3. Em Produção → Telegram → Destinos, marcar o grupo de revisão e os de divulgação do "Alerta de ressaca".
@@ -60,7 +60,7 @@ foi feito), e cada município avisado em `AlertaRessaca`.
 - `backend/core/difusao.py`: tipo `ressaca` e envio só de texto (revisão e divulgação).
 - `backend/core/data/litoral_pontos.json` e `backend/scripts/gerar_litoral_pontos.py`: pontos de praia por município, de `frontend/public/praias-rj.json`.
 - `backend/api/admin_views.py`: ação `alertas_ressaca` (simulação) e carona no cron do INEA.
-- Migração `0068_alertas_ressaca` (`AlertaRessaca`, `VerificacaoRessaca`).
+- Migração `0071_alertas_ressaca` (`AlertaRessaca`, `VerificacaoRessaca`).
 
 ## Decisões em aberto (do usuário)
 - Limiares: os mesmos do mapa (1,5 m e 2,5 m de onda, 37 km/h de vento) ou outros.

@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0067_boletim_extraordinario"),
+        ("core", "0068_boletim_extraordinario"),
     ]
 
     operations = [

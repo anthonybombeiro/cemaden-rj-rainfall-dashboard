@@ -90,7 +90,7 @@ class TelegramEnviosView(APIView):
     def post(self, request):
         d = request.data
         tipo = str(d.get("tipo") or "")
-        if tipo not in difusao.TIPOS or tipo == "informativo":  # o informativo tem a própria ação, que registra o envio
+        if tipo not in difusao.TIPOS or tipo in ("informativo", "resumo"):  # têm a própria ação, que registra o envio
             return _erro("Tipo de mensagem inválido.")
         if tipo == "ressaca":  # só texto, montado pelo robô (core/alertas_ressaca.py)
             return _erro("O alerta de ressaca é montado pelo robô e chega para revisão sozinho.")

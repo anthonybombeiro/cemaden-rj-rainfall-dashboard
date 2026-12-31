@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0066_texto_original_telegram"),
+        ("core", "0067_resumo_observado"),
     ]
 
     operations = [

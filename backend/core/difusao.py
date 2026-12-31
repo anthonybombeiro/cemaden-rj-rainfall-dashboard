@@ -45,6 +45,7 @@ TIPOS: dict[str, Tipo] = {
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "boletim": Tipo("Boletim extraordinário", "meteorologia", True, so_texto=True),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
+    "resumo": Tipo("Resumo das condições observadas (só texto)", "meteorologia", so_texto=True),
     # 30/12/2026: só texto, montado pelo robô (core/alertas_ressaca.py); sempre passa pela revisão antes de ir aos demais grupos.
     "ressaca": Tipo("Alerta de ressaca", "nivel", True, so_texto=True),
 }
@@ -78,7 +79,7 @@ def criar(tipo: str, titulo: str, legenda: str, fotos: list[bytes], usuario: str
 
 
 def resumo(fotos: list[bytes], texto: str = "") -> str:
-    """Identifica o que foi enviado: as imagens ou, sem elas, o texto."""
+    """Impressão das imagens ou, na mensagem só de texto, do texto."""
     h = hashlib.sha256(b"" if fotos else texto.encode())
     for f in fotos:
         h.update(hashlib.sha256(f).digest())
@@ -91,7 +92,7 @@ def repetida(tipo: str, fotos: list[bytes], texto: str = "") -> bool:
 
 def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuario: str, fotos: list[bytes] | None = None, como_arquivo: bool = False) -> None:
     """Manda a cada destino e anota o resultado em `entregas` (uma linha por destino e etapa). A falha de um não impede os outros. Não grava no banco.
-    Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
+    Sem imagens, sai só o texto. Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
     legenda = f"🔎 PARA REVISÃO\n\n{d.legenda or d.titulo}" if etapa == REVISAO else d.legenda
     imagens = list(d.imagens or fotos or [])
     textos = [] if imagens else telegram.dividir(legenda)
