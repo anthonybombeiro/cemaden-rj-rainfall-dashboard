@@ -792,6 +792,29 @@ class ImportarTelegramSuperuserView(APIView):
             return Response({"detail": str(exc)}, status=404)
 
 
+class ImportarLogSirenesSuperuserView(APIView):
+    """POST /api/admin/importar-log-sirenes/ — histórico do Log das Ações do portal das sirenes (só consulta). Superusuário logado, sessão + CSRF.
+    Corpo: {"de": "AAAA-MM-DD", "ate": "AAAA-MM-DD"}, até 31 dias por vez. Repetível: comando que já entrou não repete."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        import datetime as dt
+
+        try:
+            de, ate = (dt.date.fromisoformat(str(request.data.get(k))) for k in ("de", "ate"))
+        except ValueError:
+            return Response({"detail": "Informe de e ate (AAAA-MM-DD)."}, status=400)
+        if not 0 <= (ate - de).days < 31:
+            return Response({"detail": "Escolha de 1 a 31 dias."}, status=400)
+        from ingestion.connectors.cemaden_rj_sirenes_log import importar_historico
+
+        try:
+            return Response({"ok": True, **importar_historico(de, ate)})
+        except Exception as exc:  # noqa: BLE001 - sem o texto do erro, que pode trazer endereço do portal
+            return Response({"detail": f"Falha ao ler o portal ({type(exc).__name__}). O que já entrou ficou guardado."}, status=502)
+
+
 class ImportarAvisosMeteorologicosSuperuserView(APIView):
     """POST /api/admin/importar-avisos-meteorologicos/ — grava os avisos meteorológicos de 2026 já emitidos (artes do Drive) nos números
     reais e corrige a numeração (rascunho/cancelado que ocupa número importado). Superusuário logado, sessão + CSRF.

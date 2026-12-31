@@ -139,6 +139,12 @@ class DestinosTelegramTest(APITestCase):
         self.assertEqual(self.enviar("chuva", [SimpleUploadedFile("a.png", b"<html>")]).status_code, 400)
         self.assertEqual(self.enviar("chuva", [png(k) for k in range(11)]).status_code, 400)
 
+    def test_sirenes_vao_so_com_texto(self):
+        RotaTelegram.objects.create(tipo="sirenes", etapa="divulgacao", destino=self.ops)
+        r = self.client.post(f"{T}envios/", {"tipo": "sirenes", "titulo": "SIRENES MOBILIZADAS", "legenda": "Barra Mansa: 02 sirenes"}, format="multipart")
+        self.assertEqual((r.status_code, [c[0] for c in self.chamadas], self.chamadas[0][1]["text"]), (201, ["sendMessage"], "Barra Mansa: 02 sirenes"))
+        self.assertEqual(self.client.post(f"{T}envios/", {"tipo": "chuva", "titulo": "x", "legenda": "sem imagem"}, format="multipart").status_code, 400)
+
     def briefing(self, n=16, **corpo):
         for etapa, destino in (("revisao", self.rev), ("divulgacao", self.sala)):
             RotaTelegram.objects.get_or_create(tipo="briefing", etapa=etapa, destino=destino)

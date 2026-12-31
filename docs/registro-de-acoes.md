@@ -1677,3 +1677,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
 - **Não verificado:** envio real ao Telegram.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 31/12/2026 — Mensagens de sirene, com a hora do portal, e consulta por período (não publicado)
+
+- **Pedido do usuário (30/12, 22h24):** hora exata pelo registro do portal, texto pronto para conferir e enviar, e histórico por período, no ambiente de teste.
+- **O quê:** aba Geologia → Mensagens de sirene; leitura do Log das Ações junto com a das sirenes, sem operador nem IP; textos nos modelos do grupo de operações; envio só de texto ao Telegram; consulta de até um ano, com planilha. Regras em `docs/mensagens-de-sirene.md`.
+- **Muda também:** o boletim extraordinário passa a contar as sirenes pela mesma base.
+- **Decisões nossas, a confirmar:** título "SIRENES - RETORNO À NORMALIDADE"; texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
+- **Onde:** `core/sirenes.py`, `api/sirenes_views.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0070_acao_sirene`; no site, `MensagensSirene.tsx` e `lib/acionamentosSirene.ts`. Depende do PR 47.
+- **Verificado:** testes do servidor, tipos e build do site; telas no computador e no celular, com dados fictícios. O formato do log foi conferido em quatro dias reais.
+- **Não verificado:** leitura do log pelo código no portal real e envio real ao Telegram.
+- **Pendências:** instalar no painel de teste, conferência do usuário e autorização para publicar.

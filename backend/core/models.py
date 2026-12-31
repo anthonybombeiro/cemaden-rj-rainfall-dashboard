@@ -453,7 +453,7 @@ class AcaoSirene(models.Model):
     class Tipo(models.TextChoices):
         AVISO = "aviso", "Aviso de chuva"
         MOBILIZACAO = "mobilizacao", "Mobilização"
-        DESLIGAR = "desligar", "Desligar"
+        ESPERA = "espera", "Em espera (parou de tocar)"
         RETORNO = "retorno", "Retorno à normalidade"
         TESTE = "teste", "Teste de manutenção"
         SIMULADO = "simulado", "Aviso de simulado"

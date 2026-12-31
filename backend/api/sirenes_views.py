@@ -10,7 +10,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core import sirenes
-from core.models import AcaoSirene
 
 MAX_DIAS = 370
 
@@ -48,5 +47,5 @@ class SirenesAcionamentosView(APIView):
             t["comandos"] += o["comandos"]
         return Response({
             "de": ini, "ate": fim, "ocorrencias": grupos, "totais": totais, "municipios": municipios,
-            "tipos": {**dict(AcaoSirene.Tipo.choices), sirenes.OUTRO: "Outro"}, "leitura": sirenes.situacao_do_log(),
+            "tipos": sirenes.ROTULOS, "leitura": sirenes.situacao_do_log(),
         })

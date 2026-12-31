@@ -41,7 +41,7 @@ Seção sem conteúdo não sai no texto. Riscos, sirenes e alertas têm "Corrigi
 
 ## Onde trocar quando os registros próprios existirem
 
-- Sirenes: `sirenes()` em `core/boletim.py`.
+- Sirenes: `sirenes()` em `core/boletim.py`, ligada a `core/sirenes.py` (log do portal e leitura do painel; ver `mensagens-de-sirene.md`).
 - Alertas (SMS, Cell Broadcast, DCA): `alertas()` em `core/boletim.py`.
 
 As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa mudar.

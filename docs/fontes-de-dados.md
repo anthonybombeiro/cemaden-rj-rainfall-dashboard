@@ -677,7 +677,7 @@ acessível com o login de serviço.
 |---|---|---|---|---|
 | 0 e 4 | Normal / Em espera | normal | 0 | código do portal |
 | 1 | Mobilização | mobilização | 68 | 32 de 35 linhas de "sirenes mobilizadas" |
-| 2 | Retorno à normalidade | outro | 28 | usuário e log do portal; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
+| 2 | Retorno à normalidade | retorno (era "outro" até a migração 0070) | 28 | usuário e log do portal; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
 | 3 | Aviso de simulado | teste | 122 | as 4 mensagens de aviso de simulado, com a quantidade exata |
 | 5 | Teste de manutenção | teste | 1.110 | 82 de 139 linhas de início de teste; só das 8h às 18h |
 | 6 | Aviso de chuva | aviso | 2.090 | 131 de 139 linhas de aviso de chuva |

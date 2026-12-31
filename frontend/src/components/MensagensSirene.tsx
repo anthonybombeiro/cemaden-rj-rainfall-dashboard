@@ -14,7 +14,8 @@ import { COR_ACAO } from "@/lib/sirenesEstilo";
 const SIMPLES = "inline-flex items-center gap-1 whitespace-nowrap rounded border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-60";
 const CAMPO = "h-9 rounded border border-gray-300 bg-white px-2 text-sm";
 const COR: Record<string, string> = { ...COR_ACAO, desligar: "#4b5563", simulado: "#0e7490" };
-const hoje = () => new Date().toLocaleDateString("sv-SE");
+const diasAtras = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("sv-SE");
+const hoje = () => diasAtras(0);
 const falha = (e: unknown) => (e instanceof Error ? e.message : "Falha na consulta.");
 const diaHora = (iso: string) => `${new Date(iso).toLocaleDateString("pt-BR")} ${hora(iso)}`;
 
@@ -55,7 +56,7 @@ function Mensagens() {
   const [d, setD] = useState<Acionamentos | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [marcadas, setMarcadas] = useState<Ocorrencia[]>([]);
-  const [fimTeste, setFimTeste] = useState(false);
+  const [doTeste, setDoTeste] = useState<Modelo>("teste");
   const [corrigido, setCorrigido] = useState<string | null>(null); // texto mudado à mão
   const [copiado, setCopiado] = useState(false);
   const carregar = useCallback(() => fetchAcionamentos().then((x) => { setD(x); setErro(null); }).catch((e) => setErro(falha(e))), []);
@@ -70,7 +71,7 @@ function Mensagens() {
     return marcadas.map((o) => vivas.get(chaveOcorrencia(o)) ?? o);
   }, [d, marcadas]);
   const tipo = itens[0]?.tipo as TipoAcao | undefined;
-  const modelo: Modelo | undefined = tipo === "teste" && fimTeste ? "fim_teste" : tipo;
+  const modelo: Modelo | undefined = tipo === "teste" ? doTeste : tipo;
   const pronto = modelo ? textoSirenes(modelo, itens) : "";
   const texto = corrigido ?? pronto;
   const marcar = (o: Ocorrencia) => {
@@ -126,18 +127,19 @@ function Mensagens() {
           <>
             {tipo === "teste" && (
               <div role="group" aria-label="Início ou fim do teste" className="flex">
-                {[["Início do teste", false], ["Fim do teste", true]].map(([l, v], i) => (
-                  <button key={String(l)} type="button" aria-pressed={fimTeste === v} onClick={() => { setFimTeste(v as boolean); setCorrigido(null); }} className={`h-9 border px-3 text-xs font-semibold sm:h-8 ${i ? "rounded-r border-l-0" : "rounded-l"} ${fimTeste === v ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>{l}</button>
+                {([["Início", "teste"], ["Fim", "fim_teste"], ["Início e fim", "teste_completo"]] as const).map(([l, v], i) => (
+                  <button key={v} type="button" aria-pressed={doTeste === v} onClick={() => { setDoTeste(v); setCorrigido(null); }} className={`h-9 border px-3 text-xs font-semibold sm:h-8 ${i ? "border-l-0" : "rounded-l"} ${i === 2 ? "rounded-r" : ""} ${doTeste === v ? "border-gray-800 bg-gray-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50"}`}>{l}</button>
                 ))}
               </div>
             )}
             {itens.some((o) => !o.exata) && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">A hora é a da leitura do painel e pode atrasar alguns minutos. Confira antes de enviar.</p>}
-            {modelo === "fim_teste" && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">A hora do fim é a do último comando de teste. Confirme que a equipe encerrou.</p>}
+            {tipo === "teste" && doTeste !== "teste" && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">A hora do fim é a da última sirene que parou. Confirme que a equipe encerrou o teste.</p>}
+            {modelo === "desligar" && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">O portal registra que a sirene parou de tocar, mas não diz se alguém desligou. Confirme antes de enviar.</p>}
             <textarea value={texto} onChange={(e) => setCorrigido(e.target.value)} rows={Math.min(18, texto.split("\n").length + 1)} maxLength={4000} aria-label="Texto da mensagem" className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm leading-snug" />
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={copiar} className={SIMPLES}>{copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}</button>
               {corrigido !== null && <button type="button" onClick={() => setCorrigido(null)} className={SIMPLES}><Undo2 size={13} /> Voltar ao texto do painel</button>}
-              <EnvioTelegram key={`${modelo}|${itens.map(chaveOcorrencia).join()}`} tipo="sirenes" titulo={texto.split("\n")[0]} legenda={texto} soTexto impedido={texto.trim() ? null : "O texto está vazio."} />
+              <EnvioTelegram key={`${modelo}|${itens.map(chaveOcorrencia).join()}`} tipo="sirenes" titulo={texto.split("\n").find((l) => /TOQUE|SIRENE|TESTE/.test(l)) ?? "Mensagem de sirene"} legenda={texto} soTexto impedido={texto.trim() ? null : "O texto está vazio."} />
             </div>
           </>
         )}
@@ -147,7 +149,7 @@ function Mensagens() {
 }
 
 function Consulta() {
-  const [f, setF] = useState(() => ({ de: hoje(), ate: hoje(), municipio: "", tipo: "" }));
+  const [f, setF] = useState(() => ({ de: diasAtras(6), ate: hoje(), municipio: "", tipo: "" }));
   const [d, setD] = useState<Acionamentos | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(true);
@@ -179,7 +181,7 @@ function Consulta() {
         <>
           <Leitura d={d} />
           <div className="flex flex-wrap gap-2 text-xs">
-            {Object.entries(d.totais).map(([k, t]) => <span key={k} className="flex items-center gap-1.5 rounded border border-gray-200 px-2 py-1"><Selo tipo={k} rotulo={d.tipos[k]} /><b>{t.ocorrencias}</b> {t.ocorrencias === 1 ? "ocorrência" : "ocorrências"}, {t.comandos} {t.comandos === 1 ? "toque" : "toques"} de sirene</span>)}
+            {Object.entries(d.totais).map(([k, t]) => <span key={k} className="flex items-center gap-1.5 rounded border border-gray-200 px-2 py-1"><Selo tipo={k} rotulo={d.tipos[k]} /><b>{t.ocorrencias}</b> {t.ocorrencias === 1 ? "ocorrência" : "ocorrências"}, {t.comandos} {t.comandos === 1 ? "comando" : "comandos"}</span>)}
           </div>
           {!d.ocorrencias.length ? <p className="text-sm text-gray-600">Nenhum acionamento neste período.</p> : (
             <div className="overflow-x-auto">
@@ -187,8 +189,8 @@ function Consulta() {
                 <thead className="border-b border-gray-200 text-xs text-gray-600"><tr><th className="py-1.5 pr-3">Quando</th><th className="pr-3">Município</th><th className="pr-3">Tipo</th><th className="pr-3 text-right">Sirenes</th><th>Nomes</th></tr></thead>
                 <tbody className="divide-y divide-gray-100">
                   {d.ocorrencias.map((o) => (
-                    <tr key={chaveOcorrencia(o)} className="align-top">
-                      <td className="py-1.5 pr-3"><Hora o={o} /></td><td className="pr-3 font-semibold">{o.municipio}</td><td className="pr-3"><Selo tipo={o.tipo} rotulo={d.tipos[o.tipo]} /></td>
+                    <tr key={chaveOcorrencia(o)} className="align-baseline [&>td]:py-1.5">
+                      <td className="pr-3"><Hora o={o} /></td><td className="pr-3 font-semibold">{o.municipio}</td><td className="pr-3"><Selo tipo={o.tipo} rotulo={d.tipos[o.tipo]} /></td>
                       <td className="pr-3 text-right tabular-nums">{o.quantidade}</td><td className="min-w-48 text-xs text-gray-600">{o.sirenes.join(", ")}</td>
                     </tr>
                   ))}

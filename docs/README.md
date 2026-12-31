@@ -15,6 +15,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
 | `boletim-extraordinario.md` | Boletim extraordinário: de onde vem cada parte, numeração, conferência dos acumulados, envio e pontos de troca para sirenes e alertas |
+| `mensagens-de-sirene.md` | Mensagens de sirene: hora exata pelo log do portal, textos prontos, envio e consulta por período |
 | `historico-telegram/` | Memória dos grupos do Telegram: textos dos alertas enviados por SMS, TV e Cell Broadcast, de 2021 a 30/12/2026, por mês e em CSV; o que conta como envio e os limites (comece pelo `README.md` da pasta). Também o que a equipe produz pelos grupos e o que falta no painel |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |
 | `modelo-menus-deslizantes-30-12/` | Menus e barras de botões que correm para o lado, no celular e no computador (dados fictícios); regra em `registro-de-acoes.md`, 30/12/2026 |

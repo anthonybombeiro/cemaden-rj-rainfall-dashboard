@@ -15,7 +15,10 @@ from core.municipios import canonico_ou_original
 
 REGRA = "Sirene de alarme tocando"
 OUTRO = "outro"
+DESLIGAR = "desligar"  # o portal só registra "Em Espera."; depois de uma mobilização, é a sirene que parou de tocar
+ROTULOS = {"aviso": "Aviso de chuva", "mobilizacao": "Mobilização", DESLIGAR: "Desligada", "retorno": "Retorno à normalidade", "teste": "Teste de manutenção", "simulado": "Aviso de simulado", OUTRO: "Outro"}
 CODIGO_SIMULADO = 3  # no cadastro dos códigos fica na categoria de teste
+JUNTA_TESTE = dt.timedelta(hours=4)  # a equipe vai de sirene em sirene: o teste de um município leva horas
 JUNTA = dt.timedelta(minutes=30)  # comandos do mesmo tipo no mesmo município com até este intervalo são uma ocorrência só
 ATRASO = dt.timedelta(minutes=30)  # quanto a leitura do painel pode demorar para ver um comando
 FOLGA = dt.timedelta(minutes=2)  # diferença entre os relógios do portal e do painel
@@ -31,7 +34,8 @@ class Acionamento(NamedTuple):
     municipio: str
     tipo: str
     em: dt.datetime
-    exata: bool  # hora do portal; False = hora em que o painel leu
+    exata: bool = True  # hora do portal; False = hora em que o painel leu
+    parou: dt.datetime | None = None  # quando voltou para "Em Espera." (só no log)
 
 
 def tipo_do_codigo() -> dict[int, str]:
@@ -42,11 +46,24 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
     """Comandos dados de `ini` a `fim`, do mais antigo para o mais novo, sem repetir o que as duas fontes viram."""
     campos = ("station_id", "station__name", "station__municipality")
     lista, vistos = [], {}
-    # o log começa antes de `ini` para reconhecer o evento lido logo depois de `ini` cujo comando foi dado antes
-    for sid, nome, municipio, tipo, em in AcaoSirene.objects.filter(instante__gt=ini - ATRASO, instante__lte=fim + FOLGA).values_list(*campos, "tipo", "instante"):
+    anterior: dict[int, str] = {}  # último comando de cada sirene
+    aberta: dict[int, int] = {}  # posição na lista do último comando de cada sirene
+    # o log começa um dia antes de `ini`: para saber o que veio antes de cada "Em Espera." e reconhecer o evento que o painel leu com atraso
+    log = AcaoSirene.objects.filter(instante__gt=ini - dt.timedelta(days=1), instante__lte=fim + FOLGA).order_by("instante", "id")
+    for sid, nome, municipio, tipo, em in log.values_list(*campos, "tipo", "instante"):
+        antes, anterior[sid] = anterior.get(sid), tipo
+        if tipo == _T.ESPERA:
+            if sid in aberta and em <= fim:
+                lista[aberta[sid]] = lista[aberta[sid]]._replace(parou=em)
+            aberta.pop(sid, None)
+            if antes != _T.MOBILIZACAO:
+                continue
+            tipo = DESLIGAR
         vistos.setdefault((sid, tipo), []).append(em)
         if ini <= em <= fim:
-            lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em, True))
+            if tipo != DESLIGAR:
+                aberta[sid] = len(lista)
+            lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em))
     tipos = tipo_do_codigo()
     eventos = AlertEvent.objects.filter(rule__name=REGRA, triggered_at__gte=ini, triggered_at__lte=fim)
     for sid, nome, municipio, valor, em in eventos.values_list(*campos, "value", "triggered_at"):
@@ -57,15 +74,17 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
 
 
 def ocorrencias(lista: list[Acionamento]) -> list[dict]:
-    """Agrupa os comandos do mesmo tipo e município, próximos no tempo: é o que vira uma mensagem. Da mais nova para a mais antiga."""
+    """Agrupa os comandos do mesmo tipo e município, próximos no tempo: é o que vira uma mensagem. Da mais nova para a mais antiga.
+    `fim` é o último comando; no teste, é quando a última sirene parou."""
     abertas: dict[tuple[str, str], dict] = {}
     todas = []
     for a in lista:
         o = abertas.get((a.tipo, a.municipio))
-        if o is None or a.em - o["fim"] > JUNTA:
+        if o is None or a.em - o["fim"] > (JUNTA_TESTE if a.tipo == _T.TESTE else JUNTA):
             o = abertas[(a.tipo, a.municipio)] = {"tipo": a.tipo, "municipio": a.municipio, "inicio": a.em, "fim": a.em, "comandos": 0, "sirenes": {}, "exata": True}
             todas.append(o)
-        o["fim"], o["comandos"], o["exata"] = a.em, o["comandos"] + 1, o["exata"] and a.exata
+        ate = a.parou if a.tipo == _T.TESTE and a.parou else a.em
+        o["fim"], o["comandos"], o["exata"] = max(o["fim"], ate), o["comandos"] + 1, o["exata"] and a.exata
         o["sirenes"].setdefault(a.station_id, a.sirene)
     saida = [{**o, "sirenes": sorted(o["sirenes"].values()), "quantidade": len(o["sirenes"])} for o in todas]
     return sorted(saida, key=lambda o: (o["inicio"], o["municipio"]), reverse=True)
