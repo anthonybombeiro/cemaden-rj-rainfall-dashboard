@@ -24,8 +24,13 @@ GRAVA = {
         ("post", "/api/tendencias/"), ("post", "/api/tendencias/envio/"),
         ("patch", "/api/boletins/999/"), ("post", "/api/boletins/999/enviar/"),
     ],
-    "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/")],
+    "geologia": [("post", "/api/recomendacoes/"), ("patch", "/api/recomendacoes/999/"), ("post", "/api/acionamentos-municipio/"), ("post", "/api/briefings/geo/"),
+                 ("post", "/api/pontos-apoio/"), ("patch", "/api/pontos-apoio/999/"), ("post", "/api/sirenes-protocolo/"), ("patch", "/api/protocolo-sirenes/999/")],
     "hidrologia": [("post", "/api/notas-hidrologicas/"), ("post", "/api/briefings/hidro/")],
+    "alertas": [
+        ("post", "/api/alertas/"), ("patch", "/api/alertas/999/"), ("delete", "/api/alertas/999/"), ("post", "/api/alertas/999/pedir/"), ("post", "/api/alertas/999/enviar/"),
+        ("post", "/api/alertas/modelos/"), ("patch", "/api/alertas/modelos/99999/"),
+    ],
     "estacoes": [("post", "/api/suspensoes/"), ("post", "/api/suspensoes/999/reativar/")],
     "contatos": [("patch", "/api/contatos/municipios/99999/"), ("post", "/api/contatos/redecs/99/")],
     "administracao": [("post", "/api/usuarios/"), ("get", "/api/usuarios/"), ("get", "/api/avisos-risco/telegram/"), ("get", "/api/telegram/destinos/"), ("get", "/api/telegram/encontrar/"), ("post", "/api/admin/migrate/")],
@@ -47,7 +52,7 @@ class RotasClassificadasTest(SimpleTestCase):
     def test_nomes_e_areas_existem(self):
         nomes = {u.name for u in urlpatterns}
         self.assertEqual((set(pm.ROTAS) | pm.SO_ADMIN_LE | pm.LIVRES) - nomes, set())
-        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*", "telegram_*"})
+        self.assertEqual(set(pm.ROTAS.values()) - set(pm.AREAS), {"aviso_*", "telegram_*", "alertas_*"})
         self.assertEqual({a for t in pm.TIPOS.values() for a in t}, set(pm.AREAS))
         self.assertEqual(set(pm.TIPOS), set(pm.ROTULOS))
 
@@ -86,11 +91,11 @@ class PermissoesTest(APITestCase):
         t = pm.TIPOS
         for especialista in ("geologo", "hidrologo", "meteorologista"):
             self.assertIn("nivel", t[especialista])
-        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], [], ["nivel", "estacoes", "contatos"]))
+        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], ["alertas_aprovar"], ["nivel", "estacoes", "contatos"]))
         self.assertEqual({"geologia", "aviso_geologico"} - set(t["geologo"]), set())
         self.assertEqual({"hidrologia", "aviso_hidrologico"} - set(t["hidrologo"]), set())
         self.assertEqual({"meteorologia", "aviso_meteorologico", "aviso_incendio"} - set(t["meteorologista"]), set())
-        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao"})
+        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao", "alertas_aprovar"})
         for tipo in ("geologo", "hidrologo", "meteorologista", "tecnico", "operador"):
             self.assertIn("estacoes", t[tipo])
         self.assertEqual([k for k, v in t.items() if "administracao" in v], ["administrador"])

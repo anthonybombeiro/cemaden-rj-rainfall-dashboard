@@ -121,9 +121,9 @@ def sirenes(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
 
 
 def alertas(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
-    """({"idap": texto, "dca": texto}, nota da tela): SMS e TV pela Idap e Cell Broadcast registrados no painel no período: os do informativo e do aviso, e
-    os avulsos do livro de ocorrências."""
-    itens = [(e["em"], e["texto"]) for e in livro.envios_idap(ini, fim)]
+    """({"idap": texto, "dca": texto}, nota da tela): SMS e TV pela Idap e Cell Broadcast registrados no painel no período: os de Produção → Alertas,
+    os do informativo e do aviso, e os avulsos do livro de ocorrências. Simulado não entra."""
+    itens = [(e["em"], e["texto"]) for e in livro.envios_idap(ini, fim) if not e["texto"].startswith("Simulado")]
     for o in OcorrenciaPlantao.objects.filter(data__gte=timezone.localdate(ini) - dt.timedelta(days=1), data__lte=timezone.localdate(fim)):
         for x in o.ocorrencias:
             hora = livro.hora_valida(x.get("hora")) if isinstance(x, dict) and x.get("envio") else ""
@@ -142,7 +142,7 @@ def alertas(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
             por["idap"].append(linha)
         if "Cell Broadcast" in limpo:
             por["dca"].append(linha)
-    return {k: "\n".join(v) for k, v in por.items()}, "Entram aqui os envios das últimas 24 horas registrados no informativo, no aviso ou no livro de ocorrências. Confira se falta algum."
+    return {k: "\n".join(v) for k, v in por.items()}, "Entram aqui os envios das últimas 24 horas registrados em Alertas, no informativo, no aviso ou no livro de ocorrências. Confira se falta algum."
 
 
 # ---------------------------------------------------------------- seções de texto

@@ -8,6 +8,7 @@ import type { AuthUser } from "@/lib/api";
  * aqui só se decide o que mostrar. */
 export type Area =
   | "nivel" | "meteorologia" | "geologia" | "hidrologia" | "estacoes" | "contatos" | "administracao"
+  | "alertas" | "alertas_aprovar"
   | "aviso_hidrologico" | "aviso_geologico" | "aviso_meteorologico" | "aviso_incendio";
 
 type Permissoes = { pode: (area: Area) => boolean; veEdicao: boolean };

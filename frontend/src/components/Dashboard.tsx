@@ -73,6 +73,8 @@ const ShareModal = tela(() => import("@/components/ShareModal"));
 const RecomendacoesPanel = tela(() => import("@/components/RecomendacoesPanel"));
 const RecomendacaoForm = tela(() => import("@/components/RecomendacaoForm"));
 const AcionamentosMunicipioPanel = tela(() => import("@/components/AcionamentosMunicipioPanel"));
+const PontosApoio = tela(() => import("@/components/geologia/PontosApoio"));
+const ProtocoloSirenes = tela(() => import("@/components/geologia/ProtocoloSirenes"));
 const PrevisaoMapa = tela(() => import("@/components/PrevisaoMapa"));
 const SuspensoesPanel = tela(() => import("@/components/SuspensoesPanel"));
 const Profile = tela(() => import("@/components/Profile"));
@@ -115,7 +117,7 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 // horizontal do desktop quanto numa barra inferior fixa no celular/tablet.
 type ViewMode = "mapa" | "meteorologia" | "dados" | "geologia" | "hidrologia" | "alertas" | "producao" | "resumo";
 // Aba Geologia (22/10/2026): Sirenes (a antiga aba) + recomendações de alarme (consulta e cadastro).
-type GeologiaSub = "sirenes" | "recomendacoes" | "cadastro" | "acionamentos";
+type GeologiaSub = "sirenes" | "recomendacoes" | "cadastro" | "acionamentos" | "pontos" | "protocolo";
 type DadosSub =
   | "precipitacao"
   | "cemaden"
@@ -1251,6 +1253,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
                 ["recomendacoes", "Recomendações"],
                 ["cadastro", "Cadastrar recomendação"],
                 ["acionamentos", "Acionamentos do município"],
+                ["pontos", "Pontos de apoio"],
+                ["protocolo", "Protocolo das sirenes"],
               ] as const
             ).map(([k, l]) => (
               <button
@@ -1504,6 +1508,8 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           )}
           {viewMode === "geologia" && geoSub === "recomendacoes" && <RecomendacoesPanel admin={user.role === "admin"} responsavelPadrao={user.first_name || user.username} recarregar={recargaRec} />}
           {viewMode === "geologia" && geoSub === "acionamentos" && <AcionamentosMunicipioPanel admin={user.role === "admin"} />}
+          {viewMode === "geologia" && geoSub === "pontos" && <PontosApoio />}
+          {viewMode === "geologia" && geoSub === "protocolo" && <ProtocoloSirenes />}
           {viewMode === "geologia" && geoSub === "cadastro" && (
             <div className="h-full overflow-auto bg-gray-50 p-2 sm:p-3">
               <GatilhosEmAndamento onUsar={abrirRecomendacao} recarregar={recargaRec} />

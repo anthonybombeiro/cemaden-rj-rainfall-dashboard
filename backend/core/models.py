@@ -1377,6 +1377,198 @@ class BoletimExtraordinario(models.Model):
         return f"Boletim extraordinário nº {self.numero or '—'}/{self.ano}"
 
 
+class AlertaPopulacao(models.Model):
+    """Alerta à população pela Idap (SMS, TV por assinatura e Defesa Civil Alerta/Cell Broadcast), com todos os campos que o portal pede. O painel prepara,
+    aprova e registra; quem envia é o especialista, no portal (VPN e conta gov.br individual). Regras em `core/alertas_idap.py`.
+    O histórico das planilhas de controle entra na mesma tabela, com `origem` diferente de "painel" e somente leitura."""
+
+    class Estado(models.TextChoices):
+        RASCUNHO = "rascunho", "Rascunho"
+        APROVACAO = "aprovacao", "Aguardando aprovação"
+        DEVOLVIDO = "devolvido", "Devolvido para corrigir"
+        APROVADO = "aprovado", "Aprovado, falta enviar na Idap"
+        ENVIADO = "enviado", "Enviado"
+        ENCERRADO = "encerrado", "Encerrado"
+        CANCELADO = "cancelado", "Cancelado"
+
+    class Origem(models.TextChoices):
+        PAINEL = "painel", "Registrado no painel"
+        IDAP = "idap", "Planilha de controle da Idap"
+        DCA = "dca", "Planilha de controle do Cell Broadcast"
+        TELEGRAM = "telegram", "Grupo do Telegram"
+
+    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.RASCUNHO, db_index=True)
+    origem = models.CharField(max_length=10, choices=Origem.choices, default=Origem.PAINEL)
+    chave_externa = models.CharField(max_length=60, null=True, blank=True, unique=True, help_text="Só nos importados: evita entrar duas vezes.")
+    orgao = models.CharField(max_length=120, blank=True, help_text="Quem enviou. Vazio = CEMADEN-RJ.")
+
+    # o que a Idap pede, na ordem do portal
+    nivel = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Nível de Monitoramento (2 a 5) que sustenta o alerta.")
+    categoria = models.CharField(max_length=60, blank=True, db_index=True)
+    severidade = models.CharField(max_length=20, blank=True)
+    urgencia = models.CharField(max_length=20, blank=True)
+    confianca = models.CharField(max_length=20, blank=True)
+    acao = models.CharField("ação necessária", max_length=40, blank=True)
+    inicio = models.DateTimeField(null=True, blank=True)
+    inicio_agora = models.BooleanField(default=False, help_text='Caixa "Agora" da Idap: a vigência começa no envio.')
+    fim = models.DateTimeField(null=True, blank=True)
+    regioes = models.JSONField(default=list, blank=True, help_text="REDECs escolhidas inteiras (só para escrever o texto; vale `municipios`).")
+    municipios = models.JSONField(default=list, blank=True)
+    municipios_busca = models.TextField(blank=True, editable=False, help_text="|Município|Município|: procura por município no SQLite e no MySQL.")
+    area = models.CharField(max_length=300, blank=True, help_text="Área delimitada (polígono): bairro, comunidade ou descrição. Vazio = município inteiro.")
+    area_segura = models.CharField(max_length=300, blank=True, help_text="Ponto de apoio ou área segura informada.")
+    descricao = TextFieldSeguro(blank=True)
+    recomendacoes = TextFieldSeguro(blank=True, help_text="Uma por linha.")
+    sms = models.BooleanField(default=False)
+    tv = models.BooleanField(default=False)
+    dca = models.BooleanField(default=False)
+    outros_canais = models.CharField(max_length=80, blank=True)
+    texto_sms = models.CharField(max_length=300, blank=True, help_text="A Idap usa a mesma caixa para SMS e Cell Broadcast (146). Os antigos podem passar disso.")
+    texto_tv = models.CharField(max_length=120, blank=True, help_text="Até 62 na Idap.")
+    simulado = models.BooleanField(default=False)
+
+    # critérios do Severo e do Extremo e aviso ao município
+    criterios = models.JSONField(default=dict, blank=True, help_text="{antecedencia, gatilho, populacao_exposta, comdec_em, redec_em, aviso_motivo}.")
+    referencia = models.JSONField(default=dict, blank=True, help_text="De onde nasceu: {tipo: recomendacao|aviso|informativo|risco, id, titulo}.")
+    anterior = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="atualizacoes", help_text="Alerta que este atualiza (CAP).")
+
+    aprovado_por = models.CharField(max_length=150, blank=True)
+    aprovado_em = models.DateTimeField(null=True, blank=True)
+    aprovado_via = models.CharField(max_length=10, blank=True, help_text='"painel" ou "grupo".')
+    enviado_em = models.DateTimeField(null=True, blank=True, db_index=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    id_idap = models.CharField(max_length=20, blank=True, db_index=True)
+    encerrado_em = models.DateTimeField(null=True, blank=True)
+    encerrado_por = models.CharField(max_length=150, blank=True)
+    observacao = models.CharField(max_length=300, blank=True)
+
+    historico = models.JSONField(default=list, blank=True, help_text="[{acao, por, em, nota}].")
+    versao = models.PositiveIntegerField(default=0)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-enviado_em", "-id"]
+        verbose_name = "alerta à população (Idap)"
+        verbose_name_plural = "alertas à população (Idap)"
+
+    def __str__(self):
+        return f"{self.categoria or 'Alerta'} · {self.get_estado_display()}"
+
+    def save(self, *args, **kwargs):
+        self.municipios_busca = f"|{'|'.join(self.municipios)}|" if self.municipios else ""
+        super().save(*args, **kwargs)
+
+
+class AlertaModelo(models.Model):
+    """Mensagem pronta por categoria (painel azul dos alertas). Os textos aceitam campos entre chaves: {hoje}, {amanha}, {periodo}, {municipio}, {bairro},
+    {rio} e {ponto}. Nasce com as mensagens que a equipe já usa e é editável na tela."""
+
+    nome = models.CharField(max_length=80)
+    categoria = models.CharField(max_length=60, db_index=True)
+    nivel = models.PositiveSmallIntegerField(default=2)
+    acao = models.CharField(max_length=40, blank=True, help_text="Vazio = a do nível.")
+    descricao = TextFieldSeguro(blank=True)
+    recomendacoes = TextFieldSeguro(blank=True)
+    texto_sms = models.CharField(max_length=300, blank=True)
+    texto_tv = models.CharField(max_length=120, blank=True)
+    com_sirene = models.BooleanField(default=False, help_text="Usado na mensagem de deslizamento que parte de uma recomendação de mobilização.")
+    validado = models.BooleanField(default=False, help_text="Alguém da equipe conferiu. Falso = proposta do painel.")
+    ordem = models.PositiveSmallIntegerField(default=0)
+    ativo = models.BooleanField(default=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["categoria", "ordem", "id"]
+        verbose_name = "mensagem pronta de alerta"
+        verbose_name_plural = "mensagens prontas de alerta"
+
+    def __str__(self):
+        return self.nome
+
+
+class PontoApoio(models.Model):
+    """Ponto de apoio do protocolo das sirenes (SRAAS). O nome do responsável é dado pessoal: só em `dados`, cifrado (core/contatos.py). O repositório é
+    público: a lista entra por importação, nunca pelo código."""
+
+    municipio = models.CharField(max_length=60, db_index=True)
+    nome = models.CharField(max_length=160)
+    endereco = models.CharField(max_length=250, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    lon = models.FloatField(null=True, blank=True)
+    capacidade = models.PositiveIntegerField(null=True, blank=True)
+    capacidade_nota = models.CharField(max_length=80, blank=True, help_text='Quando a capacidade não veio em pessoas ("200 m²").')
+    conferir = models.CharField(max_length=300, blank=True, help_text="O que ficou em dúvida e precisa ser confirmado com o município.")
+    observacao = models.CharField(max_length=300, blank=True)
+    dados = models.TextField(blank=True, editable=False)
+    fonte = models.CharField(max_length=120, blank=True)
+    ativo = models.BooleanField(default=True)
+    versao = models.PositiveIntegerField(default=0)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+    historico = models.JSONField(default=list, blank=True, help_text="[{acao, campos, por, em}]: nunca o nome do responsável.")
+
+    class Meta:
+        ordering = ["municipio", "nome"]
+        verbose_name = "ponto de apoio"
+        verbose_name_plural = "pontos de apoio"
+
+    def __str__(self):
+        return f"{self.municipio}: {self.nome}"
+
+
+class SireneProtocolo(models.Model):
+    """Sirene como está no anexo do município no protocolo: comunidades, moradores e para onde a população vai."""
+
+    municipio = models.CharField(max_length=60, db_index=True)
+    nome = models.CharField(max_length=120)
+    comunidades = models.CharField(max_length=500, blank=True)
+    moradores = models.PositiveIntegerField(null=True, blank=True)
+    moradores_nota = models.CharField(max_length=80, blank=True)
+    rota_sinalizada = models.CharField(max_length=20, blank=True, help_text="Sim, Não ou vazio (não informado).")
+    conferir = models.CharField(max_length=300, blank=True)
+    pontos = models.ManyToManyField(PontoApoio, blank=True, related_name="sirenes")
+    fonte = models.CharField(max_length=120, blank=True)
+    ativa = models.BooleanField(default=True)
+    versao = models.PositiveIntegerField(default=0)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+    historico = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["municipio", "nome"]
+        constraints = [models.UniqueConstraint(fields=["municipio", "nome"], name="unique_sirene_protocolo")]
+        verbose_name = "sirene do protocolo"
+        verbose_name_plural = "sirenes do protocolo"
+
+    def __str__(self):
+        return f"{self.municipio}: {self.nome}"
+
+
+class ProtocoloMunicipio(models.Model):
+    """O que o município respondeu no anexo do protocolo (plano de contingência e mapeamento de risco), editável pela Geologia."""
+
+    municipio = models.CharField(max_length=60, unique=True)
+    respostas = models.JSONField(default=list, blank=True, help_text="[{secao, pergunta, resposta}] na ordem do anexo.")
+    observacao = models.TextField(blank=True)
+    fonte = models.CharField(max_length=120, blank=True)
+    versao = models.PositiveIntegerField(default=0)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+    historico = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["municipio"]
+        verbose_name = "protocolo de sirenes do município"
+        verbose_name_plural = "protocolos de sirenes dos municípios"
+
+    def __str__(self):
+        return self.municipio
+
+
 class PendenciaTecnica(models.Model):
     """Problema de infraestrutura do plantão (internet, VPN, equipamento) que passa de um turno para o outro no Livro de ocorrências até ser resolvido.
     Nada é apagado: a pendência resolvida fica como histórico, com quem abriu e quem resolveu."""

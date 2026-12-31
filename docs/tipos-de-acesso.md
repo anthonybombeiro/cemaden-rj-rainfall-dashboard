@@ -13,6 +13,8 @@ Regras definidas pelo usuário. Valem para o sistema inteiro. **Publicado em 25/
 | Usuário avançado | Nada: vê todas as abas; no lugar dos formulários aparece "Somente consulta" |
 | Oficial de ligação | Igual ao usuário avançado. No futuro lança relatórios próprios |
 
+Alertas à população (Idap), em teste desde 31/12/2026 e a confirmar com o usuário: preparam e registram o geólogo, o hidrólogo, o meteorologista, o técnico em Meteorologia e o administrador; aprovam o administrador e o oficial de ligação. Pontos de apoio e protocolo das sirenes seguem a edição da Geologia.
+
 Operador, técnico e especialistas também suspendem e reativam estações.
 
 ## Onde fica

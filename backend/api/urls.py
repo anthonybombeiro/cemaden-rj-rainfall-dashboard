@@ -2,7 +2,9 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .historico_producao import HistoricoProducaoView
+from .alertas_views import AlertaAcaoView, AlertaModelosView, AlertaModeloView, AlertasListaView, AlertasOpcoesView, AlertasView, AlertaView
 from .boletim_views import BoletimAcaoView, BoletimView, BoletinsView
+from .pontos_apoio_views import PontoApoioView, PontosApoioView, ProtocoloMunicipioView, ProtocolosView, SireneProtocoloView, SirenesProtocoloView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
@@ -194,6 +196,19 @@ urlpatterns = [
     path("resumo-observado/envio/", ResumoObservadoEnvioView.as_view(), name="resumo-observado-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
+    path("alertas/", AlertasView.as_view(), name="alertas"),
+    path("alertas/opcoes/", AlertasOpcoesView.as_view(), name="alertas-opcoes"),
+    path("alertas/lista/", AlertasListaView.as_view(), name="alertas-lista"),
+    path("alertas/modelos/", AlertaModelosView.as_view(), name="alertas-modelos"),
+    path("alertas/modelos/<int:pk>/", AlertaModeloView.as_view(), name="alertas-modelo"),
+    path("alertas/<int:pk>/", AlertaView.as_view(), name="alertas-detalhe"),
+    path("alertas/<int:pk>/<str:acao>/", AlertaAcaoView.as_view(), name="alertas-acao"),
+    path("pontos-apoio/", PontosApoioView.as_view(), name="pontos-apoio"),
+    path("pontos-apoio/<int:pk>/", PontoApoioView.as_view(), name="pontos-apoio-detalhe"),
+    path("sirenes-protocolo/", SirenesProtocoloView.as_view(), name="sirenes-protocolo"),
+    path("sirenes-protocolo/<int:pk>/", SireneProtocoloView.as_view(), name="sirenes-protocolo-detalhe"),
+    path("protocolo-sirenes/", ProtocolosView.as_view(), name="protocolo-sirenes"),
+    path("protocolo-sirenes/<int:pk>/", ProtocoloMunicipioView.as_view(), name="protocolo-municipio"),
     path("boletins/", BoletinsView.as_view(), name="boletins"),
     path("boletins/<int:pk>/", BoletimView.as_view(), name="boletins-detalhe"),
     path("boletins/<int:pk>/<str:acao>/", BoletimAcaoView.as_view(), name="boletins-acao"),

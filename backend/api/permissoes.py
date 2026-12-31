@@ -15,6 +15,8 @@ AREAS = {
     "meteorologia": "Meteorologia (previsão, informativos, checklist, Livro de Ocorrências e aviso)",
     "geologia": "Geologia",
     "hidrologia": "Hidrologia",
+    "alertas": "Alertas à população pela Idap (preparar e registrar)",
+    "alertas_aprovar": "Aprovar alertas à população",
     "aviso_hidrologico": "Aviso de risco hidrológico",
     "aviso_geologico": "Aviso de risco geológico",
     "aviso_meteorologico": "Severidade meteorológica",
@@ -26,17 +28,17 @@ AREAS = {
 TIPOS: dict[str, list[str]] = {
     ADMIN: list(AREAS),
     OPERADOR: ["nivel", "estacoes", "contatos"],
-    "geologo": ["nivel", "geologia", "aviso_geologico", "estacoes"],
-    "hidrologo": ["nivel", "hidrologia", "aviso_hidrologico", "estacoes"],
-    "meteorologista": ["nivel", "meteorologia", "aviso_meteorologico", "aviso_incendio", "estacoes"],
-    "tecnico": [a for a in AREAS if a != "administracao"],  # tudo que é dos especialistas, inclusive lançar avisos e alertas
+    "geologo": ["nivel", "geologia", "alertas", "aviso_geologico", "estacoes"],
+    "hidrologo": ["nivel", "hidrologia", "alertas", "aviso_hidrologico", "estacoes"],
+    "meteorologista": ["nivel", "meteorologia", "alertas", "aviso_meteorologico", "aviso_incendio", "estacoes"],
+    "tecnico": [a for a in AREAS if a not in ("administracao", "alertas_aprovar")],  # tudo que é dos especialistas, inclusive lançar avisos e alertas
     "avancado": [],
-    "ligacao": [],  # no futuro: relatórios próprios do oficial de ligação
+    "ligacao": ["alertas_aprovar"],  # aprova alerta na falta do diretor (PLANCON, item 2.6.4); no futuro, relatórios próprios
 }
 ROTULOS = {ADMIN: "Administrador", **dict(PerfilUsuario.Tipo.choices)}
 VE_EDICAO = {OPERADOR}  # abre as telas de edição em modo de consulta
 
-# Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual. "telegram_*" = a view confere pelo tipo da mensagem.
+# Nome da rota (urls.py) → área. "aviso_*" = basta poder um dos tipos; a view confere qual. "telegram_*" = a view confere pelo tipo da mensagem. "alertas_*" = prepara ou aprova.
 ROTAS = {
     "monitoramento-registrar": "nivel", "monitoramento-automatico": "nivel",
     "previsao-list": "meteorologia", "previsao-detail": "meteorologia", "previsao-texto-geral": "meteorologia", "previsao-adiar": "meteorologia", "sistemas-atuantes": "meteorologia",
@@ -52,6 +54,9 @@ ROTAS = {
     "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
     "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "boletins": "meteorologia", "boletins-detalhe": "meteorologia", "boletins-acao": "meteorologia",
+    # A view confere: aprovar e devolver pedem "alertas_aprovar"; o resto, "alertas".
+    "alertas": "alertas", "alertas-detalhe": "alertas", "alertas-acao": "alertas_*", "alertas-modelos": "alertas", "alertas-modelo": "alertas",
+    "pontos-apoio": "geologia", "pontos-apoio-detalhe": "geologia", "sirenes-protocolo": "geologia", "sirenes-protocolo-detalhe": "geologia", "protocolo-municipio": "geologia",
     "resumo-observado": "meteorologia", "resumo-observado-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
@@ -101,6 +106,8 @@ def pode(request, area: str) -> bool:
     if area == "telegram_*":
         return tipo_efetivo(request) != "ligacao"
     minhas = areas(request)
+    if area == "alertas_*":
+        return "alertas" in minhas or "alertas_aprovar" in minhas
     return any(a.startswith("aviso_") for a in minhas) if area == "aviso_*" else area in minhas
 
 

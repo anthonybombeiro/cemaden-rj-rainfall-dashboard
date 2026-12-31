@@ -1713,3 +1713,17 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não conferido:** boletim de verdade em produção, envio ao Telegram e tela no celular em produção.
 - **Pendências:** marcar em Produção → Telegram → Destinos os grupos do boletim (revisão e divulgação); decisão do usuário sobre carregar os 41 boletins antigos.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
+
+## 31/12/2026 — Alertas pela Idap, pontos de apoio e protocolo das sirenes (não publicado)
+
+- **Pedido do usuário (30/12, 21h59):** registrar no painel os alertas por SMS, TV e Cell Broadcast com todos os campos que a Idap pede, com aprovação e mensagens prontas por tipo no quadro azul; na Geologia, os pontos de apoio e o protocolo das sirenes, para editar e acrescentar. Estudar bem a plataforma e pôr tudo primeiro no teste.
+- **O quê:** Produção → Alertas à população (em andamento, lista do dia, consulta e mensagens prontas) e Geologia → Pontos de apoio e Protocolo das sirenes. Levantamento, regras e fontes em `docs/alertas-idap.md`.
+- **O painel não envia:** a Idap só abre por VPN, com conta individual. O painel prepara, aprova e registra.
+- **Decisões nossas, a confirmar:** quem prepara e quem aprova; dez mensagens propostas; exigências do Severo e do Extremo avisam, sem impedir; responsável pelo ponto de apoio cifrado e sem telefone.
+- **Corrigido junto:** o Guia do plantão dizia que o limite do Cell Broadcast estava a confirmar; é 146, o mesmo do SMS.
+- **Privacidade:** planilhas da Idap e anexos municipais do protocolo ficam fora do repositório e entram por comando.
+- **Onde:** migração `0069_alertas_idap`; arquivos listados em `docs/alertas-idap.md`. Os PRs 46 e 47, dos quais depende, já estão no ar.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular: preparar, aprovar, copiar, registrar, consultar, baixar planilha, editar ponto e ver o protocolo.
+- **Não verificado:** envio real ao Telegram e fundo do mapa (bloqueado no ambiente de desenvolvimento).
+- **Painel de teste (31/12):** instalado, com 20.514 alertas antigos, 217 pontos de apoio e 206 sirenes; os nomes dos responsáveis ficaram de fora.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
