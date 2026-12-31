@@ -38,7 +38,7 @@ Tirado de 2.011 mensagens do grupo 00 (04/2021 a 12/2026). Sem emoji, negrito, f
 
 ## Mensagens antigas do Telegram
 
-* `core/importacao_resumos.py` separa só os resumos da exportação do grupo 00, sem remetente nem conversa, e grava como "Importado do Telegram": somente leitura, com o texto como saiu.
+* `core/importacao_resumos.py` separa só os resumos da exportação do grupo 00, sem remetente nem conversa, e grava como "Importado do Telegram": somente leitura, com o texto como saiu. Aceita também mensagem sem o título (se tiver data, hora e a frase de sempre), título com palavras coladas e texto na linha da hora.
 * Um por dia, no dia da postagem (a data digitada às vezes é a da véspera). No mesmo dia vale a última versão. Postado depois do meio-dia fica de fora e é listado.
 * Dia que já tem resumo no painel não é tocado; checklist e livro não mudam. Repetível.
 * `manage.py importar_resumos result.json` simula; `--json` gera o arquivo limpo. No servidor: arquivo em `core/data/telegram_resumos.json` (fora do repositório, apagado depois) e `POST /api/admin/importar-resumos/`, primeiro com `{"dry_run": true}`.

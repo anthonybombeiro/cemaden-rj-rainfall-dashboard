@@ -218,6 +218,21 @@ class ImportacaoTest(Base):
         self.assertEqual([d["problema"].split(":")[0].split(";")[0] for d in duvidas], ["o cabeçalho diz 19/04/2021", "corrige o das 06", "ficou de fora"])
         self.assertNotIn("Fulano", imp.para_json(resumos))
 
+    def test_formas_fora_do_padrao(self):
+        frase = "Durante a noite de ontem e madrugada de hoje não houve registro de chuva significativa no estado."
+        titulo = "RESUMO DAS CONDIÇÕES METEOROLÓGICAS OBSERVADAS"
+        textos = [
+            f"Data: 01/07/2025\nHora: 06h30\n\n{frase}",
+            f"CEMADEN-RJ\n\n{titulo.replace(' OBS', 'OBS')}\n\nData: 02/07/2025\nHora: 06h30\n\n{frase}",
+            f"CEMADEN-RJ\n\n{titulo}\n\nData: 03/07/2025\nHora: 06h30 {frase}",
+            f"CEMADEN-RJ\n\n{titulo}\n\nData: 04/07/2025\nHora: 06h30\n\n{frase} edited 06:07",
+            "Data: 05/07/2025\nHora: 06h30\n\nReunião da equipe na sala.",
+            "Bom dia, a madrugada foi sem registro de chuva.",
+        ]
+        resumos, duvidas = imp.ler([{"type": "message", "date": f"2025-07-0{i}T06:35:00", "text": t} for i, t in enumerate(textos, 1)])
+        self.assertEqual([(r["dia"].day, imp.corpo(r["texto"])) for r in resumos], [(d, frase) for d in (1, 2, 3, 4)])
+        self.assertEqual([d["problema"][:16] for d in duvidas], ["veio sem o títul"])
+
     def test_importa_uma_vez_so_leitura_e_busca_em_todos_os_anos(self):
         ResumoObservado.objects.create(data=dt.date(2026, 1, 19), texto="Do painel")
         resumos = imp.de_json(imp.para_json(self.ler()[0]))

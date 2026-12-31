@@ -16,16 +16,36 @@ from core.models import ResumoObservado
 from core.resumo_observado import turno
 
 ARQUIVO = Path(__file__).resolve().parent / "data" / "telegram_resumos.json"  # só existe durante a importação; não vai para o repositório
-_TITULO = re.compile(r"RESUMO\s+DAS\s+CONDI[ÇC][ÕO]ES\s+METEOROL[ÓO]GICAS\s+OBSERVADAS", re.I)
+_TITULO = re.compile(r"RESUMO\s*DAS\s*CONDI[ÇC][ÕO]ES\s*METEOROL[ÓO]GICAS\s*OBSERVADAS", re.I)
 _DATA = re.compile(r"Data\s*:?\s*(\d{1,2})/(\d{1,2})/(\d{4})", re.I)
 _CABECALHO = re.compile(r"^\W*(?:data\b.*|hora\b.*|\d{1,2}\s*[h:]\s*\d{0,2}\s*(?:min)?)$", re.I)
+# Texto na mesma linha da data ou da hora: tira só o começo.
+_INICIO = re.compile(r"^\W*(?:data\s*:?\s*\d{1,2}/\d{1,2}/\d{4}\W*)?(?:hora\s*:?\s*\d{1,2}\s*(?:[h:]\s*\d{0,2})?\s*(?:min|hs?)?\b\W*)?", re.I)
+_SEM_TITULO = re.compile(r"\W*(?:CEMADEN\W*RJ\W*)?Data\s*:?\s*\d{1,2}/\d{1,2}/\d{4}\W*Hora\b", re.I)
+_EDITADA = re.compile(r"\s*\bedited(?:\s+\d{1,2}:\d{2})?\s*$", re.I)  # sobra de texto copiado do próprio Telegram
+LINHA_DE_TEXTO = 60  # letras: cabeçalho é mais curto que isso
 MEIO_DIA = 12
+
+
+def _e_resumo(texto: str) -> bool:
+    """Com o título no começo ou, sem ele, com data, hora e a frase de sempre."""
+    limpo = re.sub(r"[*_]", "", texto)
+    if _TITULO.search(limpo[:200]):
+        return bool(_TITULO.search(texto))
+    return bool(_SEM_TITULO.match(limpo) and re.search(r"\b(?:noite|madrugada)\b", limpo, re.I) and re.search(r"\bregistros?\b", limpo, re.I))
 
 
 def corpo(texto: str) -> str:
     """O resumo sem o título, a data e a hora."""
-    linhas = texto[_TITULO.search(texto).end():].strip(" *_:\n").splitlines()
-    while linhas and (not linhas[0].strip() or _CABECALHO.match(re.sub(r"[*_]", "", linhas[0]).strip())):
+    titulo = _TITULO.search(texto)
+    linhas = texto[titulo.end() if titulo else 0:].strip(" *_:\n").splitlines()
+    while linhas:
+        linha = re.sub(r"[*_]", "", linhas[0]).strip()
+        if linha and not _CABECALHO.match(linha) and not re.fullmatch(r"CEMADEN\W*RJ\W*", linha, re.I):
+            break
+        if len(linha) > LINHA_DE_TEXTO and (resto := linha[_INICIO.match(linha).end():]) != linha:
+            linhas[0] = resto
+            break
         linhas.pop(0)
     return "\n".join(linhas).strip()
 
@@ -35,8 +55,8 @@ def ler(mensagens: list[dict]) -> tuple[list[dict], list[dict]]:
     por_dia: dict[dt.date, dict] = {}
     duvidas: list[dict] = []
     for m in sorted((m for m in mensagens if m.get("type") == "message"), key=_postada):
-        texto = _texto(m)
-        if not _TITULO.search(re.sub(r"[*_]", "", texto)[:200]) or not _TITULO.search(texto):
+        texto = _EDITADA.sub("", _texto(m))
+        if not _e_resumo(texto):
             continue
         quando = _postada(m)
         dia = quando.date()
@@ -50,6 +70,8 @@ def ler(mensagens: list[dict]) -> tuple[list[dict], list[dict]]:
         if quando.hour >= MEIO_DIA:
             anotar("ficou de fora: postado depois do meio-dia")
             continue
+        if not _TITULO.search(texto):
+            anotar("veio sem o título; entrou pela data, hora e texto")
         if (d := _DATA.search(texto)) and f"{int(d[1]):02d}/{int(d[2]):02d}/{d[3]}" != f"{dia:%d/%m/%Y}":
             anotar(f"o cabeçalho diz {d[1]}/{d[2]}/{d[3]}; ficou no dia da postagem")
         anterior = por_dia.get(dia)
