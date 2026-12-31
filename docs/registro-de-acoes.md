@@ -1612,7 +1612,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
 
-## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros ainda não carregados)
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros carregados em 31/12 às 6h03)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
 - **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
@@ -1623,7 +1623,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
 - **Avaliação dos repetidos (30/12, à noite):** 8 números aparecem em dois registros, todos com textos diferentes; ficam os dois. Em 11 correções da equipe, ficou a última versão. As artes do grupo 10 cobrem 111 tendências, todas com texto; o nº 85/2025 foi transcrito da arte. As fotos do grupo 00 não vieram na exportação.
-- **Pendências:** sim do usuário para carregar os registros em produção, com simulação antes: há turnos que já têm registro ou marca no checklist.
+- **Pendências na época:** sim do usuário para carregar; feito, como está no fim deste arquivo.
 
 ## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
 
@@ -1658,6 +1658,30 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação do PR 46 (30/12):** código do commit afefb76. Servidor e site conferidos antes, iguais à `main` ce2039c, fora dois testes. 21h58, migração `0066_texto_original_telegram` e 12 arquivos do servidor. A hospedagem recusou a conexão às 21h59; o site (213 arquivos, páginas por último) foi às 22h12. `.env`, crontab e `.htaccess` não mudaram.
 - **Conferido em produção:** arquivos iguais aos enviados; páginas públicas em 200; Produção em 403 sem login; registro de erros sem novidade. Com login, só leitura: panorama com a sugestão à parte, briefings 725 a 729 em sequência, próximo nº 730.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr46-site` (páginas por último) e servidor em `backup-pr46` (`api/urls.py` primeiro). Manter o `core/models.py` novo: sem ele, criar briefing ou tendência pode falhar, porque as colunas da 0066 continuam no banco.
+
+## 30/12/2026 — Resumo das condições observadas, das 06h30 (PR 48)
+
+- **Pedido do usuário (30/12, 21h02):** o painel sugere, em um quadro azul separado, o que aconteceu na noite, na madrugada e na manhã cedo; o técnico passa para o formulário e envia só o texto ao grupo 00, sem revisão. O envio marca o checklist e lança no livro.
+- **O quê:** aba "Condições observadas", com formulário em branco, sugestão por período, envio só de texto e Histórico. Frases tiradas de 2.011 mensagens antigas, lidas no computador do usuário; as exportações não saíram dele.
+- **Onde:** `core/resumo_observado.py`, `api/resumo_observado_views.py`, `core/difusao.py`, migração 0067; no site, `Resumo0630.tsx`, `SugestaoResumo.tsx` e `lib/resumoObservado.ts`. Feito sobre o PR 46.
+- **Verificado:** 498 testes do servidor, tipos e build do site; no navegador, com dados fictícios e Telegram simulado: abrir, passar a sugestão, enviar e ver o resultado, no computador e no celular.
+- **Ajustes do usuário (22h04):** aba passa a se chamar "Condições observadas"; o vento forte entra no texto sugerido; o Histórico recebe as mensagens antigas (`core/importacao_resumos.py`).
+- **Aprovação:** por escrito, em 30/12, às 22h23: "pode publicar o PR 48 e carregar os resumos antigos".
+- **Publicação do PR 48 (31/12):** código do commit a553c82. Servidor conferido antes, igual à `main` 3ff3b42, fora dois testes. 01h11, migração `0067_resumo_observado`; 01h12, outros 12 arquivos do servidor; 01h20, site (214 arquivos, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
+- **Antigos:** 2.019 resumos importados, de 25/03/2021 a 30/12/2026; nova simulação deu 0 novos. O arquivo foi apagado do servidor às 01h13 e fica só no computador do usuário.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas abrem; API do resumo recusa quem não tem login; histórico desde março de 2021; registro de erros sem novidade. Destinos do resumo: 00 CEMADEN-RJ Operações e PainelIntegradoCemadenRJ. Nada foi enviado ao Telegram.
+- **Pendência:** primeiro envio real pela equipe.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr48` (`api/urls.py` primeiro) e site em `backup-pr48-site` (páginas por último). A tabela nova pode ficar no banco; os antigos têm `importado=True`.
+
+## 31/12/2026 — Carga dos briefings e das tendências antigos em produção
+
+- **Pedido do usuário (31/12, 3h17):** "pode carregar os antigos sem apagar nada do que havia".
+- **O quê:** 1.278 briefings (03/2025 a 12/2026) e 369 tendências (02/2022 a 12/2026). Os briefings nº 725, 727 e 728 já estavam no painel e ficaram como a equipe fez.
+- **Como:** arquivo limpo enviado a `core/data/telegram_produtos.json`, simulação e carga por `/api/admin/importar-telegram/` com a sessão do usuário, e arquivo apagado às 6h03. Envio e carga entre 6h01 e 6h03.
+- **Conferido em produção:** 49 textos iguais aos originais; os 5 briefings feitos no painel e 7 dias de checklist sem mudança; segunda simulação sem nada novo; próximo briefing nº 731, próxima tendência nº 105.
+- **Cópia do banco:** não foi feita antes da carga. Ela só criou registros.
+- **Para desfazer:** apagar os registros de `Briefing` e `Tendencia` com `criado_por = "Grupo do Telegram"`.
+- **Pendências:** os números que não foram achados no Telegram; artes das tendências (sem resposta).
 
 ## 30/12/2026 — Avisos e alertas de outros órgãos na aba Alertas (EM TESTE, não publicado)
 

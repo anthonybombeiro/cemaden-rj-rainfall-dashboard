@@ -36,10 +36,10 @@ export function Entregas({ entregas }: { entregas: Entrega[] }) {
 }
 
 /** Botão "Enviar ao Telegram" das telas que geram imagem. Mostra os grupos do tipo de mensagem já marcados e só envia no segundo toque. Produtos com revisão vão
- * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `ofereceArquivo`: opção de mandar sem a compressão das fotos. `enviar` troca o envio padrão (o informativo registra o próprio envio). */
-export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, impedido, enviar, rotulo = "Enviar ao Telegram", aviso, ofereceArquivo }: {
+ * primeiro ao grupo da direção; a divulgação fica em Produção → Telegram. `ofereceArquivo`: opção de mandar sem a compressão das fotos. `enviar` troca o envio padrão (o informativo e o resumo das 06h30 registram o próprio envio). `soTexto`: não há imagem. */
+export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, impedido, enviar, rotulo = "Enviar ao Telegram", aviso, ofereceArquivo, soTexto }: {
   tipo: TipoTelegram; titulo: string; legenda?: string; gerar: () => Promise<Blob[]>; impedido?: string | null;
-  enviar?: (imagens: Blob[], destinos: number[]) => Promise<Difusao | null>; rotulo?: string; aviso?: string; ofereceArquivo?: boolean;
+  enviar?: (imagens: Blob[], destinos: number[]) => Promise<Difusao | null>; rotulo?: string; aviso?: string; ofereceArquivo?: boolean; soTexto?: boolean;
 }) {
   const info = useTipoTelegram(tipo);
   const [aberto, setAberto] = useState(false);
@@ -82,7 +82,7 @@ export default function EnvioTelegram({ tipo, titulo, legenda = "", gerar, imped
             <p>Nenhum grupo de revisão foi escolhido para este tipo de mensagem. O administrador escolhe em Produção → Telegram.</p>
           ) : (
             <>
-              <p className="font-semibold">{info.exige_revisao ? "Vai para revisão da direção em:" : "A imagem sai na hora para:"}</p>
+              <p className="font-semibold">{info.exige_revisao ? "Vai para revisão da direção em:" : `${soTexto ? "O texto" : "A imagem"} sai na hora para:`}</p>
               <EscolhaGrupos alvos={alvos} fora={fora} onMudar={setFora} />
               {legenda && !enviar && (
                 <label className="flex items-center gap-1.5"><input type="checkbox" disabled={longo} checked={!semTexto && !longo} onChange={(e) => setSemTexto(!e.target.checked)} /> Mandar o texto junto{longo ? " (passa do limite do Telegram: vai só a imagem)" : ""}</label>
