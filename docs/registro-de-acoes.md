@@ -1611,3 +1611,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos idênticos, páginas e API pública em 200, assinatura na tela com o nome de quem está logado e um "Enviar teste" às 13h28, só para o e-mail de teste do Admin. O painel confirmou o envio; a chegada e o logotipo na caixa ainda não foram conferidos.
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
+
+## 30/12/2026 — Avisos e alertas de outros órgãos na aba Alertas (EM TESTE, não publicado)
+
+- **Pedido do usuário (30/12, 21h13):** levar "Avisos de mau tempo" da Meteorologia para Alertas, com o nome "Avisos e alertas de outros órgãos", e juntar INMET, Marinha e Cemaden Nacional (cartões e mapa), mais a previsão de riscos geo-hidrológicos. Sem perder a ressaca automática. Só no ambiente de teste.
+- **O quê:** sub-aba nova em Alertas; a antiga saiu da Meteorologia. Alertas do Cemaden Nacional por município (RJ ou Brasil) e boletim de previsão com texto e mapas.
+- **Ressaca:** a coleta da Marinha, o briefing, o Resumo 24h e o PR 39 usam o banco, não a tela; nada disso mudou.
+- **Onde:** ver `docs/avisos-outros-orgaos.md`. Sem migração. Variável nova no `.env`: `CEMADEN_NACIONAL_ALERTAS_LIGADO` (desligada por padrão).
+- **Verificado:** testes do servidor, build do site e telas no navegador em 1366 e 412 px, com a leitura real do Cemaden Nacional (22 alertas, nenhum no RJ) e com exemplos fictícios para o RJ, o INMET e a Marinha.
+- **Pendências:** o usuário conferir no painel de teste; concordância do Cemaden para a leitura automática; testar o acesso a partir do servidor de produção.
+- **Para desfazer:** reverter o PR; no servidor, tirar a variável.

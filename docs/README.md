@@ -14,6 +14,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
+| `avisos-outros-orgaos.md` | Alertas → Avisos e alertas de outros órgãos: Cemaden Nacional, INMET e Marinha, previsão geo-hidrológica, como ligar e o que não mudou na ressaca |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |
 | `modelo-menus-deslizantes-30-12/` | Menus e barras de botões que correm para o lado, no celular e no computador (dados fictícios); regra em `registro-de-acoes.md`, 30/12/2026 |
 | `modelo-zoom-risco-30-12/` | Telas do zoom nos mapas de risco, na imagem compartilhada e em Produção → Avisos e alertas (dados fictícios) |

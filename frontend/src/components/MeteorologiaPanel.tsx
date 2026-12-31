@@ -1,7 +1,6 @@
 "use client";
 
-import { Activity, ChartLine, ChevronLeft, ChevronRight, ClipboardList, CloudSun, CloudSunRain, Droplets, Layers, Map as MapIcon, Sunrise, Sunset, Thermometer, TriangleAlert, Waves, Wind } from "lucide-react";
-import dynamic from "next/dynamic";
+import { Activity, ChartLine, ChevronLeft, ChevronRight, ClipboardList, CloudSun, CloudSunRain, Droplets, Layers, Map as MapIcon, Sunrise, Sunset, Thermometer, Wind } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import BarraDeslizante from "@/components/ui/BarraDeslizante";
@@ -13,9 +12,7 @@ import PrevisaoForm from "@/components/PrevisaoForm";
 import PrevisaoInmetPanel from "@/components/PrevisaoInmetPanel";
 import SondagemPanel from "@/components/SondagemPanel";
 import { AreaEdicao } from "@/lib/permissoes";
-import { AvisoMauTempo, fetchAvisosMauTempo, fetchDataUltimaPrevisao, fetchPrevisoes, fetchTextoGeralPrevisao, Previsao, REDECS } from "@/lib/api";
-import { formatarDataHoraLocalIso, humanizarDescricao } from "@/lib/avisosMauTempo";
-import { AvisoInmet, fetchAvisosInmetRJ } from "@/lib/inmet";
+import { fetchDataUltimaPrevisao, fetchPrevisoes, fetchTextoGeralPrevisao, Previsao, REDECS } from "@/lib/api";
 import { EMOJI_POR_ICONE, iconeDominante, iconeSrc } from "@/lib/meteorologia";
 
 function hojeISO(): string {
@@ -266,195 +263,9 @@ function PrevisaoDiaria() {
   );
 }
 
-// Rótulo amigável do tipo (vem da fonte em CAIXA ALTA, ex: "VENTO FORTE") —
-// mesma lógica de "frase case" da descrição, só que pro título do card.
-function tipoLegivel(tipo: string): string {
-  const minusculo = tipo.toLowerCase();
-  return minusculo.charAt(0).toUpperCase() + minusculo.slice(1);
-}
-
-// Leaflet precisa de `window` — sem SSR.
-const AvisosMapa = dynamic(() => import("@/components/AvisosMapa"), {
-  ssr: false,
-  loading: () => <div className="flex h-80 items-center justify-center text-sm text-gray-400">Carregando mapa…</div>,
-});
-
-const AREA_LABEL: Record<string, string> = {
-  CHARLIE: "Área Charlie",
-  DELTA: "Área Delta",
-};
-
-function AvisoMauTempoCard({ aviso }: { aviso: AvisoMauTempo }) {
-  return (
-    <div className="flex flex-col rounded-lg border border-gray-200 border-t-4 border-t-sedec-600 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-bold uppercase tracking-wide text-gray-800">{tipoLegivel(aviso.tipo)}</h3>
-        <Waves size={22} className="shrink-0 text-sedec-600" />
-      </div>
-      <span className="mt-1 w-fit rounded-full bg-sedec-50 px-2 py-0.5 text-[11px] font-semibold text-sedec-700">
-        {AREA_LABEL[aviso.area] ?? aviso.area} · Atinge o litoral do RJ
-      </span>
-
-      <p className="mt-3 text-sm leading-relaxed text-gray-700">{humanizarDescricao(aviso.descricao, aviso.emitido_em)}</p>
-
-      <dl className="mt-3 space-y-1 border-t border-gray-100 pt-2 text-xs text-gray-500">
-        <div className="flex justify-between gap-2">
-          <dt>Emitido em</dt>
-          <dd className="font-medium text-gray-700">{formatarDataHoraLocalIso(aviso.emitido_em)}</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt>Válido até</dt>
-          <dd className="font-medium text-gray-700">{formatarDataHoraLocalIso(aviso.valido_ate)}</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt>Boletim</dt>
-          <dd>NR {aviso.numero_externo}</dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-function AvisosMauTempoPainel() {
-  const [avisos, setAvisos] = useState<AvisoMauTempo[]>([]);
-  const [avisosInmet, setAvisosInmet] = useState<AvisoInmet[]>([]);
-  const [erroInmet, setErroInmet] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchAvisosInmetRJ()
-      .then(setAvisosInmet)
-      .catch(() => setErroInmet(true));
-  }, []);
-
-  useEffect(() => {
-    let cancelado = false;
-    fetchAvisosMauTempo()
-      .then((r) => {
-        if (!cancelado) setAvisos(r);
-      })
-      .catch((e) => {
-        if (!cancelado) setError(e instanceof Error ? e.message : "Erro ao carregar avisos de mau tempo.");
-      })
-      .finally(() => {
-        if (!cancelado) setLoading(false);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
-  return (
-    <div className="h-full w-full overflow-auto bg-gray-50 p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-bold text-gray-800">Avisos de mau tempo</h2>
-        <span className="text-xs text-gray-500">INMET (avisos meteorológicos para municípios do RJ) e Marinha (mau tempo no mar, até 100 km da costa)</span>
-      </div>
-
-      {error && <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-600">{error}</div>}
-
-      {erroInmet && <div className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">Avisos do INMET indisponíveis no momento.</div>}
-
-      {loading ? (
-        <div className="p-6 text-center text-sm text-gray-400">Carregando…</div>
-      ) : (
-        <>
-          {(avisos.some((a) => a.geojson) || avisosInmet.some((a) => a.poligono)) && (
-            <div className="mb-3 overflow-hidden rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
-              <AvisosMapa avisos={avisos} avisosInmet={avisosInmet} />
-            </div>
-          )}
-
-          <h3 className="mb-2 text-sm font-bold text-gray-700">INMET — avisos meteorológicos para o RJ</h3>
-          {avisosInmet.length === 0 ? (
-            <p className="mb-4 rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-500">Nenhum aviso do INMET ativo ou previsto para municípios do RJ.</p>
-          ) : (
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {avisosInmet.map((a) => (
-                <AvisoInmetCard key={`${a.id_aviso}-${a.previsto}`} aviso={a} />
-              ))}
-            </div>
-          )}
-
-          <h3 className="mb-2 text-sm font-bold text-gray-700">Marinha — mau tempo no mar (litoral do RJ)</h3>
-          {avisos.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center">
-              <Waves size={28} className="text-gray-300" />
-              <p className="text-sm text-gray-500">Nenhum aviso de mau tempo da Marinha ativo no momento para o litoral do RJ.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {avisos.map((a) => (
-                <AvisoMauTempoCard key={a.id} aviso={a} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function AvisoInmetCard({ aviso }: { aviso: AvisoInmet }) {
-  const [aberto, setAberto] = useState(false);
-  return (
-    <div className="flex flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm" style={{ borderTop: `4px solid ${aviso.aviso_cor}` }}>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-bold uppercase tracking-wide text-gray-800">{aviso.descricao}</h3>
-        <TriangleAlert size={22} className="shrink-0" style={{ color: aviso.aviso_cor }} />
-      </div>
-      <div className="mt-1 flex flex-wrap gap-1">
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700">INMET · {aviso.severidade}</span>
-        {aviso.previsto && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">Previsto</span>}
-      </div>
-      {aviso.riscos.map((r) => (
-        <p key={r} className="mt-3 text-sm leading-relaxed text-gray-700">
-          {r}
-        </p>
-      ))}
-      <dl className="mt-3 space-y-1 border-t border-gray-100 pt-2 text-xs text-gray-500">
-        <div className="flex justify-between gap-2">
-          <dt>Início</dt>
-          <dd className="font-medium text-gray-700">{aviso.inicio}</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt>Fim</dt>
-          <dd className="font-medium text-gray-700">{aviso.fim}</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt>Municípios do RJ</dt>
-          <dd className="font-medium text-gray-700">{aviso.municipios.length}</dd>
-        </div>
-      </dl>
-      <button type="button" onClick={() => setAberto((v) => !v)} className="mt-2 self-start text-xs font-medium text-blue-600 hover:underline">
-        {aberto ? "Ocultar instruções e municípios" : "Ver instruções e municípios"}
-      </button>
-      {aberto && (
-        <div className="mt-2 space-y-2 text-xs text-gray-600">
-          {aviso.instrucoes.length > 0 && (
-            <div>
-              <b>Instruções:</b>
-              <ul className="mt-1 list-disc space-y-1 pl-4">
-                {aviso.instrucoes.map((i) => (
-                  <li key={i}>{i}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p>
-            <b>Municípios:</b> {aviso.municipios.join(", ") || "—"}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const SUBABAS = [
   { key: "previsao", label: "Previsão CEMADEN-RJ", Icone: CloudSun },
   { key: "previsaoinmet", label: "Previsão INMET", Icone: CloudSunRain },
-  { key: "avisos", label: "Avisos de mau tempo", Icone: TriangleAlert },
   { key: "cartas", label: "Cartas sinóticas", Icone: MapIcon },
   { key: "modelos", label: "Previsão numérica", Icone: Layers },
   { key: "meteogramas", label: "Meteogramas", Icone: ChartLine },
@@ -485,7 +296,7 @@ export default function MeteorologiaPanel({ abrirCadastro = null }: { abrirCadas
         ))}
       </BarraDeslizante>
       <div className="min-h-0 flex-1">
-        {sub === "previsao" ? <PrevisaoDiaria /> : sub === "previsaoinmet" ? <PrevisaoInmetPanel /> : sub === "clima" ? <ClimaPanel /> : sub === "avisos" ? <AvisosMauTempoPainel /> : sub === "cartas" ? (
+        {sub === "previsao" ? <PrevisaoDiaria /> : sub === "previsaoinmet" ? <PrevisaoInmetPanel /> : sub === "clima" ? <ClimaPanel /> : sub === "cartas" ? (
           <CartasSinoticasPanel />
         ) : sub === "modelos" ? (
           <PrevisaoNumericaPanel />
