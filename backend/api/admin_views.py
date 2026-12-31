@@ -88,6 +88,7 @@ ACOES_PERMITIDAS = {
     "teste_redemet",
     "sync_floodhub",
     "sync_simcosta",
+    "alertas_ressaca",
     "floodhub_pares",
     "floodhub_proximas",
     "auditoria_precip",
@@ -205,6 +206,11 @@ class AdminOpsView(APIView):
                     bo = simcosta_mod.sync_se_vencido(35)
                     if bo is not None:
                         saida.write(f"\n  boias SiMCosta: {bo}")
+                    from core import alertas_ressaca
+
+                    ar = alertas_ressaca.verificar_se_vencido()  # só com ALERTAS_RESSACA_LIGADO; uma vez por hora
+                    if ar is not None:
+                        saida.write(f"\n  alerta de ressaca: {ar}")
                 for erro in resultado.errors:
                     saida.write(f"\n  - {erro}")
             elif action == "sync_risk_alerts":
@@ -584,6 +590,14 @@ class AdminOpsView(APIView):
 
                 horas = int((request.data or {}).get("horas") or 26)
                 saida.write(json_module.dumps(simcosta.sync(horas=min(max(horas, 1), 24 * 30)), ensure_ascii=False))
+            elif action == "alertas_ressaca":
+                import json as json_module
+
+                from core import alertas_ressaca
+
+                # padrão: simulação (avalia e mostra a mensagem, sem gravar nem enviar). {"simular": false} só faz efeito com o alerta ligado no .env.
+                simular = (request.data or {}).get("simular", True) is not False or not alertas_ressaca.ligado()
+                saida.write(json_module.dumps(alertas_ressaca.verificar(simular=simular), ensure_ascii=False, default=str))
             elif action == "sync_floodhub":
                 import json as json_module
 
