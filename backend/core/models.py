@@ -1264,6 +1264,29 @@ class PanoramaMeteorologico(models.Model):
         return f"Panorama de {timezone.localtime(self.inicio):%d/%m/%Y %Hh%M}"
 
 
+class ResumoObservado(models.Model):
+    """Resumo das condições observadas, das 06h30: o que aconteceu na noite, na madrugada e no começo da manhã. `data` é a do turno (07 h → 07 h), como em
+    `ItemPlantao`; o resumo sai no dia seguinte. O texto é do técnico; o painel só sugere (`core/resumo_observado.py`)."""
+
+    data = models.DateField(unique=True, help_text="Dia em que o turno começou (o resumo sai na manhã seguinte).")
+    hora = models.CharField(max_length=5, default="06:30", help_text="Hora escrita na mensagem (HH:MM).")
+    texto = TextFieldSeguro(blank=True)
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    texto_enviado = TextFieldSeguro(blank=True, help_text="A mensagem como saiu no Telegram, com título, data e hora.")
+    importado = models.BooleanField(default=False, help_text="Veio das mensagens antigas do Telegram: somente leitura no painel.")
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "resumo das condições observadas"
+        verbose_name_plural = "resumos das condições observadas"
+
+    def __str__(self):
+        return f"Resumo das condições observadas do turno de {self.data:%d/%m/%Y}"
+
+
 class Briefing(models.Model):
     """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
     seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o

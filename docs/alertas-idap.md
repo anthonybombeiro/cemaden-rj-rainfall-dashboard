@@ -1,6 +1,6 @@
 # Alertas à população pela Idap, pontos de apoio e protocolo das sirenes
 
-Situação: em teste, não publicado. Telas em **Produção → Alertas à população** e **Geologia → Pontos de apoio** e **Protocolo das sirenes**. Migração `0069_alertas_idap`, depois da `0067_boletim_extraordinario`.
+Situação: em teste, não publicado. Telas em **Produção → Alertas à população** e **Geologia → Pontos de apoio** e **Protocolo das sirenes**. Migração `0069_alertas_idap`, depois da `0068_boletim_extraordinario`.
 
 O painel **prepara, aprova e registra**. Quem envia é o especialista, no portal da Idap. O painel não guarda senha da Idap e não dispara alerta.
 
@@ -90,7 +90,7 @@ São 22, em `core/alertas_modelos.py`, editáveis na tela. Doze vêm de textos q
 
 ## 6. Para publicar
 
-Depende de autorização escrita do usuário e dos PRs 46 e 47. Aplicar a migração `0069`, conferir a chave dos contatos no servidor e rodar os dois comandos de importação, primeiro sem `--gravar`.
+Depende de autorização escrita do usuário e do PR 47. Aplicar a migração `0069`, conferir a chave dos contatos no servidor e rodar os dois comandos de importação, primeiro sem `--gravar`.
 
 ## Fontes
 

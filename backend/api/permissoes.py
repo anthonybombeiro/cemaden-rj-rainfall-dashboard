@@ -57,6 +57,7 @@ ROTAS = {
     # A view confere: aprovar e devolver pedem "alertas_aprovar"; o resto, "alertas".
     "alertas": "alertas", "alertas-detalhe": "alertas", "alertas-acao": "alertas_*", "alertas-modelos": "alertas", "alertas-modelo": "alertas",
     "pontos-apoio": "geologia", "pontos-apoio-detalhe": "geologia", "sirenes-protocolo": "geologia", "sirenes-protocolo-detalhe": "geologia", "protocolo-municipio": "geologia",
+    "resumo-observado": "meteorologia", "resumo-observado-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "telegram-envios": "telegram_*", "telegram-envio-acao": "telegram_*",

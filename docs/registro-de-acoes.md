@@ -1659,6 +1659,20 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais aos enviados; páginas públicas em 200; Produção em 403 sem login; registro de erros sem novidade. Com login, só leitura: panorama com a sugestão à parte, briefings 725 a 729 em sequência, próximo nº 730.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr46-site` (páginas por último) e servidor em `backup-pr46` (`api/urls.py` primeiro). Manter o `core/models.py` novo: sem ele, criar briefing ou tendência pode falhar, porque as colunas da 0066 continuam no banco.
 
+## 30/12/2026 — Resumo das condições observadas, das 06h30 (PR 48)
+
+- **Pedido do usuário (30/12, 21h02):** o painel sugere, em um quadro azul separado, o que aconteceu na noite, na madrugada e na manhã cedo; o técnico passa para o formulário e envia só o texto ao grupo 00, sem revisão. O envio marca o checklist e lança no livro.
+- **O quê:** aba "Condições observadas", com formulário em branco, sugestão por período, envio só de texto e Histórico. Frases tiradas de 2.011 mensagens antigas, lidas no computador do usuário; as exportações não saíram dele.
+- **Onde:** `core/resumo_observado.py`, `api/resumo_observado_views.py`, `core/difusao.py`, migração 0067; no site, `Resumo0630.tsx`, `SugestaoResumo.tsx` e `lib/resumoObservado.ts`. Feito sobre o PR 46.
+- **Verificado:** 498 testes do servidor, tipos e build do site; no navegador, com dados fictícios e Telegram simulado: abrir, passar a sugestão, enviar e ver o resultado, no computador e no celular.
+- **Ajustes do usuário (22h04):** aba passa a se chamar "Condições observadas"; o vento forte entra no texto sugerido; o Histórico recebe as mensagens antigas (`core/importacao_resumos.py`).
+- **Aprovação:** por escrito, em 30/12, às 22h23: "pode publicar o PR 48 e carregar os resumos antigos".
+- **Publicação do PR 48 (31/12):** código do commit a553c82. Servidor conferido antes, igual à `main` 3ff3b42, fora dois testes. 01h11, migração `0067_resumo_observado`; 01h12, outros 12 arquivos do servidor; 01h20, site (214 arquivos, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
+- **Antigos:** 2.019 resumos importados, de 25/03/2021 a 30/12/2026; nova simulação deu 0 novos. O arquivo foi apagado do servidor às 01h13 e fica só no computador do usuário.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas abrem; API do resumo recusa quem não tem login; histórico desde março de 2021; registro de erros sem novidade. Destinos do resumo: 00 CEMADEN-RJ Operações e PainelIntegradoCemadenRJ. Nada foi enviado ao Telegram.
+- **Pendência:** primeiro envio real pela equipe.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr48` (`api/urls.py` primeiro) e site em `backup-pr48-site` (páginas por último). A tabela nova pode ficar no banco; os antigos têm `importado=True`.
+
 ## 30/12/2026 — Boletim extraordinário produzido no painel (não publicado)
 
 - **Pedido do usuário (30/12, 20h53):** produzir o boletim no painel e deixar no ambiente de teste, com número, data e hora automáticos, cenários do panorama, os quatro riscos, acumulados conferidos pela meteorologia e histórico.
@@ -1666,7 +1680,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; revisão no grupo 06 antes de divulgar.
 - **Decisão do usuário (30/12, 21h44), depois de ver no teste:** por enquanto, só texto, sem arte.
 - **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
-- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0067_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
+- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0068_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
 - **Não verificado:** envio real ao Telegram.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
