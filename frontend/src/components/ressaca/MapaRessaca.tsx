@@ -8,6 +8,7 @@ import { centroFeature, computeBBox, geometryToPath, GeoJsonFeatureCollection, m
 import { categoria, CATEGORIAS, MunicipioRessaca, num, PontoRessaca } from "@/lib/ressaca";
 
 const W = 900, H = 600;
+const NOME_NO_MAR = new Set(["Arraial do Cabo", "Niterói"]);
 let cache: GeoJsonFeatureCollection | null = null;
 
 /** Mapa do litoral por município, na cor do nível. Os círculos são os pontos de praia consultados. Municípios sem praia na lista ficam claros. */
@@ -32,7 +33,9 @@ export default function MapaRessaca({ municipios, pontos, selecionado = null, on
     return geo.features.map((f) => {
       const m = porNome.get(f.properties.nomeNormalizado) ?? null;
       const [cx, cy] = centroFeature(f, proj);
-      return { chave: f.properties.nomeNormalizado, d: geometryToPath(f.geometry, proj), m, cx, cy };
+      const caixa = computeBBox({ type: "FeatureCollection", features: [f] });
+      const [, base] = proj(caixa.minLon, caixa.minLat);
+      return { chave: f.properties.nomeNormalizado, d: geometryToPath(f.geometry, proj), m, cx, cy, base };
     }).sort((a, b) => Number(!!a.m) - Number(!!b.m)); // os do litoral por cima, para o contorno aparecer inteiro
   }, [geo, proj, porNome]);
   if (!geo || !proj) return <p className="p-6 text-center text-sm text-gray-500">{erro ? "O mapa não carregou. Os cartões abaixo trazem os mesmos dados." : "Carregando mapa…"}</p>;
@@ -45,7 +48,9 @@ export default function MapaRessaca({ municipios, pontos, selecionado = null, on
     const m = f.m!;
     if (m.municipio !== selecionado && !(nomes && (["alto", "atencao"].includes(categoria(m)) || vista.k >= 2))) continue;
     const meia = (t: string) => t.length * fonte * 0.29;
-    if (rotulos.every((r) => Math.abs(r.cy - f.cy) > fonte * 1.1 || Math.abs(r.cx - f.cx) > meia(r.m.municipio) + meia(m.municipio))) rotulos.push({ m, cx: f.cx, cy: f.cy });
+    // o nome dos pequenos com mar aberto ao sul vai para baixo deles, sem cobrir a cor
+    const cy = NOME_NO_MAR.has(m.municipio) ? f.base + fonte * 1.2 : f.cy;
+    if (rotulos.every((r) => Math.abs(r.cy - cy) > fonte * 1.1 || Math.abs(r.cx - f.cx) > meia(r.m.municipio) + meia(m.municipio))) rotulos.push({ m, cx: f.cx, cy });
   }
 
   return (
