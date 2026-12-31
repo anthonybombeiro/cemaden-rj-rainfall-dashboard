@@ -58,6 +58,7 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 * **O painel gera o número (pedido do usuário em 30/12/2026; antes, o técnico digitava).** Conta a partir do último que saiu antes deste no mesmo ano e mostra de onde veio. "Corrigir" abre o campo; apagar o número e salvar volta ao gerado. Número repetido é avisado, sem impedir. O pedido foi para o briefing; a tendência segue igual por decisão nossa, a confirmar.
 * **O número só é gravado** ao salvar, marcar como enviado, enviar ao Telegram ou marcar o item no checklist. Até lá, é recalculado.
 * **Saída que não está no painel:** entra na conta (dois briefings por dia; tendência às segundas e quintas) e a tela diz qual falta. Nesse caso, o item marcado no checklist fica sem número, para a pessoa conferir.
+* **Briefing extra no mesmo turno** (como os nº 433 e 442/2026, à tarde) não entra na conta: o técnico corrige o número seguinte à mão.
 * **O painel não supõe o número**, e a pessoa digita, quando faltam mais de seis saídas no intervalo ou quando o número já foi usado em um produto mais novo. Todo ano recomeça do 1.
 * O briefing das 06 h pertence ao turno que começou na véspera; a data e o ano do número são os do dia em que ele sai.
 * A marca de enviado é a mesma do checklist, nos dois sentidos, e a linha do livro de ocorrências sai dela.
@@ -66,7 +67,7 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 
 Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. Dia sem texto não entra na mensagem, e a tela avisa.
 
-## Registros antigos, trazidos do Telegram (30/12/2026, ainda não publicado)
+## Registros antigos, trazidos do Telegram (código no ar desde 30/12/2026; registros ainda não carregados em produção)
 
 * **Origem:** exportação do grupo de operações pelo Telegram Desktop (JSON), feita pelo usuário. O robô não lê mensagens antigas.
 * **Privacidade:** a exportação tem conversas da equipe e **não sai do computador de quem exportou**. O comando separa só os briefings e as tendências, sem remetente, e só esse arquivo limpo vai ao servidor (`core/data/telegram_produtos.json`, fora do repositório, apagado depois).
@@ -99,7 +100,5 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 ## Em aberto
 
-* Teste do usuário e autorização para publicar.
-* Aprovação da arte e do texto da tendência.
-* Ao publicar, registrar a tendência nº 104 no turno de 28/12/2026, para o painel mostrar o último número certo.
+* Carregar os 1.650 registros antigos em produção: falta o sim do usuário, depois do retorno sobre os repetidos.
 * Confirmar com o usuário se o número automático vale também para a tendência.
