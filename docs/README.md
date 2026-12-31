@@ -18,6 +18,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `resumo-das-06h30.md` | Resumo das condições observadas, das 06h30: regras, modelo do texto, sugestão das estações e envio só de texto |
 | `modelo-resumo-0630-30-12/` | Telas do resumo das condições observadas (aba em branco, envio no celular, histórico e um resumo antigo) (dados fictícios) |
 | `historico-telegram/` | Memória dos grupos do Telegram: textos dos alertas enviados por SMS, TV e Cell Broadcast, de 2021 a 30/12/2026, por mês e em CSV; o que conta como envio e os limites (comece pelo `README.md` da pasta). Também o que a equipe produz pelos grupos e o que falta no painel |
+| `avisos-outros-orgaos.md` | Alertas → Avisos e alertas de outros órgãos: Cemaden Nacional, INMET e Marinha, previsão geo-hidrológica, como ligar e o que não mudou na ressaca |
 | `envio-telegram.md` | Envio das imagens do painel ao Telegram: grupos, o que vai para onde, revisão da direção, botão do informativo, configuração do robô e WhatsApp |
 | `modelo-menus-deslizantes-30-12/` | Menus e barras de botões que correm para o lado, no celular e no computador (dados fictícios); regra em `registro-de-acoes.md`, 30/12/2026 |
 | `modelo-zoom-risco-30-12/` | Telas do zoom nos mapas de risco, na imagem compartilhada e em Produção → Avisos e alertas (dados fictícios) |
