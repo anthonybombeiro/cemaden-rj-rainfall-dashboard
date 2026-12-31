@@ -1665,4 +1665,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** separa os informativos da exportação do Telegram, sem as conversas, e completa os importados da planilha; corrige datas digitadas erradas e inclui os que faltam na planilha. Casos duvidosos não entram: ficam em uma lista.
 - **Onde:** `scripts/separar_textos_informativos.py`, `core/importacao_textos_informativos.py`, comando `importar_textos_informativos`, rota `/api/admin/importar-textos-informativos/`, `InformativoPanel.tsx` e `lib/informativo.ts`. Sem migração. Regras em `informativo-meteorologico.md`.
 - **Aprovação:** só para o painel de teste. A escolha foi do assistente, com o usuário ausente, por ser reversível. Produção depende de autorização escrita.
+- **Painel de teste (31/12, 1h40 às 2h):** planilha (1.818) e textos carregados: 1.260 com o texto original, sendo 1.111 só com o texto, 16 com número trocado, 31 com data corrigida, 7 que estavam sem data e 95 que não estavam na planilha. Nenhum erro. 59 postagens ficaram na lista de dúvidas; 635 informativos são anteriores ao primeiro do grupo (25/03/2021).
+- **Pendências:** o usuário conferir no teste e autorizar a produção; decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
 - **Para desfazer:** restaurar a cópia do banco feita antes da carga.

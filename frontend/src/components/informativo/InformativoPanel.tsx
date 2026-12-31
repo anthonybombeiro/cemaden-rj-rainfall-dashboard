@@ -519,7 +519,7 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
                 <tr key={i.id} className="border-b border-gray-100 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-y-1 max-sm:py-2">
                   <td className="py-1.5 pr-2 font-medium max-sm:py-0 max-sm:text-sm max-sm:font-bold">{i.numero}/{i.ano}</td>
                   <td className="pr-2">{i.emitido_em ? fmtDataHora(i.emitido_em) : "—"}</td>
-                  <td className="pr-2"><span className={`rounded px-1.5 py-0.5 ${ESTADO[i.estado].cor}`}>{ESTADO[i.estado].rotulo}</span>{i.importacao && i.importacao !== "texto" && <span title={IMPORTACAO[i.importacao].dica} className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{IMPORTACAO[i.importacao].rotulo}</span>}</td>
+                  <td className="pr-2"><span className={`rounded px-1.5 py-0.5 ${ESTADO[i.estado].cor}`}>{ESTADO[i.estado].rotulo}</span>{i.importacao && i.importacao !== "texto" && <span title={IMPORTACAO[i.importacao].dica} className="ml-1 inline-block whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{IMPORTACAO[i.importacao].rotulo}</span>}</td>
                   <td className="pr-2 max-sm:w-full">{i.regioes.length ? i.regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="pr-2 max-sm:w-full"><span className="text-gray-500 sm:hidden">SMS: </span>{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="whitespace-nowrap text-right max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1">
