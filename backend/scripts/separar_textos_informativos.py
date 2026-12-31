@@ -21,7 +21,7 @@ MIN = dt.timedelta(minutes=1)
 INVISIVEIS = re.compile("[\u200b\u200e\u200f\u2060\ufeff]")
 TITULO = re.compile(r"\bI?NFORMATIVO\s+METEOROL[ÓO]GICO\b(.{0,60})", re.I | re.S)
 NUMERO = re.compile(r"N\s*[°ºo.]*\s*:?\s*(\d{1,4})(?:\s*/\s*(\d{4}|\d{2})(?!\d))?", re.I)
-OUTRA_SERIE = re.compile(r"^\W*(?:PARA\b|ESPECIAL\b)|SIMULADO", re.I)  # "para Petrópolis", "para a Costa Verde", "Especial": numeração própria
+OUTRA_SERIE = re.compile(r"^\W*(?:PARA\b|ESPECIAL\b)", re.I)  # "para Petrópolis", "para a Costa Verde", "Especial": numeração própria
 CORPO = re.compile(r"CEN[ÁA]RIO|PREVIS[ÃA]O|N[ÚU]CLEO|PANCADA|CHUVA", re.I)
 PESSOAL = re.compile(r"@\w{3,}|\(?\b\d{2}\)?\s?9\d{4}[-\s]?\d{4}\b")
 DATA = re.compile(r"Data\s*:?\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?", re.I)
@@ -57,7 +57,7 @@ def reconhecer(m):
         return None
     limpo = re.sub(r"[*_]", "", texto(m))
     t = TITULO.search(limpo[:300])
-    if not t or OUTRA_SERIE.search(t[1]):
+    if not t or OUTRA_SERIE.search(t[1]) or "SIMULADO" in limpo[:300].upper():
         return None
     n, quando = NUMERO.search(t[1]), postada(m)
     n = n if n and int(n[1]) else None
