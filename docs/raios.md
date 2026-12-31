@@ -13,7 +13,7 @@ Pedido do usuário (30/12/2026): substituir os prints do Xweather (281 em 60 dia
 | **NOAA nowCOAST** (rede de solo GLD360) | Densidade de raios em quadros de 8 km. Acaba em 25°S | 15 min | 12 quadros (3 h) | navegador → WMS `nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows`, camada `ldn_lightning_strike_density` | sim |
 | **REDEMET** (STSC) | Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é cada raio | a conferir | 12 quadros | servidor → `/api/imagery/raios-redemet/` → `/produtos/stsc` (exige `REDEMET_API_KEY`) | não |
 
-As três primeiras liberam a leitura direta pelo navegador (CORS), então não ocupam o servidor. A da REDEMET é guardada por 3 min em arquivo (`core/calculo_compartilhado.py`).
+As três primeiras são lidas direto pelo navegador e não ocupam o servidor. INPE e NOAA liberam CORS; os blocos da RINDAT não, por isso só podem ser exibidos no mapa, sem entrar na imagem para enviar. A da REDEMET é guardada por 3 min em arquivo (`core/calculo_compartilhado.py`).
 
 ## Regras de uso
 
