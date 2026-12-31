@@ -24,7 +24,7 @@ Base: `docs/livro-ocorrencias-base-conhecimento.md` (27 e-mails, 05/10 a 03/11).
 ### 3. Briefing e tendência produzidos no painel
 Pedido do usuário em 24/12/2026. Panorama, briefing e tendência publicados em 29/12/2026 (PR 17). Próximo produto: boletins. Detalhes: `docs/briefing-e-tendencia.md`.
 * Falta o usuário confirmar o texto de 2026 e aprovar as artes.
-* Feito em 30/12/2026, não publicado (PR 46): o painel gera o número no lugar do técnico, continuando a numeração da equipe.
+* Feito e publicado em 30/12/2026 (PR 46): o painel gera o número no lugar do técnico, continuando a numeração da equipe.
 
 ### 4. O que a equipe ainda faz só pelo Telegram
 Levantamento de 30/12/2026 nos grupos 00 e 10. Lista completa: `docs/historico-telegram/o-que-falta-no-painel.md`.
