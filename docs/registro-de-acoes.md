@@ -1703,7 +1703,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pedido do usuário (30/12, 22h24):** hora exata pelo registro do portal, texto pronto para conferir e enviar, e histórico por período, no ambiente de teste.
 - **O quê:** aba Geologia → Mensagens de sirene; leitura do Log das Ações junto com a das sirenes, sem operador nem IP; textos nos modelos do grupo de operações; envio só de texto ao Telegram; consulta de até um ano, com planilha. Regras em `docs/mensagens-de-sirene.md`.
 - **Muda também:** o boletim extraordinário passa a contar as sirenes pela mesma base.
-- **Decisões nossas, a confirmar:** título "SIRENES - RETORNO À NORMALIDADE"; texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
+- **Título "SIRENES - RETORNO À NORMALIDADE":** aprovado pelo usuário em 31/12, 8h38.
+- **Decisões nossas, a confirmar:** texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
 - **Onde:** `core/sirenes.py`, `api/sirenes_views.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0070_acao_sirene`; no site, `MensagensSirene.tsx` e `lib/acionamentosSirene.ts`. Depende do PR 47.
 - **Verificado:** testes do servidor, tipos e build do site; telas no computador e no celular, com dados fictícios. O formato do log foi conferido em quatro dias reais.
 - **Conferido com dados reais, no computador do usuário:** 264 comandos de 15/12 e 205 de 24 a 31/12 lidos do portal, sem repetição; em 27/12, Barra Mansa, 10 sirenes às 15h42 no log e 15h45 na mensagem do grupo. A conferência achou três mobilizações falsas (sirene que saiu do ar e voltou ainda mobilizada), corrigidas e com teste.

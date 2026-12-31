@@ -18,7 +18,7 @@ Seguem as mensagens que a equipe já manda no grupo de operações, sem os aster
 | Aviso de chuva | TOQUE DE AVISO DE CHUVA | |
 | Mobilização | SIRENES MOBILIZADAS | "SIRENE MOBILIZADA" quando é uma só |
 | Sirene que parou depois de mobilizada | SIRENES DESLIGADAS | o portal só diz "Em Espera."; confirmar antes de enviar |
-| Retorno à normalidade | SIRENES - RETORNO À NORMALIDADE | com o nome das sirenes; o título antigo dizia "desmobilizadas" (título novo a confirmar) |
+| Retorno à normalidade | SIRENES - RETORNO À NORMALIDADE | com o nome das sirenes; o título antigo dizia "desmobilizadas" (título novo aprovado em 31/12/2026) |
 | Aviso de simulado | TOQUE DE AVISO DE SIMULADO | com o nome das sirenes |
 | Teste de manutenção | TESTE DE MANUTENÇÃO | três opções: início, fim, ou início e fim na mesma mensagem |
 
