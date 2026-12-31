@@ -50,9 +50,9 @@ As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa
 
 `core/boletim.py` (regras), `api/boletim_views.py`, `core/difusao.py` (tipo `boletim`, só texto); no site, `producao/Boletim.tsx` e `lib/boletim.ts`. Testes: `api/test_boletim.py`.
 
-## A confirmar com o usuário
+## Antigos sem número
 
-- Os três boletins sem número (16/10, 08/11 e 23/11/2026) seriam os nº 35, 36 e 37. É inferência: entraram sem número.
+Os três boletins sem número no Telegram (16/10, 08/11 e 23/11/2026) são os nº 35, 36 e 37, confirmado pelo usuário em 31/12/2026. Depois de gravar esses números no painel, uma nova carga precisa de um arquivo que também os tenha: a carga reconhece repetidos por número, data e hora.
 
 ## Migração renumerada (31/12/2026)
 

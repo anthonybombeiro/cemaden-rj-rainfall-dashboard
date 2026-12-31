@@ -1714,5 +1714,5 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não conferido:** boletim de verdade em produção, envio ao Telegram e tela no celular em produção.
 - **Antigos e grupos (31/12, 10h18 e 10h19):** o usuário escolheu, em cartão, carregar os antigos e marcar os grupos. 41 boletins de 2026 no Histórico, com os textos iguais aos originais; nova simulação deu 0 novos; arquivo apagado do servidor. Em Destinos, só a linha do boletim mudou: revisão no 06; divulgação no 00 e na Sala de Situação. Nada foi enviado. Próximo número: 44.
 - **Desfazer a carga:** apagar os boletins com `criado_por = "Grupo do Telegram"` e desmarcar os três grupos.
-- **Pendências:** primeiro boletim e primeiro envio reais pela equipe; números dos três antigos sem número.
+- **Pendências:** primeiro boletim e primeiro envio reais pela equipe; gravar os nº 35, 36 e 37 nos antigos de 16/10, 08/11 e 23/11 (confirmados pelo usuário em 31/12, 10h25), pelo admin do painel.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
