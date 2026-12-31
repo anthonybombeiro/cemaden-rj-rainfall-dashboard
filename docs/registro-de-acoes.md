@@ -1625,17 +1625,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** 8 de 139 linhas de aviso de chuva do grupo não têm acionamento no banco; provável toque curto entre duas leituras, não confirmado. O Log das Ações do portal tem a hora de cada comando e pode resolver isso (proposta, não feita). Falta uma categoria própria para o retorno à normalidade, que exige mudança no código.
 - **Para desfazer:** no Admin, voltar 2, 3, 5 e 8 para "Acionamento código N (nome a confirmar)", categoria "Outro / a confirmar", e o 4 para "Retorno à normalidade". Valores antigos em `D:\Projetos\Claude\historico-telegram\sirenes-codigos\tipos_antes_30-12-2026.csv`.
 
-## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (não publicado)
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros ainda não carregados)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
 - **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
 - **Onde:** `core/importacao_telegram.py`, comando `importar_telegram` e `api/test_importar_telegram.py` (novos); `core/models.py`, migração `0066_texto_original_telegram`; `core/briefing.py`, `api/briefing_views.py`, `api/historico_producao.py`, `api/admin_views.py`; no site, `TextoImportado.tsx` (novo), `Briefing.tsx`, `Tendencia.tsx`, `Historico.tsx`. Regras em `docs/briefing-e-tendencia.md`.
 - **Simulação com o arquivo real (30/12):** 1.281 briefings (557 de 2025 e 724 de 2026) e 248 tendências (80 de 2022, 39 de 2023, 42 de 2024, 75 de 2025 e 12 de 2026). O arquivo limpo não tem telefone nem remetente.
 - **Grupo 10, exportado pelo usuário às 16h16:** traz mais 120 tendências, 118 em texto, a 80/2026 (número conferido pela arte) e a 85/2025 (transcrita da arte). A regra que completa quase descartou 10 registros do grupo principal; a simulação mostrou a diferença, e nada chegou a ser gravado errado.
-- **O que falta:** tendências 1 e 2/2022; briefings 1, 17, 23, 131, 245, 247 e 533/2025 e 115, 266 e 697/2026.
+- **O que falta (corrigido depois da avaliação):** tendências 1 a 6/2022 e 22/2024; briefings 1, 17, 23, 131, 245, 247 e 533/2025 e 115, 266 e 697/2026.
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.
+- **Avaliação dos repetidos (30/12, à noite):** 8 números aparecem em dois registros, todos com textos diferentes; ficam os dois. Em 11 correções da equipe, ficou a última versão. As artes do grupo 10 cobrem 111 tendências, todas com texto; o nº 85/2025 foi transcrito da arte. As fotos do grupo 00 não vieram na exportação.
+- **Pendências:** sim do usuário para carregar os registros em produção, com simulação antes: há turnos que já têm registro ou marca no checklist.
 
 ## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
 
@@ -1647,16 +1648,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** 44 SMS de 2021 a 2024 sem confirmação de envio e 123 Cell Broadcast sem o órgão; dezembro de 2026 sem conferência.
 - **Segunda parte, no mesmo dia:** inventário do que a equipe produz pelos dois grupos (`produtos-da-equipe.md`), comparado com o código do painel, e a lista do que falta ou precisa de acerto (`o-que-falta-no-painel.md`, resumida em `docs/lista-de-tarefas.md`, item 4). Só documentação; nada mudou no painel.
 
-## 30/12/2026 — Panorama em branco, com a sugestão à parte (não publicado)
+## 30/12/2026 — Panorama em branco, com a sugestão à parte (PR 46, publicado em 30/12 às 22h12)
 
 - **Pedido do usuário (30/12, 20h45):** o panorama já abria preenchido, e a Meteorologia tinha de apagar valores, principalmente de estações fora do padrão. Fazer como no informativo: sugestão em um quadro azul, separada, com um botão para preencher.
 - **O quê:** o panorama abre em branco. O quadro mostra a chuva de agora por região, o valor sugerido para cada campo e a estação de onde veio. "Preencher o panorama" completa só os campos vazios; "Usar" leva um de cada vez; dá para desfazer.
 - **Decisão nossa:** o briefing também deixa de usar a sugestão quando ninguém validou o panorama. Ele avisa que falta validar e não gera as folhas dos cenários em branco.
 - **Corrigido junto:** a lista de regiões do campo "Chuvas" era cortada em 100 letras e podia sair incompleta; agora cabe inteira.
 - **Onde:** `core/panorama.py`, `core/briefing.py`; no site, `SugestaoPanorama.tsx` e `ChipsChuva.tsx` (novos), `Panorama.tsx`, `Briefing.tsx`, `BriefingArte.tsx`, `ApoioChuva.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46, junto com os briefings e as tendências antigos.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+- **Pendências:** a equipe usar as telas que gravam; elas não foram testadas em produção.
 
-## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (não publicado)
+## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (PR 46, publicado em 30/12 às 22h12)
 
 - **Pedido do usuário (30/12, 20h53):** o número do briefing não precisa ser digitado; com o histórico no painel, o sistema gera o correto.
 - **O quê:** a tela já abre com o número seguinte ao último registrado, diz de onde ele veio e tem "Corrigir". Se falta alguma saída no painel, ela entra na conta e a tela mostra qual é. O item marcado no checklist também recebe o número.
@@ -1664,7 +1665,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Corrigido junto:** sem nenhuma leitura de chuva no período, a sugestão do panorama dizia "não houve registro significativo de chuva". O erro apareceu no painel de teste, que está sem leituras recentes. Agora esses campos ficam de fora, e o quadro avisa que falta a chuva.
 - **Onde:** `core/briefing.py` (`proximo_numero`, `numerar_item`), `core/panorama.py`, `api/meteorologia_views.py`; no site, `BarraProduto.tsx`, `Briefing.tsx`, `useProduto.ts`, `SugestaoPanorama.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46: o número certo depende dos briefings antigos, que entram na mesma publicação.
 - **Verificado:** 479 testes do servidor, tipos e build do site; no navegador, computador e celular: gerar, corrigir, apagar, enviar, checklist e tendência.
-- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+- **Pendências:** a equipe usar as telas que gravam; elas não foram testadas em produção.
+- **Histórico real:** a regra acertou 719 de 724 briefings e 104 de 104 tendências de 2026. Das 5 diferenças, uma é número repetido pela equipe, duas são briefings extras no mesmo turno e duas vêm de um registro de teste.
+- **Aprovação:** por escrito, em 30/12, às 21h47 ("em questão ao panorama já pode publicar"; sobre o número, "a gente poderia colocar").
+- **Publicação do PR 46 (30/12):** código do commit afefb76. Servidor e site conferidos antes, iguais à `main` ce2039c, fora dois testes. 21h58, migração `0066_texto_original_telegram` e 12 arquivos do servidor. A hospedagem recusou a conexão às 21h59; o site (213 arquivos, páginas por último) foi às 22h12. `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados; páginas públicas em 200; Produção em 403 sem login; registro de erros sem novidade. Com login, só leitura: panorama com a sugestão à parte, briefings 725 a 729 em sequência, próximo nº 730.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr46-site` (páginas por último) e servidor em `backup-pr46` (`api/urls.py` primeiro). Manter o `core/models.py` novo: sem ele, criar briefing ou tendência pode falhar, porque as colunas da 0066 continuam no banco.
 
 ## 30/12/2026 — Boletim extraordinário produzido no painel (não publicado)
 
