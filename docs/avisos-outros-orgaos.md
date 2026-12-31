@@ -27,6 +27,8 @@ geo-hidrológicos em **aba própria**, com foco no Rio de Janeiro se possível: 
   Goytacazes e Macaé - Rio das Ostras - Cabo Frio. `resumo_rj` acha essas regiões na frase e o nível dela, e a tela pinta os municípios da região, um mapa por risco.
 * A região só é pintada quando está na lista de regiões de uma frase com nível. Se o texto cita o estado sem dizer a região, a tela avisa e mostra o trecho, sem pintar.
 * A região inteira fica pintada, mesmo que o risco seja em um só município: o próprio boletim diz "ao menos um município".
+* Os títulos "Risco Hidrológico" e "Risco Geológico" são aceitos com erro de digitação (o boletim da tarde de 27/12/2026 saiu com "Hidológico"). Se ainda assim
+  uma parte não for achada, a tela avisa e manda ler o texto completo.
 * Conferido com 45 boletins de 01/11 a 11/12/2026: todos com as duas partes encontradas. Nos que citam o RJ, as regiões foram comparadas com o texto.
 * Se o Cemaden mudar o modo de escrever, a tela diz "não foi possível separar esta parte" ou "não diz qual região"; o boletim completo continua embaixo.
 

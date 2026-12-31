@@ -8,6 +8,8 @@ Documentação: docs/avisos-outros-orgaos.md."""
 from __future__ import annotations
 
 import re
+import unicodedata
+from difflib import SequenceMatcher
 from urllib.parse import urljoin
 
 import requests
@@ -107,6 +109,19 @@ def ler_lista(html: str) -> list[dict]:
     return saida[:MAX_BOLETINS]
 
 
+def _parte_do_titulo(texto: str) -> str | None:
+    """"Risco Hidrológico" / "Risco Geológico", mesmo com erro de digitação da fonte (em 27/12/2026 saiu "Risco Hidológico")."""
+    m = re.match(r"Riscos? ([\w-]+)", texto, re.IGNORECASE)
+    if not m or len(texto) >= 60:
+        return None
+    palavra = unicodedata.normalize("NFD", m.group(1).lower()).encode("ascii", "ignore").decode()
+    for parte in ("hidrologico", "geologico"):
+        # A primeira letra igual separa as duas partes e deixa de fora "Riscos Geo-Hidrológicos", o nome do boletim.
+        if palavra[0] == parte[0] and SequenceMatcher(None, palavra, parte).ratio() >= 0.8:
+            return parte
+    return None
+
+
 def resumo_rj(blocos: list[dict]) -> dict:
     """O que o boletim diz do RJ: {hidrologico|geologico: {encontrado, cita, regioes: {região: nível}, textos}}.
 
@@ -116,11 +131,10 @@ def resumo_rj(blocos: list[dict]) -> dict:
     niveis = list(_ORDEM_PREVISAO.values())
     atual = None
     for b in blocos:
-        if m := re.match(r"Riscos? (Hidrol|Geol)", b["texto"], re.IGNORECASE):
-            if len(b["texto"]) < 60:
-                atual = saida["hidrologico" if m.group(1).lower() == "hidrol" else "geologico"]
-                atual["encontrado"] = True
-                continue
+        if parte := _parte_do_titulo(b["texto"]):
+            atual = saida[parte]
+            atual["encontrado"] = True
+            continue
         if atual is None or b["tipo"] not in ("texto", "topico"):
             continue
         achou = False

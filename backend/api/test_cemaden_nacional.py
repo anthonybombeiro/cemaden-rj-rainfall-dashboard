@@ -67,6 +67,12 @@ class LeituraTest(SimpleTestCase):
         self.assertTrue(r["geologico"]["cita"])
         self.assertEqual(len(r["geologico"]["textos"]), 1)
 
+    def test_titulo_com_erro_de_digitacao(self):
+        """O boletim da tarde de 27/12/2026 saiu com "Risco Hidológico"."""
+        for texto, parte in (("Risco Hidológico", "hidrologico"), ("Riscos Hidrológicos:", "hidrologico"), ("Risco Geologíco", "geologico"), ("Risco Geólgico", "geologico"),
+                             ("Riscos Geo-Hidrológicos", None), ("Risco de chuva", None), ("Risco Hidrológico " + "x" * 60, None)):
+            self.assertEqual(cn._parte_do_titulo(texto), parte, texto)
+
 
 @override_settings(CEMADEN_NACIONAL_ALERTAS_LIGADO=True)
 class RotasTest(APITestCase):
