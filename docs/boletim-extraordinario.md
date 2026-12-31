@@ -9,6 +9,7 @@ Situação: em teste, não publicado. Tela em **Produção → Meteorologia → 
 - Acumulados: por padrão em 24 horas, em duas faixas (acima de 100 mm; de 50 a 100 mm). Pode trocar para acima de 40 mm em 1 hora.
 - A meteorologia confere cada acumulado e pode tirar um dado suspeito **só deste boletim**. A estação não é suspensa e o resto do painel continua usando o dado.
 - Sirenes e alertas ficam prontos para receber os registros próprios, feitos em outras frentes.
+- Por enquanto sai só em texto, sem arte (decisão de 30/12, 21h44, depois de ver no teste).
 
 ## De onde vem cada parte
 
@@ -51,5 +52,4 @@ As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa
 
 ## A confirmar com o usuário
 
-- Só texto, como hoje, ou também uma arte.
 - Os três boletins sem número (16/10, 08/11 e 23/11/2026) seriam os nº 35, 36 e 37. É inferência: entraram sem número.

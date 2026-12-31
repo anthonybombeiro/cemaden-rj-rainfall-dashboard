@@ -1657,7 +1657,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 
 - **Pedido do usuário (30/12, 20h53):** produzir o boletim no painel e deixar no ambiente de teste, com número, data e hora automáticos, cenários do panorama, os quatro riscos, acumulados conferidos pela meteorologia e histórico.
 - **O quê:** aba nova em Produção → Meteorologia, do rascunho ao envio, com o texto no modelo do nº 43/2026. Regras e origem de cada parte em `docs/boletim-extraordinario.md`.
-- **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; sai só em texto; revisão no grupo 06 antes de divulgar.
+- **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; revisão no grupo 06 antes de divulgar.
+- **Decisão do usuário (30/12, 21h44), depois de ver no teste:** por enquanto, só texto, sem arte.
 - **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
 - **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0067_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
