@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 
 from api.meteorologia_views import _local
 from core import briefing, difusao, plantao
-from core.models import AvisoMeteorologico, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, Tendencia
+from core.models import AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, Tendencia
 
 MAXIMO = 100
 TRECHO = 180
@@ -109,6 +109,22 @@ def _tendencias(ini, fim) -> list[dict]:
     return sorted(out, key=lambda x: x["dia"], reverse=True)
 
 
+def _boletins(ini, fim) -> list[dict]:
+    out = []
+    for b in BoletimExtraordinario.objects.filter(data__gte=ini, data__lt=fim):
+        situacao, cor = _produto(b) if b.enviado_em else ("Rascunho", "pendente")
+        c = b.conteudo or {}
+        textos = [s["texto"] for s in c.get("secoes", []) if s["texto"]]
+        municipios = [i["municipio"] for f in c.get("chuva", {}).get("faixas", []) for i in f["itens"]]
+        cenario = (c.get("panorama") or {}).get("conteudo", {})
+        trecho = _trecho_original(b.texto_original) if b.texto_original else cenario.get("futuro_texto") or cenario.get("atual_texto") or " ".join(textos)
+        out.append(_item(
+            str(b.pk), b.data, f"Boletim {_numero(b.numero, b.ano)} · {timezone.localtime(b.referencia):%Hh%M}", situacao, cor, b.enviado_por or b.atualizado_por,
+            b.enviado_em or b.atualizado_em, trecho, {"id": b.pk, "data": b.data.isoformat()}, [b.texto_original, *textos, *municipios, *_textos(cenario)],
+        ))
+    return out
+
+
 def _panoramas(ini, fim) -> list[dict]:
     out = []
     for p in PanoramaMeteorologico.objects.filter(inicio__gte=_meia_noite(ini), inicio__lt=_meia_noite(fim)):
@@ -185,18 +201,18 @@ def _envios(ini, fim) -> list[dict]:
         tipo = difusao.TIPOS.get(d.tipo)
         out.append(_item(
             str(d.pk), timezone.localdate(d.criado_em), d.titulo, "Enviado" if d.estado == "divulgado" else d.get_estado_display(), cores[d.estado], d.criado_por, d.criado_em,
-            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}", {"id": d.pk}, [d.legenda],
+            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}", {"id": d.pk} if d.imagens else {}, [d.legenda],
         ))
     return out
 
 
 TIPOS = {
-    "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
+    "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "boletim": _boletins, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
     "telegram": _envios,
 }
 
 
-ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia}  # têm registros de anos anteriores: a busca vai até o começo
+ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia, "boletim": BoletimExtraordinario}  # têm registros de anos anteriores: a busca vai até o começo
 
 
 def _mes_seguinte(d: dt.date) -> dt.date:

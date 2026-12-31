@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .historico_producao import HistoricoProducaoView
+from .boletim_views import BoletimAcaoView, BoletimView, BoletinsView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
@@ -185,6 +186,9 @@ urlpatterns = [
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
+    path("boletins/", BoletinsView.as_view(), name="boletins"),
+    path("boletins/<int:pk>/", BoletimView.as_view(), name="boletins-detalhe"),
+    path("boletins/<int:pk>/<str:acao>/", BoletimAcaoView.as_view(), name="boletins-acao"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
     path("plantao/livro/", PlantaoLivroView.as_view(), name="plantao-livro"),
     path("plantao/pendencias/", PendenciasTecnicasView.as_view(), name="plantao-pendencias"),

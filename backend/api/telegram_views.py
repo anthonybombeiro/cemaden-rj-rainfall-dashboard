@@ -13,6 +13,7 @@ from core import difusao, telegram
 from core.models import DestinoTelegram, DifusaoTelegram, RotaTelegram
 
 Estado = DifusaoTelegram.Estado
+MAX_SO_TEXTO = 20_000  # boletim: até umas cinco mensagens seguidas
 SEM_ROBO = "O envio ao Telegram ainda não foi configurado no servidor."
 
 
@@ -98,14 +99,17 @@ class TelegramEnviosView(APIView):
         alvos = difusao.destinos(tipo, difusao.primeira_etapa(tipo), ler_ids(d.get("destinos")))
         if not alvos:
             return _erro("Escolha pelo menos um grupo.")
-        fotos = ler_imagens(request.FILES.getlist("imagens"), difusao.TIPOS[tipo].maximo)
+        so_texto = difusao.TIPOS[tipo].so_texto
+        fotos = [] if so_texto else ler_imagens(request.FILES.getlist("imagens"), difusao.TIPOS[tipo].maximo)
         if isinstance(fotos, str):
             return _erro(fotos)
         legenda = str(d.get("legenda") or "").replace("\r\n", "\n").strip()
-        if telegram.tamanho(legenda) > telegram.LIMITE_CARACTERES - 50:
-            return _erro("O texto passa do limite do Telegram (4.096 caracteres). Encurte e tente de novo.")
-        if difusao.repetida(tipo, fotos):
-            return _erro("Esta imagem acabou de ser enviada ao Telegram. Espere um minuto para reenviar.", 409)
+        if so_texto and not legenda:
+            return _erro("O texto está vazio.")
+        if telegram.tamanho(legenda) > (MAX_SO_TEXTO if so_texto else telegram.LIMITE_CARACTERES - 50):
+            return _erro("O texto passa do limite. Encurte e tente de novo." if so_texto else "O texto passa do limite do Telegram (4.096 caracteres). Encurte e tente de novo.")
+        if difusao.repetida(tipo, fotos, legenda):
+            return _erro("Esta mensagem acabou de ser enviada ao Telegram. Espere um minuto para reenviar.", 409)
         try:
             nova = difusao.criar(tipo, str(d.get("titulo") or difusao.TIPOS[tipo].rotulo).strip(), legenda, fotos, _usuario(request), alvos, como_arquivo=d.get("como_arquivo") == "true")
         except telegram.FalhaTelegram as exc:

@@ -1652,3 +1652,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** `core/briefing.py` (`proximo_numero`, `numerar_item`), `core/panorama.py`, `api/meteorologia_views.py`; no site, `BarraProduto.tsx`, `Briefing.tsx`, `useProduto.ts`, `SugestaoPanorama.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46: o número certo depende dos briefings antigos, que entram na mesma publicação.
 - **Verificado:** 479 testes do servidor, tipos e build do site; no navegador, computador e celular: gerar, corrigir, apagar, enviar, checklist e tendência.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 30/12/2026 — Boletim extraordinário produzido no painel (não publicado)
+
+- **Pedido do usuário (30/12, 20h53):** produzir o boletim no painel e deixar no ambiente de teste, com número, data e hora automáticos, cenários do panorama, os quatro riscos, acumulados conferidos pela meteorologia e histórico.
+- **O quê:** aba nova em Produção → Meteorologia, do rascunho ao envio, com o texto no modelo do nº 43/2026. Regras e origem de cada parte em `docs/boletim-extraordinario.md`.
+- **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; sai só em texto; revisão no grupo 06 antes de divulgar.
+- **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
+- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0067_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
+- **Não verificado:** envio real ao Telegram.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
