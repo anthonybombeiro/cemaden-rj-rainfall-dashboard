@@ -4,7 +4,9 @@
 
 `salvos.json`: [{ano, numero, importado, estado, emitido_em, texto, regioes: [{regiao, chuva_prevista}]}], com o `texto` como está no banco (vazio
 quando não há). Grava `comparacao.csv`, um informativo por linha: o que a carga faria com o texto e a data, e se as regiões e a chuva prevista salvas
-são as do texto original. As regiões salvas nunca são alteradas pela carga: a diferença serve para a equipe decidir qual está certa."""
+são as do texto original. Decisão do usuário (31/12/2026): onde as regiões ou a chuva diferem, vale o texto publicado. `decididos.json` é o arquivo de textos com as regiões do
+texto nesses casos, para `importar_textos_informativos`. Ficam como na planilha: a diferença só de vocabulário ("moderada a forte" e "moderada a
+ocasionalmente forte") e o texto que não dá para ler com segurança. `--manter 12/2022,...` deixa outros de fora."""
 
 import argparse
 import csv
@@ -79,6 +81,29 @@ def previsao_do_texto(texto: str) -> dict[str, str] | None:
     return out if leu else None
 
 
+_MESMA = {"moderada_ocasion_forte": "moderada_forte", "moderada_ocasion_muito_forte": "moderada_muito_forte", "forte_ocasion_muito_forte": "forte_muito_forte"}
+
+
+def previstas(p: dict) -> dict[str, str]:
+    return {r["regiao"]: r["chuva_prevista"] for r in p["regioes"] if r["chuva_prevista"]}
+
+
+def so_vocabulario(a: dict[str, str], b: dict[str, str]) -> bool:
+    return {r: _MESMA.get(c, c) for r, c in a.items()} == {r: _MESMA.get(c, c) for r, c in b.items()}
+
+
+def decidir(salvos: list[dict], itens: list[dict], manter: set[tuple[int, int]] = frozenset()) -> list[dict]:
+    """Os itens da carga, com as regiões do texto onde elas diferem de verdade das salvas."""
+    painel = {(x["ano"], x["numero"]): x for x in salvos if x["importado"]}
+    out = []
+    for x in itens:
+        k = (x["ano"], x["numero"])
+        lidas = previsao_do_texto(x["texto"]) if k in painel and k not in manter else None
+        antes = previstas(painel[k]) if k in painel else {}
+        out.append({**x, "regioes": lidas, "regioes_antes": antes} if lidas and not so_vocabulario(lidas, antes) else x)
+    return out
+
+
 def simples(t: str) -> str:
     return re.sub(r"\W+", " ", inf._sem_acento(t)).upper().strip()
 
@@ -102,14 +127,17 @@ def comparar(salvos: list[dict], itens: list[dict]) -> list[dict]:
             data = "igual" if abs(salva - nova) < dt.timedelta(minutes=1) else f"{salva:%d/%m/%Y %H:%M} → {nova:%d/%m/%Y %H:%M}"
         regioes, detalhe = "", ""
         if p and x:
-            salvas = {r["regiao"]: r["chuva_prevista"] for r in p["regioes"] if r["chuva_prevista"]}
+            salvas = previstas(p)
             lidas = previsao_do_texto(original)
             if lidas is None:
                 regioes = "texto fora do modelo: conferir à mão"
             elif lidas == salvas:
                 regioes = "iguais"
+            elif so_vocabulario(lidas, salvas):
+                regioes = "só o vocabulário"
             else:
                 regioes = "regiões diferentes" if set(lidas) != set(salvas) else "chuva prevista diferente"
+            if regioes != "iguais" and lidas is not None:
                 rot = lambda d, r: inf.rotulo_intensidade(d[r]) if r in d else "não consta"  # noqa: E731
                 detalhe = "; ".join(f"{inf.nome_bonito(r)}: painel {rot(salvas, r)}, texto {rot(lidas, r)}" for r in inf.ORDEM_TEXTO if salvas.get(r) != lidas.get(r))
         linhas.append({"ano": k[0], "numero": k[1], "origem": ("planilha" if p["importado"] else "feito no painel") if p else "só no Telegram", "situacao": x["situacao"] if x else "", "texto": texto, "data": data, "regioes": regioes, "detalhe": detalhe})
@@ -121,14 +149,19 @@ def main():
     a.add_argument("salvos")
     a.add_argument("textos")
     a.add_argument("--saida", required=True)
+    a.add_argument("--manter", default="", help="Números que ficam como na planilha, ex.: 12/2022,30/2023")
     o = a.parse_args()
-    linhas = comparar(*(json.loads(Path(p).read_text(encoding="utf-8")) for p in (o.salvos, o.textos)))
+    salvos, itens = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (o.salvos, o.textos))
+    linhas = comparar(salvos, itens)
+    decididos = decidir(salvos, itens, {(int(x.split("/")[1]), int(x.split("/")[0])) for x in o.manter.split(",") if x.strip()})
     saida = Path(o.saida)
     saida.mkdir(parents=True, exist_ok=True)
     with open(saida / "comparacao.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, list(linhas[0]), delimiter=";")
         w.writeheader()
         w.writerows(linhas)
+    (saida / "decididos.json").write_text(json.dumps(decididos, ensure_ascii=False), encoding="utf-8")
+    print("com as regiões do texto:", sum("regioes" in x for x in decididos))
     for campo in ("origem", "texto", "regioes"):
         print(f"{campo}: {dict(Counter(x[campo] or '-' for x in linhas))}")
     print("datas que mudariam:", sum("→" in x["data"] for x in linhas))

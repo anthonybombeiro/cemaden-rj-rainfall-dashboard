@@ -23,7 +23,7 @@ from api.telegram_views import ler_ids, serializa
 from core import informativo_apoio as apoio
 from core import informativos as inf
 from core import informativo_envios as envios_regras
-from core.importacao_textos_informativos import situacao as situacao_importacao
+from core.importacao_textos_informativos import regioes_corrigidas, situacao as situacao_importacao
 from core import difusao, telegram
 from core.models import ConfiguracaoInformativo, InformativoEnvio, InformativoMeteorologico, InformativoRegiao
 
@@ -118,6 +118,7 @@ def _serializa(i: InformativoMeteorologico, detalhe: bool = True) -> dict:
         "publico": i.publico,
         "importado": i.importado,
         "importacao": situacao_importacao(i),
+        "regioes_corrigidas": regioes_corrigidas(i),
         "regioes": [x["regiao"] for x in itens if x["chuva_atual"] or x["chuva_prevista"]],
         "maior_gravidade": inf.maior_gravidade(itens)[0],
         "sms_regioes": [x["regiao"] for x in itens if x["sms_enviado"]],

@@ -65,6 +65,8 @@ export type Resumo = {
   telegram_enviado: { em: string; por: string } | null;
   /** O que a importação do Telegram fez neste informativo antigo; vazio se nada. */
   importacao?: Importacao | "";
+  /** As regiões e a chuva da planilha foram trocadas pelas do texto publicado. */
+  regioes_corrigidas?: boolean;
 };
 export type Importacao = "texto" | "numero_trocado" | "data_corrigida" | "sem_data" | "incluido";
 export const IMPORTACAO: Record<Importacao, { rotulo: string; dica: string }> = {

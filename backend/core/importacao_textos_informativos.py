@@ -8,6 +8,8 @@ informativos e gera a lista [{ano, numero, situacao, planilha, quando, postado, 
 - `sem_data`: estava na fila de revisão da planilha; entra com as regiões dela e a data do Telegram; se a equipe
   já completou a data, só recebe o texto;
 - `incluido`: não está na planilha; entra só com o texto, sem regiões.
+Onde a equipe decidiu que vale o texto publicado (31/12/2026), o item traz também `regioes` {REDEC: chuva prevista} e `regioes_antes`, o que estava
+salvo quando a lista foi feita. Só troca se o painel ainda estiver igual a `regioes_antes`; vento e SMS da planilha ficam.
 Nunca muda informativo que já tem texto, que não veio da planilha ou cuja data já foi alterada no painel. Repetível. Cada mudança fica no `historico`."""
 
 from __future__ import annotations
@@ -21,12 +23,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from core import importacao_informativos as planilha
-from core.models import InformativoMeteorologico
+from core import informativos as inf
+from core.models import InformativoMeteorologico, InformativoRegiao
 
 ARQUIVO = Path(__file__).resolve().parent / "data" / "informativos_textos.json"  # só existe durante a importação; não vai para o repositório
 ORIGEM = "Importado do Telegram"
 DA_PLANILHA = ("texto", "numero_trocado", "data_corrigida")
 SITUACOES = (*DA_PLANILHA, "sem_data", "incluido")
+REGIOES = "regioes_corrigidas"
 OBSERVACAO = {
     "texto": "Previsão e SMS por REDEC vieram da planilha de controle; o texto é o original, do grupo do Telegram.",
     "numero_trocado": "Texto original, do grupo do Telegram, publicado com o número errado ou sem número; identificado pela hora.",
@@ -39,6 +43,24 @@ OBSERVACAO = {
 def situacao(i: InformativoMeteorologico) -> str:
     """O que esta importação fez no informativo ("" se nada), para a tela marcar o que precisa ser conferido."""
     return next((h["acao"] for h in reversed(i.historico or []) if h.get("por") == ORIGEM and h.get("acao") in SITUACOES), "")
+
+
+def regioes_corrigidas(i: InformativoMeteorologico) -> bool:
+    return any(h.get("por") == ORIGEM and h.get("acao") == REGIOES for h in i.historico or [])
+
+
+def _previstas(i: InformativoMeteorologico) -> dict[str, str]:
+    return {r.regiao: r.chuva_prevista for r in i.regioes.all() if r.chuva_prevista}
+
+
+def _trocar_regioes(i: InformativoMeteorologico, novas: dict[str, str], agora: dt.datetime) -> None:
+    antes = _previstas(i)
+    mudam = [r for r in inf.ORDEM_TEXTO if antes.get(r) != novas.get(r)]
+    for r in mudam:
+        InformativoRegiao.objects.update_or_create(informativo=i, regiao=r, defaults={"chuva_prevista": novas.get(r, "")})
+    detalhe = "; ".join(f"{inf.nome_bonito(r)}: {inf.rotulo_intensidade(antes[r]) if r in antes else 'não constava'}" for r in mudam)
+    i.historico = [*(i.historico or []), {"em": agora.isoformat(), "por": ORIGEM, "acao": REGIOES, "detalhe": f"na planilha era {detalhe}"}]
+    i.save(update_fields=["historico", "atualizado_em"])
 
 
 def _hora(quando: dt.datetime) -> str:
@@ -60,7 +82,7 @@ def _aplicar(i: InformativoMeteorologico, item: dict, agora: dt.datetime) -> Non
 
 def importar(itens: list[dict], dry_run: bool = False) -> dict:
     """Grava e devolve {"gravados": {situação: n}, "ignorados": [...]}. Com `dry_run`, faz tudo e desfaz no fim."""
-    agora, gravados, ignorados = timezone.now(), Counter(), []
+    agora, gravados, ignorados, trocar = timezone.now(), Counter(), [], []
     chaves = Counter((x["ano"], x["numero"]) for x in itens)
     with transaction.atomic():
         existentes = {(i.ano, i.numero): i for i in InformativoMeteorologico.objects.select_for_update()}
@@ -92,6 +114,14 @@ def importar(itens: list[dict], dry_run: bool = False) -> dict:
                 motivo = "já existe no painel"
             elif s == "sem_data" and chave not in fila:
                 motivo = "não está na fila de revisão"
+            novas = x.get("regioes")
+            if novas and i is not None and not regioes_corrigidas(i):
+                if set(novas) - set(inf.REGIOES) or set(novas.values()) - set(inf.INTENSIDADES):
+                    ignorados.append(f"{x['numero']}/{x['ano']}: região ou chuva desconhecida")
+                elif _previstas(i) != x.get("regioes_antes"):
+                    ignorados.append(f"{x['numero']}/{x['ano']}: as regiões já mudaram no painel")
+                elif not motivo or (i.importado and i.estado == "enviado" and i.texto == x["texto"]):
+                    trocar.append((i, novas))
             if motivo:
                 ignorados.append(f"{x['numero']}/{x['ano']}: {motivo}")
                 continue
@@ -105,6 +135,9 @@ def importar(itens: list[dict], dry_run: bool = False) -> dict:
                 )
             _aplicar(i, x, agora)
             gravados[s] += 1
+        for i, novas in trocar:
+            _trocar_regioes(i, novas, agora)
+            gravados[REGIOES] += 1
         if dry_run:
             transaction.set_rollback(True)
     return {"dry_run": dry_run, "no_arquivo": len(itens), "gravados": dict(gravados), "ignorados": ignorados}

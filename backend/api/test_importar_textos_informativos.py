@@ -12,9 +12,9 @@ from rest_framework.test import APIClient
 from core import importacao_informativos as planilha
 from core import importacao_textos_informativos as imp
 from core import informativos as inf
-from core.models import InformativoMeteorologico
+from core.models import InformativoMeteorologico, InformativoRegiao
 from scripts import separar_textos_informativos as sep
-from scripts.comparar_informativos import comparar, previsao_do_texto
+from scripts.comparar_informativos import comparar, decidir, previsao_do_texto
 
 TEXTO = "CEMADEN-RJ\nINFORMATIVO METEOROLÓGICO n°{n}/2022\n📅 Data: 01/02/2022\n\nCENÁRIO ATUAL\n🌧 Núcleos de chuva fraca."
 PENDENTE = {"ano": 2022, "numero": 14, "linhas": [{"regiao": "NORTE", "chuva_prevista": "fraca", "vento_previsto": "", "sms_enviado": False}], "datas_texto": [], "horas": []}
@@ -163,7 +163,7 @@ class CompararTest(TestCase):
         r = self.linha(certo, {**salvas, "CAPITAL": "fraca"})
         self.assertEqual((r["regioes"], r["detalhe"]), ("regiões diferentes", "Capital: painel fraca, texto não consta"))
         r = self.linha(certo, {**salvas, "NORTE": "moderada_ocasion_forte"})
-        self.assertEqual((r["regioes"], r["detalhe"]), ("chuva prevista diferente", "Norte: painel moderada a ocasionalmente forte, texto moderada a forte"))
+        self.assertEqual((r["regioes"], r["detalhe"]), ("só o vocabulário", "Norte: painel moderada a ocasionalmente forte, texto moderada a forte"))
         self.assertEqual(self.linha("Permanece a condição anterior.", salvas)["regioes"], "texto fora do modelo: conferir à mão")
 
     def test_grafias_dos_textos_reais(self):
@@ -189,3 +189,29 @@ class CompararTest(TestCase):
         imp.importar([item(1, "texto", hora(2, 1, 10))])
         i = InformativoMeteorologico.objects.get()
         self.assertEqual((i.observacao, i.texto), ("Conferido pela equipe", TEXTO.format(n=1)))
+
+    def test_vale_o_telegram_nas_regioes(self):
+        linha = {"vento_previsto": "forte", "sms_enviado": True}
+        antes = {"NORTE": "fraca", "CAPITAL": "moderada_forte"}
+        planilha.gravar({(2022, n): {"quando": hora(2, n, 10), "linhas": [{"regiao": r, "chuva_prevista": c, **linha} for r, c in antes.items()]} for n in (1, 2, 3)})
+        salvos = [{"ano": 2022, "numero": n, "importado": True, "regioes": [{"regiao": r, "chuva_prevista": c} for r, c in antes.items()]} for n in (1, 2, 3)]
+        itens = [item(n, "texto", hora(2, n, 10)) for n in (1, 2, 3)]
+        previsao = "PREVISÃO PARA AS PRÓXIMAS 06 HORAS\nChuva fraca nas regiões Norte e Noroeste."
+        itens[0]["texto"] = itens[2]["texto"] = previsao
+        itens[1]["texto"] = "PREVISÃO PARA AS PRÓXIMAS 06 HORAS\nChuva moderada a ocasionalmente forte na região Capital.\nChuva fraca na região Norte."
+        d = decidir(salvos, itens, {(2022, 3)})
+        self.assertEqual(["regioes" in x for x in d], [True, False, False])  # o 2 só muda o vocabulário; o 3 foi mantido
+        imp.importar(itens)  # painel que já recebeu os textos: a segunda carga só troca as regiões
+        self.assertEqual(imp.importar(d)["gravados"], {"regioes_corrigidas": 1})
+        i = InformativoMeteorologico.objects.get(numero=1)
+        self.assertEqual({r.regiao: r.chuva_prevista for r in i.regioes.all()}, {"NORTE": "fraca", "NOROESTE": "fraca", "CAPITAL": ""})
+        self.assertTrue(i.regioes.get(regiao="CAPITAL").sms_enviado)
+        self.assertEqual(i.historico[-1]["detalhe"], "na planilha era Capital: moderada a forte; Noroeste: não constava")
+        self.assertEqual(imp.situacao(i), "texto")
+        self.assertEqual(imp.importar(d)["gravados"], {})
+
+    def test_regioes_mexidas_no_painel_nao_mudam(self):
+        planilha.gravar({(2022, 1): {"quando": hora(2, 1, 10), "linhas": [{"regiao": "NORTE", "chuva_prevista": "forte", "vento_previsto": "", "sms_enviado": False}]}})
+        r = imp.importar([{**item(1, "texto", hora(2, 1, 10)), "regioes": {"CAPITAL": "fraca"}, "regioes_antes": {"NORTE": "fraca"}}])
+        self.assertEqual((r["gravados"], len(r["ignorados"])), ({"texto": 1}, 1))
+        self.assertEqual(InformativoRegiao.objects.get().chuva_prevista, "forte")
