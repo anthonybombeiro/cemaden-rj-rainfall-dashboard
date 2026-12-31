@@ -24,27 +24,42 @@ _NOMES = {
     "COSTA VERDE": ["COSTA VERDE"], "BAIXADA FLUMINENSE": ["BAIXADA FLUMINENSE"], "BAIXADA LITORANEA": ["BAIXADA LITORÂNEA"], "BAIXADAS LITORANEAS": ["BAIXADA LITORÂNEA"],
     "METROPOLITANA": ["METROPOLITANA"], "CAPITAL": ["CAPITAL"], "SERRANAS? I E II": ["SERRANA I", "SERRANA II"], "SUL I E II": ["SUL I", "SUL II"],
     "SERRANA (?:II|2)": ["SERRANA II"], "SERRANA (?:I|1)": ["SERRANA I"], "SUL (?:II|2)": ["SUL II"], "SUL (?:I|1)": ["SUL I"], "SERRANA": ["SERRANA I", "SERRANA II"], "SUL": ["SUL I", "SUL II"],
-    "NOROESTE": ["NOROESTE"], "NORTE": ["NORTE"],
+    "NOROESTES?": ["NOROESTE"], "NORTE": ["NORTE"],
 }
 _REGIAO = re.compile(r"\b(?:" + "|".join(f"({n})" for n in _NOMES) + r")\b")
 _LISTA = list(_NOMES.values())
 _GRAU = r"(?:FRACA|MODERADA|FORTE)S?"
-_INTENSIDADE = re.compile(rf"(?:CHUVAS?|PANCADAS?|NUCLEOS?)\b[^.\n]*?((?:(?:PONTUALMENTE|MUITO)\s+)*{_GRAU}(?:(?:[\s/]+(?:A|E|OCASIONALMENTE|PONTUALMENTE|MUITO))*[\s/]+{_GRAU})*)")
+_INTENSIDADE = re.compile(rf"(?:CHUVAS?|PANCADAS?|NUCLEOS?)\b[^.\n]*?((?:(?:PONTUALMENTE|MUITO)\s+)*{_GRAU}(?:(?:[\s/,]+(?:A|E|OCASIONALMENTE|PONTUALMENTE|MUITO))*[\s/,]+{_GRAU})*)")
 
 
 def regioes_do_trecho(t: str) -> set[str]:
     return {r for m in _REGIAO.finditer(t) for r in _LISTA[m.lastindex - 1]}
 
 
+def _onde(f: str, ja_citadas: set[str]) -> set[str]:
+    """REDECs de uma frase: "nas regiões A e B", "em todo o estado", "nas demais regiões", com ou sem "exceto"."""
+    base, *fora = re.split(r"\b(?:EXCETO|MENOS)\b", f)
+    if "DEMAIS" in base:
+        onde = TODAS - ja_citadas
+    elif re.search(r"\bTOD[OA]S?\b(?: [OA]S?)? (?:ESTADO|REGIOES)|REGIOES\s*:?\s*TODAS", base) or (fora and not regioes_do_trecho(base)):
+        onde = set(TODAS)
+    else:
+        onde = regioes_do_trecho(base)
+    return onde - regioes_do_trecho(" ".join(fora))
+
+
 def previsao_do_texto(texto: str) -> dict[str, str] | None:
     """{REDEC: chuva prevista} lido da parte de previsão. None quando o texto foge do modelo e não dá para ler com segurança."""
-    t = inf._sem_acento(texto).upper()
+    t = re.sub(r"[ \t]+", " ", re.sub(r"\b(SUL|SERRANA) [IL]{2}\b", r"\1 II", inf._sem_acento(texto.replace("l", "L")).upper()))
     m = re.search(r"PREVIS[AO]+[^\n]*\n", t)
     if not m:
         return None
     if re.search(r"(?:SEM|NAO HA) PREVISAO DE CHUVA", t):
         return {}
     frases = [f for f in re.split(r"\n+|\.(?=\s|$)", t[m.end():]) if f.strip()]
+    for n in range(len(frases) - 1, 0, -1):  # "Chuva moderada a forte. Todas as regiões."
+        if not _INTENSIDADE.search(frases[n]) and _INTENSIDADE.search(frases[n - 1]) and not _onde(frases[n - 1], set()) and _onde(frases[n], set()):
+            frases[n - 1] += " " + frases.pop(n)
     out: dict[str, str] = {}
     leu = False
     for f in frases:
@@ -54,14 +69,7 @@ def previsao_do_texto(texto: str) -> dict[str, str] | None:
                 return None
             continue
         chuva = inf.normalizar_intensidade(c[1].lower())
-        if "DEMAIS REGIOES" in f:
-            onde = TODAS - set(out)
-        elif "EXCETO" in f or "MENOS" in f:
-            onde = TODAS - regioes_do_trecho(re.split("EXCETO|MENOS", f)[1])
-        elif re.search(r"TODO O ESTADO|TODAS AS REGIOES", f):
-            onde = set(TODAS)
-        else:
-            onde = regioes_do_trecho(f)
+        onde = _onde(f, set(out))
         if not chuva or not onde:
             return None
         leu = True

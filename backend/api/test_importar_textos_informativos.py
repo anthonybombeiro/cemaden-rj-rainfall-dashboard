@@ -11,9 +11,10 @@ from rest_framework.test import APIClient
 
 from core import importacao_informativos as planilha
 from core import importacao_textos_informativos as imp
+from core import informativos as inf
 from core.models import InformativoMeteorologico
 from scripts import separar_textos_informativos as sep
-from scripts.comparar_informativos import comparar
+from scripts.comparar_informativos import comparar, previsao_do_texto
 
 TEXTO = "CEMADEN-RJ\nINFORMATIVO METEOROLÓGICO n°{n}/2022\n📅 Data: 01/02/2022\n\nCENÁRIO ATUAL\n🌧 Núcleos de chuva fraca."
 PENDENTE = {"ano": 2022, "numero": 14, "linhas": [{"regiao": "NORTE", "chuva_prevista": "fraca", "vento_previsto": "", "sms_enviado": False}], "datas_texto": [], "horas": []}
@@ -164,6 +165,18 @@ class CompararTest(TestCase):
         r = self.linha(certo, {**salvas, "NORTE": "moderada_ocasion_forte"})
         self.assertEqual((r["regioes"], r["detalhe"]), ("chuva prevista diferente", "Norte: painel moderada a ocasionalmente forte, texto moderada a forte"))
         self.assertEqual(self.linha("Permanece a condição anterior.", salvas)["regioes"], "texto fora do modelo: conferir à mão")
+
+    def test_grafias_dos_textos_reais(self):
+        ler = lambda t: previsao_do_texto("PREVISÃO PARA AS PRÓXIMAS 06 HORAS\n" + t)  # noqa: E731
+        onze = set(inf.REGIOES)
+        self.assertEqual(ler("Pancadas de chuva moderada, ocasionalmente forte, nas regiões Costa  Verde e Noroestes."), {"COSTA VERDE": "moderada_ocasion_forte", "NOROESTE": "moderada_ocasion_forte"})
+        self.assertEqual(ler("Chuva fraca nas regiões Sul I e Sul lI."), {"SUL I": "fraca", "SUL II": "fraca"})
+        self.assertEqual(ler("Chuva moderada na região Sul lI."), {"SUL II": "moderada"})
+        for t in ("em todo estado", "em todas regiões", "nas regiões: todas", "em todo o estado"):
+            self.assertEqual(set(ler(f"Chuva moderada a forte {t}.")), onze)
+        self.assertEqual(ler("Chuva moderada a forte. Todas as regiões."), dict.fromkeys(onze, "moderada_forte"))
+        r = ler("Chuva forte na região Capital.\nChuva fraca nas demais regiões, exceto Norte e Noroeste.")
+        self.assertEqual((set(r), r["CAPITAL"]), (onze - {"NORTE", "NOROESTE"}, "forte"))
 
     def test_texto_salvo_e_data(self):
         self.assertIn("receberia", self.linha("Chuva fraca na região Norte.", {})["texto"])
