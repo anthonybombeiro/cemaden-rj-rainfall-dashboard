@@ -43,6 +43,7 @@ TIPOS: dict[str, Tipo] = {
     "tendencia": Tipo("Tendência", "meteorologia", True),
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
+    "resumo": Tipo("Resumo das condições observadas (só texto)", "meteorologia"),
 }
 
 
@@ -63,7 +64,7 @@ def destinos(tipo: str, etapa: str, ids: list[int] | None = None) -> list[Destin
 def criar(tipo: str, titulo: str, legenda: str, fotos: list[bytes], usuario: str, alvos: list[DestinoTelegram], como_arquivo: bool = False) -> DifusaoTelegram:
     """Envia pela primeira vez (revisão ou direto). Se nenhum destino receber tudo, nada fica registrado e sai `FalhaTelegram`."""
     d = DifusaoTelegram(
-        tipo=tipo, titulo=titulo[:200], legenda=legenda, criado_por=usuario, resumo=resumo(fotos),
+        tipo=tipo, titulo=titulo[:200], legenda=legenda, criado_por=usuario, resumo=resumo(fotos, legenda),
         estado=DifusaoTelegram.Estado.REVISAO if TIPOS[tipo].revisao else DifusaoTelegram.Estado.DIVULGADO,
     )
     entregar(d, primeira_etapa(tipo), alvos, usuario, fotos, como_arquivo)
@@ -73,23 +74,24 @@ def criar(tipo: str, titulo: str, legenda: str, fotos: list[bytes], usuario: str
     return d
 
 
-def resumo(fotos: list[bytes]) -> str:
-    h = hashlib.sha256()
+def resumo(fotos: list[bytes], texto: str = "") -> str:
+    """Impressão das imagens ou, na mensagem só de texto, do texto."""
+    h = hashlib.sha256(b"" if fotos else texto.encode())
     for f in fotos:
         h.update(hashlib.sha256(f).digest())
     return h.hexdigest()
 
 
-def repetida(tipo: str, fotos: list[bytes]) -> bool:
-    return DifusaoTelegram.objects.filter(tipo=tipo, resumo=resumo(fotos), criado_em__gt=timezone.now() - INTERVALO).exists()
+def repetida(tipo: str, fotos: list[bytes], texto: str = "") -> bool:
+    return DifusaoTelegram.objects.filter(tipo=tipo, resumo=resumo(fotos, texto), criado_em__gt=timezone.now() - INTERVALO).exists()
 
 
 def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuario: str, fotos: list[bytes] | None = None, como_arquivo: bool = False) -> None:
     """Manda a cada destino e anota o resultado em `entregas` (uma linha por destino e etapa). A falha de um não impede os outros. Não grava no banco.
-    Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
+    Sem imagens, sai só o texto. Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
     legenda = f"🔎 PARA REVISÃO\n\n{d.legenda or d.titulo}" if etapa == REVISAO else d.legenda
-    imagens = list(d.imagens or fotos)
-    partes = lotes(len(imagens))
+    imagens = list(d.imagens or fotos or [])
+    partes = lotes(len(imagens)) if imagens else [(0, 0)]
     texto_no_fim = telegram.tamanho(legenda) > telegram.LIMITE_LEGENDA
     for alvo in alvos:
         antes = next((e for e in d.entregas if (e["destino"], e["etapa"]) == (alvo.id, etapa) and not e["ok"]), {})
@@ -121,15 +123,21 @@ def lotes(n: int) -> list[tuple[int, int]]:
 
 
 def _enviar(alvo: DestinoTelegram, fotos: list, legenda: str, como_arquivo: bool = False) -> tuple[list[str], str]:
+    def mandar():
+        if fotos:
+            return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
+        telegram.enviar_texto(alvo.chat_id, legenda)
+        return [], ""
+
     try:
-        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
+        return mandar()
     except telegram.FalhaTelegram as exc:
         # o grupo virou supergrupo: o Telegram informa o número novo e nada foi publicado no antigo
         if not exc.novo_chat or DestinoTelegram.objects.filter(chat_id=exc.novo_chat).exists():
             raise
         alvo.chat_id = exc.novo_chat
         alvo.save(update_fields=["chat_id"])
-        return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
+        return mandar()
 
 
 def conferir(alvo: DestinoTelegram) -> tuple[bool, str]:

@@ -10,6 +10,7 @@ Regras definidas pelo usuário em 29/12/2026:
 | Mensagem | 1ª etapa (revisão) | Divulgação |
 |---|---|---|
 | Informativo, previsão, radar e satélite, chuva, vento, sirenes, rios e nowcasting hidrológico, Nível de Monitoramento, recomendação de mobilização, mapas de risco, gráficos das estações | não tem | 00 CEMADEN-RJ Operações e canal SALA DE SITUAÇÃO CEMADEN-RJ |
+| Resumo das condições observadas (só texto, `resumo-das-06h30.md`) | não tem | 00 CEMADEN-RJ Operações |
 | Aviso meteorológico e tendência | 10 CEMADEN METEO | os mesmos, depois de aprovado |
 | Briefing e maiores acumulados (e os boletins, quando existirem) | 06 CEMADEN-RJ Briefing e Boletins | os mesmos, depois de aprovado |
 
