@@ -1279,6 +1279,7 @@ class Briefing(models.Model):
     ano = models.PositiveIntegerField()
     partes = models.JSONField(default=dict, blank=True, help_text="área → {conteudo, mapas, por, em} (`core/briefing.py`, AREAS). `por` vazio = saiu sem validação.")
     panorama = models.JSONField(null=True, blank=True, help_text="Panorama como saiu no briefing (copiado ao marcar como enviado).")
+    texto_original = TextFieldSeguro(blank=True, default="", help_text="Só nos importados do Telegram: o texto como saiu. Preenchido = somente leitura no painel.")
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
     criado_por = models.CharField(max_length=150, blank=True)
@@ -1305,6 +1306,7 @@ class Tendencia(models.Model):
     ano = models.PositiveIntegerField()
     resumo = TextFieldSeguro(blank=True)
     dias = models.JSONField(default=list, blank=True, help_text="[{data, texto, tmax, tmin, icone}] em ordem de data.")
+    texto_original = TextFieldSeguro(blank=True, default="", help_text="Só nos importados do Telegram: o texto como saiu. Preenchido = somente leitura no painel.")
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
     criado_por = models.CharField(max_length=150, blank=True)
@@ -1319,6 +1321,37 @@ class Tendencia(models.Model):
 
     def __str__(self):
         return f"Tendência nº {self.numero or '—'}/{self.ano} · {self.data}"
+
+
+class BoletimExtraordinario(models.Model):
+    """Boletim extraordinário, feito quando a situação pede. Número, data e hora são automáticos (`core/boletim.py`): o rascunho já reserva o número.
+    Enquanto é rascunho acompanha o painel; ao marcar como enviado, `conteudo` guarda tudo como saiu."""
+
+    numero = models.PositiveIntegerField(null=True, blank=True, help_text="Sequência do ano. Vazio só em importado sem número.")
+    ano = models.PositiveIntegerField()
+    data = models.DateField(db_index=True, help_text="Dia de `referencia`.")
+    referencia = models.DateTimeField(help_text="Data e hora do boletim: os dados são os que valem até ela.")
+    chuva_modo = models.CharField(max_length=3, choices=[("24h", "24 horas"), ("1h", "1 hora")], default="24h")
+    chuva_fim = models.DateTimeField(null=True, blank=True, help_text="Fim da janela da chuva; vazio = a hora do boletim.")
+    fora = models.JSONField(default=list, blank=True, help_text="Estações tiradas só deste boletim: [{station_id, estacao, municipio, valor, por, em}].")
+    chuva_validada = models.JSONField(null=True, blank=True, help_text="{faixas, por, em}: os acumulados como a meteorologia validou.")
+    textos = models.JSONField(default=dict, blank=True, help_text="Seções corrigidas à mão: {campo: texto}. Ausente = acompanha o painel.")
+    conteudo = models.JSONField(null=True, blank=True, help_text="O boletim como saiu (`core/boletim.py`, montar).")
+    texto_original = TextFieldSeguro(blank=True, default="", help_text="Só nos importados do Telegram: o texto como saiu. Preenchido = somente leitura no painel.")
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    criado_por = models.CharField(max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-referencia", "-id"]
+        verbose_name = "boletim extraordinário"
+        verbose_name_plural = "boletins extraordinários"
+
+    def __str__(self):
+        return f"Boletim extraordinário nº {self.numero or '—'}/{self.ano}"
 
 
 class PendenciaTecnica(models.Model):

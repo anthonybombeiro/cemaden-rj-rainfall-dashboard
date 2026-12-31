@@ -29,7 +29,7 @@ Desde 24/12/2026 só o **Suporte** fica atrás da variável. "Só local" = atrá
 * **Livro de ocorrências:** `core.OcorrenciaPlantao` (um por turno), no formato dos e-mails reais (`docs/livro-ocorrencias-base-conhecimento.md`): duas seções (07h-19h e 19h-07h), assunto `Ocorrências Gerais - dd/mm/aaaa - 07h / 07h.` com a data do turno, Obs. e assinatura fixa. **Os e-mails dos destinatários não estão no código**: ficam, com a assinatura, em Admin → Configuração do plantão. `GET/POST /api/plantao/livro/`.
   * Linhas automáticas (`core/livro.py`): informativos, avisos, Idap (validação do informativo, marca "SMS enviado" por região e aviso) e marcas do checklist. Continuam entrando depois de salvo: o banco guarda só as correções do técnico (`ajustes`, por linha: hora, texto, ocultar), não o texto congelado.
   * Marca do checklist feita fora do turno entra sem hora, para o técnico informar (a hora do clique não é a do envio).
-  * Briefing e tendência: o técnico digita o número na tela de cada um (`docs/briefing-e-tendencia.md`) ou no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
+  * Briefing e tendência: o painel gera o número (`docs/briefing-e-tendencia.md`), que o técnico pode corrigir na tela de cada um ou no item já marcado do checklist (`ItemPlantao.numero`) e, se quiser, a hora do Instagram (`instagram_hora`); sem número, a linha avisa.
   * Antes do envio, a tela e a confirmação listam o que falta (`pendencias_do_turno` e `pendenciasLivro`); só avisa, não bloqueia. Os dois briefings do dia seguem a mesma sequência de números; a tendência tem a sua.
   * Envio sem informativo nem aviso: "Registrar envio" cria uma linha livre com `envio` {canal, assunto, regioes, municipios} (sem tabela própria). Em "municípios não autônomos de regiões", a tela mostra quem fica de fora conforme o canal: a lista de autônomos no SMS para "Idap (SMS)" e "Idap (SMS+TV)", a do Cell Broadcast para "Cell Broadcast" (`autonomos_sms` e `autonomos` na resposta de `/api/plantao/livro/`; editáveis em Produção → Contatos). A Capital não entra na escolha por região: o único município dela é autônomo.
   * Pendências técnicas (`core.PendenciaTecnica`, `/api/plantao/pendencias/`): entram no e-mail de todo turno, a partir do registro, até serem resolvidas; o turno em que foi resolvida informa a solução. Gravam na hora, sem "Salvar registro do turno". Nada é apagado; correção de texto só no Admin.
@@ -56,7 +56,7 @@ Pedido do usuário: todas as abas da Produção com a mesma forma de ver dias an
 
 * Fora do dia atual aparece uma faixa âmbar com o dia aberto e "Voltar para hoje", para ninguém alterar o dia errado sem perceber.
 * "Hoje" é o plantão em andamento (antes das 07 h, o da véspera); no Panorama e nos Acumulados é o dia em que o produto sai.
-* **Rota:** `GET /api/producao/historico/?tipo=plantao|panorama|briefing|tendencia|acumulados|aviso|livro|telegram&mes=AAAA-MM&busca=` (`api/historico_producao.py`, só com login, só leitura). Sem busca, devolve o mês; com busca, os últimos 12 meses, sem distinguir acento nem maiúscula. Até 100 itens.
+* **Rota:** `GET /api/producao/historico/?tipo=plantao|panorama|briefing|tendencia|acumulados|aviso|livro|telegram&mes=AAAA-MM&busca=` (`api/historico_producao.py`, só com login, só leitura). Sem busca, devolve o mês; com busca, os últimos 12 meses (nos briefings e nas tendências, desde o registro mais antigo), sem distinguir acento nem maiúscula. Até 100 itens.
 * **"Só no checklist":** briefing ou tendência feitos fora do painel. Há só o número e a hora marcados, não o texto.
 * **Acumulados:** o Histórico lista os dias marcados no checklist. A tabela não é guardada: é recalculada ao abrir. Qualquer outro dia abre pela barra.
 * **Código:** `components/producao/BarraDias.tsx`, `components/producao/Historico.tsx` e `lib/historicoProducao.ts`. Aba nova da Produção deve usar esses componentes. Testes: `api/test_historico_producao.py`.
@@ -72,6 +72,8 @@ Migrações do livro em duas seções (PR 13, aplicadas em produção em 28/12/2
 * `0053_livro_duas_secoes`: em `OcorrenciaPlantao`, `formato`, `operador_noite`, `ajustes`, `observacao` e `texto_enviado`; em `ConfiguracaoPlantao`, `assinatura_lo`. Os livros já salvos ficam com `formato` 1 e não mudam.
 * `0054_item_plantao_numero` e `0055_item_plantao_instagram`: `numero` e `instagram_hora` em `ItemPlantao`.
 * `0056_pendencia_tecnica`: tabela `PendenciaTecnica`.
+
+Migração `core/0067_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Ainda não aplicada em produção.
 
 ## Testes
 

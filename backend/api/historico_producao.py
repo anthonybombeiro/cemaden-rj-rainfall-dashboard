@@ -1,27 +1,30 @@
 """`GET /api/producao/historico/?tipo=&mes=AAAA-MM&busca=`: a mesma lista para todas as abas de Produção → Meteorologia e para o Telegram.
 
-Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, sem diferenciar acento nem
-maiúsculas. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
+Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings e nas
+tendências, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
+limita a busca a um ano. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
 
 from __future__ import annotations
 
 import datetime as dt
+import re
 import unicodedata
 
+from django.db.models import Min
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.meteorologia_views import _local
 from core import briefing, difusao, plantao
-from core.models import AvisoMeteorologico, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, Tendencia
+from core.models import AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, Tendencia
 
 MAXIMO = 100
 TRECHO = 180
 
 
 def _simples(texto: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
+    return unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
 
 
 def _textos(valor) -> list[str]:
@@ -52,10 +55,21 @@ def _numero(n, ano) -> str:
 
 
 def _produto(p) -> tuple[str, str]:
+    if p.texto_original:
+        return "Importado do Telegram", "neutro"
     return ("Enviado", "ok") if p.enviado_em else ("Não marcado como enviado", "pendente")
 
 
 SO_NO_CHECKLIST = "Feito fora do painel: só há o número e a hora do checklist."
+
+
+def _trecho_original(texto: str) -> str:
+    """O começo do que interessa no texto importado: no briefing, o cenário futuro; na tendência, o que vem depois do título."""
+    limpo = re.sub(r"[*_]", "", texto)
+    for padrao in (r"CEN[ÁA]RIO FUTURO\s+(?:PANORAMA METEOROL[ÓO]GICO\s+)?", r"CEN[ÁA]RIO ATUAL\s+", r"PR[ÓO]XIMOS DIAS[^\n]*\n+"):
+        if m := re.search(padrao, limpo, re.I):
+            return limpo[m.end():]
+    return limpo
 
 
 def _briefings(ini: dt.date, fim: dt.date) -> list[dict]:
@@ -65,10 +79,10 @@ def _briefings(ini: dt.date, fim: dt.date) -> list[dict]:
         tem.add((b.data, b.periodo))
         situacao, cor = _produto(b)
         validadas = ", ".join(sorted({p["por"] for p in b.partes.values() if p.get("por")}))
-        trecho = (b.panorama or {}).get("conteudo", {}).get("futuro_texto") or (f"Validado por {validadas}" if validadas else "")
+        trecho = _trecho_original(b.texto_original) if b.texto_original else (b.panorama or {}).get("conteudo", {}).get("futuro_texto") or (f"Validado por {validadas}" if validadas else "")
         out.append(_item(
             f"{b.data}-{b.periodo}", briefing.dia_do_briefing(b.data, b.periodo), f"Briefing {_numero(b.numero, b.ano)} · {nomes[b.periodo]}", situacao, cor,
-            b.enviado_por or b.atualizado_por, b.enviado_em or b.atualizado_em, trecho, {"data": b.data.isoformat(), "periodo": b.periodo}, _textos([b.partes, b.panorama]),
+            b.enviado_por or b.atualizado_por, b.enviado_em or b.atualizado_em, trecho, {"data": b.data.isoformat(), "periodo": b.periodo}, [b.texto_original, *_textos([b.partes, b.panorama])],
         ))
     for m in ItemPlantao.objects.filter(data__gte=ini, data__lt=fim, codigo__in=briefing.CODIGO.values()):
         periodo = "dia" if m.codigo == briefing.CODIGO["dia"] else "noite"
@@ -87,12 +101,28 @@ def _tendencias(ini, fim) -> list[dict]:
         situacao, cor = _produto(t)
         out.append(_item(
             str(t.data), t.data, f"Tendência {_numero(t.numero, t.ano)}", situacao, cor, t.enviado_por or t.atualizado_por, t.enviado_em or t.atualizado_em,
-            t.resumo, {"data": t.data.isoformat()}, _textos(t.dias),
+            _trecho_original(t.texto_original) if t.texto_original else t.resumo, {"data": t.data.isoformat()}, [t.texto_original, *_textos(t.dias)],
         ))
     for m in ItemPlantao.objects.filter(data__gte=ini, data__lt=fim, codigo="tendencia"):
         if m.data not in tem:
             out.append(_item(str(m.data), m.data, f"Tendência {_numero(m.numero, m.data.year)}", "Só no checklist", "neutro", m.feito_por, m.feito_em, SO_NO_CHECKLIST, {"data": m.data.isoformat()}))
     return sorted(out, key=lambda x: x["dia"], reverse=True)
+
+
+def _boletins(ini, fim) -> list[dict]:
+    out = []
+    for b in BoletimExtraordinario.objects.filter(data__gte=ini, data__lt=fim):
+        situacao, cor = _produto(b) if b.enviado_em else ("Rascunho", "pendente")
+        c = b.conteudo or {}
+        textos = [s["texto"] for s in c.get("secoes", []) if s["texto"]]
+        municipios = [i["municipio"] for f in c.get("chuva", {}).get("faixas", []) for i in f["itens"]]
+        cenario = (c.get("panorama") or {}).get("conteudo", {})
+        trecho = _trecho_original(b.texto_original) if b.texto_original else cenario.get("futuro_texto") or cenario.get("atual_texto") or " ".join(textos)
+        out.append(_item(
+            str(b.pk), b.data, f"Boletim {_numero(b.numero, b.ano)} · {timezone.localtime(b.referencia):%Hh%M}", situacao, cor, b.enviado_por or b.atualizado_por,
+            b.enviado_em or b.atualizado_em, trecho, {"id": b.pk, "data": b.data.isoformat()}, [b.texto_original, *textos, *municipios, *_textos(cenario)],
+        ))
+    return out
 
 
 def _panoramas(ini, fim) -> list[dict]:
@@ -171,15 +201,18 @@ def _envios(ini, fim) -> list[dict]:
         tipo = difusao.TIPOS.get(d.tipo)
         out.append(_item(
             str(d.pk), timezone.localdate(d.criado_em), d.titulo, "Enviado" if d.estado == "divulgado" else d.get_estado_display(), cores[d.estado], d.criado_por, d.criado_em,
-            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}", {"id": d.pk}, [d.legenda],
+            f"{tipo.rotulo if tipo else d.tipo} · {'chegou a ' + ', '.join(dict.fromkeys(grupos)) if grupos else 'não chegou a nenhum grupo'}", {"id": d.pk} if d.imagens else {}, [d.legenda],
         ))
     return out
 
 
 TIPOS = {
-    "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
+    "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "boletim": _boletins, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
     "telegram": _envios,
 }
+
+
+ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia, "boletim": BoletimExtraordinario}  # têm registros de anos anteriores: a busca vai até o começo
 
 
 def _mes_seguinte(d: dt.date) -> dt.date:
@@ -188,7 +221,8 @@ def _mes_seguinte(d: dt.date) -> dt.date:
 
 class HistoricoProducaoView(APIView):
     def get(self, request):
-        buscar = TIPOS.get(request.query_params.get("tipo") or "")
+        tipo = request.query_params.get("tipo") or ""
+        buscar = TIPOS.get(tipo)
         if not buscar:
             return Response({"detail": "Tipo inválido."}, status=400)
         atual = timezone.localdate().replace(day=1)
@@ -198,10 +232,13 @@ class HistoricoProducaoView(APIView):
             return Response({"detail": "mes deve ser AAAA-MM"}, status=400)
         palavras = _simples(request.query_params.get("busca") or "").split()[:8]
         # até o fim do mês que vem: o turno do último dia do mês sai no dia 1º, e há aviso com início marcado para depois
-        ini, fim = (atual.replace(year=atual.year - 1), _mes_seguinte(_mes_seguinte(atual))) if palavras else (mes, _mes_seguinte(mes))
+        primeiro = ANTIGOS[tipo].objects.aggregate(d=Min("data"))["d"] if tipo in ANTIGOS else None
+        ini, fim = (min(primeiro or atual, atual.replace(year=atual.year - 1)), _mes_seguinte(_mes_seguinte(atual))) if palavras else (mes, _mes_seguinte(mes))
         itens = buscar(ini, fim)
+        if palavras and (ano := request.query_params.get("ano") or "").isdigit():
+            itens = [i for i in itens if i["dia"][:4] == ano]
         if palavras:
             itens = [i for i in itens if all(p in _simples(i["_busca"]) for p in palavras)]
         return Response({
-            "mes": mes.strftime("%Y-%m"), "total": len(itens), "itens": [{k: v for k, v in i.items() if k != "_busca"} for i in itens[:MAXIMO]],
+            "mes": mes.strftime("%Y-%m"), "primeiro": primeiro and primeiro.strftime("%Y-%m"), "total": len(itens), "itens": [{k: v for k, v in i.items() if k != "_busca"} for i in itens[:MAXIMO]],
         })

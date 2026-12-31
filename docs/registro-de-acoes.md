@@ -1624,3 +1624,56 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** tabela relida depois de gravar, com os oito códigos. O nome vale também para os acionamentos antigos, porque o painel busca pelo código. Nenhum arquivo do servidor ou do site mudou.
 - **Pendências:** 8 de 139 linhas de aviso de chuva do grupo não têm acionamento no banco; provável toque curto entre duas leituras, não confirmado. O Log das Ações do portal tem a hora de cada comando e pode resolver isso (proposta, não feita). Falta uma categoria própria para o retorno à normalidade, que exige mudança no código.
 - **Para desfazer:** no Admin, voltar 2, 3, 5 e 8 para "Acionamento código N (nome a confirmar)", categoria "Outro / a confirmar", e o 4 para "Retorno à normalidade". Valores antigos em `D:\Projetos\Claude\historico-telegram\sirenes-codigos\tipos_antes_30-12-2026.csv`.
+
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (não publicado)
+
+- **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
+- **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
+- **Onde:** `core/importacao_telegram.py`, comando `importar_telegram` e `api/test_importar_telegram.py` (novos); `core/models.py`, migração `0066_texto_original_telegram`; `core/briefing.py`, `api/briefing_views.py`, `api/historico_producao.py`, `api/admin_views.py`; no site, `TextoImportado.tsx` (novo), `Briefing.tsx`, `Tendencia.tsx`, `Historico.tsx`. Regras em `docs/briefing-e-tendencia.md`.
+- **Simulação com o arquivo real (30/12):** 1.281 briefings (557 de 2025 e 724 de 2026) e 248 tendências (80 de 2022, 39 de 2023, 42 de 2024, 75 de 2025 e 12 de 2026). O arquivo limpo não tem telefone nem remetente.
+- **Grupo 10, exportado pelo usuário às 16h16:** traz mais 120 tendências, 118 em texto, a 80/2026 (número conferido pela arte) e a 85/2025 (transcrita da arte). A regra que completa quase descartou 10 registros do grupo principal; a simulação mostrou a diferença, e nada chegou a ser gravado errado.
+- **O que falta:** tendências 1 e 2/2022; briefings 1, 17, 23, 131, 245, 247 e 533/2025 e 115, 266 e 697/2026.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
+- **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar; tendências de 2026 que saíram só como imagem.
+
+## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
+
+- **Pedido do usuário (30/12, 17h33):** separar os alertas enviados pela Idap, principalmente SMS e Cell Broadcast, em arquivos `.md` no repositório, para um relatório, para consulta e para uso futuro no painel. Depois, investigar as mensagens para ver o que falta no painel.
+- **O quê:** pasta `docs/historico-telegram/`, com 908 envios (466 SMS, 141 deles também na TV, e 442 Cell Broadcast), por mês e em CSV. À parte, 17 simulados, 10 recomendações e 14 confirmações sem texto.
+- **Como:** leitura das exportações dos grupos 00 e 10 no computador do usuário; as exportações não saíram dele. Regra do que conta como envio e limites no `README.md` da pasta.
+- **Conferência:** SMS e Cell Broadcast comparados por horário com a exportação oficial da Idap (até 01/12/2026), só para medir. O grupo não tem todos os envios; para contar, usar a oficial. Ela não entrou no repositório.
+- **Privacidade:** varredura por nomes de remetentes, telefones, e-mails, links e números de identificação, no computador do usuário, e outra, sem a lista de nomes, depois do envio; sem dados pessoais da equipe. Ficaram nomes de ruas, escolas e pontos de apoio, que fazem parte do texto público.
+- **Pendências:** 44 SMS de 2021 a 2024 sem confirmação de envio e 123 Cell Broadcast sem o órgão; dezembro de 2026 sem conferência.
+- **Segunda parte, no mesmo dia:** inventário do que a equipe produz pelos dois grupos (`produtos-da-equipe.md`), comparado com o código do painel, e a lista do que falta ou precisa de acerto (`o-que-falta-no-painel.md`, resumida em `docs/lista-de-tarefas.md`, item 4). Só documentação; nada mudou no painel.
+
+## 30/12/2026 — Panorama em branco, com a sugestão à parte (não publicado)
+
+- **Pedido do usuário (30/12, 20h45):** o panorama já abria preenchido, e a Meteorologia tinha de apagar valores, principalmente de estações fora do padrão. Fazer como no informativo: sugestão em um quadro azul, separada, com um botão para preencher.
+- **O quê:** o panorama abre em branco. O quadro mostra a chuva de agora por região, o valor sugerido para cada campo e a estação de onde veio. "Preencher o panorama" completa só os campos vazios; "Usar" leva um de cada vez; dá para desfazer.
+- **Decisão nossa:** o briefing também deixa de usar a sugestão quando ninguém validou o panorama. Ele avisa que falta validar e não gera as folhas dos cenários em branco.
+- **Corrigido junto:** a lista de regiões do campo "Chuvas" era cortada em 100 letras e podia sair incompleta; agora cabe inteira.
+- **Onde:** `core/panorama.py`, `core/briefing.py`; no site, `SugestaoPanorama.tsx` e `ChipsChuva.tsx` (novos), `Panorama.tsx`, `Briefing.tsx`, `BriefingArte.tsx`, `ApoioChuva.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46, junto com os briefings e as tendências antigos.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 30/12/2026 — Número do briefing e da tendência gerado pelo painel (não publicado)
+
+- **Pedido do usuário (30/12, 20h53):** o número do briefing não precisa ser digitado; com o histórico no painel, o sistema gera o correto.
+- **O quê:** a tela já abre com o número seguinte ao último registrado, diz de onde ele veio e tem "Corrigir". Se falta alguma saída no painel, ela entra na conta e a tela mostra qual é. O item marcado no checklist também recebe o número.
+- **Decisão nossa, a confirmar:** a tendência segue a mesma regra.
+- **Corrigido junto:** sem nenhuma leitura de chuva no período, a sugestão do panorama dizia "não houve registro significativo de chuva". O erro apareceu no painel de teste, que está sem leituras recentes. Agora esses campos ficam de fora, e o quadro avisa que falta a chuva.
+- **Onde:** `core/briefing.py` (`proximo_numero`, `numerar_item`), `core/panorama.py`, `api/meteorologia_views.py`; no site, `BarraProduto.tsx`, `Briefing.tsx`, `useProduto.ts`, `SugestaoPanorama.tsx` e `lib/briefing.ts`. Sem migração. Vai no PR 46: o número certo depende dos briefings antigos, que entram na mesma publicação.
+- **Verificado:** 479 testes do servidor, tipos e build do site; no navegador, computador e celular: gerar, corrigir, apagar, enviar, checklist e tendência.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+## 30/12/2026 — Boletim extraordinário produzido no painel (não publicado)
+
+- **Pedido do usuário (30/12, 20h53):** produzir o boletim no painel e deixar no ambiente de teste, com número, data e hora automáticos, cenários do panorama, os quatro riscos, acumulados conferidos pela meteorologia e histórico.
+- **O quê:** aba nova em Produção → Meteorologia, do rascunho ao envio, com o texto no modelo do nº 43/2026. Regras e origem de cada parte em `docs/boletim-extraordinario.md`.
+- **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; revisão no grupo 06 antes de divulgar.
+- **Decisão do usuário (30/12, 21h44), depois de ver no teste:** por enquanto, só texto, sem arte.
+- **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
+- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0067_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
+- **Não verificado:** envio real ao Telegram.
+- **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
