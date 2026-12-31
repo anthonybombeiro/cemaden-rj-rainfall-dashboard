@@ -807,6 +807,21 @@ class ImportarResumosSuperuserView(APIView):
             return Response({"detail": str(exc)}, status=404)
 
 
+class ImportarBoletinsSuperuserView(APIView):
+    """POST /api/admin/importar-boletins/ — boletins extraordinários antigos do grupo do Telegram, já separados das conversas em
+    `core/data/telegram_boletins.json` (enviado só para a importação). Superusuário logado, sessão + CSRF. `{"dry_run": true}` só conta. Repetível."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        from core.boletim import importar_do_arquivo
+
+        try:
+            return Response({"ok": True, **importar_do_arquivo(dry_run=bool(request.data.get("dry_run")))})
+        except FileNotFoundError as exc:
+            return Response({"detail": str(exc)}, status=404)
+
+
 class ImportarAvisosMeteorologicosSuperuserView(APIView):
     """POST /api/admin/importar-avisos-meteorologicos/ — grava os avisos meteorológicos de 2026 já emitidos (artes do Drive) nos números
     reais e corrige a numeração (rascunho/cancelado que ocupa número importado). Superusuário logado, sessão + CSRF.

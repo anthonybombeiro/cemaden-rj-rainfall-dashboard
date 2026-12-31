@@ -25,6 +25,7 @@ class Tipo(NamedTuple):
     area: str  # quem envia: área de api/permissoes.py
     revisao: bool = False
     maximo: int = telegram.MAX_FOTOS  # imagens por envio; acima de 10, saem em mais de um álbum
+    so_texto: bool = False  # sai sem imagem; texto longo vai em mais de uma mensagem
 
 
 TIPOS: dict[str, Tipo] = {
@@ -42,8 +43,9 @@ TIPOS: dict[str, Tipo] = {
     "aviso": Tipo("Aviso meteorológico", "meteorologia", True),
     "tendencia": Tipo("Tendência", "meteorologia", True),
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
+    "boletim": Tipo("Boletim extraordinário", "meteorologia", True, so_texto=True),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
-    "resumo": Tipo("Resumo das condições observadas (só texto)", "meteorologia"),
+    "resumo": Tipo("Resumo das condições observadas (só texto)", "meteorologia", so_texto=True),
 }
 
 
@@ -91,7 +93,8 @@ def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuar
     Sem imagens, sai só o texto. Com mais de 10 imagens saem dois álbuns; se o segundo falha, `enviadas` guarda onde parou e a repetição segue dali."""
     legenda = f"🔎 PARA REVISÃO\n\n{d.legenda or d.titulo}" if etapa == REVISAO else d.legenda
     imagens = list(d.imagens or fotos or [])
-    partes = lotes(len(imagens)) if imagens else [(0, 0)]
+    textos = [] if imagens else telegram.dividir(legenda)
+    partes = lotes(len(imagens)) if imagens else [(i, i + 1) for i in range(len(textos))]
     texto_no_fim = telegram.tamanho(legenda) > telegram.LIMITE_LEGENDA
     for alvo in alvos:
         antes = next((e for e in d.entregas if (e["destino"], e["etapa"]) == (alvo.id, etapa) and not e["ok"]), {})
@@ -100,6 +103,10 @@ def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuar
             for ini, fim in partes:
                 if ini < enviadas:
                     continue
+                if textos:
+                    _enviar(alvo, [], textos[ini])
+                    enviadas = fim
+                    continue
                 com_texto = fim == len(imagens) if texto_no_fim else ini == 0
                 ids, aviso = _enviar(alvo, imagens[ini:fim], legenda if com_texto else "", como_arquivo)
                 imagens[ini:fim] = ids if len(ids) == fim - ini else imagens[ini:fim]
@@ -107,11 +114,11 @@ def entregar(d: DifusaoTelegram, etapa: str, alvos: list[DestinoTelegram], usuar
         except telegram.FalhaTelegram as exc:
             erro, ok = str(exc), False
             if enviadas:
-                erro = f"Chegaram as imagens 1 a {enviadas} de {len(imagens)}. " + erro.replace(" Nada foi enviado.", "")
+                erro = f"Chegaram {'as mensagens' if textos else 'as imagens'} 1 a {enviadas} de {len(textos or imagens)}. " + erro.replace(" Nada foi enviado.", "")
         d.entregas = [e for e in d.entregas if (e["destino"], e["etapa"]) != (alvo.id, etapa)] + [
             {"destino": alvo.id, "nome": alvo.nome, "etapa": etapa, "ok": ok, "erro": erro, "em": timezone.now().isoformat(), "por": usuario, "enviadas": enviadas}
         ]
-    if all(isinstance(i, str) for i in imagens):
+    if imagens and all(isinstance(i, str) for i in imagens):
         d.imagens = imagens
 
 
@@ -123,7 +130,7 @@ def lotes(n: int) -> list[tuple[int, int]]:
 
 
 def _enviar(alvo: DestinoTelegram, fotos: list, legenda: str, como_arquivo: bool = False) -> tuple[list[str], str]:
-    def mandar():
+    def mandar() -> tuple[list[str], str]:
         if fotos:
             return telegram.enviar_fotos(alvo.chat_id, fotos, legenda, como_arquivo)
         telegram.enviar_texto(alvo.chat_id, legenda)

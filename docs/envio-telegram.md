@@ -12,7 +12,7 @@ Regras definidas pelo usuário em 29/12/2026:
 | Informativo, previsão, radar e satélite, chuva, vento, sirenes, rios e nowcasting hidrológico, Nível de Monitoramento, recomendação de mobilização, mapas de risco, gráficos das estações | não tem | 00 CEMADEN-RJ Operações e canal SALA DE SITUAÇÃO CEMADEN-RJ |
 | Resumo das condições observadas (só texto, `resumo-das-06h30.md`) | não tem | 00 CEMADEN-RJ Operações |
 | Aviso meteorológico e tendência | 10 CEMADEN METEO | os mesmos, depois de aprovado |
-| Briefing e maiores acumulados (e os boletins, quando existirem) | 06 CEMADEN-RJ Briefing e Boletins | os mesmos, depois de aprovado |
+| Briefing, maiores acumulados e boletim extraordinário (este, só texto) | 06 CEMADEN-RJ Briefing e Boletins | os mesmos, depois de aprovado |
 
 A tabela da tela é que vale: os grupos não estão no código. Só a exigência de revisão está (`TIPOS`, em `core/difusao.py`).
 
@@ -38,6 +38,7 @@ Subaba com todos os envios, por mês e com busca, no mesmo modelo das outras aba
 ### Detalhes
 - Enviam: Meteorologia, para informativo, previsão, aviso, tendência, briefing e acumulados; quem lança o Nível de Monitoramento, para as demais.
 - O carrossel da previsão sai como um álbum (até 10 imagens). Texto de até 1.024 caracteres vai na legenda; maior, numa mensagem logo depois. "Mandar o texto junto" pode ser desmarcado.
+- O boletim extraordinário vai sem imagem. Texto acima do limite do Telegram sai em partes, e a repetição manda só a parte que faltou.
 - O servidor não guarda as imagens, só o identificador delas no Telegram.
 - **Sem nenhum grupo marcado para o informativo**, ele continua indo ao grupo do `.env` (`TELEGRAM_INFORMATIVO_CHAT_ID`). Os outros botões só aparecem quando há grupo marcado para aquele tipo.
 - Briefing e tendência: ver "Artes do briefing e da tendência", abaixo.

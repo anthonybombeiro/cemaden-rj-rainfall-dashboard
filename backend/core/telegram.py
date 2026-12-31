@@ -41,6 +41,17 @@ def enviar_texto(chat_id: str, texto: str) -> None:
     _chamar("sendMessage", timeout=8, json={"chat_id": chat_id, "text": texto, "disable_web_page_preview": True})
 
 
+def dividir(texto: str) -> list[str]:
+    """Texto maior que o limite sai em mais de uma mensagem, cortado em fim de linha (ou de palavra, numa linha enorme)."""
+    partes = []
+    while tamanho(texto) > LIMITE_CARACTERES:
+        pedaco = texto[: LIMITE_CARACTERES // 2] if tamanho(texto[:LIMITE_CARACTERES]) > LIMITE_CARACTERES else texto[:LIMITE_CARACTERES]
+        corte = max(pedaco.rfind("\n"), 0) or max(pedaco.rfind(" "), 0) or len(pedaco)
+        partes.append(texto[:corte].rstrip())
+        texto = texto[corte:].lstrip()
+    return [*partes, texto]
+
+
 def enviar_imagem(chat_id: str, imagem: bytes, legenda: str = "") -> None:
     _chamar("sendPhoto", timeout=(8, 25), data={"chat_id": chat_id, "caption": legenda}, files={"photo": ("informativo.png", imagem)})
 
