@@ -92,6 +92,8 @@ class TelegramEnviosView(APIView):
         tipo = str(d.get("tipo") or "")
         if tipo not in difusao.TIPOS or tipo == "informativo":  # o informativo tem a própria ação, que registra o envio
             return _erro("Tipo de mensagem inválido.")
+        if tipo == "ressaca":  # só texto, montado pelo robô (core/alertas_ressaca.py)
+            return _erro("O alerta de ressaca é montado pelo robô e chega para revisão sozinho.")
         if not pm.pode(request, difusao.TIPOS[tipo].area):
             return _erro("O seu tipo de acesso não permite enviar esta mensagem.", 403)
         if not difusao.ligado():

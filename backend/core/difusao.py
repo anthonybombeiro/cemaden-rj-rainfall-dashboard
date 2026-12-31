@@ -45,6 +45,8 @@ TIPOS: dict[str, Tipo] = {
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "boletim": Tipo("Boletim extraordinário", "meteorologia", True, so_texto=True),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
+    # 30/12/2026: só texto, montado pelo robô (core/alertas_ressaca.py); sempre passa pela revisão antes de ir aos demais grupos.
+    "ressaca": Tipo("Alerta de ressaca", "nivel", True, so_texto=True),
 }
 
 

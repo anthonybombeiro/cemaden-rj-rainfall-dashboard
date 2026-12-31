@@ -1945,3 +1945,40 @@ class DifusaoTelegram(models.Model):
         ordering = ["-id"]
         verbose_name = "difusão no Telegram"
         verbose_name_plural = "difusões no Telegram"
+
+
+# ---------------------------------------------------------------- Alerta de ressaca por município (30/12/2026). Regras: core/ressaca_regras.py.
+class AlertaRessaca(models.Model):
+    """Um município entrou numa mensagem de alerta de ressaca. Fica "aberto" até a previsão voltar a mar calmo a moderado (`encerrado_em`)
+    e serve para não repetir o mesmo aviso a cada passada do robô. Documentação: docs/alertas-ressaca.md."""
+
+    municipio = models.CharField(max_length=80)
+    nivel = models.CharField(max_length=10)  # "atencao" | "alto"
+    onda_max = models.FloatField(null=True, blank=True)
+    periodo = models.FloatField(null=True, blank=True)
+    vento_max = models.FloatField(null=True, blank=True)
+    pico_em = models.DateTimeField(null=True, blank=True)
+    aberto_em = models.DateTimeField(db_index=True)
+    encerrado_em = models.DateTimeField(null=True, blank=True)
+    difusao = models.ForeignKey("DifusaoTelegram", null=True, blank=True, on_delete=models.SET_NULL, related_name="alertas_ressaca")
+
+    class Meta:
+        ordering = ["-aberto_em", "municipio"]
+        verbose_name = "alerta de ressaca"
+        verbose_name_plural = "alertas de ressaca"
+
+    def __str__(self):
+        return f"{self.municipio} · {self.nivel} · {self.aberto_em:%d/%m/%Y %H:%M}"
+
+
+class VerificacaoRessaca(models.Model):
+    """Cada passada do robô do alerta de ressaca: o que a previsão mostrou e o que foi feito (também quando nada saiu). Auditoria e intervalo."""
+
+    em = models.DateTimeField(db_index=True)
+    avaliacao = models.JSONField(default=list)  # um item por município: nivel, onda_max, periodo, vento_max, pico
+    resultado = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-em"]
+        verbose_name = "verificação do alerta de ressaca"
+        verbose_name_plural = "verificações do alerta de ressaca"
