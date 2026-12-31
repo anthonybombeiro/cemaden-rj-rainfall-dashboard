@@ -22,7 +22,7 @@ Observações: o **tideschart** respondeu HTTP 402 à leitura automática (acess
 Aba **Hidrologia → Praias e mar** (até 18/12/2026 era Meteorologia → Marés), abaixo do gráfico: cartões "Sol e Lua", "Maré", "Mar" e "Tempo" (hora escolhida; hoje = hora atual), **tabela hora a hora de 3 em 3 h** e uma faixa **"Atenção (indicativo de modelo)"**: ondas ≥ 1,5 m (mar agitado) e ≥ 2,5 m (possível ressaca), rajadas ≥ 50 km/h, UV ≥ 8. Pontos de consulta = coordenadas de cada porto da tábua (Niterói usa Ilha Fiscal).
 
 ## Limites
-* Previsão de modelo para o ponto do porto, não para a praia; **não substitui** os avisos oficiais (Marinha, INMET, Defesa Civil — aba Avisos de mau tempo).
+* Previsão de modelo para o ponto do porto, não para a praia; **não substitui** os avisos oficiais (Marinha, INMET, Defesa Civil — Alertas → Avisos e alertas de outros órgãos).
 * Open-Meteo cobre de hoje a ~7 dias (e poucos dias para trás); fora disso aparece aviso.
 * Se o Open-Meteo ficar fora do ar, o restante da aba (tábua, Sol, Lua, amplitude) continua funcionando.
 
