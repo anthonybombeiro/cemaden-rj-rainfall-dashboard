@@ -1,4 +1,4 @@
-# Avisos e alertas de outros órgãos (30/12/2026) — EM TESTE
+# Avisos e alertas de outros órgãos (PR 49) — no ar desde 31/12/2026
 
 Alertas → **Avisos e alertas de outros órgãos**. Pedido do usuário em 30/12/2026, às 21h13: tirar "Avisos de mau tempo" da Meteorologia, trocar o nome e juntar
 INMET, Marinha e Cemaden Nacional (geológico e hidrológico), em cartões e no mapa. Às 22h12, depois de testar, o usuário pediu a previsão de riscos
@@ -40,7 +40,7 @@ banco, não a tela, e não foram alterados. O teste `test_ressaca_da_marinha_seg
 ## Ligar os alertas do Cemaden Nacional
 A leitura depende de `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env` do servidor; sem a variável, fica desligada. Motivo: o `robots.txt` do painel oficial pede que robôs
 não o leiam (`Disallow: /`). Em 31/12/2026, às 8h35, o usuário autorizou por escrito ligar em produção, informando que o CEMADEN-RJ tem acordo de cooperação técnica
-ativo com o Cemaden Nacional. A previsão, no gov.br, não tem essa restrição e funciona sempre. Falta testar, a partir do servidor de produção, o acesso aos dois endereços.
+ativo com o Cemaden Nacional. A previsão, no gov.br, não tem essa restrição e funciona sempre. O servidor de produção lê os dois endereços (conferido em 31/12, 8h44: 0,8 s e 2,2 s).
 
 ## Arquivos
 `backend/ingestion/connectors/cemaden_nacional_alertas.py`, `backend/api/cemaden_nacional_views.py`, `backend/api/test_cemaden_nacional.py`,

@@ -1683,7 +1683,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para desfazer:** apagar os registros de `Briefing` e `Tendencia` com `criado_por = "Grupo do Telegram"`.
 - **Pendências:** os números que não foram achados no Telegram; artes das tendências (sem resposta).
 
-## 30/12/2026 — Avisos e alertas de outros órgãos na aba Alertas (EM TESTE, não publicado)
+## 30/12/2026 — Avisos e alertas de outros órgãos na aba Alertas (PR 49)
 
 - **Pedido do usuário (30/12, 21h13):** levar "Avisos de mau tempo" da Meteorologia para Alertas, com o nome "Avisos e alertas de outros órgãos", e juntar INMET, Marinha e Cemaden Nacional (cartões e mapa), mais a previsão de riscos geo-hidrológicos. Sem perder a ressaca automática. Só no ambiente de teste.
 - **O quê:** sub-aba nova em Alertas; a antiga saiu da Meteorologia. Alertas do Cemaden Nacional por município (RJ ou Brasil) e boletim de previsão com texto e mapas.
@@ -1692,5 +1692,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** ver `docs/avisos-outros-orgaos.md`. Sem migração. Variável nova no `.env`: `CEMADEN_NACIONAL_ALERTAS_LIGADO` (desligada por padrão).
 - **Verificado:** testes do servidor, build do site e telas no navegador em 1366 e 412 px, com a leitura real do Cemaden Nacional (22 alertas, nenhum no RJ) e com exemplos fictícios para o RJ, o INMET e a Marinha.
 - **Aprovação:** por escrito, em 31/12, às 8h35: "Pode publicar o pr49", com os alertas do Cemaden Nacional ligados, "visto que como somos o Cemaden-RJ e temos acordo de cooperação técnica ativo com eles".
-- **Pendências:** publicar; testar o acesso às duas fontes a partir do servidor de produção.
-- **Para desfazer:** reverter o PR; no servidor, tirar a variável.
+- **Publicação (31/12):** código do commit aeedc84. Servidor conferido antes, igual à `main` 7abf1cb nos arquivos alterados. 8h41, 5 arquivos do servidor, `api/urls.py` por último, e a linha `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env`; 8h42 a 8h43, site (216 arquivos, 62 enviados, páginas por último). Sem migração; crontab e `.htaccess` não foram alterados.
+- **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; rotas novas em 403 sem login. Com login: 20 alertas no Brasil, nenhum no RJ; boletim de 31/12 com as duas partes; aviso da Marinha 873/2026 chegando como antes. Registro de erros sem novidade.
+- **Pendências:** ver a tela com um alerta real no RJ; dois cartões do INMET com o mesmo aviso de calor e período, causa a verificar.
+- **Para desfazer:** só os alertas, tirar a linha do `.env`. Tudo: em `C:\Users\antho\tmp-build`, `backup-pr49` (`api/urls.py` e `config/settings.py` primeiro) e depois `backup-pr49-site` (páginas por último).
