@@ -11,7 +11,9 @@ Ao marcar como enviado, tudo fica guardado como saiu. O texto é montado no fron
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
+from pathlib import Path
 
 from django.db.models import Max, Q
 from django.utils import timezone
@@ -198,6 +200,16 @@ def montar(b: BoletimExtraordinario) -> dict:
             "validada": v and {"por": v["por"], "em": v["em"]}, "com_leitura": com_leitura, "mudou": bool(v and v["faixas"] != agora),  # leitura que chegou ou foi corrigida depois
         },
     }
+
+
+ARQUIVO = Path(__file__).resolve().parent / "data" / "telegram_boletins.json"  # só existe durante a importação; não vai para o repositório
+
+
+def importar_do_arquivo(dry_run: bool = False) -> dict:
+    """Usado no servidor: o arquivo é enviado só para a importação e apagado depois."""
+    if not ARQUIVO.exists():
+        raise FileNotFoundError("Falta o arquivo core/data/telegram_boletins.json.")
+    return importar(json.loads(ARQUIVO.read_text(encoding="utf-8-sig")), dry_run)
 
 
 def importar(itens: list[dict], dry_run: bool = False) -> dict:

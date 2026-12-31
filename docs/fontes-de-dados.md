@@ -238,6 +238,9 @@ Enquanto isso, valem os limites atuais (`backend/core/qualidade.py`). Para
 refazer a análise: chamar `analise_chuva_qc` (ex.: `dias: 90`) e comparar com
 esta tabela.
 
+### Alertas por município e previsão geo-hidrológica (30/12/2026)
+Ver `avisos-outros-orgaos.md`.
+
 ### Tabela "CEMADEN Nacional" (aba Dados)
 `GET /api/stations/cemaden/` → `CemadenNacionalTable.tsx`. Colunas: Estação
 `[A/B|H|G]` (clicável → histórico), Município, Últ., 1/3/6/12/24/48/72/96 h

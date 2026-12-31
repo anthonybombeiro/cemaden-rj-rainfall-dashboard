@@ -201,7 +201,7 @@ export default function CondicoesDia({
       )}
       <p className="mt-2 text-[11px] text-gray-400">
         Sol e Lua: cálculo astronômico no navegador. Ondas, temperatura da água, vento, UV e tempo: previsão de modelos numéricos (ECMWF/WAM, DWD, NOAA) via Open-Meteo para o ponto do porto — indicativo, sem validação local. Para
-        avisos oficiais de ressaca e mau tempo use a aba Avisos de mau tempo (Marinha, INMET, Defesa Civil).
+        avisos oficiais de ressaca e mau tempo use Alertas → Avisos e alertas de outros órgãos (Marinha, INMET, Cemaden Nacional).
       </p>
     </div>
   );
