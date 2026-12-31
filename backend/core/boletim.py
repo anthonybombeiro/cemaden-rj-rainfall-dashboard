@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from core import briefing, livro, panorama, plantao
 from core import informativos as inf
+from core import sirenes as acionamentos_sirene
 from core.models import AlertEvent, BoletimExtraordinario, OcorrenciaPlantao, PanoramaMeteorologico, SireneAcaoTipo
 from core.municipios import canonico_ou_original
 
@@ -101,21 +102,22 @@ def valor_da_estacao(b: BoletimExtraordinario, station_id: int) -> dict | None:
 def sirenes(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
     """({"toque": texto, "mobilizadas": texto}, nota da tela): uma linha por município, com a quantidade de sirenes. Teste de manutenção e retorno à
     normalidade não entram. Código do portal ainda sem nome confirmado aparece só na nota."""
-    C = SireneAcaoTipo.Categoria
-    # "outro" com nome próprio (2 = Retorno à normalidade) é código conhecido que não entra no boletim; só o de nome provisório vira aviso na tela
-    categoria = {t.codigo: None if t.categoria == C.OUTRO and "nome a confirmar" not in t.nome else t.categoria for t in SireneAcaoTipo.objects.all()}
-    por: dict[str, dict[str, set]] = {}
-    eventos = AlertEvent.objects.filter(rule__name="Sirene de alarme tocando", triggered_at__lte=fim).filter(Q(resolved_at__isnull=True) | Q(resolved_at__gt=ini))
-    for sid, municipio, valor in eventos.values_list("station_id", "station__municipality", "value"):
-        por.setdefault(categoria.get(int(valor), C.OUTRO), {}).setdefault(canonico_ou_original(municipio), set()).add(sid)
+    por = acionamentos_sirene.no_periodo(ini, fim)
+    # "outro" aqui é só o código com nome provisório: esse vira aviso na tela
+    provisorios = {t.codigo for t in SireneAcaoTipo.objects.filter(categoria=SireneAcaoTipo.Categoria.OUTRO, nome__contains="nome a confirmar")}
+    sem_nome: dict[str, set] = {}
+    if provisorios:
+        eventos = AlertEvent.objects.filter(rule__name=acionamentos_sirene.REGRA, value__in=provisorios, triggered_at__lte=fim).filter(Q(resolved_at__isnull=True) | Q(resolved_at__gt=ini))
+        for sid, municipio in eventos.values_list("station_id", "station__municipality"):
+            sem_nome.setdefault(canonico_ou_original(municipio), set()).add(sid)
 
-    def linhas(cat: str) -> list[str]:
-        return [f"{m}: {len(ids):02d} {'sirene' if len(ids) == 1 else 'sirenes'}" for m, ids in sorted(por.get(cat, {}).items(), key=lambda x: inf._sem_acento(x[0]))]
+    def linhas(sirenes: dict[str, set]) -> list[str]:
+        return [f"{m}: {len(ids):02d} {'sirene' if len(ids) == 1 else 'sirenes'}" for m, ids in sorted(sirenes.items(), key=lambda x: inf._sem_acento(x[0]))]
 
-    nota = "Últimas 24 horas, pela leitura do painel. Teste, simulado e retorno à normalidade não entram."
-    if C.OUTRO in por:
-        nota += f" Fora do texto, código do portal ainda sem nome confirmado: {'; '.join(linhas(C.OUTRO))}."
-    return {"toque": "\n".join(linhas(C.AVISO)), "mobilizadas": "\n".join(linhas(C.MOBILIZACAO))}, nota
+    nota = "Últimas 24 horas, pelo log do portal e pela leitura do painel. Teste, simulado e retorno à normalidade não entram."
+    if sem_nome:
+        nota += f" Fora do texto, código do portal ainda sem nome confirmado: {'; '.join(linhas(sem_nome))}."
+    return {"toque": "\n".join(linhas(por.get("aviso", {}))), "mobilizadas": "\n".join(linhas(por.get("mobilizacao", {})))}, nota
 
 
 def alertas(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:

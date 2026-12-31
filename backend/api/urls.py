@@ -73,6 +73,7 @@ from .publico_boias_views import PublicoBoiaHistoricoView, PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
+from .sirenes_views import SirenesAcionamentosView
 from .informativo_apoio_views import ImportacaoRevisaoView, InformativoApoioView, InformativoRadarImagemView, InformativoVerificacaoView
 from .refresh_views import RefreshNowView, RefreshRedemetView, RefreshSirenesView, SirenesStatusView
 from .views import (
@@ -141,6 +142,7 @@ urlpatterns = [
     path("refresh/", RefreshNowView.as_view(), name="refresh-now"),
     path("refresh/redemet/", RefreshRedemetView.as_view(), name="refresh-redemet"),
     path("refresh/sirenes/", RefreshSirenesView.as_view(), name="refresh-sirenes"),
+    path("sirenes/acionamentos/", SirenesAcionamentosView.as_view(), name="sirenes-acionamentos"),
     path("sirenes/status/", SirenesStatusView.as_view(), name="sirenes-status"),
     path("fontes/saude/", FontesSaudeView.as_view(), name="fontes-saude"),
     path("resumo/", Resumo24hView.as_view(), name="resumo-24h"),

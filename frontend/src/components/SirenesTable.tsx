@@ -89,6 +89,7 @@ const ACAO_ESTILO: Record<string, string> = {
   aviso: "bg-amber-500 text-gray-900",
   teste: "bg-sky-600 text-white",
   mobilizacao: "bg-red-600 text-white",
+  retorno: "bg-emerald-700 text-white",
   outro: "bg-purple-700 text-white",
   normal: "bg-gray-200 text-gray-600",
 };
@@ -96,6 +97,7 @@ const ACAO_ROTULO: Record<string, string> = {
   aviso: "Aviso de Chuva",
   teste: "Teste de Manutenção",
   mobilizacao: "Mobilização",
+  retorno: "Retorno à normalidade",
   outro: "Outro / a confirmar",
 };
 
