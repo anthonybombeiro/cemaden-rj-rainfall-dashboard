@@ -71,8 +71,8 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
     for sid, nome, municipio, valor, em in eventos.values_list(*campos, "value", "triggered_at"):
         tipo = tipos.get(int(valor), OUTRO)
         ultimo = next((t for x, t in reversed(linha_do_tempo.get(sid, [])) if x <= em + FOLGA), None)
-        # o painel leu com atraso, ou a sirene saiu do ar e voltou ainda no mesmo estado: não é comando novo
-        repetido = ultimo == tipo or any(em - ATRASO <= x <= em + FOLGA for x in vistos.get((sid, tipo), []))
+        # o painel leu com atraso, ou a sirene saiu do ar e voltou ainda mobilizada (estado que dura horas): não é comando novo
+        repetido = tipo == ultimo == _T.MOBILIZACAO or any(em - ATRASO <= x <= em + FOLGA for x in vistos.get((sid, tipo), []))
         if not repetido:
             lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em, False))
     return sorted(lista, key=lambda a: (a.em, a.municipio, a.sirene))
