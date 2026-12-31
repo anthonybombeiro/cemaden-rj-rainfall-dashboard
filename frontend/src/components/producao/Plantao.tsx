@@ -10,7 +10,7 @@ import { intervaloVisivel } from "@/lib/intervaloVisivel";
 import { Checklist, dataCurta, fetchChecklist, hhmm, marcarItem, completarItem, plantaoAtual } from "@/lib/producaoMet";
 import { usePode } from "@/lib/permissoes";
 
-export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "acumulados" | "resumo" | "aviso" | "livro" | "suporte";
+export type SubMet = "plantao" | "informativo" | "panorama" | "briefing" | "tendencia" | "boletim" | "acumulados" | "resumo" | "aviso" | "livro" | "suporte";
 /** Turno e item do checklist de onde a tela foi aberta. */
 export type OrigemChecklist = { data: string; codigo: string };
 

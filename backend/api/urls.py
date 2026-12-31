@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .historico_producao import HistoricoProducaoView
+from .boletim_views import BoletimAcaoView, BoletimView, BoletinsView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
@@ -20,6 +21,7 @@ from .admin_views import (
     LimparBaldesDuplicadosSuperuserView,
     AuditoriaChuvaSuperuserView,
     ImportarInformativosSuperuserView,
+    ImportarBoletinsSuperuserView,
     ImportarResumosSuperuserView,
     ImportarTelegramSuperuserView,
     ImportarRecomendacoesSuperuserView,
@@ -116,6 +118,7 @@ urlpatterns = [
     path("admin/importar-recomendacoes/", ImportarRecomendacoesSuperuserView.as_view(), name="admin-importar-recomendacoes"),
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
     path("admin/importar-resumos/", ImportarResumosSuperuserView.as_view(), name="admin-importar-resumos"),
+    path("admin/importar-boletins/", ImportarBoletinsSuperuserView.as_view(), name="admin-importar-boletins"),
     path("admin/importar-telegram/", ImportarTelegramSuperuserView.as_view(), name="admin-importar-telegram"),
     path("admin/importar-avisos-meteorologicos/", ImportarAvisosMeteorologicosSuperuserView.as_view(), name="admin-importar-avisos-meteorologicos"),
     path("admin/limpar-baldes-duplicados/", LimparBaldesDuplicadosSuperuserView.as_view(), name="admin-limpar-baldes-duplicados"),
@@ -192,6 +195,9 @@ urlpatterns = [
     path("resumo-observado/envio/", ResumoObservadoEnvioView.as_view(), name="resumo-observado-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
+    path("boletins/", BoletinsView.as_view(), name="boletins"),
+    path("boletins/<int:pk>/", BoletimView.as_view(), name="boletins-detalhe"),
+    path("boletins/<int:pk>/<str:acao>/", BoletimAcaoView.as_view(), name="boletins-acao"),
     path("plantao/checklist/", PlantaoChecklistView.as_view(), name="plantao-checklist"),
     path("plantao/livro/", PlantaoLivroView.as_view(), name="plantao-livro"),
     path("plantao/pendencias/", PendenciasTecnicasView.as_view(), name="plantao-pendencias"),

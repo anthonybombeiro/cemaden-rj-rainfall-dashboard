@@ -74,6 +74,8 @@ Migrações do livro em duas seções (PR 13, aplicadas em produção em 28/12/2
 * `0054_item_plantao_numero` e `0055_item_plantao_instagram`: `numero` e `instagram_hora` em `ItemPlantao`.
 * `0056_pendencia_tecnica`: tabela `PendenciaTecnica`.
 
+Migração `core/0068_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Aplicada em produção em 31/12/2026.
+
 ## Testes
 
 `api/test_meteorologia.py` (19 testes: acumulados, calendário no fuso local, limiares, aviso, checklist, livro). Suíte completa: 149 testes OK. Local: banco de teste SQLite e navegador com dados fictícios; nada gravado em produção.

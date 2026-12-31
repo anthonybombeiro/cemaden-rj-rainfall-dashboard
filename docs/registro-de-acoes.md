@@ -1697,6 +1697,23 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** ver a tela com um alerta real no RJ; dois cartões do INMET com o mesmo aviso de calor e período, causa a verificar.
 - **Para desfazer:** só os alertas, tirar a linha do `.env`. Tudo: em `C:\Users\antho\tmp-build`, `backup-pr49` (`api/urls.py` e `config/settings.py` primeiro) e depois `backup-pr49-site` (páginas por último).
 
+## 30/12/2026 — Boletim extraordinário produzido no painel (PR 47, publicado em 31/12)
+
+- **Pedido do usuário (30/12, 20h53):** produzir o boletim no painel e deixar no ambiente de teste, com número, data e hora automáticos, cenários do panorama, os quatro riscos, acumulados conferidos pela meteorologia e histórico.
+- **O quê:** aba nova em Produção → Meteorologia, do rascunho ao envio, com o texto no modelo do nº 43/2026. Regras e origem de cada parte em `docs/boletim-extraordinario.md`.
+- **Decisões nossas, a confirmar:** um município por linha, com a estação de maior valor; um rascunho por vez; revisão no grupo 06 antes de divulgar.
+- **Decisão do usuário (30/12, 21h44), depois de ver no teste:** por enquanto, só texto, sem arte.
+- **Preparado para depois:** sirenes e alertas usam o que o painel já guarda e têm um ponto único de troca cada um.
+- **Onde:** `core/boletim.py`, `api/boletim_views.py`, `core/difusao.py`, `core/telegram.py`, `core/livro.py`, `api/historico_producao.py`, comando `importar_boletins`, migração `0068_boletim_extraordinario`; no site, `Boletim.tsx` e `lib/boletim.ts`. Depende do PR 46.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: abrir, tirar dado, validar, trocar para 1 hora, corrigir texto, marcar como enviado e consultar o histórico.
+- **Não verificado:** envio real ao Telegram.
+- **Aprovação:** por escrito, em 31/12, às 8h46: "Pode publicar o pr 47", depois de ver no painel de teste.
+- **Publicação (31/12):** código do commit b88c89b. Servidor conferido antes, igual à `main` dceecb8 nos arquivos alterados. 8h55, migração `0068_boletim_extraordinario`; 8h56, outros 13 arquivos do servidor, `api/urls.py` por último; 8h57, site (217 arquivos, 57 enviados, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; `/api/boletins/` em 403 sem login; sirenes atualizando; registro de erros sem novidade. Com login, só leitura: a aba abre com o próximo nº 44/2026, e as outras telas da Meteorologia, o Livro e o Telegram continuam abrindo.
+- **Não conferido:** boletim de verdade em produção, envio ao Telegram e tela no celular em produção.
+- **Pendências:** marcar em Produção → Telegram → Destinos os grupos do boletim (revisão e divulgação); decisão do usuário sobre carregar os 41 boletins antigos.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
+
 ## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (NÃO publicado)
 
 - **Pedido do usuário (30/12, 22h02 e 22h09):** sair do Xweather, procurar outras fontes de raios e oferecer várias opções, como no radar e no satélite. Às 22h17 escolheu "Criar já com todas", para avaliar antes de publicar.
