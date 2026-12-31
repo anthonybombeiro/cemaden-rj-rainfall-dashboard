@@ -257,6 +257,11 @@ class ConsultaTest(_Base):
         self.assertEqual(self.client.get(URL, {"de": "2026-13-01"}).status_code, 400)
         lista = self.client.get(f"{URL}lista/", {"data": "2026-12-19"}).data
         self.assertEqual(lista["texto"], "DEFESA CIVIL ALERTA (DCA/CBS) – 19/12/2026\n\nNÍVEL SEVERO: 01 alerta\n\nInundações: 01\n- Niterói: 01\n\nTotal do dia: 01\n\nFonte: CEMADEN-RJ")
+        # dias com envio, para o Histórico da lista do dia e das mensagens
+        h = self.client.get("/api/producao/historico/", {"tipo": "alertas_dca", "mes": "2026-12"}).data
+        self.assertEqual((h["total"], h["itens"][0]["ref"], h["itens"][0]["titulo"]), (1, {"data": "2026-12-19"}, "1 envio"))
+        self.assertIn("Inundações", h["itens"][0]["trecho"])
+        self.assertEqual(self.client.get("/api/producao/historico/", {"tipo": "alertas", "busca": "niteroi"}).status_code, 200)
         pk = AlertaPopulacao.objects.get(chave_externa="idap:1").id
         self.mudar({"id": pk}, 409, area="x")
         self.assertEqual(self.client.get(f"{URL}{pk}/").status_code, 200)

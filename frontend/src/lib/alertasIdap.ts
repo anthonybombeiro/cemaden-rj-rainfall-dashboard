@@ -63,6 +63,7 @@ export const gravarModelo = (id: number | null, d: Partial<ModeloAlerta>) => ped
 export const retirarModelo = (id: number) => pedir<null>(`modelos/${id}/`, {}, "DELETE", RAIZ);
 
 export const PORTAL_IDAP = "https://idap.mdr.gov.br/";
+export const hoje = () => new Date().toLocaleDateString("sv-SE");
 export const linkIdap = (id: string) => `${PORTAL_IDAP}#/alerta/visualizar/${id}`;
 export const quando = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "") : "");
 export const mensagemErro = (e: unknown) => (e instanceof Error ? e.message : "Falha na requisição.");

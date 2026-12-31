@@ -1730,3 +1730,5 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não verificado:** envio real ao Telegram e fundo do mapa (bloqueado no ambiente de desenvolvimento).
 - **Painel de teste (31/12):** instalado, com 20.514 alertas antigos, 217 pontos de apoio e 206 sirenes; os nomes dos responsáveis ficaram de fora.
 - **Pendências:** conferência do usuário no painel de teste e autorização para publicar.
+
+**31/12, 15h32 (pedido do usuário):** escolha de datas e Histórico na Lista do dia e nas Mensagens prontas, como no Panorama; nomes dos responsáveis ficam fora do painel de teste.

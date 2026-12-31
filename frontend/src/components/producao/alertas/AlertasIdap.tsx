@@ -65,7 +65,7 @@ export default function AlertasIdap() {
         {erro && <p role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">{erro}<button type="button" onClick={() => void carregar()} className={SIMPLES}><RefreshCw size={12} /> Tentar de novo</button></p>}
         {aberto && opcoes ? <Editor key={aberto.id} inicial={aberto} opcoes={opcoes} onAbrir={setAberto} onVoltar={() => { setAberto(null); void carregar(); }} />
           : sub === "lista" ? <ListaDoDia />
-          : sub === "mensagens" ? opcoes && <Mensagens opcoes={opcoes} />
+          : sub === "mensagens" ? opcoes && <Mensagens opcoes={opcoes} onAbrir={(id) => void abrir(() => fetchAlerta(id))} />
           : sub === "consulta" ? opcoes && <Consulta opcoes={opcoes} onAbrir={(id) => void abrir(() => fetchAlerta(id))} />
           : !dados ? !erro && <p className="text-xs text-gray-500">Carregando…</p> : (
             <div className="mx-auto max-w-5xl space-y-4 text-xs">

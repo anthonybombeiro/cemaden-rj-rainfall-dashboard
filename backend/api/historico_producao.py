@@ -1,7 +1,7 @@
 """`GET /api/producao/historico/?tipo=&mes=AAAA-MM&busca=`: a mesma lista para todas as abas de Produção → Meteorologia e para o Telegram.
 
 Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings, nas
-tendências e nas condições observadas, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
+tendências, nas condições observadas e nos alertas à população, que têm os antigos, sem diferenciar acento nem maiúsculas; `ano` (opcional)
 limita a busca a um ano. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.meteorologia_views import _local
-from core import briefing, difusao, plantao
+from core import alertas_idap, briefing, difusao, plantao
 from core.models import (
-    AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, ResumoObservado, Tendencia,
+    AlertaPopulacao, AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, ResumoObservado, Tendencia,
 )
 
 MAXIMO = 100
@@ -153,6 +153,36 @@ def _resumos(ini, fim) -> list[dict]:
     return sorted(out, key=lambda x: x["dia"], reverse=True)
 
 
+def _enviados_estado():
+    """Envios do CEMADEN-RJ, sem os simulados."""
+    return AlertaPopulacao.objects.filter(estado__in=alertas_idap.ENVIADOS, orgao="", simulado=False, enviado_em__isnull=False)
+
+
+def _dias_de_alerta(consulta, ini, fim) -> list[dict]:
+    """Um item por dia com envio: quantos, de que tipo e para onde."""
+    dias: dict[dt.date, list] = {}
+    for em, cat, ms, sms, tv in consulta.filter(enviado_em__gte=_meia_noite(ini), enviado_em__lt=_meia_noite(fim)).values_list("enviado_em", "categoria", "municipios", "texto_sms", "texto_tv"):
+        dias.setdefault(timezone.localtime(em).date(), []).append((cat or "Sem categoria", ms or [], sms, tv))
+    out = []
+    for dia, v in sorted(dias.items(), reverse=True):
+        cats = [c for c, *_ in v]
+        resumo = ", ".join(f"{c} ({cats.count(c)})" for c in dict.fromkeys(cats))
+        municipios = list(dict.fromkeys(m for _, ms, *_ in v for m in ms))
+        out.append(_item(
+            str(dia), dia, f"{len(v)} {'envio' if len(v) == 1 else 'envios'}", "Enviado", "ok", "", None, f"{resumo}. {', '.join(municipios)}", {"data": dia.isoformat()},
+            [*municipios, *(t for _, _, sms, tv in v for t in (sms, tv) if t)],
+        ))
+    return out
+
+
+def _alertas(ini, fim) -> list[dict]:
+    return _dias_de_alerta(_enviados_estado(), ini, fim)
+
+
+def _alertas_dca(ini, fim) -> list[dict]:
+    return _dias_de_alerta(_enviados_estado().filter(dca=True), ini, fim)
+
+
 def _plantoes(ini, fim) -> list[dict]:
     dias: dict[dt.date, list[ItemPlantao]] = {}
     for m in ItemPlantao.objects.filter(data__gte=ini, data__lt=fim).order_by("feito_em"):
@@ -227,6 +257,7 @@ def _envios(ini, fim) -> list[dict]:
 TIPOS = {
     "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "boletim": _boletins, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
     "telegram": _envios, "resumo": _resumos,
+    "alertas": _alertas, "alertas_dca": _alertas_dca,
 }
 
 
@@ -252,6 +283,9 @@ class HistoricoProducaoView(APIView):
         palavras = _simples(request.query_params.get("busca") or "").split()[:8]
         # até o fim do mês que vem: o turno do último dia do mês sai no dia 1º, e há aviso com início marcado para depois
         primeiro = ANTIGOS[tipo].objects.aggregate(d=Min("data"))["d"] if tipo in ANTIGOS else None
+        if tipo in ("alertas", "alertas_dca"):
+            em = _enviados_estado().filter(**({"dca": True} if tipo == "alertas_dca" else {})).aggregate(d=Min("enviado_em"))["d"]
+            primeiro = em and timezone.localtime(em).date()
         ini, fim = (min(primeiro or atual, atual.replace(year=atual.year - 1)), _mes_seguinte(_mes_seguinte(atual))) if palavras else (mes, _mes_seguinte(mes))
         itens = buscar(ini, fim)
         if palavras and (ano := request.query_params.get("ano") or "").isdigit():

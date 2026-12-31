@@ -28,6 +28,9 @@ O painel **prepara, aprova e registra**. Quem envia é o especialista, no portal
 
 A mensagem que a equipe manda ao grupo de aprovação não traz severidade, urgência, confiança, ação nem canais. Quem envia deduzia. O painel passa a escrever esses campos no pedido.
 
+
+**Escolha de datas (31/12):** a Lista do dia e as Mensagens prontas usam a mesma barra das outras telas (dia anterior, data, próximo, Hoje e Histórico). Nas Mensagens prontas, o dia escolhido mostra o que o CEMADEN-RJ enviou, com texto para copiar; as mensagens prontas aparecem no dia de hoje. O Histórico lista os dias com envio (`/api/producao/historico/?tipo=alertas` ou `alertas_dca`, sem simulados).
+
 ## 2. Regras que o painel aplica
 
 Fontes: Portaria MIDR nº 2.458/2026 e PLANCON 2026/2027 (`docs/plancon-2026-2027-adequacao-portaria-2458.md`).

@@ -3,19 +3,25 @@
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import BarraDias from "@/components/producao/BarraDias";
 import { Texto } from "@/components/producao/alertas/comum";
-import { AZUL, CAMPO, fetchModelos, gravarModelo, mensagemErro, ModeloAlerta, OpcoesAlerta, QUADRO, retirarModelo, SIMPLES } from "@/lib/alertasIdap";
+import EnviadasNoDia from "@/components/producao/alertas/EnviadasNoDia";
+import Historico from "@/components/producao/Historico";
+import { AZUL, CAMPO, fetchModelos, gravarModelo, hoje, mensagemErro, ModeloAlerta, OpcoesAlerta, QUADRO, retirarModelo, SIMPLES } from "@/lib/alertasIdap";
 import { usePode } from "@/lib/permissoes";
 
 const NOVO: Omit<ModeloAlerta, "id" | "atualizado_por" | "atualizado_em"> = { nome: "", categoria: "", nivel: 2, acao: "", descricao: "", recomendacoes: "", texto_sms: "", texto_tv: "", com_sirene: false, validado: true };
 
 /** Mensagens prontas por categoria: as que a equipe já usa e as que o painel propôs, marcadas até alguém conferir. */
-export default function Mensagens({ opcoes }: { opcoes: OpcoesAlerta }) {
+export default function Mensagens({ opcoes, onAbrir }: { opcoes: OpcoesAlerta; onAbrir: (id: number) => void }) {
   const edita = usePode("alertas");
   const [lista, setLista] = useState<ModeloAlerta[] | null>(null);
   const [form, setForm] = useState<(typeof NOVO & { id: number | null }) | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [dia, setDia] = useState(hoje);
+  const [historico, setHistorico] = useState(false);
+  const irPara = (d: string | undefined) => { setHistorico(false); setDia(d ?? hoje()); };
   const carregar = useCallback(() => fetchModelos().then((r) => setLista(r.modelos)).catch((e) => setErro(mensagemErro(e))), []);
   useEffect(() => void carregar(), [carregar]);
   const executar = async (f: () => Promise<unknown>) => {
@@ -59,6 +65,12 @@ export default function Mensagens({ opcoes }: { opcoes: OpcoesAlerta }) {
   );
   return (
     <div className="mx-auto max-w-4xl space-y-3 text-xs">
+      <BarraDias rotulo="Dia" dia={dia} hoje={hoje()} onIr={irPara} historico={historico} onHistorico={setHistorico} />
+      {historico && <Historico tipo="alertas" dica="Dias com mensagem enviada pelo CEMADEN-RJ." onAbrir={(i) => irPara(i.ref.data)} />}
+      {!historico && <EnviadasNoDia key={dia} dia={dia} onAbrir={onAbrir} />}
+      {/* as mensagens prontas são as de agora: só aparecem no dia de hoje */}
+      <div className={historico || dia !== hoje() ? "hidden" : "space-y-3"}>
+      <h2 className="text-sm font-bold">Mensagens prontas</h2>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>{lista.length} mensagens.{propostas > 0 && <b className="ml-1 text-amber-800">{propostas} {propostas === 1 ? "é proposta" : "são propostas"} do painel e {propostas === 1 ? "espera" : "esperam"} conferência.</b>}</p>
         {edita && !form && <button type="button" onClick={() => setForm({ ...NOVO, id: null })} className={AZUL}><Plus size={14} /> Nova mensagem</button>}
@@ -83,6 +95,7 @@ export default function Mensagens({ opcoes }: { opcoes: OpcoesAlerta }) {
           </ul>
         </section>
       ))}
+      </div>
     </div>
   );
 }
