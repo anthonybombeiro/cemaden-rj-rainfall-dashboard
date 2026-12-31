@@ -3,7 +3,8 @@
 O briefing reúne o que está valendo nas 12 h seguintes: o panorama do meteorologista (`core/panorama.py`), ressaca, avisos meteorológicos, riscos de
 moderado para cima (mapa e texto) e o que o hidrólogo e o geólogo preveem para as próximas horas. Cada área confere e valida a sua parte (`AREAS`);
 enquanto não valida, vale o que o painel sugere no momento. Ao marcar como enviado, tudo fica guardado como saiu.
-O número é o da equipe e quem digita é o técnico; o painel só mostra o último usado e avisa se houver repetição. Nada é enviado daqui.
+O número continua a sequência da equipe e é gerado pelo painel (`proximo_numero`; pedido do usuário, 30/12/2026); o técnico pode corrigir, e repetição é
+avisada. Nada é enviado daqui.
 Os textos e as artes são montados no front (`lib/briefing.ts`). Documentação: docs/briefing-e-tendencia.md."""
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ NIVEIS = (("muito_alto", "MUITO ALTO"), ("alto", "ALTO"), ("moderado", "MODERADO
 ORDEM_NIVEL = {n: i for i, n in enumerate(("muito_baixo", "baixo", "moderado", "alto", "muito_alto"))}
 DIAS_TENDENCIA = 4
 MAX_DIAS_TENDENCIA = 5
+DIAS_DA_TENDENCIA = (0, 3)  # segunda e quinta
+MAX_SEM_REGISTRO = 6  # com mais produtos que isso fora do painel, não dá para supor o número
 ICONES = {i.value for i in Previsao.Icone}
 
 
@@ -69,12 +72,57 @@ def _usados(codigos: tuple[str, ...], ano: int) -> dict[tuple[str, dt.date], int
     return {k: n for k, n in out.items() if ano_de(*k) == ano}
 
 
-def numeracao(codigo: str, data: dt.date, numero: int | None) -> dict:
-    """Ajuda para quem digita: o maior número do ano fora deste produto e onde o número digitado já apareceu."""
+def _outros(codigo: str, data: dt.date) -> dict[tuple[str, dt.date], int]:
+    """Os números do ano na mesma sequência, fora o deste produto. Os dois briefings do dia seguem uma só."""
     codigos = ("tendencia",) if codigo == "tendencia" else tuple(PERIODO)
-    outros = {k: n for k, n in _usados(codigos, ano_de(codigo, data)).items() if k != (codigo, data)}
-    iguais = sorted(dia_do_briefing(d, PERIODO.get(c, "")) for (c, d), n in outros.items() if n == numero)
-    return {"ultimo": max(outros.values(), default=None), "repetido_em": iguais[-1].isoformat() if numero and iguais else None}
+    return {k: n for k, n in _usados(codigos, ano_de(codigo, data)).items() if k != (codigo, data)}
+
+
+def _posicao(chave: tuple[str, dt.date]) -> tuple[dt.date, int]:
+    """Ordem em que os produtos saem: no mesmo dia, o briefing das 06 h vem antes do das 18 h."""
+    codigo, data = chave
+    return dia_do_briefing(data, PERIODO.get(codigo, "")), int(codigo == "briefing_noite")
+
+
+def _sem_registro(codigo: str, depois_de: tuple[dt.date, int], ate: tuple[dt.date, int]) -> list[dict]:
+    """O que deveria ter saído entre dois produtos e não está no painel: dois briefings por dia; tendência às segundas e quintas."""
+    dias = [depois_de[0] + dt.timedelta(days=i) for i in range((ate[0] - depois_de[0]).days + 1)]
+    if codigo == "tendencia":  # a última segunda ou quinta do intervalo é a desta, mesmo que saia um dia depois
+        return [{"data": d.isoformat(), "periodo": ""} for d in dias[1:] if d.weekday() in DIAS_DA_TENDENCIA][:-1]
+    return [{"data": d.isoformat(), "periodo": p} for d in dias for v, p in enumerate(("dia", "noite")) if depois_de < (d, v) < ate]
+
+
+def proximo_numero(codigo: str, data: dt.date, outros: dict | None = None) -> dict:
+    """O número deste produto, contado a partir do último que saiu antes dele no ano. `sem_registro`: o que ficou fora do painel no intervalo e entrou na
+    conta. `numero` vem None quando não dá para saber: intervalo longo demais ou número já usado em um produto mais novo."""
+    outros = _outros(codigo, data) if outros is None else outros
+    aqui = _posicao((codigo, data))
+    ultimo = max((k for k in outros if _posicao(k) < aqui), key=_posicao, default=None)
+    # sem nenhum no ano, conta desde a virada: o briefing das 06 h de 1º de janeiro é o nº 1
+    desde = _posicao(ultimo) if ultimo else (dt.date(ano_de(codigo, data) - 1, 12, 31), 1)
+    faltam = _sem_registro(codigo, desde, aqui)
+    numero = (outros[ultimo] if ultimo else 0) + 1 + len(faltam)
+    if len(faltam) > MAX_SEM_REGISTRO or numero in outros.values():
+        return {"numero": None, "anterior": None, "sem_registro": []}
+    return {"numero": numero, "anterior": ultimo and {"numero": outros[ultimo], "data": desde[0].isoformat(), "periodo": PERIODO.get(ultimo[0], "")}, "sem_registro": faltam}
+
+
+def numeracao(codigo: str, data: dt.date, numero: int | None) -> dict:
+    """O número que o painel dá a este produto, o maior do ano fora dele e onde o número gravado já apareceu."""
+    outros = _outros(codigo, data)
+    iguais = sorted(_posicao(k)[0] for k, n in outros.items() if n == numero)
+    return {"ultimo": max(outros.values(), default=None), "repetido_em": iguais[-1].isoformat() if numero and iguais else None, "proximo": proximo_numero(codigo, data, outros)}
+
+
+def numerar_item(item: ItemPlantao) -> None:
+    """Marcado no checklist sem número: recebe o da sequência, se não houver dúvida. Com produto fora do painel no intervalo, fica para a pessoa conferir."""
+    p = produto(item.codigo, item.data)
+    if item.numero or (p and (p.numero or p.texto_original)):
+        return
+    proximo = proximo_numero(item.codigo, item.data)
+    if proximo["numero"] and not proximo["sem_registro"]:
+        item.numero = proximo["numero"]
+        item.save(update_fields=["numero"])
 
 
 # ---------------------------------------------------------------- checklist
@@ -89,7 +137,7 @@ def produto(codigo: str, data: dt.date) -> Briefing | Tendencia | None:
 def do_checklist(data: dt.date, codigo: str, item: ItemPlantao | None, numero_digitado: bool = False) -> None:
     """O técnico mexeu no checklist: o produto acompanha (marcado = enviado; o número digitado lá, mesmo apagado, vale aqui)."""
     p = produto(codigo, data)
-    if not p:
+    if not p or p.texto_original:  # o importado do Telegram fica como saiu
         return
     if isinstance(p, Briefing):
         if not item:
@@ -334,12 +382,13 @@ def sugerir_briefing(data: dt.date, periodo: str, agora: dt.datetime | None = No
 
 
 def panorama_do_briefing(data: dt.date, periodo: str) -> dict:
-    """O panorama do mesmo horário: o validado pelo meteorologista ou, sem ele, a sugestão do painel."""
+    """O panorama do mesmo horário, se o meteorologista já validou. Sem isso vem vazio: a sugestão do painel só entra pela mão dele (pedido do usuário,
+    30/12/2026)."""
     inicio, fim = janela(data, periodo)
     p = PanoramaMeteorologico.objects.filter(inicio=inicio).first()
     if p:
         return {"conteudo": panorama.limpar_conteudo(p.conteudo), "validado": {"por": p.validado_por, "em": p.validado_em.isoformat()}}
-    return {"conteudo": panorama.sugerir(inicio, fim)["conteudo"], "validado": None}
+    return {"conteudo": panorama.limpar_conteudo({}), "validado": None}
 
 
 def sugerir_tendencia(data: dt.date) -> dict:

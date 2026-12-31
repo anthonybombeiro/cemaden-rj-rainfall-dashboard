@@ -8,8 +8,9 @@ import BarraProduto from "@/components/producao/BarraProduto";
 import Historico from "@/components/producao/Historico";
 import MapaRiscoBriefing from "@/components/producao/MapaRiscoBriefing";
 import { OrigemChecklist, SubMet } from "@/components/producao/Plantao";
+import TextoImportado from "@/components/producao/TextoImportado";
 import {
-  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES,
+  Area, AREAS, BriefingResposta, CampoBriefing, dataLonga, diaDoBriefing, faixaHoras, fetchBriefing, marcarBriefing, numeroDoProduto, numeroGravado, Parte, Periodo, periodoDeAgora, salvarNumeroBriefing, SECOES,
   textoBriefing, validarParte,
 } from "@/lib/briefing";
 import { intervaloVisivel } from "@/lib/intervaloVisivel";
@@ -88,7 +89,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
     }
   };
 
-  const numero = numeroNovo ?? String((r?.registro ?? r?.no_checklist)?.numero ?? "");
+  const numero = numeroNovo ?? (r ? numeroDoProduto(r) : "");
   const salvas = r?.registro?.partes ?? {};
   const parte = (a: Area): Parte => rascunho[a] ?? salvas[a] ?? r?.sugestao?.[a] ?? SEM_PARTE;
   const editar = (a: Area, campo: CampoBriefing, v: string) => setRascunho((x) => ({ ...x, [a]: { ...parte(a), conteudo: { ...parte(a).conteudo, [campo]: v } } }));
@@ -114,7 +115,7 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
     impedido: numero ? undefined : "Digite o número do briefing primeiro.",
     aviso: !enviado && faltam.length ? `Ainda sem validação: ${faltam.join(", ")}.` : undefined,
     antes: async () => {
-      if (numeroNovo === null && r.registro) return;
+      if (numeroNovo === null && r.registro?.numero) return;
       const vez = ++pedido.current;
       const nova = await salvarNumeroBriefing(r.data, r.periodo, numero);
       if (vez !== pedido.current) return;
@@ -140,11 +141,13 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
       <div className={historico ? "hidden" : "space-y-3"}>
       {erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{erro}</p>}
       {!r && !erro && <p className="text-xs text-gray-500">Carregando…</p>}
-      {r && (
+      {r?.registro?.texto_original && <TextoImportado titulo="Briefing" numero={r.registro.numero} ano={r.ano} em={r.registro.enviado_em} texto={r.registro.texto_original} repetidoEm={r.numeracao.repetido_em} />}
+      {r && !r.registro?.texto_original && (
         <>
           <BarraProduto
-            titulo="Briefing" resposta={r} numero={numero} texto={texto} ocupado={ocupado} sujo={numeroNovo !== null} rotuloSalvar="Salvar número" onNumero={setNumeroNovo}
-            onSalvar={() => executar((x) => salvarNumeroBriefing(x.data, x.periodo, numero), () => setNumeroNovo(null))} onEnviar={enviar}
+            key={`${r.data}-${r.periodo}`} titulo="Briefing" resposta={r} numero={numero} texto={texto} ocupado={ocupado} sujo={numeroNovo !== null} rotuloSalvar="Salvar número" onNumero={setNumeroNovo}
+            onSalvar={numeroNovo !== null || (!numeroGravado(r) && (enviado || r.no_checklist)) ? () => executar((x) => salvarNumeroBriefing(x.data, x.periodo, numero), () => setNumeroNovo(null)) : undefined}
+            onEnviar={enviar}
             onDesfazer={() => executar((x) => marcarBriefing(x.data, x.periodo, false), carregar)}
           />
           <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -155,8 +158,13 @@ export default function Briefing({ origem, onAbrir }: { origem?: OrigemChecklist
                   <Situacao por={r.panorama.validado?.por} em={r.panorama.validado?.em} enviado={enviado} />
                   <button type="button" onClick={() => onAbrir("panorama", doPanorama)} className="ml-auto rounded border px-2 py-1 font-semibold hover:bg-gray-50">Abrir o panorama</button>
                 </div>
-                <p><b>Cenário atual:</b> {r.panorama.conteudo.atual_texto || "sem texto"}</p>
-                <p><b>Cenário futuro ({faixaHoras(r.inicio, r.fim)}):</b> {r.panorama.conteudo.futuro_texto || "sem texto"}</p>
+                {!r.panorama.validado && !enviado && <p className="rounded bg-amber-50 px-2 py-1 text-amber-800">Falta validar o panorama deste horário. Sem ele, o briefing sai sem os cenários e sem a imagem da capa.</p>}
+                {(r.panorama.validado || enviado) && (
+                  <>
+                    <p><b>Cenário atual:</b> {r.panorama.conteudo.atual_texto || "sem texto"}</p>
+                    <p><b>Cenário futuro ({faixaHoras(r.inicio, r.fim)}):</b> {r.panorama.conteudo.futuro_texto || "sem texto"}</p>
+                  </>
+                )}
               </section>
               {AREAS.map(({ area, titulo, quem }) => {
                 const edita = pode(ACESSO[area]);

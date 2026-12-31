@@ -23,6 +23,10 @@ backend/.env.local
 backend/cache_ana/
 backend/cache_arquivo/
 
+# Briefings e tendências vindos do Telegram: o arquivo só existe durante a importação
+backend/core/data/telegram_produtos.json
+importacao_telegram_duvidas.csv
+
 # Relatórios paralelos gerados com o sistema (não fazem parte do repositório)
 docs/linha-do-tempo-29-11-2026-formato-infografico.docx
 docs/relatorio-linha-do-tempo-29-11-2026.docx

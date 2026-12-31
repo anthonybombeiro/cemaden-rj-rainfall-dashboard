@@ -6,6 +6,7 @@ import BarraDias from "@/components/producao/BarraDias";
 import BarraProduto from "@/components/producao/BarraProduto";
 import Historico from "@/components/producao/Historico";
 import { OrigemChecklist } from "@/components/producao/Plantao";
+import TextoImportado from "@/components/producao/TextoImportado";
 import { useProduto } from "@/components/producao/useProduto";
 import { CorpoTendencia, DiaTendencia, diaMes, diaSemana, diasSemTexto, fetchTendencia, marcarTendencia, salvarTendencia, somarDias, TendenciaResposta, textoTendencia } from "@/lib/briefing";
 import { ICONES_TEMPO } from "@/lib/meteorologia";
@@ -63,7 +64,8 @@ export default function Tendencia({ origem }: { origem?: OrigemChecklist }) {
       <div className={historico ? "hidden" : "space-y-3"}>
       {p.erro && <p className="rounded bg-red-50 px-3 py-1.5 text-xs text-red-700">{p.erro}</p>}
       {!r && !p.erro && <p className="text-xs text-gray-500">Carregando…</p>}
-      {r && form && (
+      {r?.registro?.texto_original && <TextoImportado titulo="Tendência" numero={r.registro.numero} ano={r.ano} em={r.registro.enviado_em} texto={r.registro.texto_original} repetidoEm={r.numeracao.repetido_em} />}
+      {r && form && !r.registro?.texto_original && (
         <>
           <BarraProduto titulo="Tendência" resposta={r} numero={p.numero} texto={texto} ocupado={p.ocupado} sujo={p.sujo} onNumero={p.editarNumero} onSalvar={p.salvar} onEnviar={enviar} onDesfazer={p.desfazerEnvio} />
           {!r.registro && !!r.sugestao?.sem_previsao.length && (
