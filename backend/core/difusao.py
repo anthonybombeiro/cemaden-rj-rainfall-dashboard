@@ -44,6 +44,8 @@ TIPOS: dict[str, Tipo] = {
     "tendencia": Tipo("Tendência", "meteorologia", True),
     "briefing": Tipo("Briefing", "meteorologia", True, 20),
     "boletim": Tipo("Boletim extraordinário", "meteorologia", True, so_texto=True),
+    "alerta_pedido": Tipo("Alerta Idap: pedido de aprovação", "alertas", so_texto=True),
+    "alerta_enviado": Tipo("Alerta Idap: aviso de envio", "alertas", so_texto=True),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
 }
 

@@ -17,7 +17,7 @@ from core import informativos as inf
 from core import plantao
 from core.contatos import autonomos
 from core.niveis_monitoramento import municipios_redec
-from core.models import AvisoMeteorologico, BoletimExtraordinario, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
+from core.models import AlertaPopulacao, AvisoMeteorologico, BoletimExtraordinario, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
 
 BLOCOS = ("dia", "noite")
 INICIO_NOITE = dt.time(19, 0)
@@ -141,12 +141,16 @@ def _linhas_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
 
 
 def envios_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
-    """[{chave, texto, em, nota}]: SMS, TV e Cell Broadcast registrados nos informativos e nos avisos. Também usado pelo boletim extraordinário."""
+    """[{chave, texto, em, nota}]: SMS, TV e Cell Broadcast registrados nos alertas, nos informativos e nos avisos. Também usado pelo boletim extraordinário.
+    O aviso que virou alerta no painel sai uma vez só, pela linha do alerta."""
+    from core import alertas_idap  # import tardio: alertas_idap usa os contatos e os modelos
 
     def _envio(chave: str, texto: str, em: dt.datetime, nota: str = "") -> dict:
         return {"chave": chave, "texto": texto, "em": em, "nota": nota}
 
-    out = []
+    alertas = list(AlertaPopulacao.objects.filter(origem="painel", estado__in=alertas_idap.ENVIADOS, enviado_em__gte=inicio, enviado_em__lt=fim).order_by("enviado_em", "id"))
+    out = [_envio(f"alerta:{a.id}", alertas_idap.frase_livro(a), a.enviado_em) for a in alertas]
+    dos_alertas = {str(a.referencia.get("id")) for a in alertas if a.referencia.get("tipo") == "aviso"}
     por_alvo: dict[tuple, list[InformativoEnvio]] = {}
     for e in InformativoEnvio.objects.filter(tipo="idap", enviado_em__gte=inicio, enviado_em__lt=fim).select_related("informativo").order_by("enviado_em", "id"):
         por_alvo.setdefault((e.informativo_id, tuple(sorted(e.regioes))), []).append(e)
@@ -171,6 +175,8 @@ def envios_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
 
     # Pela hora do envio na Idap, não pela da emissão: o SMS pode sair no turno seguinte ao do aviso.
     for a in AvisoMeteorologico.objects.filter(idap_enviado=True, idap_enviado_em__gte=inicio, idap_enviado_em__lt=fim):
+        if str(a.id) in dos_alertas:
+            continue
         out.append(_envio(f"aviso-idap:{a.id}", f"Idap (SMS+TV) do aviso n°{a.numero}/{a.ano}{_municipios(a.idap_municipios)}, enviado", a.idap_enviado_em))
     return out
 
