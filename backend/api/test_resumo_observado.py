@@ -8,7 +8,7 @@ from django.test import override_settings
 
 from api.apoio_testes import criar_usuario
 from api.test_meteorologia import Base, local
-from core import livro, resumo_observado as ro
+from core import importacao_resumos as imp, livro, resumo_observado as ro
 from core.models import DestinoTelegram, DifusaoTelegram, ItemPlantao, Reading, ResumoObservado, RiskAlert, RotaTelegram
 
 URL = "/api/resumo-observado/"
@@ -35,7 +35,7 @@ class SugestaoTest(Base):
     def test_dia_seco_igual_ao_modelo_da_equipe(self):
         self.leituras_secas()
         s = self.sugerir()
-        self.assertEqual((s["texto"], s["avisos"], s["vento"]), (SECO, [], ""))
+        self.assertEqual((s["texto"], s["avisos"]), (SECO, []))
 
     def test_abaixo_de_2_mm_nao_e_significativa(self):
         self.leituras_secas()
@@ -79,7 +79,7 @@ class SugestaoTest(Base):
         self.assertNotIn("manhã", s["texto"])
         self.assertEqual([a.split(".")[0] for a in s["avisos"]], ["Madrugada: ainda em andamento", "Manhã cedo: ainda não começou"])
 
-    def test_vento_fica_a_parte_e_leitura_suspensa_ou_amadora_nao_conta(self):
+    def test_vento_entra_no_texto_e_leitura_suspensa_ou_amadora_nao_conta(self):
         self.leituras_secas()
         wu = self.estacao("wunderground", "WU", "Mangaratiba")
         self.chuva(wu, local(2026, 12, 29, 20), 40)
@@ -89,8 +89,22 @@ class SugestaoTest(Base):
         self.chuva(self.pirai, local(2026, 12, 29, 20), 90, R)  # defeito
         self.chuva(self.rio, local(2026, 12, 30, 1), 15, R)
         s = self.sugerir()
-        self.assertEqual((s["texto"], s["vento"]), (SECO, "Houve também registro de vento forte na Capital."))
+        self.assertEqual(s["texto"], (
+            "Durante a noite de ontem (29/12), não houve registro de chuva significativa no estado. "
+            "Durante a madrugada de hoje (30/12), não houve registro de chuva significativa no estado, mas houve registro de vento forte na Capital. "
+            "Agora pela manhã, não houve registro de chuva significativa no estado."
+        ))
         self.assertEqual(s["periodos"][1]["rajadas"][0]["kmh"], 54)
+
+    def test_chuva_e_vento_na_mesma_frase(self):
+        self.leituras_secas(local(2026, 12, 30, 2), local(2026, 12, 30, 5))
+        self.chuva(self.manga, local(2026, 12, 29, 20), 30)
+        self.chuva(self.rio, local(2026, 12, 29, 20), 22, Reading.ReadingType.VENTO_RAJADA_MS)  # 79 km/h
+        self.chuva(self.pirai, local(2026, 12, 29, 20), 15, Reading.ReadingType.VENTO_RAJADA_MS)
+        self.assertEqual(
+            self.sugerir()["periodos"][0]["frase"],
+            "Durante a noite de ontem (29/12), houve registro de chuva moderada a forte na REDEC Costa Verde, vento muito forte na Capital, e vento forte na REDEC Sul II.",
+        )
 
     def test_onde(self):
         T = ro.inf.ORDEM_TEXTO
@@ -181,3 +195,38 @@ class EnvioTest(Base):
         painel = DestinoTelegram.objects.create(nome="PainelIntegradoCemadenRJ", chat_id="-300")
         importlib.import_module("core.migrations.0067_resumo_observado").marcar_grupos(apps, None)
         self.assertEqual(set(RotaTelegram.objects.values_list("tipo", "destino_id")), {("resumo", self.ops.id), ("resumo", painel.id)})
+
+
+class ImportacaoTest(Base):
+    T = "CEMADEN-RJ\n\nRESUMO DAS CONDIÇÕES METEOROLÓGICAS OBSERVADAS\n\n"
+
+    def msg(self, quando, texto):
+        return {"type": "message", "date_unixtime": str(int(quando.timestamp())), "from": "Fulano", "text": texto}
+
+    def ler(self):
+        return imp.ler([
+            self.msg(local(2021, 4, 20, 6, 40), self.T + "🗓 Data: 19/04/2021\n🕑 06h40\n\nAo longo da noite, chuva fraca."),
+            self.msg(local(2026, 1, 20, 6, 30), self.T + "Data: 20/01/2026\nHora: 06h30\n\nErado."),
+            self.msg(local(2026, 1, 20, 6, 50), self.T + "Data: 20/01/2026\nHora: 06h30\n\nCerto."),
+            self.msg(local(2026, 1, 21, 15), self.T + "Data: 21/01/2026\nHora: 15h\n\nTarde."),
+            self.msg(local(2026, 1, 22, 7), "O resumo das condições de ontem já saiu?"),
+        ])
+
+    def test_le_separa_e_lista_duvidas(self):
+        resumos, duvidas = self.ler()
+        self.assertEqual([(r["dia"], imp.corpo(r["texto"])) for r in resumos], [(dt.date(2021, 4, 20), "Ao longo da noite, chuva fraca."), (dt.date(2026, 1, 20), "Certo.")])
+        self.assertEqual([d["problema"].split(":")[0].split(";")[0] for d in duvidas], ["o cabeçalho diz 19/04/2021", "corrige o das 06", "ficou de fora"])
+        self.assertNotIn("Fulano", imp.para_json(resumos))
+
+    def test_importa_uma_vez_so_leitura_e_busca_em_todos_os_anos(self):
+        ResumoObservado.objects.create(data=dt.date(2026, 1, 19), texto="Do painel")
+        resumos = imp.de_json(imp.para_json(self.ler()[0]))
+        self.assertEqual((imp.importar(resumos, dry_run=True)["novos"], ResumoObservado.objects.count()), (1, 1))
+        self.assertEqual(imp.importar(resumos), {"novos": 1, "ja_no_painel": ["20/01/2026"]})
+        self.assertEqual(imp.importar(resumos)["novos"], 0)
+        self.assertEqual((ResumoObservado.objects.get(data=dt.date(2026, 1, 19)).texto, ItemPlantao.objects.count()), ("Do painel", 0))
+        r = self.client.get(URL, {"dia": "2021-04-20"}).data
+        self.assertEqual((r["registro"]["importado"], "sugestao" in r), (True, False))
+        self.assertEqual(self.client.post(URL, {"dia": "2021-04-20", "texto": "x"}, format="json").status_code, 400)
+        h = self.client.get("/api/producao/historico/", {"tipo": "resumo", "busca": "ao longo"}).data
+        self.assertEqual((h["primeiro"], [i["situacao"] for i in h["itens"]]), ("2021-04", ["Importado do Telegram"]))

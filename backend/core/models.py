@@ -1274,6 +1274,7 @@ class ResumoObservado(models.Model):
     enviado_em = models.DateTimeField(null=True, blank=True)
     enviado_por = models.CharField(max_length=150, blank=True)
     texto_enviado = TextFieldSeguro(blank=True, help_text="A mensagem como saiu no Telegram, com título, data e hora.")
+    importado = models.BooleanField(default=False, help_text="Veio das mensagens antigas do Telegram: somente leitura no painel.")
     atualizado_por = models.CharField(max_length=150, blank=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 

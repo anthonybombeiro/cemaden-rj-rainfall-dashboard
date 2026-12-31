@@ -2,7 +2,7 @@
 
 O formulário é do técnico e abre em branco. O painel só sugere, à parte, e nada entra no texto sem a pessoa passar. Sai pelo Telegram só como texto, no
 modelo que a equipe usa desde 2021 (2.011 mensagens do grupo 00 lidas para tirar as frases): intensidade e REDEC, sem mm, sem município e sem assinatura.
-Períodos com o mesmo resultado vão na mesma frase, como a equipe faz. Documentação: docs/resumo-das-06h30.md."""
+Períodos com o mesmo resultado vão na mesma frase, como a equipe faz. O vento forte é novo: a equipe não citava e o usuário mandou incluir. Documentação: docs/resumo-das-06h30.md."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ PERIODOS = (  # chave, nome, começo e fim em horas a partir da meia-noite do di
 )
 # Maior chuva em 1 h na REDEC (escala única do painel) -> como a equipe escreve. Da mais forte para a mais fraca.
 INTENSIDADE = {"muito_forte": "forte a muito forte", "forte": "moderada a forte", "moderada": "fraca a moderada", "fraca": "fraca"}
-RAJADA_FORTE_KMH = 52.0  # classe "Forte" da tabela Ventos
+RAJADA_FORTE_KMH, RAJADA_MUITO_FORTE_KMH = 52.0, 76.0  # classes da tabela Ventos; abaixo da primeira, o vento não entra
 RAJADA_MAX_MS = 60.0  # acima disso é defeito
 
 
@@ -101,24 +101,30 @@ def _quando(chaves: tuple[str, ...], dia: dt.date) -> str:
     }[chaves]
 
 
-def frase(chaves: tuple[str, ...], classes: dict[str, str], dia: dt.date) -> str:
-    """`classes`: REDEC -> classe da maior chuva em 1 h, só das que tiveram chuva significativa."""
-    if not classes:
-        return f"{_quando(chaves, dia)}, não houve registro de chuva significativa no estado."
-    partes = [f"chuva {nome} {onde([r for r, c in classes.items() if c == classe])}" for classe, nome in INTENSIDADE.items() if classe in classes.values()]
-    return f"{_quando(chaves, dia)}, houve registro de {', '.join(partes[:-1])}{', e ' if len(partes) > 1 else ''}{partes[-1]}."
+def _juntar(partes: list[str]) -> str:
+    return partes[0] if len(partes) == 1 else f"{', '.join(partes[:-1])}, e {partes[-1]}"
 
 
-def texto_sugerido(resultados: list[tuple[str, dict[str, str]]], dia: dt.date) -> str:
+def frase(chaves: tuple[str, ...], chuva: dict[str, str], vento: dict[str, str], dia: dt.date) -> str:
+    """`chuva`: REDEC -> classe da maior chuva em 1 h, só das que tiveram chuva significativa. `vento`: REDEC -> "forte" ou "muito forte"."""
+    chuvas = [f"chuva {nome} {onde([r for r, c in chuva.items() if c == classe])}" for classe, nome in INTENSIDADE.items() if classe in chuva.values()]
+    ventos = [f"vento {classe} {onde([r for r, v in vento.items() if v == classe])}" for classe in ("muito forte", "forte") if classe in vento.values()]
+    if chuvas:
+        return f"{_quando(chaves, dia)}, houve registro de {_juntar(chuvas + ventos)}."
+    seco = f"{_quando(chaves, dia)}, não houve registro de chuva significativa no estado"
+    return f"{seco}, mas houve registro de {_juntar(ventos)}." if ventos else f"{seco}."
+
+
+def texto_sugerido(resultados: list[tuple[str, dict[str, str], dict[str, str]]], dia: dt.date) -> str:
     """Junta os períodos seguidos que deram o mesmo resultado."""
     ordem = [p[0] for p in PERIODOS]
-    grupos: list[tuple[list[str], dict[str, str]]] = []
-    for chave, classes in resultados:
-        if grupos and grupos[-1][1] == classes and ordem.index(chave) == ordem.index(grupos[-1][0][-1]) + 1:
+    grupos: list[tuple[list[str], tuple]] = []
+    for chave, *medido in resultados:
+        if grupos and grupos[-1][1] == medido and ordem.index(chave) == ordem.index(grupos[-1][0][-1]) + 1:
             grupos[-1][0].append(chave)
         else:
-            grupos.append(([chave], classes))
-    return " ".join(frase(tuple(chaves), classes, dia) for chaves, classes in grupos)
+            grupos.append(([chave], medido))
+    return " ".join(frase(tuple(chaves), *medido, dia) for chaves, medido in grupos)
 
 
 # ---------------------------------------------------------------- medições
@@ -169,12 +175,12 @@ def _rajadas(estacoes: dict[int, dict], inicio: dt.datetime, fim: dt.datetime) -
     por: dict[str, dict] = {}
     for x in linhas:
         e = estacoes[x["station_id"]]
-        por.setdefault(e["regiao"], {"regiao": e["regiao"], "kmh": round(x["maior"] * 3.6), "estacao": e["estacao"], "municipio": e["municipio"]})
+        por.setdefault(e["regiao"], {"regiao": e["regiao"], "kmh": round(x["maior"] * 3.6), "classe": "muito forte" if x["maior"] * 3.6 >= RAJADA_MUITO_FORTE_KMH else "forte", "estacao": e["estacao"], "municipio": e["municipio"]})
     return list(por.values())
 
 
 def sugerir(dia: dt.date, agora: dt.datetime | None = None) -> dict:
-    """{"periodos": o que foi medido em cada um, com a frase, "texto": as frases juntas, "vento": frase à parte, "avisos": o que a pessoa precisa saber}."""
+    """{"periodos": o que foi medido em cada um, com a frase, "texto": as frases juntas, "avisos": o que a pessoa precisa saber}."""
     from api.meteorologia_views import _estacoes_rj
 
     agora = agora or timezone.now()
@@ -195,11 +201,7 @@ def sugerir(dia: dt.date, agora: dt.datetime | None = None) -> dict:
             continue
         if agora < fim:
             avisos.append(f"{nome}: ainda em andamento. Atualize antes de enviar.")
-        classes = {r["regiao"]: r["classe"] for r in p["chuva"]}
-        p["frase"] = frase((chave,), classes, dia)
-        resultados.append((chave, classes))
-    ventou = {r["regiao"] for p in periodos for r in p["rajadas"]}
-    return {
-        "periodos": periodos, "texto": texto_sugerido(resultados, dia), "avisos": avisos,
-        "vento": f"Houve também registro de vento forte {onde(ventou)}." if ventou else "",
-    }
+        medido = {r["regiao"]: r["classe"] for r in p["chuva"]}, {r["regiao"]: r["classe"] for r in p["rajadas"]}
+        p["frase"] = frase((chave,), *medido, dia)
+        resultados.append((chave, *medido))
+    return {"periodos": periodos, "texto": texto_sugerido(resultados, dia), "avisos": avisos}

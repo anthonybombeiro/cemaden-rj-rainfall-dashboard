@@ -25,11 +25,11 @@ class ResumoObservadoView(APIView):
         return {
             "dia": dia.isoformat(), "pode_enviar": regras.pode_enviar(dia),
             "registro": r and {
-                "texto": r.texto, "hora": r.hora, "texto_enviado": r.texto_enviado, "enviado_em": _local(r.enviado_em), "enviado_por": r.enviado_por,
+                "texto": r.texto, "hora": r.hora, "texto_enviado": r.texto_enviado, "enviado_em": _local(r.enviado_em), "enviado_por": r.enviado_por, "importado": r.importado,
                 "atualizado_por": r.atualizado_por, "atualizado_em": _local(r.atualizado_em),
             },
             "no_checklist": item and {"em": _local(item.feito_em), "por": item.feito_por},
-            **({"sugestao": regras.sugerir(dia)} if com_sugestao else {}),
+            **({"sugestao": regras.sugerir(dia)} if com_sugestao and not (r and r.importado) else {}),
         }
 
     def get(self, request):
@@ -50,6 +50,8 @@ class ResumoObservadoView(APIView):
 
     @staticmethod
     def gravar(dia: dt.date, hora: str, texto: str, usuario: str) -> None:
+        if ResumoObservado.objects.filter(data=regras.turno(dia), importado=True).exists():
+            raise ValueError("Este resumo veio do Telegram e fica como saiu: não pode ser alterado no painel.")
         ResumoObservado.objects.update_or_create(data=regras.turno(dia), defaults={"hora": hora, "texto": texto, "atualizado_por": usuario})
 
 
@@ -76,7 +78,10 @@ class ResumoObservadoEnvioView(ResumoObservadoView):
         alvos = difusao.destinos(regras.TIPO, difusao.DIVULGACAO, ler_ids(dados.get("destinos")))
         if not alvos:
             return Response({"detail": "Escolha pelo menos um grupo."}, status=400)
-        self.gravar(dia, hora, texto, usuario)  # antes do envio: se o Telegram falhar, o texto não se perde
+        try:
+            self.gravar(dia, hora, texto, usuario)  # antes do envio: se o Telegram falhar, o texto não se perde
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=400)
         mensagem = regras.mensagem(dia, hora, texto)
         with transaction.atomic():  # a linha travada impede mandar duas vezes com dois cliques
             r = ResumoObservado.objects.select_for_update().get(data=regras.turno(dia))

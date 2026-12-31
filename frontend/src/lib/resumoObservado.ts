@@ -8,12 +8,12 @@ export type ChuvaDoPeriodo = {
 };
 export type PeriodoResumo = {
   chave: "noite" | "madrugada" | "manha"; nome: string; inicio: string; fim: string; estacoes: number; frase: string;
-  chuva: ChuvaDoPeriodo[]; rajadas: { regiao: string; kmh: number; estacao: string; municipio: string }[];
+  chuva: ChuvaDoPeriodo[]; rajadas: { regiao: string; kmh: number; classe: string; estacao: string; municipio: string }[];
 };
-export type SugestaoResumo = { periodos: PeriodoResumo[]; texto: string; vento: string; avisos: string[] };
+export type SugestaoResumo = { periodos: PeriodoResumo[]; texto: string; avisos: string[] };
 export type RespostaResumo = {
   dia: string; pode_enviar: boolean;
-  registro: { texto: string; hora: string; texto_enviado: string; enviado_em: string | null; enviado_por: string; atualizado_por: string; atualizado_em: string } | null;
+  registro: { texto: string; hora: string; texto_enviado: string; enviado_em: string | null; enviado_por: string; importado: boolean; atualizado_por: string; atualizado_em: string } | null;
   no_checklist: { em: string; por: string } | null; sugestao?: SugestaoResumo;
 };
 type Corpo = { dia: string; hora: string; texto: string };

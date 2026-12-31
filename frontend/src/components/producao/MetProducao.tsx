@@ -39,7 +39,7 @@ const SUBS: { key: SubMet; rotulo: string }[] = [
   { key: "briefing", rotulo: "Briefing" },
   { key: "tendencia", rotulo: "Tendência" },
   { key: "acumulados", rotulo: "Acumulados" },
-  { key: "resumo", rotulo: "Resumo 06h30" },
+  { key: "resumo", rotulo: "Condições observadas" },
   { key: "aviso", rotulo: "Aviso" },
   { key: "livro", rotulo: "Livro de ocorrências" },
   ...(EXPERIMENTAL ? [{ key: "suporte" as SubMet, rotulo: "Suporte" }] : []),

@@ -85,7 +85,8 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
       setOcupado(false);
     }
   };
-  const mensagem = `${cabecalhoResumo(dia, hora)}\n\n${texto.trim()}`;
+  const reg = r?.registro;
+  const mensagem = reg?.importado ? reg.texto_enviado : `${cabecalhoResumo(dia, hora)}\n\n${texto.trim()}`;
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(mensagem);
@@ -95,9 +96,14 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
       /* sem permissão para a área de transferência */
     }
   };
-  const reg = r?.registro;
   const vazio = !texto.trim();
   const semGrupo = telegram && !telegram.divulgacao.length;
+
+  const botaoCopiar = (
+    <button type="button" disabled={vazio} onClick={copiar} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50">
+      {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
+    </button>
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-3">
@@ -111,10 +117,11 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
             <div>
               <h2 className="text-sm font-bold">Resumo das condições observadas · {dataLonga(dia)}</h2>
               <p className="text-xs text-gray-600">
-                {reg?.enviado_em ? <b className="text-emerald-700">Enviado às {hhmm(reg.enviado_em)} por {reg.enviado_por}.</b>
+                {reg?.importado ? <b className="text-gray-700">Importado do Telegram: saiu às {hhmm(reg.enviado_em)}. Só para consulta.</b>
+                  : reg?.enviado_em ? <b className="text-emerald-700">Enviado às {hhmm(reg.enviado_em)} por {reg.enviado_por}.</b>
                   : r.no_checklist ? <b className="text-emerald-700">Marcado no checklist às {hhmm(r.no_checklist.em)} por {r.no_checklist.por}.</b>
                     : <b className="text-amber-700">Ainda não enviado.</b>}
-                {(reg?.enviado_em || r.no_checklist) && " Já está no checklist e no livro de ocorrências."}
+                {!reg?.importado && (reg?.enviado_em || r.no_checklist) && " Já está no checklist e no livro de ocorrências."}
                 {reg && !reg.enviado_em && ` Salvo por ${reg.atualizado_por} às ${hhmm(reg.atualizado_em)}.`}
                 {sujo && <b className="ml-1 text-amber-700">Alterações não salvas.</b>}
               </p>
@@ -125,6 +132,12 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
                 onTexto={(t) => { setTexto(t); setSujo(true); }} onAtualizar={atualizarSugestao}
               />
             )}
+            {reg?.importado ? (
+              <article className="space-y-3 rounded-lg border border-gray-200 bg-white p-3">
+                <p className="whitespace-pre-line text-sm leading-relaxed">{reg.texto_enviado.replace(/[*_]/g, "")}</p>
+                {botaoCopiar}
+              </article>
+            ) : (
             <div className="space-y-2 rounded-lg border border-gray-200 bg-white p-3">
               <p className="whitespace-pre-line text-sm leading-snug text-gray-700">{cabecalhoResumo(dia, hora)}</p>
               <fieldset disabled={!edita} className="space-y-2">
@@ -137,9 +150,7 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
                 />
               </fieldset>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" disabled={vazio} onClick={copiar} className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50">
-                  {copiado ? <Check size={13} /> : <Clipboard size={13} />} {copiado ? "Copiado" : "Copiar texto"}
-                </button>
+                {botaoCopiar}
                 {edita && <button type="button" disabled={ocupado || vazio || !sujo} onClick={salvar} className="rounded border border-blue-600 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50">Salvar sem enviar</button>}
                 {edita && r.pode_enviar && (
                   <EnvioTelegram
@@ -157,6 +168,7 @@ export default function Resumo0630({ origem }: { origem?: OrigemChecklist }) {
               {edita && !r.pode_enviar && <p className="text-xs text-gray-600">O envio ao Telegram fica disponível só para o resumo de hoje, a partir das 04h.</p>}
               {edita && r.pode_enviar && semGrupo && <p className="text-xs text-amber-800">Nenhum grupo foi escolhido para o resumo. O administrador escolhe em Produção → Telegram → Destinos.</p>}
             </div>
+            )}
           </>
         )}
       </div>

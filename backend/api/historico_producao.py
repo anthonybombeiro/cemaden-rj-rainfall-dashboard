@@ -1,7 +1,7 @@
 """`GET /api/producao/historico/?tipo=&mes=AAAA-MM&busca=`: a mesma lista para todas as abas de Produção → Meteorologia e para o Telegram.
 
-Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings e nas
-tendências, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
+Sem busca, devolve o mês pedido (padrão: o atual). Com busca (número ou palavras), procura nos últimos 12 meses, ou em tudo nos briefings, nas
+tendências e nas condições observadas, que têm os antigos trazidos do Telegram, sem diferenciar acento nem maiúsculas; `ano` (opcional)
 limita a busca a um ano. A comparação é feita aqui, e não no banco, porque parte do texto está em JSON e o MySQL o compara letra a letra. Só leitura."""
 
 from __future__ import annotations
@@ -126,7 +126,7 @@ def _resumos(ini, fim) -> list[dict]:
     for r in ResumoObservado.objects.filter(data__gte=ini - um, data__lt=fim - um):
         tem.add(r.data)
         out.append(_item(
-            str(r.data), r.data + um, "Resumo das condições observadas", *(("Enviado", "ok") if r.enviado_em else ("Salvo, sem envio", "pendente")),
+            str(r.data), r.data + um, "Resumo das condições observadas", *(("Importado do Telegram", "neutro") if r.importado else ("Enviado", "ok") if r.enviado_em else ("Salvo, sem envio", "pendente")),
             r.enviado_por or r.atualizado_por, r.enviado_em or r.atualizado_em, r.texto, {"data": (r.data + um).isoformat()}, [r.texto_enviado],
         ))
     for m in ItemPlantao.objects.filter(data__gte=ini - um, data__lt=fim - um, codigo="resumo_plantao"):
@@ -212,7 +212,7 @@ TIPOS = {
 }
 
 
-ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia}  # têm registros de anos anteriores: a busca vai até o começo
+ANTIGOS = {"briefing": Briefing, "tendencia": Tendencia, "resumo": ResumoObservado}  # têm registros de anos anteriores: a busca vai até o começo
 
 
 def _mes_seguinte(d: dt.date) -> dt.date:

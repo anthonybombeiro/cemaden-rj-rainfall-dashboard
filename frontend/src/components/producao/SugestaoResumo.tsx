@@ -68,19 +68,20 @@ export default function SugestaoResumo({ sugestao: s, texto, aberto: inicial, at
                   </ul>
                 )}
                 {!!p.rajadas.length && (
-                  <p>Vento forte: {p.rajadas.map((v) => `${nomeRegiao(v.regiao)}, ${v.kmh} km/h em ${v.estacao} (${v.municipio})`).join("; ")}.</p>
+                  <ul className="space-y-1">
+                    {p.rajadas.map((v) => (
+                      <li key={v.regiao}>
+                        <span className="rounded bg-violet-100 px-1.5 py-0.5 text-violet-950">{nomeRegiao(v.regiao)}: <b>Vento {v.classe}</b></span>
+                        <span className="block text-[11px] text-sky-800">rajada de {v.kmh} km/h em {v.estacao} ({v.municipio})</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 {!!p.estacoes && <p className="text-[11px] text-sky-800">{p.estacoes} estações com leitura.</p>}
               </div>
             ))}
           </div>
-          {s.vento && (
-            <div className="flex items-start justify-between gap-2 border-t border-sky-200 pt-2">
-              <p><b>Vento, à parte:</b> {s.vento} <span className="block text-[11px] text-sky-800">Rajada de 52 km/h ou mais. Os resumos dos últimos anos não citam vento; inclua se achar importante.</span></p>
-              {usar(s.vento, "vento")}
-            </div>
-          )}
-          <p className="text-[11px] text-sky-800">O painel não mede granizo, raios nem nevoeiro.</p>
+          <p className="text-[11px] text-sky-800">Vento: só rajada de 52 km/h ou mais. O painel não mede granizo, raios nem nevoeiro.</p>
         </>
       )}
     </section>

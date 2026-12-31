@@ -57,6 +57,13 @@ class Migration(migrations.Migration):
                         help_text="A mensagem como saiu no Telegram, com título, data e hora.",
                     ),
                 ),
+                (
+                    "importado",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Veio das mensagens antigas do Telegram: somente leitura no painel.",
+                    ),
+                ),
                 ("atualizado_por", models.CharField(blank=True, max_length=150)),
                 ("atualizado_em", models.DateTimeField(auto_now=True)),
             ],

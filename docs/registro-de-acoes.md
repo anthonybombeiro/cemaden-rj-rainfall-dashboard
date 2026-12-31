@@ -1656,7 +1656,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 ## 30/12/2026 — Resumo das condições observadas, das 06h30 (não publicado)
 
 - **Pedido do usuário (30/12, 21h02):** o painel sugere, em um quadro azul separado, o que aconteceu na noite, na madrugada e na manhã cedo; o técnico passa para o formulário e envia só o texto ao grupo 00, sem revisão. O envio marca o checklist e lança no livro.
-- **O quê:** aba "Resumo 06h30", com formulário em branco, sugestão por período, envio só de texto e Histórico. Frases tiradas de 2.011 mensagens antigas, lidas no computador do usuário; as exportações não saíram dele.
+- **O quê:** aba "Condições observadas", com formulário em branco, sugestão por período, envio só de texto e Histórico. Frases tiradas de 2.011 mensagens antigas, lidas no computador do usuário; as exportações não saíram dele.
 - **Onde:** `core/resumo_observado.py`, `api/resumo_observado_views.py`, `core/difusao.py`, migração 0067; no site, `Resumo0630.tsx`, `SugestaoResumo.tsx` e `lib/resumoObservado.ts`. Feito sobre o PR 46: publicar depois dele.
 - **Verificado:** 495 testes do servidor, tipos e build do site; no navegador, com dados fictícios e Telegram simulado: abrir, passar a sugestão, enviar e ver o resultado, no computador e no celular.
 - **Pendências:** conferência do usuário, autorização para publicar, primeiro envio real; importar as mensagens antigas.
+- **Ajustes do usuário (22h04):** aba passa a se chamar "Condições observadas"; o vento forte entra no texto sugerido; o Histórico recebe as mensagens antigas (`core/importacao_resumos.py`).
