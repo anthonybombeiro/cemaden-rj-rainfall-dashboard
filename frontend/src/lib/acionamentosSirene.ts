@@ -28,11 +28,14 @@ export const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", {
 export type Modelo = TipoAcao | "fim_teste" | "teste_completo";
 const CABECALHO = "SEDEC-RJ\nCEMADEN-RJ";
 
+/** Toques do mesmo município separados por 10 minutos ou mais: a mensagem leva a primeira e a última hora. */
+const espalhado = (o: Ocorrencia) => Date.parse(o.fim) - Date.parse(o.inicio) >= 10 * 60_000;
+
 /** Uma linha por município; `nomes` põe as sirenes embaixo. A hora vai na linha quando não está no título. */
-function quadro(itens: Ocorrencia[], quando: (o: Ocorrencia) => string, { comHora, estacao, nomes }: { comHora: boolean; estacao?: boolean; nomes?: boolean }) {
+function quadro(itens: Ocorrencia[], quando: (o: Ocorrencia) => string, { comHora, estacao, nomes, faixa }: { comHora: boolean; estacao?: boolean; nomes?: boolean; faixa?: boolean }) {
   const dias = new Set(itens.map((o) => dia(quando(o))));
   return itens.flatMap((o) => {
-    const h = `${dias.size > 1 ? `${dia(quando(o)).slice(0, 5)}, ` : ""}${hora(quando(o))}`;
+    const h = `${dias.size > 1 ? `${dia(quando(o)).slice(0, 5)}, ` : ""}${hora(quando(o))}${faixa && espalhado(o) ? ` a ${hora(o.fim)}` : ""}`;
     const n = estacao ? plural(o.quantidade, "estação", "estações") : quantas(o.quantidade);
     return [`${o.municipio}: ${n}${comHora ? ` (${h})` : ""}`, ...(nomes ? o.sirenes.map((s) => `- ${s}`) : [])];
   });
@@ -53,14 +56,14 @@ export function textoSirenes(modelo: Modelo, itens: Ocorrencia[]): string {
     const final = [`TESTE DE MANUTENÇÃO - FIM DO TESTE${modelo === "fim_teste" ? ` (${datas(fim)})` : ""}`, municipios, ...quadro(lista, fim, { comHora: true, estacao: true })];
     return montar(...(modelo === "teste" ? [comeco] : modelo === "fim_teste" ? [final] : [comeco, final]), ["Fonte: CEMADEN-RJ"]);
   }
-  const mesma = new Set(lista.map((o) => `${dia(o.inicio)} ${hora(o.inicio)}`)).size === 1;
+  const mesma = !lista.some(espalhado) && new Set(lista.map((o) => `${dia(o.inicio)} ${hora(o.inicio)}`)).size === 1;
   const quando = `${datas(inicio)}${mesma ? ` - ${hora(lista[0].inicio)}` : ""}`;
   if (modelo === "aviso" || modelo === "simulado") {
     const simulado = modelo === "simulado";
-    return montar([`TOQUE DE AVISO DE ${simulado ? "SIMULADO" : "CHUVA"} (${quando})`], [municipios, ...quadro(lista, inicio, { comHora: !mesma, estacao: simulado, nomes: simulado })], ["Fonte: CEMADEN-RJ"]);
+    return montar([`TOQUE DE AVISO DE ${simulado ? "SIMULADO" : "CHUVA"} (${quando})`], [municipios, ...quadro(lista, inicio, { comHora: !mesma, estacao: simulado, nomes: simulado, faixa: true })], ["Fonte: CEMADEN-RJ"]);
   }
   const uma = lista.reduce((n, o) => n + o.quantidade, 0) === 1;
   const titulo = modelo === "retorno" ? "SIRENES - RETORNO À NORMALIDADE" : `${uma ? "SIRENE" : "SIRENES"} ${modelo === "mobilizacao" ? "MOBILIZADA" : "DESLIGADA"}${uma ? "" : "S"}`;
   const retorno = modelo === "retorno";
-  return montar([titulo, quando], [municipios, ...quadro(lista, inicio, { comHora: !mesma, estacao: retorno, nomes: retorno })], ["Fonte: CEMADEN-RJ - SEDEC"]);
+  return montar([titulo, quando], [municipios, ...quadro(lista, inicio, { comHora: !mesma, estacao: retorno, nomes: retorno, faixa: true })], ["Fonte: CEMADEN-RJ - SEDEC"]);
 }

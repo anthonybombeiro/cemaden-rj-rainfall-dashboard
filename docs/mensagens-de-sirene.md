@@ -22,7 +22,7 @@ Seguem as mensagens que a equipe já manda no grupo de operações, sem os aster
 | Aviso de simulado | TOQUE DE AVISO DE SIMULADO | com o nome das sirenes |
 | Teste de manutenção | TESTE DE MANUTENÇÃO | três opções: início, fim, ou início e fim na mesma mensagem |
 
-Com horas iguais, a hora vai no título; com horas diferentes, em cada município.
+Com horas iguais, a hora vai no título; com horas diferentes, em cada município. Se as sirenes de um município tocaram com 10 minutos ou mais entre a primeira e a última, sai a faixa: "(17h42 a 18h02)".
 
 ## De onde vêm os dados
 
