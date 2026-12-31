@@ -95,7 +95,7 @@ class PermissoesTest(APITestCase):
         self.assertEqual({"geologia", "aviso_geologico"} - set(t["geologo"]), set())
         self.assertEqual({"hidrologia", "aviso_hidrologico"} - set(t["hidrologo"]), set())
         self.assertEqual({"meteorologia", "aviso_meteorologico", "aviso_incendio"} - set(t["meteorologista"]), set())
-        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao"})
+        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao", "alertas_aprovar"})
         for tipo in ("geologo", "hidrologo", "meteorologista", "tecnico", "operador"):
             self.assertIn("estacoes", t[tipo])
         self.assertEqual([k for k, v in t.items() if "administracao" in v], ["administrador"])

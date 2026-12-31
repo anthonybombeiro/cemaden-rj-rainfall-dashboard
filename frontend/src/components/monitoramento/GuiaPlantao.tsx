@@ -386,21 +386,21 @@ type Msg = { nm: number | null; canal: string; lim: number | null; t: string };
 const MSG: Record<string, Msg[]> = {
   geo: [
     { nm: 3, canal: "SMS", lim: 146, t: "Defesa Civil RJ: ALERTA ALTO de deslizamentos em [MUNICÍPIO]. Moradores de encostas: fiquem atentos e prontos para sair. Emergência: 199." },
-    { nm: 4, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA SEVERO de deslizamentos em [LOCALIDADES], [MUNICÍPIO]. Saia das áreas de encosta e vá para o ponto de apoio. Emergência: 199 ou 193." },
+    { nm: 4, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA SEVERO de deslizamentos em [LOCALIDADES], [MUNICÍPIO]. Saia das áreas de encosta e vá para o ponto de apoio. Emergência: 199 ou 193." },
     { nm: 4, canal: "TV", lim: 62, t: "ALERTA SEVERO: deslizamentos em [MUNICÍPIO]. Saia da encosta." },
-    { nm: 5, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA EXTREMO de deslizamentos em [LOCALIDADE], [MUNICÍPIO]. Evacue imediatamente e vá para o ponto de apoio. Emergência: 199 ou 193." },
+    { nm: 5, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA EXTREMO de deslizamentos em [LOCALIDADE], [MUNICÍPIO]. Evacue imediatamente e vá para o ponto de apoio. Emergência: 199 ou 193." },
   ],
   hid: [
     { nm: 3, canal: "SMS", lim: 146, t: "Defesa Civil RJ: ALERTA ALTO de alagamentos e inundações em [MUNICÍPIO]. Evite rios e córregos e acompanhe a Defesa Civil. Emergência: 199." },
-    { nm: 4, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA SEVERO de inundação em [BAIRROS], [MUNICÍPIO], nas próximas 2 horas. Saia das margens dos rios e vá para local alto e seguro. Emergência: 199 ou 193." },
+    { nm: 4, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA SEVERO de inundação em [BAIRROS], [MUNICÍPIO], nas próximas 2 horas. Saia das margens dos rios e vá para local alto e seguro. Emergência: 199 ou 193." },
     { nm: 4, canal: "TV", lim: 62, t: "ALERTA SEVERO: inundação em [MUNICÍPIO]. Vá para local alto." },
-    { nm: 5, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA EXTREMO. Inundação em curso em [LOCAL], [MUNICÍPIO]. Saia agora para local alto e seguro. Não atravesse áreas alagadas. Emergência: 193." },
+    { nm: 5, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA EXTREMO. Inundação em curso em [LOCAL], [MUNICÍPIO]. Saia agora para local alto e seguro. Não atravesse áreas alagadas. Emergência: 193." },
   ],
   met: [
     { nm: 2, canal: "SMS", lim: 146, t: "Defesa Civil RJ: chuva forte nas próximas horas em [MUNICÍPIO]. Evite áreas de risco e alagadas. Emergência: 199." },
     { nm: 3, canal: "SMS", lim: 146, t: "Defesa Civil RJ: ALERTA ALTO de chuva forte a muito forte em [MUNICÍPIO] a partir das [HH]h. Prepare-se e evite encostas e rios. Emergência: 199." },
-    { nm: 4, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA SEVERO de ventania forte em [MUNICÍPIO] na próxima hora. Abrigue-se em local seguro, longe de árvores e da fiação. Emergência: 199 ou 193." },
-    { nm: 5, canal: "DCA", lim: null, t: "Defesa Civil RJ: ALERTA EXTREMO. Temporal com ventos destrutivos agora em [LOCAL]. Abrigue-se já em cômodo interno, longe de janelas. Emergência: 193." },
+    { nm: 4, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA SEVERO de ventania forte em [MUNICÍPIO] na próxima hora. Abrigue-se em local seguro, longe de árvores e da fiação. Emergência: 199 ou 193." },
+    { nm: 5, canal: "DCA", lim: 146, t: "Defesa Civil RJ: ALERTA EXTREMO. Temporal com ventos destrutivos agora em [LOCAL]. Abrigue-se já em cômodo interno, longe de janelas. Emergência: 193." },
   ],
   fim: [
     { nm: null, canal: "Atualização CAP", lim: 146, t: "Defesa Civil RJ: encerrado o alerta de [RISCO] em [MUNICÍPIO]. Siga as orientações da Defesa Civil municipal." },
@@ -432,7 +432,7 @@ function CartaoMensagem({ m }: { m: Msg }) {
       <textarea value={texto} onChange={(ev) => setTexto(ev.target.value)} rows={4} aria-label={`Mensagem ${m.canal}`} className="block w-full resize-y border-0 p-2.5 text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-500" />
       <div className="flex items-center justify-between border-t border-gray-100 px-3 py-1.5 text-[11px]">
         <span className={estourou ? "font-semibold text-red-600" : "text-gray-500"}>
-          {m.lim !== null ? (estourou ? `${n} / ${m.lim} caracteres — reduza` : `${n} / ${m.lim} caracteres`) : `${n} caracteres · limite do DCA a confirmar`}
+          {m.lim !== null ? (estourou ? `${n} / ${m.lim} caracteres — reduza` : `${n} / ${m.lim} caracteres`) : `${n} caracteres`}
         </span>
         <button type="button" onClick={copiar} className="inline-flex items-center gap-1 rounded border border-gray-300 px-2 py-1 font-medium text-gray-700 hover:bg-gray-50">
           {copiado ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />} {copiado ? "Copiado" : "Copiar"}
