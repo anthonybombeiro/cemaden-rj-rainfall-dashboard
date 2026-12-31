@@ -74,7 +74,7 @@ Migrações do livro em duas seções (PR 13, aplicadas em produção em 28/12/2
 * `0054_item_plantao_numero` e `0055_item_plantao_instagram`: `numero` e `instagram_hora` em `ItemPlantao`.
 * `0056_pendencia_tecnica`: tabela `PendenciaTecnica`.
 
-Migração `core/0068_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Ainda não aplicada em produção.
+Migração `core/0068_boletim_extraordinario`: tabela `BoletimExtraordinario` (`docs/boletim-extraordinario.md`). Aplicada em produção em 31/12/2026.
 
 ## Testes
 

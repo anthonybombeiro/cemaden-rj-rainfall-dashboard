@@ -1,6 +1,6 @@
 # Boletim extraordinário
 
-Situação: em teste, não publicado. Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0068_boletim_extraordinario`.
+Situação: no ar desde 31/12/2026 (PR 47). Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0068_boletim_extraordinario`.
 
 ## Regras pedidas pelo usuário (30/12/2026)
 
@@ -56,7 +56,7 @@ As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa
 
 ## Migração renumerada (31/12/2026)
 
-A migração nasceu como `0067_boletim_extraordinario` e virou `0068_boletim_extraordinario`, dependendo da `0067_resumo_observado`, publicada antes. Em produção nada muda: ela ainda não foi aplicada lá.
+A migração nasceu como `0067_boletim_extraordinario` e virou `0068_boletim_extraordinario`, dependendo da `0067_resumo_observado`, publicada antes. Em produção só existe a 0068, aplicada em 31/12/2026.
 
 No banco de **teste**, onde a antiga 0067 já foi aplicada, passar assim, com a API parada e uma cópia do banco feita. Nenhum boletim é apagado: só muda a lista de migrações aplicadas.
 
