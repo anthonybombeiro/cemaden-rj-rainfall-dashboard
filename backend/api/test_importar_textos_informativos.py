@@ -103,8 +103,9 @@ class SepararTextosTest(TestCase):
 
     def test_correcao_logo_depois_e_numero_reusado(self):
         q = hora(2, 1, 10)
-        itens, _ = self.rodar({1: q}, msg(1, hora(2, 1, 10, 2)), msg(1, hora(2, 1, 10, 9), corpo=" Corrigido."), msg(1, hora(2, 1, 20)))
+        itens, duvidas = self.rodar({1: q}, msg(1, hora(2, 1, 10, 2)), msg(1, hora(2, 1, 10, 9), corpo=" Corrigido."), msg(1, hora(2, 1, 20)))
         self.assertTrue(itens[1]["texto"].endswith("Corrigido."))
+        self.assertEqual(duvidas, {1: "outra postagem com o mesmo número"})
         self.assertEqual((itens[1]["situacao"], itens[1]["postado"]), ("texto", hora(2, 1, 10, 9).isoformat()))
 
     def test_numero_trocado_achado_pela_hora(self):
@@ -121,7 +122,13 @@ class SepararTextosTest(TestCase):
         certas = [msg(n, q) for n, q in alvo.items()]
         itens, duvidas = self.rodar(alvo, *certas, msg(9, hora(1, 10, 17)), msg(9, hora(2, 18, 7)), msg(14, hora(1, 5, 7)), msg(20, hora(3, 1, 12), hora(4, 1, 12)), msg(81, hora(12, 9, 9)), msg(15, hora(1, 20, 8)), fila=(14, 15))
         self.assertEqual((itens[9]["situacao"], itens[9]["quando"], itens[15]["situacao"]), ("incluido", hora(1, 10, 17).isoformat(), "sem_data"))
-        self.assertEqual(set(duvidas), {14, 20, 81})
+        self.assertEqual(set(duvidas), {9, 14, 20, 81})  # o 9 de fevereiro fica anotado
+
+    def test_serie_de_petropolis_nao_entra(self):
+        m = msg(2, hora(2, 18, 20))
+        m["text"] = "INFORMATIVO METEOROLÓGICO PARA PETRÓPOLIS N02/2022\n" + m["text"][1]
+        itens, duvidas = self.rodar({1: hora(2, 1, 10)}, msg(1, hora(2, 1, 10)), m, fila=(2,))
+        self.assertEqual((list(itens), duvidas), ([1], {2: "sem mensagem correspondente no grupo"}))
 
     def test_texto_com_telefone_fica_de_fora(self):
         itens, duvidas = self.rodar({1: hora(2, 1, 10)}, msg(1, hora(2, 1, 10), corpo=" Ligue (21) 90000-0000."))

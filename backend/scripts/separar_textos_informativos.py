@@ -6,7 +6,7 @@ Só biblioteca padrão: não abre banco nem rede e não altera o que lê. Na PAS
 - `informativos_textos.json`: só os informativos sem dúvida, sem remetente nem conversa (vai para `importar_textos_informativos`);
 - `duvidas.csv`: ano, número, datas e motivo do que ficou de fora, para a equipe conferir.
 Na tela saem só contagens. Regras (simulação de 31/12/2026): vale a postagem mais próxima da hora da planilha, e o reenvio em até 20 minutos conta
-como correção; texto que saiu com outro número é achado pela hora; o que não está na planilha só entra se couber na sequência dos números."""
+como correção; as outras postagens com número repetido vão para as dúvidas; texto que saiu com outro número é achado pela hora; o que não está na planilha só entra se couber na sequência dos números."""
 
 import argparse
 import csv
@@ -21,6 +21,7 @@ MIN = dt.timedelta(minutes=1)
 INVISIVEIS = re.compile("[\u200b\u200e\u200f\u2060\ufeff]")
 TITULO = re.compile(r"\bI?NFORMATIVO\s+METEOROL[ÓO]GICO\b(.{0,60})", re.I | re.S)
 NUMERO = re.compile(r"N\s*[°ºo.]*\s*:?\s*(\d{1,4})(?:\s*/\s*(\d{4}|\d{2})(?!\d))?", re.I)
+OUTRA_SERIE = re.compile(r"^\W*(?:PARA\b|ESPECIAL\b)|SIMULADO", re.I)  # "para Petrópolis", "para a Costa Verde", "Especial": numeração própria
 CORPO = re.compile(r"CEN[ÁA]RIO|PREVIS[ÃA]O|N[ÚU]CLEO|PANCADA|CHUVA", re.I)
 PESSOAL = re.compile(r"@\w{3,}|\(?\b\d{2}\)?\s?9\d{4}[-\s]?\d{4}\b")
 DATA = re.compile(r"Data\s*:?\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?", re.I)
@@ -56,7 +57,7 @@ def reconhecer(m):
         return None
     limpo = re.sub(r"[*_]", "", texto(m))
     t = TITULO.search(limpo[:300])
-    if not t:
+    if not t or OUTRA_SERIE.search(t[1]):
         return None
     n, quando = NUMERO.search(t[1]), postada(m)
     n = n if n and int(n[1]) else None
@@ -124,13 +125,15 @@ def classificar(planilha, grupos):
             for x in [x for x, (_e, v) in achados.items() if ids & {r["id"] for r in v}]:
                 del achados[x]  # a hora mostra que a mensagem é de outro número
 
-    itens, duvidas = [], []
+    itens, duvidas, vistas = [], [], {r["id"] for _e, v in [*achados.values(), *trocado.values()] for r in v}
 
     def anotar(k, r, motivo):
+        vistas.update({r["id"]} if r else ())
         duvidas.append({"ano": k[0], "numero": k[1], "planilha": f"{alvo[k]:%d/%m/%Y %H:%M}" if k in alvo else "", "postado": f"{r['quando']:%d/%m/%Y %H:%M}" if r else "",
                         "escrito_no_texto": f"{r['escrito']:%d/%m/%Y %H:%M}" if r and r["escrito"] else "", "motivo": motivo})
 
     def incluir(k, r, situacao, quando):
+        vistas.add(r["id"])
         if PESSOAL.search(r["texto"]):
             return anotar(k, r, "tem telefone ou perfil no texto")
         itens.append({"ano": k[0], "numero": k[1], "situacao": situacao, "planilha": alvo[k].isoformat() if k in alvo else None, "quando": quando.isoformat(),
@@ -163,7 +166,8 @@ def classificar(planilha, grupos):
             if primeira and q >= primeira:
                 anotar(k, None, "sem mensagem correspondente no grupo")
             continue
-        r = _versao(rs, min(rs, key=perto_de(q)))[0]
+        r, v = _versao(rs, min(rs, key=perto_de(q)))
+        vistas |= {x["id"] for x in v}
         if not (coerente(r) and hora_confere(r, q) and na_sequencia(k, r)):
             anotar(k, r, "data ou hora diferente da planilha")
             continue
@@ -175,12 +179,13 @@ def classificar(planilha, grupos):
         if k in alvo or not rs:
             continue
         bons = [r for r in rs if na_sequencia(k, r)]
-        r = _versao(bons, bons[0])[0] if bons else rs[-1]
+        r, v = _versao(bons, bons[0]) if bons else (rs[-1], rs[-1:])
+        vistas |= {x["id"] for x in v}
         if r["quando"] > ultima:
             anotar(k, r, "posterior à planilha: já deve estar no painel")
         elif not bons:
             anotar(k, r, "fora da sequência dos números")
-        elif len({x["id"] for x in bons} - {x["id"] for x in _versao(bons, bons[0])[1]}):
+        elif len(bons) > len(v):
             anotar(k, r, "número usado mais de uma vez na mesma faixa de datas")
         elif not coerente(r) or r["quando"].year != k[0]:
             anotar(k, r, "data ou hora do texto não confere com a postagem")
@@ -188,6 +193,11 @@ def classificar(planilha, grupos):
             anotar(k, r, "pode ser um informativo da planilha com outro número")
         else:
             incluir(k, r, "sem_data" if k in fila else "incluido", r["escrito"])
+    for r in todas:
+        if r["id"] not in vistas:
+            anotar((r["ano"], r["numero"] or 0), r, "outra postagem com o mesmo número" if r["numero"] else "sem número")
+    for k in sorted(fila - set(por)):
+        anotar(k, None, "sem mensagem correspondente no grupo")
     ordem = lambda x: (x["ano"], x["numero"])  # noqa: E731
     return sorted(itens, key=ordem), sorted(duvidas, key=ordem)
 
