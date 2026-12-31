@@ -37,7 +37,7 @@ Seção sem conteúdo não sai no texto. Riscos, sirenes e alertas têm "Corrigi
 
 ## Boletins antigos
 
-`python manage.py importar_boletins arquivo.json` simula; com `--gravar`, grava. Pode repetir sem duplicar. Os arquivos ficam só no computador do usuário.
+`python manage.py importar_boletins arquivo.json` simula; com `--gravar`, grava. Pode repetir sem duplicar. No servidor: enviar o arquivo como `core/data/telegram_boletins.json`, chamar `POST /api/admin/importar-boletins/` (administrador; `{"dry_run": true}` simula) e apagar o arquivo. Os arquivos ficam só no computador do usuário.
 
 ## Onde trocar quando os registros próprios existirem
 
