@@ -6,7 +6,7 @@ SeaSpot que faltava (docs/seaspot-levantamento.md, seção 5, item 3).
 ## Como funciona
 
 1. **O que dispara:** de hora em hora, o robô consulta a previsão de onda e de vento das próximas 24 h (Open-Meteo, o mesmo do mapa das praias)
-   em 90 pontos de praia de 22 municípios do litoral. Cada município fica com o pior caso dos seus pontos e ganha um nível, com os
+   em 90 pontos de praia de 22 municípios do litoral (18 podem gerar alerta; veja "Ficam de fora"). Cada município fica com o pior caso dos seus pontos e ganha um nível, com os
    **mesmos limiares do mapa das praias** (`riscoPraia`, em `frontend/src/lib/condicoesPraia.ts`):
    - **Ressaca / risco alto:** onda ≥ 2,5 m;
    - **Atenção (mar agitado):** onda de 1,5 a 2,5 m, ou vento ≥ 37 km/h (20 nós);
@@ -68,3 +68,4 @@ foi feito), e cada município avisado em `AlertaRessaca`.
 - Para quem: grupos gerais, ou um grupo por Defesa Civil municipal com só o seu município.
 - Revisão: sempre por um técnico antes de divulgar, ou automático para o nível Alto.
 - Costa Verde: manter, ou subir o limiar dentro das baías.
+- Vento: manter o vento sozinho (37 km/h) como motivo de alerta, ou exigir também onda. Na simulação de 31/12, Itaguaí entrou só pelo vento, com onda de 1,1 m.
