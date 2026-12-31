@@ -50,7 +50,7 @@ O HTML dos sites tem proteção F5 (`/TSbd/`) e reCAPTCHA, mas as APIs respondem
 | Carta sinótica | WMS IDEM-DHN (mapa, animação, comparação) | Análise sinótica: carta + **texto do meteorologista** | Mesma sub-aba "Cartas": alternar **Marinha / INMET** e mostrar o texto da análise |
 | Modelo atmosférico | ICON-LAM 6,5 km (vento, temp, UR, visib., nuvens, pressão/prec., jato…) | COSMO 7 km e 2,8 km (VIME) — mesmos temas + **índices de instabilidade** | Mesma sub-aba "Modelos": seletor **Fonte/Modelo** + produto + área + animação |
 | Meteogramas | ICON-LAM, 10 pontos do RJ, 5 dias | COSMO 2,8 km, 30 cidades do RJ **ou qualquer coordenada**, 48 h | Mesma sub-aba "Meteogramas": cidade/ponto e **dois modelos lado a lado** |
-| Avisos | Avisos de mau tempo no mar (polígonos) | Avisos meteorológicos (polígonos, municípios, severidade) | Mesma sub-aba "Avisos": mapa único com as duas fontes |
+| Avisos | Avisos de mau tempo no mar (polígonos) | Avisos meteorológicos (polígonos, municípios, severidade) | Mesma sub-aba, desde 30/12/2026 em Alertas → Avisos e alertas de outros órgãos: mapa único |
 
 ## 7. O que só o INMET tem (aproveitar)
 **Sondagem do Galeão (Skew-T)**, índices de instabilidade (K, CAPE, Showalter, Totals) em mapas do COSMO, meteograma por coordenada, avisos oficiais por município, previsão oficial por município, análise sinótica em texto, anomalias e mapas de precipitação.
