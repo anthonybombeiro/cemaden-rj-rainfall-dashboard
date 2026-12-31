@@ -274,6 +274,10 @@ TELEGRAM_ROBO_CHAT_ID = os.environ.get("TELEGRAM_ROBO_CHAT_ID", "")
 # para esta pasta do próprio servidor; api/radar_petropolis_views.py lista e serve os quadros. Para testar fora do servidor, aponte a variável de ambiente.
 RADAR_PETROPOLIS_DIR = os.environ.get("RADAR_PETROPOLIS_DIR", "/home2/prese257/preserve.rio.br/radar_petropolis/Mapa_Morin/max_png")
 
+# Alertas do Cemaden Nacional (ingestion/connectors/cemaden_nacional_alertas.py). Desligado por padrão: o site da fonte pede que robôs não o leiam;
+# ligar em produção depende de decisão do usuário (docs/avisos-outros-orgaos.md).
+CEMADEN_NACIONAL_ALERTAS_LIGADO = os.environ.get("CEMADEN_NACIONAL_ALERTAS_LIGADO", "0") == "1"
+
 # Pasta pública do site onde ingestion/seirhi.py grava a balneabilidade e as águas interiores do INEA para o painel.
 # Onde ela não existe (desenvolvimento), a coleta fica desligada.
 SEIRHI_DIR = os.environ.get("SEIRHI_DIR", "/home2/prese257/cemadenrj.preserve.rio.br")

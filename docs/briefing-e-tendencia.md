@@ -67,7 +67,7 @@ Reúne o que vale nas 12 h seguintes, nesta ordem. Seção sem texto não entra.
 
 Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte ao turno; aceita de 1 a 5, sempre seguidos. Os dias com previsão cadastrada vêm preenchidos; o resumo é digitado. Dia sem texto não entra na mensagem, e a tela avisa.
 
-## Registros antigos, trazidos do Telegram (código no ar desde 30/12/2026; registros ainda não carregados em produção)
+## Registros antigos, trazidos do Telegram (no painel oficial desde 31/12/2026)
 
 * **Origem:** exportação do grupo de operações pelo Telegram Desktop (JSON), feita pelo usuário. O robô não lê mensagens antigas.
 * **Privacidade:** a exportação tem conversas da equipe e **não sai do computador de quem exportou**. O comando separa só os briefings e as tendências, sem remetente, e só esse arquivo limpo vai ao servidor (`core/data/telegram_produtos.json`, fora do repositório, apagado depois).
@@ -100,5 +100,5 @@ Segunda e quinta; pode ser feita em outro dia. Quatro dias a partir do seguinte 
 
 ## Em aberto
 
-* Carregar os 1.650 registros antigos em produção: falta o sim do usuário, depois do retorno sobre os repetidos.
+* Guardar as artes das tendências junto do texto (111 números, de 12/2025 a 12/2026): oferecido ao usuário, sem resposta.
 * Confirmar com o usuário se o número automático vale também para a tendência.

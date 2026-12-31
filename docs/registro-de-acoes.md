@@ -1612,7 +1612,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
 
-## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros ainda não carregados)
+## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros carregados em 31/12 às 6h03)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
 - **O quê:** comando que lê a exportação do Telegram Desktop, separa os dois produtos e grava o texto como saiu, somente leitura. Histórico com escolha do ano e busca desde o começo.
@@ -1623,7 +1623,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular.
 - **Decisões nossas:** guardar o texto inteiro, sem refazer os campos nem os mapas; não mexer no checklist nem no livro.
 - **Avaliação dos repetidos (30/12, à noite):** 8 números aparecem em dois registros, todos com textos diferentes; ficam os dois. Em 11 correções da equipe, ficou a última versão. As artes do grupo 10 cobrem 111 tendências, todas com texto; o nº 85/2025 foi transcrito da arte. As fotos do grupo 00 não vieram na exportação.
-- **Pendências:** sim do usuário para carregar os registros em produção, com simulação antes: há turnos que já têm registro ou marca no checklist.
+- **Pendências na época:** sim do usuário para carregar; feito, como está no fim deste arquivo.
 
 ## 30/12/2026 — Memória dos alertas por SMS e Cell Broadcast, dos grupos do Telegram
 
@@ -1672,6 +1672,30 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais aos enviados; páginas abrem; API do resumo recusa quem não tem login; histórico desde março de 2021; registro de erros sem novidade. Destinos do resumo: 00 CEMADEN-RJ Operações e PainelIntegradoCemadenRJ. Nada foi enviado ao Telegram.
 - **Pendência:** primeiro envio real pela equipe.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr48` (`api/urls.py` primeiro) e site em `backup-pr48-site` (páginas por último). A tabela nova pode ficar no banco; os antigos têm `importado=True`.
+
+## 31/12/2026 — Carga dos briefings e das tendências antigos em produção
+
+- **Pedido do usuário (31/12, 3h17):** "pode carregar os antigos sem apagar nada do que havia".
+- **O quê:** 1.278 briefings (03/2025 a 12/2026) e 369 tendências (02/2022 a 12/2026). Os briefings nº 725, 727 e 728 já estavam no painel e ficaram como a equipe fez.
+- **Como:** arquivo limpo enviado a `core/data/telegram_produtos.json`, simulação e carga por `/api/admin/importar-telegram/` com a sessão do usuário, e arquivo apagado às 6h03. Envio e carga entre 6h01 e 6h03.
+- **Conferido em produção:** 49 textos iguais aos originais; os 5 briefings feitos no painel e 7 dias de checklist sem mudança; segunda simulação sem nada novo; próximo briefing nº 731, próxima tendência nº 105.
+- **Cópia do banco:** não foi feita antes da carga. Ela só criou registros.
+- **Para desfazer:** apagar os registros de `Briefing` e `Tendencia` com `criado_por = "Grupo do Telegram"`.
+- **Pendências:** os números que não foram achados no Telegram; artes das tendências (sem resposta).
+
+## 30/12/2026 — Avisos e alertas de outros órgãos na aba Alertas (PR 49)
+
+- **Pedido do usuário (30/12, 21h13):** levar "Avisos de mau tempo" da Meteorologia para Alertas, com o nome "Avisos e alertas de outros órgãos", e juntar INMET, Marinha e Cemaden Nacional (cartões e mapa), mais a previsão de riscos geo-hidrológicos. Sem perder a ressaca automática. Só no ambiente de teste.
+- **O quê:** sub-aba nova em Alertas; a antiga saiu da Meteorologia. Alertas do Cemaden Nacional por município (RJ ou Brasil) e boletim de previsão com texto e mapas.
+- **Ajuste (30/12, 22h12):** o usuário aprovou a tela no teste ("ficou excelente") e pediu a previsão de riscos geo-hidrológicos em aba própria, com foco no RJ. Aba "Previsão de riscos geo-hidrológicos", com um mapa do estado por risco, montado das regiões que o texto do Cemaden cita, e o boletim completo embaixo.
+- **Ressaca:** a coleta da Marinha, o briefing, o Resumo 24h e o PR 39 usam o banco, não a tela; nada disso mudou.
+- **Onde:** ver `docs/avisos-outros-orgaos.md`. Sem migração. Variável nova no `.env`: `CEMADEN_NACIONAL_ALERTAS_LIGADO` (desligada por padrão).
+- **Verificado:** testes do servidor, build do site e telas no navegador em 1366 e 412 px, com a leitura real do Cemaden Nacional (22 alertas, nenhum no RJ) e com exemplos fictícios para o RJ, o INMET e a Marinha.
+- **Aprovação:** por escrito, em 31/12, às 8h35: "Pode publicar o pr49", com os alertas do Cemaden Nacional ligados, "visto que como somos o Cemaden-RJ e temos acordo de cooperação técnica ativo com eles".
+- **Publicação (31/12):** código do commit aeedc84. Servidor conferido antes, igual à `main` 7abf1cb nos arquivos alterados. 8h41, 5 arquivos do servidor, `api/urls.py` por último, e a linha `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env`; 8h42 a 8h43, site (216 arquivos, 62 enviados, páginas por último). Sem migração; crontab e `.htaccess` não foram alterados.
+- **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; rotas novas em 403 sem login. Com login: 20 alertas no Brasil, nenhum no RJ; boletim de 31/12 com as duas partes; aviso da Marinha 873/2026 chegando como antes. Registro de erros sem novidade.
+- **Pendências:** ver a tela com um alerta real no RJ; dois cartões do INMET com o mesmo aviso de calor e período, causa a verificar.
+- **Para desfazer:** só os alertas, tirar a linha do `.env`. Tudo: em `C:\Users\antho\tmp-build`, `backup-pr49` (`api/urls.py` e `config/settings.py` primeiro) e depois `backup-pr49-site` (páginas por último).
 
 ## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (NÃO publicado)
 
