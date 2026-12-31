@@ -110,3 +110,13 @@ Regra do usuário: **nada se tira do Compor informativo** (texto livre guiado, S
 - Testes: `api/test_informativo_telegram.py` (10), com o Telegram simulado. Envio real do texto confirmado pelo usuário em 28/12/2026.
 - **Imagem (28/12/2026):** os botões abrem a arte (`PublicarInformativo.tsx`), e o envio sai de lá com a imagem mostrada (`telegram` em `ShareData`). Envio real da imagem confirmado pelo usuário em 29/12/2026.
 - **Vários grupos (29/12/2026):** com grupos marcados para o informativo em Produção → Telegram → Destinos, o envio vai a eles; sem nenhum, ao grupo do `.env`.
+
+## Texto original dos informativos antigos (31/12/2026) — NÃO PUBLICADO
+- **Por quê:** os 1.818 informativos importados da planilha abriam com um texto montado pela matriz, porque a planilha não tem o texto que a equipe enviou.
+- **Origem:** exportação do grupo de operações (Telegram Desktop, JSON), no computador do usuário. Ela tem conversas da equipe e **não sai de lá**; o primeiro informativo no grupo é de 25/03/2021, então os anteriores continuam com o texto da matriz.
+- **1. Separar** (no computador de quem exportou, só leitura): `python scripts/separar_textos_informativos.py informativos_planilha.json operacoes.json meteorologia.json --saida PASTA`. Gera `informativos_textos.json` (só informativos sem dúvida, sem remetente) e `duvidas.csv` (o que ficou de fora e o motivo).
+- **2. Gravar:** `manage.py importar_textos_informativos informativos_textos.json` simula; `--gravar` grava. No servidor: enviar o arquivo como `core/data/informativos_textos.json` (fora do repositório), `POST /api/admin/importar-textos-informativos/` (superusuário; `{"dry_run": true}` só conta) e apagar o arquivo depois.
+- **Situações, no `historico` e na lista:** texto original; número trocado no texto (achado pela hora); data corrigida (a planilha tinha a data errada; a antiga fica no histórico); data do Telegram (estava na fila de revisão); incluído do Telegram (não está na planilha, entra sem regiões).
+- **O que nunca é tocado:** informativo que já tem texto, feito no painel ou com a data já alterada. A importação pode ser repetida. Sem migração.
+- **Tela:** Histórico ganhou o filtro "Importados" e a marca amarela em tudo o que não é só texto. A lista passou a trazer até 500 por ano: eram 300, e os anos de 2020 a 2022 apareciam cortados.
+- **Testes:** `api/test_importar_textos_informativos.py`.

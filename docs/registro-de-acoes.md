@@ -1658,3 +1658,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação do PR 46 (30/12):** código do commit afefb76. Servidor e site conferidos antes, iguais à `main` ce2039c, fora dois testes. 21h58, migração `0066_texto_original_telegram` e 12 arquivos do servidor. A hospedagem recusou a conexão às 21h59; o site (213 arquivos, páginas por último) foi às 22h12. `.env`, crontab e `.htaccess` não mudaram.
 - **Conferido em produção:** arquivos iguais aos enviados; páginas públicas em 200; Produção em 403 sem login; registro de erros sem novidade. Com login, só leitura: panorama com a sugestão à parte, briefings 725 a 729 em sequência, próximo nº 730.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, site em `backup-pr46-site` (páginas por último) e servidor em `backup-pr46` (`api/urls.py` primeiro). Manter o `core/models.py` novo: sem ele, criar briefing ou tendência pode falhar, porque as colunas da 0066 continuam no banco.
+
+## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (NÃO publicado)
+
+- **Pedido do usuário (30/12, 20h45):** completar o texto dos informativos antigos. Às 22h34 escolheu começar por ele.
+- **O quê:** separa os informativos da exportação do Telegram, sem as conversas, e completa os importados da planilha; corrige datas digitadas erradas e inclui os que faltam na planilha. Casos duvidosos não entram: ficam em uma lista.
+- **Onde:** `scripts/separar_textos_informativos.py`, `core/importacao_textos_informativos.py`, comando `importar_textos_informativos`, rota `/api/admin/importar-textos-informativos/`, `InformativoPanel.tsx` e `lib/informativo.ts`. Sem migração. Regras em `informativo-meteorologico.md`.
+- **Aprovação:** só para o painel de teste. A escolha foi do assistente, com o usuário ausente, por ser reversível. Produção depende de autorização escrita.
+- **Para desfazer:** restaurar a cópia do banco feita antes da carga.

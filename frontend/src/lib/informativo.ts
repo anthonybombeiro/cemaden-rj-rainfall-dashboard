@@ -63,6 +63,16 @@ export type Resumo = {
   criado_por: string;
   telegram_configurado: boolean;
   telegram_enviado: { em: string; por: string } | null;
+  /** O que a importação do Telegram fez neste informativo antigo; vazio se nada. */
+  importacao?: Importacao | "";
+};
+export type Importacao = "texto" | "numero_trocado" | "data_corrigida" | "sem_data" | "incluido";
+export const IMPORTACAO: Record<Importacao, { rotulo: string; dica: string }> = {
+  data_corrigida: { rotulo: "Data corrigida", dica: "A data da planilha estava errada; vale a da postagem no grupo." },
+  sem_data: { rotulo: "Data do Telegram", dica: "A planilha estava sem a data; veio da postagem no grupo." },
+  incluido: { rotulo: "Incluído do Telegram", dica: "Não está na planilha: só tem o texto e a data, sem as regiões." },
+  numero_trocado: { rotulo: "Número trocado no texto", dica: "O texto saiu com outro número ou sem número; foi identificado pela hora." },
+  texto: { rotulo: "Texto original", dica: "Texto do grupo do Telegram, com a data e o número da planilha." },
 };
 export type Envio = {
   id: number;
