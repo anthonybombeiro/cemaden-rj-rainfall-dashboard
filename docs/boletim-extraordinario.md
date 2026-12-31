@@ -21,7 +21,7 @@ Situação: em teste, não publicado. Tela em **Produção → Meteorologia → 
 | Riscos | Mesmos textos do briefing, de moderado para cima, com a cor do nível. Abaixo de um nível mais alto, "todo o estado" vira "demais municípios" |
 | Acumulados | Mesmas estações e somas da aba Acumulados; um município por linha, com a estação de maior valor. Tirada a estação, entra a seguinte do mesmo município, se também passar |
 | Alerta via Idap e DCA | Envios marcados nos informativos e alertas avulsos do livro, nas últimas horas (`JANELA_ATIVIDADE`) |
-| Toque e mobilizadas | Acionamentos guardados pelo painel, contados por município. Teste, simulado e desmobilização não entram; código sem nome confirmado vira aviso na tela |
+| Toque e mobilizadas | Acionamentos guardados pelo painel, contados por município. Teste, simulado e retorno à normalidade não entram; código sem nome confirmado vira aviso na tela |
 | Fonte | CEMADEN-RJ e as redes que aparecem nos acumulados |
 
 Seção sem conteúdo não sai no texto. Riscos, sirenes e alertas têm "Corrigir", e dá para voltar ao texto do painel.
