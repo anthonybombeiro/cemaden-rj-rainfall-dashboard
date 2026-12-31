@@ -71,6 +71,7 @@ from .sistemas_atuantes_views import SistemasAtuantesView, SistemasRelatorioView
 from .sondagem_views import SondagemNumericaView
 from .saude_views import FontesSaudeView
 from .chuva_horario_views import ChuvaNoHorarioView
+from .ressaca_views import RessacaView
 from .publico_boias_views import PublicoBoiaHistoricoView, PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
@@ -158,6 +159,7 @@ urlpatterns = [
     path("avisos-risco/", AvisosRiscoSituacaoView.as_view(), name="avisos-risco"),
     path("avisos-risco/avisos/", AvisosRiscoView.as_view(), name="avisos-risco-avisos"),
     path("avisos-risco/avisos/<int:pk>/atualizar/", AvisoRiscoAtualizarView.as_view(), name="avisos-risco-atualizar"),
+    path("ressaca/", RessacaView.as_view(), name="ressaca"),
     path("telegram/tipos/", TelegramTiposView.as_view(), name="telegram-tipos"),
     path("telegram/envios/", TelegramEnviosView.as_view(), name="telegram-envios"),
     path("telegram/envios/<int:pk>/imagem/<int:n>/", TelegramEnvioImagemView.as_view(), name="telegram-envio-imagem"),

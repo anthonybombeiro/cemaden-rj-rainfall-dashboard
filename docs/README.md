@@ -14,6 +14,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `alerta-rio-niteroi-inea-e-saude-das-fontes.md` | Alerta Rio (−99,99, atualização de 10 min), Niterói, INEA, saúde das fontes, investigação do cron, conferências agendadas |
 | `informativo-meteorologico.md` | Informativo meteorológico: estado real do código, API, tela, importação da planilha e o que falta |
 | `briefing-e-tendencia.md` | Panorama meteorológico, briefing (06 h e 18 h) e tendência: de onde vem cada campo, quem valida, numeração, artes e código |
+| `alertas-ressaca.md` | Alerta de ressaca: tela em Alertas, critérios e origem dos limites, robô (desligado) e o que falta decidir |
 | `boletim-extraordinario.md` | Boletim extraordinário: de onde vem cada parte, numeração, conferência dos acumulados, envio e pontos de troca para sirenes e alertas |
 | `resumo-das-06h30.md` | Resumo das condições observadas, das 06h30: regras, modelo do texto, sugestão das estações e envio só de texto |
 | `modelo-resumo-0630-30-12/` | Telas do resumo das condições observadas (aba em branco, envio no celular, histórico e um resumo antigo) (dados fictícios) |

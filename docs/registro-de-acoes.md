@@ -1696,3 +1696,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - Painel de teste (31/12, madrugada): instalado, com o robô desligado e sem envio possível (o teste não tem o robô do Telegram configurado). Simulação com a previsão real à 1h12: Atenção em Arraial do Cabo (onda de 1,6 m, vento de 42 km/h) e em Itaguaí (só pelo vento: 37,1 km/h, com onda de 1,1 m); os demais, calmos a moderados. Dos 22 municípios avaliados, 18 podem gerar alerta: os 4 de lagoa ou do fundo da baía nunca geram. Em Produção → Telegram do teste há um cartão "EXEMPLO: alerta de ressaca".
 - Número da migração: passou a `0071_alertas_ressaca` (0068 é do boletim, 0069 do registro de alertas, 0070 das sirenes). No código, depende da `0068_boletim_extraordinario`; ao publicar, apontar para a última da `main`. O banco de teste, que recebeu a antiga `0068_alertas_ressaca`, foi acertado em 31/12 e já registra a 0071, sem perder registros.
 - Pendências: usuário conferir no painel de teste e decidir se o vento sozinho gera o alerta, além de Costa Verde, grupos e e-mail; publicar, aplicar a migração, marcar os grupos e ligar no .env, só com a autorização escrita dele.
+
+## 31/12/2026 — Tela Alertas → Ressaca, com mapa e cartões (não publicado)
+
+- **Pedido do usuário (31/12, 3h37):** o alerta de ressaca só aparecia na aba de aprovação. Ter um mapa com cartões ou algo semelhante, e explicar como se chegou aos critérios e à ressaca em cada local.
+- **O quê:** aba nova em Alertas, com resumo, aviso da Marinha, boia RJ-4, mapa do litoral por município, um cartão por município com o motivo do nível, critérios na própria tela e Compartilhar (imagem e texto, sem Telegram).
+- **Corrigido:** "ressaca" passou a ser só o nível alto (onda a partir de 2,5 m). Antes, um município em Atenção saía com o título "Alerta de ressaca". O vento deixou de gerar alerta sozinho e virou informação.
+- **Onde:** `core/ressaca_regras.py`, `core/alertas_ressaca.py` (`tela`), `api/ressaca_views.py`; no site, `components/ressaca/`, `lib/ressaca.ts` e `AlertsPanel.tsx`. Sem migração nova. Regras e origem dos limites: `docs/alertas-ressaca.md`.
+- **Verificado:** testes do servidor, tipos e build do site; no navegador, computador e celular, com dados fictícios: dia calmo, dia de ressaca, cartão pelo mapa, imagem baixada e previsão fora do ar.
+- **Pendências:** usuário conferir no painel de teste; meteorologista validar o limite de 1,5 m; Costa Verde, grupos e e-mail; publicar só com autorização escrita.

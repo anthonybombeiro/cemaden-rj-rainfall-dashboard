@@ -1,5 +1,5 @@
 """Alerta de ressaca por município (30/12/2026): de hora em hora, a previsão de onda e de vento das próximas 24 h nos pontos de praia de cada
-município do litoral; quando um município passa a Atenção ou a Ressaca/risco alto, monta uma mensagem e manda ao grupo de revisão do tipo
+município do litoral; quando um município passa a Atenção (mar agitado) ou a Ressaca, monta uma mensagem e manda ao grupo de revisão do tipo
 "ressaca" (Produção → Telegram). Ninguém de fora recebe sem que alguém aprove e aperte Divulgar, como nas outras mensagens com revisão.
 
 Desligado por padrão (`ALERTAS_RESSACA_LIGADO` no .env). Regras e limiares: core/ressaca_regras.py. Documentação: docs/alertas-ressaca.md."""
@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - Python 3.8
     from backports.zoneinfo import ZoneInfo  # type: ignore
 
 from core import difusao, ressaca_regras as regras, telegram
+from core.calculo_compartilhado import compartilhado
 from core.models import AlertaRessaca, AvisoMauTempo, BoiaLeitura, VerificacaoRessaca
 
 logger = logging.getLogger(__name__)
@@ -64,7 +65,7 @@ def _consultar(url: str, lista: List[List[float]], variaveis: str) -> List[dict]
     return [x.get("hourly") or {} for x in (dados if isinstance(dados, list) else [dados])]
 
 
-def _serie(mar: dict, tempo: dict, inicio: dt.datetime) -> regras.Serie:
+def _serie(mar: dict, tempo: dict, inicio: dt.datetime, ponto: Optional[List[float]] = None) -> regras.Serie:
     """Corta a série horária (hora local, sem fuso) nas 24 h a partir de `inicio`."""
     horas = [dt.datetime.fromisoformat(h) for h in mar.get("time") or tempo.get("time") or []]
     idx = [i for i, h in enumerate(horas) if inicio <= h < inicio + dt.timedelta(hours=24)]
@@ -73,11 +74,11 @@ def _serie(mar: dict, tempo: dict, inicio: dt.datetime) -> regras.Serie:
         v = fonte.get(chave) or []
         return [v[i] if i < len(v) else None for i in idx]
 
-    return regras.Serie([horas[i] for i in idx], pega(mar, "wave_height"), pega(mar, "wave_period"), pega(tempo, "wind_speed_10m"))
+    return regras.Serie([horas[i] for i in idx], pega(mar, "wave_height"), pega(mar, "wave_period"), pega(tempo, "wind_speed_10m"), (ponto[0], ponto[1]) if ponto else None)
 
 
-def avaliar_agora(agora: dt.datetime) -> List[regras.Avaliacao]:
-    """Consulta a previsão de todos os pontos de praia (duas chamadas em lote ao Open-Meteo) e avalia cada município."""
+def _series(agora: dt.datetime) -> Dict[str, List[regras.Serie]]:
+    """Previsão de todos os pontos de praia, por município (duas chamadas em lote ao Open-Meteo)."""
     por_mun = pontos()
     lista = [(m, p) for m, d in por_mun.items() for p in d["pontos"]]
     coords = [p for _, p in lista]
@@ -88,9 +89,51 @@ def avaliar_agora(agora: dt.datetime) -> List[regras.Avaliacao]:
         tempos = [{} for _ in coords]
     inicio = timezone.localtime(agora, FUSO).replace(minute=0, second=0, microsecond=0, tzinfo=None)
     series: Dict[str, List[regras.Serie]] = {}
-    for (m, _), mar, tempo in zip(lista, mares, tempos):
-        series.setdefault(m, []).append(_serie(mar, tempo, inicio))
-    return [regras.avaliar(m, por_mun[m]["praias"], series.get(m, [])) for m in por_mun]
+    for (m, p), mar, tempo in zip(lista, mares, tempos):
+        series.setdefault(m, []).append(_serie(mar, tempo, inicio, p))
+    return series
+
+
+def avaliar_agora(agora: dt.datetime, series: Optional[Dict[str, List[regras.Serie]]] = None) -> List[regras.Avaliacao]:
+    """Avalia cada município pelo pior caso entre os seus pontos de praia."""
+    series = _series(agora) if series is None else series
+    return [regras.avaliar(m, d["praias"], series.get(m, [])) for m, d in pontos().items()]
+
+
+def _calcular_tela() -> dict:
+    agora = timezone.now()
+    series = _series(agora)
+    municipios = [
+        {
+            "municipio": a.municipio, "nivel": a.nivel, "onda_max": a.onda_max, "periodo": a.periodo, "vento_max": a.vento_max,
+            "pico": _aware(a.pico).isoformat() if a.pico else None, "praias": a.praias, "ponto": a.ponto, "motivo": regras.motivo(a),
+            "gera_alerta": a.municipio not in regras.ABRIGADOS,
+        }
+        for a in avaliar_agora(agora, series)
+    ]
+    por_ponto = [regras.avaliar(m, 0, [s]) for m, lista in series.items() for s in lista]
+    return {
+        "gerado_em": agora.isoformat(),
+        "municipios": municipios,
+        "pontos": [{"municipio": a.municipio, "ponto": s.ponto, "onda_max": a.onda_max, "nivel": a.nivel}
+                   for a, s in zip(por_ponto, (s for lista in series.values() for s in lista))],
+    }
+
+
+def tela() -> dict:
+    """Dados de Alertas → Ressaca: a mesma avaliação do robô, guardada por 1 h, com a Marinha e a boia do momento. Não grava nem envia nada e funciona
+    com o robô desligado."""
+    dados = compartilhado("ressaca-tela-v1", _calcular_tela, 3600, 7200)
+    agora = timezone.now()
+    lido = AvisoMauTempo.objects.order_by("-ingested_at").values_list("ingested_at", flat=True).first()
+    return {
+        **dados,
+        "limites": {"atencao": regras.ONDA_ATENCAO, "alto": regras.ONDA_ALTO},
+        "marinha": contexto_marinha(agora),
+        "marinha_lida_em": lido.isoformat() if lido else None,
+        "boia": contexto_boia(agora),
+        "robo_ligado": ligado(),
+    }
 
 
 def contexto_marinha(agora: dt.datetime) -> List[str]:
@@ -149,7 +192,7 @@ def verificar(agora: Optional[dt.datetime] = None, simular: bool = False) -> dic
         elif not alvos:
             resultado = "alerta novo, mas não há grupo de revisão marcado para o alerta de ressaca"
         else:
-            titulo = "Alerta de ressaca: " + ", ".join(a.municipio for a in novos)
+            titulo = regras.titulo(novos) + ": " + ", ".join(a.municipio for a in novos)
             try:
                 d = difusao.criar(TIPO, titulo, texto, [], USUARIO, alvos)
                 resultado = f"enviado para revisão ({len(novos)} município(s))"

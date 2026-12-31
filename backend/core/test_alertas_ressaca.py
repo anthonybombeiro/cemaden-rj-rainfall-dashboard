@@ -7,6 +7,9 @@ import datetime as dt
 import json
 from unittest import mock
 
+import requests
+from django.contrib.auth.models import User
+from django.core.cache import caches
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -115,6 +118,26 @@ class AlertaRessacaTest(TestCase):
             self.assertEqual(ar.verificar_se_vencido(), "nenhum alerta novo")
             self.assertIsNone(ar.verificar_se_vencido())
         self.assertEqual(VerificacaoRessaca.objects.count(), 1)
+
+    def test_tela_mostra_todos_com_motivo_sem_gravar_nem_enviar(self):
+        caches["arquivo"].clear()
+        self.addCleanup(caches["arquivo"].clear)
+        self.assertEqual(self.client.get("/api/ressaca/").status_code, 403)
+        self.client.force_login(User.objects.create_user("ana", password="x"))
+        with override_settings(ALERTAS_RESSACA_LIGADO=False), mock.patch("core.alertas_ressaca.requests.get", side_effect=OpenMeteoFalso([2.8, 1.6])) as rede:
+            d = self.client.get("/api/ressaca/").json()
+            self.client.get("/api/ressaca/")
+        self.assertEqual(rede.call_count, 2)  # onda e vento uma vez só: a segunda visita usa o resultado guardado
+        self.assertEqual([(m["municipio"], m["nivel"]) for m in d["municipios"]], [("Niterói", "alto"), ("Paraty", "atencao")])
+        self.assertEqual((d["municipios"][0]["ponto"], d["pontos"][1]["nivel"], d["robo_ligado"]), ([-22.95, -43.1], "atencao", False))
+        self.assertIn("Não é ressaca", d["municipios"][1]["motivo"])
+        self.assertEqual((self.enviados, AlertaRessaca.objects.count(), VerificacaoRessaca.objects.count()), ([], 0, 0))
+
+    def test_tela_avisa_quando_a_previsao_nao_responde(self):
+        caches["arquivo"].clear()
+        self.client.force_login(User.objects.create_user("ana", password="x"))
+        with mock.patch("core.alertas_ressaca.requests.get", side_effect=requests.ConnectionError):
+            self.assertEqual(self.client.get("/api/ressaca/").status_code, 503)
 
     def test_pontos_do_litoral_carregam(self):
         dados = json.loads(ar.ARQUIVO_PONTOS.read_text(encoding="utf-8"))

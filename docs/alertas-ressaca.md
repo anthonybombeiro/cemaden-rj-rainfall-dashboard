@@ -6,11 +6,13 @@ SeaSpot que faltava (docs/seaspot-levantamento.md, seção 5, item 3).
 ## Como funciona
 
 1. **O que dispara:** de hora em hora, o robô consulta a previsão de onda e de vento das próximas 24 h (Open-Meteo, o mesmo do mapa das praias)
-   em 90 pontos de praia de 22 municípios do litoral (18 podem gerar alerta; veja "Ficam de fora"). Cada município fica com o pior caso dos seus pontos e ganha um nível, com os
-   **mesmos limiares do mapa das praias** (`riscoPraia`, em `frontend/src/lib/condicoesPraia.ts`):
-   - **Ressaca / risco alto:** onda ≥ 2,5 m;
-   - **Atenção (mar agitado):** onda de 1,5 a 2,5 m, ou vento ≥ 37 km/h (20 nós);
+   em 90 pontos de praia de 22 municípios do litoral (18 podem gerar alerta; veja "Ficam de fora"). Cada município fica com a maior onda entre os
+   seus pontos, e o nível depende **só da onda** (desde 31/12/2026):
+   - **Ressaca:** onda ≥ 2,5 m;
+   - **Atenção (mar agitado):** onda de 1,5 a 2,5 m. A mensagem se chama "Aviso de mar agitado", nunca "ressaca";
    - **Mar calmo a moderado:** abaixo disso (não gera mensagem).
+   O vento a partir de 37 km/h aparece na mensagem, mas não muda o nível. Antes, sozinho, ele levava a Atenção: em 31/12 Itaguaí entrou assim, com onda
+   de 1,1 m e o título "Alerta de ressaca". O mapa das praias continua contando o vento, porque lá o assunto é o risco ao banhista.
 2. **Sem repetir:** um município só entra numa mensagem nova quando passa a Atenção ou a Alto pela primeira vez, quando sobe de Atenção para Alto,
    ou, se continua no mesmo nível, depois de 24 h (lembrete diário). Quando a previsão volta a mar calmo, o alerta do município se encerra
    (sem mensagem). Todos os municípios novos da mesma passada vão numa mensagem só.
@@ -27,7 +29,7 @@ Exemplo de mensagem (valores inventados):
 ⚠️ ALERTA DE RESSACA — previsão para as próximas 24 h
 CEMADEN-RJ, 30/12/2026 09:00
 
-🔴 Ressaca / risco alto:
+🔴 Ressaca:
 • Rio de Janeiro: ondas até 2,8 m, período 13 s, vento até 40 km/h, pico hoje às 15h
 
 🟡 Atenção (mar agitado):
@@ -37,6 +39,20 @@ Marinha: aviso de ressaca nº 1234/2026 em vigor até 31/12 às 21h
 Boia RJ-4 (entrada da Baía de Guanabara), medição das 08:30: ondas de 1,2 m, período 10 s.
 Previsão de modelo (Open-Meteo) para os pontos de praia; não substitui a observação dos guarda-vidas no local.
 ```
+
+## Tela Alertas → Ressaca (31/12/2026)
+Pedido do usuário (31/12, 3h37): o alerta só aparecia na aprovação; faltava um mapa com cartões e a explicação dos critérios.
+- **O que mostra:** frase com o resumo, aviso de ressaca da Marinha em vigor, medição da boia RJ-4, mapa do litoral por município (os círculos são os
+  pontos de praia), um cartão por município com onda, período, vento, pico, o motivo do nível e a praia da maior onda, e os critérios.
+- **Compartilhar:** imagem e texto. Não tem Enviar ao Telegram, porque o alerta passa antes pela revisão em Produção → Telegram.
+- **De onde vem:** `GET /api/ressaca/` (com login), a mesma avaliação do robô, guardada por 1 h no cache em arquivo. Funciona com o robô desligado, não
+  grava alerta e não envia nada. Se o Open-Meteo não responder, a tela avisa.
+
+## De onde vêm os limites
+- **2,5 m:** valor da Marinha para aviso de ressaca, quando a onda chega à costa (NORMAM-701), conforme citado em dissertação do IAG/USP
+  (https://www.splus.iag.usp.br/sites/default/files/2024-10/Dissertacao_Rodrigo_Tecchio__corrigida.pdf). A norma em si não foi lida.
+- **1,5 m e 37 km/h:** escolhidos ao criar o mapa das praias (docs/mares-praia.md), sem norma encontrada. Falta um meteorologista validar.
+- **Limites do método:** modelos globais, com grade de cerca de 8 km ou mais; tendem a exagerar a onda dentro das baías; direção da onda e maré não entram.
 
 ## Ficam de fora
 - **Araruama, Iguaba Grande, São Pedro da Aldeia e São Gonçalo:** praias de lagoa ou do fundo da Baía de Guanabara. O modelo de ondas devolve o
@@ -55,6 +71,7 @@ Desligar: apagar a linha ou pôr `ALERTAS_RESSACA_LIGADO=0`. Cada passada fica r
 foi feito), e cada município avisado em `AlertaRessaca`.
 
 ## Arquivos
+- `backend/api/ressaca_views.py`, `frontend/src/lib/ressaca.ts` e `frontend/src/components/ressaca/` (tela Alertas → Ressaca).
 - `backend/core/ressaca_regras.py`: limiares, avaliação, decisão de quando avisar e texto (Python puro). Testes: `core/test_ressaca_regras.py`.
 - `backend/core/alertas_ressaca.py`: previsão (Open-Meteo em lote), contexto da Marinha e da boia, envio e registro. Testes: `core/test_alertas_ressaca.py`.
 - `backend/core/difusao.py`: tipo `ressaca` e envio só de texto (revisão e divulgação).
@@ -63,9 +80,9 @@ foi feito), e cada município avisado em `AlertaRessaca`.
 - Migração `0071_alertas_ressaca` (`AlertaRessaca`, `VerificacaoRessaca`).
 
 ## Decisões em aberto (do usuário)
-- Limiares: os mesmos do mapa (1,5 m e 2,5 m de onda, 37 km/h de vento) ou outros.
+- Limiares: 1,5 m e 2,5 m de onda, mantidos pelo usuário em 30/12; o de 1,5 m precisa da validação de um meteorologista.
 - Canal: só Telegram, ou também e-mail e notificação no celular pelo painel (exigem cadastro de destinatários e, no celular, permissão do navegador).
 - Para quem: grupos gerais, ou um grupo por Defesa Civil municipal com só o seu município.
 - Revisão: sempre por um técnico antes de divulgar, ou automático para o nível Alto.
 - Costa Verde: manter, ou subir o limiar dentro das baías.
-- Vento: manter o vento sozinho (37 km/h) como motivo de alerta, ou exigir também onda. Na simulação de 31/12, Itaguaí entrou só pelo vento, com onda de 1,1 m.
+- Vento: deixou de gerar alerta sozinho (proposta nossa, avisada ao usuário em 31/12); ele pode preferir o contrário.

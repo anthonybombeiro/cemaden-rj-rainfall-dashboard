@@ -1,4 +1,4 @@
-"""Regras do alerta de ressaca (core/ressaca_regras.py): limiares iguais aos do mapa das praias, avaliação, quando avisar sem repetir e texto.
+"""Regras do alerta de ressaca (core/ressaca_regras.py): limiares de onda, avaliação, quando avisar sem repetir e texto.
 Python puro: roda com `python manage.py test core.test_ressaca_regras` ou `python -m unittest core.test_ressaca_regras`."""
 
 from __future__ import annotations
@@ -17,13 +17,18 @@ def serie(ondas, ventos=None, periodos=None):
 
 
 class NivelTest(unittest.TestCase):
-    def test_limiares_iguais_aos_do_mapa(self):
-        self.assertEqual(r.nivel(1.49, 36.9), r.BAIXO)
-        self.assertEqual(r.nivel(1.5, None), r.ATENCAO)
-        self.assertEqual(r.nivel(1.0, 37.0), r.ATENCAO)
-        self.assertEqual(r.nivel(2.49, 80.0), r.ATENCAO)
-        self.assertEqual(r.nivel(2.5, None), r.ALTO)
-        self.assertEqual(r.nivel(None, 60.0), r.SEM_DADO)
+    def test_limiares_da_onda(self):
+        self.assertEqual([r.nivel(o) for o in (1.49, 1.5, 2.49, 2.5, None)], [r.BAIXO, r.ATENCAO, r.ATENCAO, r.ALTO, r.SEM_DADO])
+
+    def test_vento_sozinho_nao_gera_alerta(self):  # Itaguaí, 31/12/2026: onda de 1,1 m e vento de 37,1 km/h
+        a = r.avaliar("Itaguaí", 9, [serie([1.08], ventos=[80.0])])
+        self.assertEqual((a.nivel, a.vento_max), (r.BAIXO, 80.0))
+        self.assertEqual(r.decidir([a], {}, AGORA)[0], [])
+
+    def test_motivo_diz_que_atencao_nao_e_ressaca(self):
+        self.assertIn("Não é ressaca", r.motivo(r.avaliar("Arraial do Cabo", 7, [serie([1.64])])))
+        self.assertIn("limite de ressaca", r.motivo(r.avaliar("Niterói", 24, [serie([2.5])])))
+        self.assertIn("não gera alerta", r.motivo(r.avaliar("Araruama", 1, [serie([3.0])])))
 
 
 class AvaliarTest(unittest.TestCase):
@@ -75,11 +80,16 @@ class DecidirTest(unittest.TestCase):
 
 
 class TextoTest(unittest.TestCase):
+    def test_so_o_nivel_alto_se_chama_ressaca(self):
+        self.assertTrue(r.texto([av("Arraial do Cabo", r.ATENCAO, 1.6)], AGORA).startswith("⚠️ AVISO DE MAR AGITADO"))
+        self.assertNotIn("RESSACA", r.texto([av("Arraial do Cabo", r.ATENCAO, 1.6)], AGORA).upper())
+        self.assertTrue(r.texto([av("Niterói", r.ALTO, 2.6), av("Maricá", r.ATENCAO, 1.6)], AGORA).startswith("⚠️ ALERTA DE RESSACA"))
+
     def test_mensagem_em_portugues_com_numeros_brasileiros(self):
         a = r.Avaliacao("Rio de Janeiro", r.ALTO, 2.8, 13.0, 40.0, AGORA + dt.timedelta(hours=6), 57)
         b = r.Avaliacao("Maricá", r.ATENCAO, 1.7, 9.0, 20.0, AGORA + dt.timedelta(days=1, hours=2), 1)
         t = r.texto([a, b], AGORA, marinha=["aviso de ressaca 1234/2026 em vigor até 31/12 21h"], boia="Boia RJ-4, 08h: ondas de 1,2 m.")
-        self.assertIn("🔴 Ressaca / risco alto:", t)
+        self.assertIn("🔴 Ressaca:", t)
         self.assertIn("• Rio de Janeiro: ondas até 2,8 m, período 13 s, vento até 40 km/h, pico hoje às 15h", t)
         self.assertIn("• Maricá: ondas até 1,7 m, período 9 s, pico amanhã às 11h", t)
         self.assertLess(t.index("Rio de Janeiro"), t.index("Maricá"))
