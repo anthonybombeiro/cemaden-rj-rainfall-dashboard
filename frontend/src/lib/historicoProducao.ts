@@ -1,7 +1,7 @@
 /** Histórico das abas de Produção (`/api/producao/historico/`): a mesma lista para todas. */
 import { getJson } from "@/lib/api";
 
-export type TipoHistorico = "plantao" | "panorama" | "briefing" | "tendencia" | "boletim" | "acumulados" | "aviso" | "livro" | "telegram";
+export type TipoHistorico = "plantao" | "panorama" | "briefing" | "tendencia" | "boletim" | "acumulados" | "aviso" | "livro" | "telegram" | "resumo";
 export type RefHistorico = { data?: string; periodo?: "dia" | "noite"; inicio?: string; fim?: string; id?: number };
 export type ItemHistorico = {
   chave: string; dia: string; titulo: string; situacao: string; cor: "ok" | "pendente" | "neutro"; por: string; em: string | null; trecho: string; ref: RefHistorico;

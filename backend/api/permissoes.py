@@ -52,6 +52,7 @@ ROTAS = {
     "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
     "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "boletins": "meteorologia", "boletins-detalhe": "meteorologia", "boletins-acao": "meteorologia",
+    "resumo-observado": "meteorologia", "resumo-observado-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "telegram-envios": "telegram_*", "telegram-envio-acao": "telegram_*",

@@ -216,7 +216,8 @@ class ConfiguracaoInformativoAdmin(admin.ModelAdmin):
 
 
 from core.models import (  # noqa: E402
-    AvisoMeteorologico, BoletimExtraordinario, Briefing, ConfiguracaoPlantao, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, PendenciaTecnica, Tendencia,
+    AvisoMeteorologico, BoletimExtraordinario, Briefing, ConfiguracaoPlantao, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, PendenciaTecnica,
+    ResumoObservado, Tendencia,
 )
 
 
@@ -236,6 +237,12 @@ class OcorrenciaPlantaoAdmin(admin.ModelAdmin):
 class ItemPlantaoAdmin(admin.ModelAdmin):
     list_display = ("data", "codigo", "feito_por", "feito_em")
     list_filter = ("data",)
+
+
+@admin.register(ResumoObservado)
+class ResumoObservadoAdmin(admin.ModelAdmin):
+    list_display = ("data", "enviado_em", "enviado_por", "atualizado_por")
+    date_hierarchy = "data"
 
 
 @admin.register(PanoramaMeteorologico)

@@ -1,6 +1,6 @@
 # Boletim extraordinário
 
-Situação: em teste, não publicado. Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0067_boletim_extraordinario`.
+Situação: em teste, não publicado. Tela em **Produção → Meteorologia → Boletim extraordinário**. Migração `0068_boletim_extraordinario`.
 
 ## Regras pedidas pelo usuário (30/12/2026)
 
@@ -53,3 +53,19 @@ As duas devolvem os textos por seção e uma nota para a tela. Nada mais precisa
 ## A confirmar com o usuário
 
 - Os três boletins sem número (16/10, 08/11 e 23/11/2026) seriam os nº 35, 36 e 37. É inferência: entraram sem número.
+
+## Migração renumerada (31/12/2026)
+
+A migração nasceu como `0067_boletim_extraordinario` e virou `0068_boletim_extraordinario`, dependendo da `0067_resumo_observado`, publicada antes. Em produção nada muda: ela ainda não foi aplicada lá.
+
+No banco de **teste**, onde a antiga 0067 já foi aplicada, passar assim, com a API parada e uma cópia do banco feita. Nenhum boletim é apagado: só muda a lista de migrações aplicadas.
+
+1. Juntar o código novo.
+2. Ver o que está aplicado: `python manage.py dbshell` ou `shell`, tabela `django_migrations`, app `core`, de 0067 em diante. Anotar.
+3. Apagar dessa tabela a linha `0067_boletim_extraordinario` e as das migrações que dependem dela, se já aplicadas (ressaca, alertas, sirenes). A `0067_resumo_observado` fica, se estiver lá.
+4. `python manage.py migrate core 0067_resumo_observado`: cria a tabela do resumo, ou não faz nada se já existe.
+5. `python manage.py migrate core 0068_boletim_extraordinario --fake`: só registra, porque a tabela já existe.
+6. Para cada dependente anotada no passo 2, `migrate core <nome novo> --fake`. As que não estavam aplicadas entram com `migrate` normal.
+7. Conferir: `migrate --plan` sem pendências e a mesma quantidade de boletins de antes.
+
+Testado em uma cópia SQLite com dados fictícios, até o passo 5.
