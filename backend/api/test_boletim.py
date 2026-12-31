@@ -150,8 +150,8 @@ class BoletimTest(Base):
     # ------------------------------------------------ alertas e sirenes
     def test_sirenes_por_categoria_sem_teste_e_codigo_desconhecido_so_na_nota(self):
         C = SireneAcaoTipo.Categoria
-        for codigo, cat in ((901, C.MOBILIZACAO), (902, C.AVISO), (903, C.TESTE), (904, C.OUTRO)):
-            SireneAcaoTipo.objects.create(codigo=codigo, nome=str(codigo), categoria=cat)
+        for codigo, cat in ((901, C.MOBILIZACAO), (902, C.AVISO), (903, C.TESTE), (904, C.OUTRO), (905, C.OUTRO)):
+            SireneAcaoTipo.objects.create(codigo=codigo, nome="Acionamento código 904 (nome a confirmar)" if codigo == 904 else str(codigo), categoria=cat)
         regra = AlertRule.objects.create(name="Sirene de alarme tocando", reading_type="chuva_mm", threshold_value=0)
 
         def tocar(nome, municipio, codigo, inicio, fim=None):
@@ -166,10 +166,12 @@ class BoletimTest(Base):
         tocar("S3", "Mangaratiba", 902, h(3), h(2))
         tocar("S4", "Mangaratiba", 903, h(3), h(2))
         tocar("S5", "Mangaratiba", 904, h(3), h(2))
+        tocar("S7", "Barra Mansa", 905, h(3), h(2))  # desmobilização: conhecido, fica fora sem aviso
         tocar("S6", "Rio de Janeiro", 901, h(40), h(30))  # fora do período
         b = self.criar()
         self.assertEqual((self.secao(b, "mobilizadas")["texto"], self.secao(b, "toque")["texto"]), ("Piraí: 02 sirenes", "Mangaratiba: 01 sirene"))
-        self.assertIn("sem nome confirmado: Mangaratiba: 01 sirene", self.secao(b, "toque")["nota"])
+        self.assertIn("sem nome confirmado: Mangaratiba: 01 sirene.", self.secao(b, "toque")["nota"])
+        self.assertNotIn("Barra Mansa", self.secao(b, "toque")["nota"])
 
     def test_alertas_do_informativo_e_avulsos_do_livro(self):
         i = InformativoMeteorologico.objects.create(numero=210, ano=2026, estado="enviado", enviado_em=AGORA)

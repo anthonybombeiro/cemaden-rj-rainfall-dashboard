@@ -102,7 +102,8 @@ def sirenes(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
     """({"toque": texto, "mobilizadas": texto}, nota da tela): uma linha por município, com a quantidade de sirenes. Teste de manutenção e retorno à
     normalidade não entram. Código do portal ainda sem nome confirmado aparece só na nota."""
     C = SireneAcaoTipo.Categoria
-    categoria = dict(SireneAcaoTipo.objects.values_list("codigo", "categoria"))
+    # "outro" com nome próprio (2 = Desmobilização) é código conhecido que não entra no boletim; só o de nome provisório vira aviso na tela
+    categoria = {t.codigo: None if t.categoria == C.OUTRO and "nome a confirmar" not in t.nome else t.categoria for t in SireneAcaoTipo.objects.all()}
     por: dict[str, dict[str, set]] = {}
     eventos = AlertEvent.objects.filter(rule__name="Sirene de alarme tocando", triggered_at__lte=fim).filter(Q(resolved_at__isnull=True) | Q(resolved_at__gt=ini))
     for sid, municipio, valor in eventos.values_list("station_id", "station__municipality", "value"):
@@ -111,7 +112,7 @@ def sirenes(ini: dt.datetime, fim: dt.datetime) -> tuple[dict[str, str], str]:
     def linhas(cat: str) -> list[str]:
         return [f"{m}: {len(ids):02d} {'sirene' if len(ids) == 1 else 'sirenes'}" for m, ids in sorted(por.get(cat, {}).items(), key=lambda x: inf._sem_acento(x[0]))]
 
-    nota = "Últimas 24 horas, pela leitura do painel. Se houve simulado, confira: ele também aparece aqui."
+    nota = "Últimas 24 horas, pela leitura do painel. Teste, simulado e desmobilização não entram."
     if C.OUTRO in por:
         nota += f" Fora do texto, código do portal ainda sem nome confirmado: {'; '.join(linhas(C.OUTRO))}."
     return {"toque": "\n".join(linhas(C.AVISO)), "mobilizadas": "\n".join(linhas(C.MOBILIZACAO))}, nota
