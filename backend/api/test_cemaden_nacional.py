@@ -18,7 +18,7 @@ BRUTO = {"atualizado": "30-12-2026 23:00:04 UTC", "alertas": [
     {"cod_alerta": 2, "datahoracriacao": "2026-12-29 10:00:00.1", "ult_atualizacao": None, "codibge": 4306601, "evento": "Risco Hidrológico - Muito Alto", "nivel": "Muito Alto", "status": 1, "uf": "RS", "municipio": "DOM PEDRITO", "latitude": None, "longitude": None},
 ]}
 ITEM = "31-12-2026-previsao-de-riscos-geo-hidrologicos"
-LISTA = f'<h2 class="titulo"><a href="{cn.URL_PREVISAO}/{ITEM}">31/12/2026 - Previsão</a></h2><h2 class="titulo"><a href="{cn.URL_PREVISAO}/{ITEM}">repetido</a></h2><h2 class="titulo"><a href="https://exemplo.org/outra">Outra</a></h2>'
+LISTA = f'<li><div class="subtitulo-noticia">ATUALIZAÇÃO MADRUGADA</div><h2 class="titulo"><a href="{cn.URL_PREVISAO}/{ITEM}">31/12/2026 - Previsão</a></h2></li><h2 class="titulo"><a href="{cn.URL_PREVISAO}/{ITEM}">repetido</a></h2><h2 class="titulo"><a href="https://exemplo.org/outra">Outra</a></h2>'
 PAGINA = f"""<h1 class="documentFirstHeading">31/12/2026 - Previsão</h1><span class="documentPublished"><span class="value">30/12/2026 15h31</span></span>
 <div property="rnews:articleBody"><p><span><br/></span></p><p><strong>Risco Hidrológico</strong></p><ul><li><p><strong>Região Sudeste:</strong><span> Rio de Janeiro</span></p></li></ul>
 <p>Considera-se <strong>ALTA</strong><span> a possibilidade</span><script>x</script></p>
@@ -39,15 +39,33 @@ class LeituraTest(SimpleTestCase):
                 cn.converter_alertas(ruim)
 
     def test_lista(self):
-        self.assertEqual(cn.ler_lista(LISTA), [{"item": ITEM, "titulo": "31/12/2026 - Previsão"}])
+        self.assertEqual(cn.ler_lista(LISTA), [{"item": ITEM, "titulo": "31/12/2026 - Previsão", "atualizacao": True}])
 
     def test_boletim(self):
         b = cn.ler_boletim(PAGINA, ITEM)
         self.assertEqual([x["tipo"] for x in b["blocos"]], ["titulo", "topico", "texto", "figura"])  # sem convite nem figura de outro site
-        self.assertTrue(b["cita_rj"])
+        self.assertTrue(b["rj"]["hidrologico"]["cita"])
         self.assertEqual(b["publicado"], "30/12/2026 15h31")
         self.assertTrue(b["blocos"][3]["url"].startswith("https://www.gov.br/cemaden/"))
-        self.assertFalse(cn.ler_boletim(PAGINA.replace("Rio de Janeiro", "São Paulo"), ITEM)["cita_rj"])
+        self.assertFalse(cn.ler_boletim(PAGINA.replace("Rio de Janeiro", "São Paulo"), ITEM)["rj"]["hidrologico"]["cita"])
+
+    def test_regioes_do_rj_no_texto(self):
+        """Frases reais dos boletins de 03/12, 04/12 e 08/11/2026 (encurtadas)."""
+        def bloco(texto, tipo="texto"):
+            return {"tipo": tipo, "texto": texto}
+
+        r = cn.resumo_rj([
+            bloco("Risco Hidrológico", "titulo"),
+            bloco("Considera-se MODERADA a possibilidade de eventos nas Regiões Geográficas Intermediárias de São Paulo (SP); Volta Redonda-Barra Mansa, Rio de Janeiro, Macaé-Rio das Ostras-Cabo Frio e Petrópolis (RJ), devido à chuva em Campos dos Goytacazes."),
+            bloco("Considera-se MUITO ALTA a possibilidade na Região Geográfica Intermediária de Petrópolis (RJ), em decorrência da chuva."),
+            bloco("Risco Geológico", "titulo"),
+            bloco("Região Sudeste: Rio de Janeiro e Minas Gerais", "topico"),
+            bloco("Considera-se ALTA a possibilidade nas Regiões Geográficas Intermediárias de Juiz de Fora (MG), devido à chuva. Destacam-se municípios do estado do Rio de Janeiro."),
+        ])
+        self.assertEqual(r["hidrologico"]["regioes"], {"Rio de Janeiro": "moderado", "Volta Redonda - Barra Mansa": "moderado", "Petrópolis": "muito_alto", "Macaé - Rio das Ostras - Cabo Frio": "moderado"})
+        self.assertEqual(r["geologico"]["regioes"], {})  # cita o estado sem dizer a região: o mapa não é pintado
+        self.assertTrue(r["geologico"]["cita"])
+        self.assertEqual(len(r["geologico"]["textos"]), 1)
 
 
 @override_settings(CEMADEN_NACIONAL_ALERTAS_LIGADO=True)
@@ -77,6 +95,8 @@ class RotasTest(APITestCase):
             for _ in range(2):
                 self.assertEqual(self.client.get("/api/cemaden-nacional/alertas/").status_code, 502)
         buscar.assert_called_once()
+        with patch("api.cemaden_nacional_views.VALIDADE_FALHA_S", -1), patch.object(cn, "buscar_alertas", return_value=cn.converter_alertas(BRUTO)):
+            self.assertEqual(self.client.get("/api/cemaden-nacional/alertas/").status_code, 200)  # voltou: não espera os 5 min
 
     def test_previsao_so_abre_boletim_da_lista(self):
         with patch.object(cn, "_pagina", side_effect=[LISTA, PAGINA]) as pagina:

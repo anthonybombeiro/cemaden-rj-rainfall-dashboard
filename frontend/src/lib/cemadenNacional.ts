@@ -20,8 +20,10 @@ export type AlertaCemaden = {
 export type AlertasCemaden = { ligado: boolean; atualizado: string; alertas: AlertaCemaden[] };
 
 export type BlocoBoletim = { tipo: "titulo" | "topico" | "texto" | "figura"; texto: string; url?: string };
-export type BoletimRiscoCemaden = { item: string; titulo: string; url: string; publicado: string; atualizado: string; cita_rj: boolean; blocos: BlocoBoletim[] };
-export type PrevisaoRiscoCemaden = { boletins: { item: string; titulo: string }[]; boletim: BoletimRiscoCemaden };
+/** O que o boletim diz do RJ. `regioes`: região intermediária → nível; `cita` sem regiões = o texto fala do estado, mas não diz a região. */
+export type ResumoRj = { encontrado: boolean; cita: boolean; regioes: Record<string, "moderado" | "alto" | "muito_alto">; textos: string[] };
+export type BoletimRiscoCemaden = { item: string; titulo: string; url: string; publicado: string; atualizado: string; rj: Record<"hidrologico" | "geologico", ResumoRj>; blocos: BlocoBoletim[] };
+export type PrevisaoRiscoCemaden = { boletins: { item: string; titulo: string; atualizacao: boolean }[]; boletim: BoletimRiscoCemaden };
 
 export const PAINEL_CEMADEN = "https://painelalertas.cemaden.gov.br/";
 export const TIPO_ALERTA_CEMADEN: Record<AlertaCemaden["tipo"], { letra: string; rotulo: string }> = {

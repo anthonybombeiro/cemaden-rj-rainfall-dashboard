@@ -4,7 +4,6 @@ import { Droplets, ExternalLink, Mountain, TriangleAlert, Waves } from "lucide-r
 import dynamic from "next/dynamic";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import PrevisaoRiscoCemaden from "@/components/PrevisaoRiscoCemaden";
 import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import { AvisoMauTempo, fetchAvisosMauTempo } from "@/lib/api";
 import { formatarDataHoraLocalIso, humanizarDescricao } from "@/lib/avisosMauTempo";
@@ -198,8 +197,6 @@ export default function OutrosOrgaosPanel() {
           ))}
         </Secao>
       )}
-
-      <PrevisaoRiscoCemaden />
     </div>
   );
 }

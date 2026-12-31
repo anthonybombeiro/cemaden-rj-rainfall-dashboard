@@ -1616,6 +1616,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 
 - **Pedido do usuário (30/12, 21h13):** levar "Avisos de mau tempo" da Meteorologia para Alertas, com o nome "Avisos e alertas de outros órgãos", e juntar INMET, Marinha e Cemaden Nacional (cartões e mapa), mais a previsão de riscos geo-hidrológicos. Sem perder a ressaca automática. Só no ambiente de teste.
 - **O quê:** sub-aba nova em Alertas; a antiga saiu da Meteorologia. Alertas do Cemaden Nacional por município (RJ ou Brasil) e boletim de previsão com texto e mapas.
+- **Ajuste (30/12, 22h12):** o usuário aprovou a tela no teste ("ficou excelente") e pediu a previsão de riscos geo-hidrológicos em aba própria, com foco no RJ. Aba "Previsão de riscos geo-hidrológicos", com um mapa do estado por risco, montado das regiões que o texto do Cemaden cita, e o boletim completo embaixo.
 - **Ressaca:** a coleta da Marinha, o briefing, o Resumo 24h e o PR 39 usam o banco, não a tela; nada disso mudou.
 - **Onde:** ver `docs/avisos-outros-orgaos.md`. Sem migração. Variável nova no `.env`: `CEMADEN_NACIONAL_ALERTAS_LIGADO` (desligada por padrão).
 - **Verificado:** testes do servidor, build do site e telas no navegador em 1366 e 412 px, com a leitura real do Cemaden Nacional (22 alertas, nenhum no RJ) e com exemplos fictícios para o RJ, o INMET e a Marinha.

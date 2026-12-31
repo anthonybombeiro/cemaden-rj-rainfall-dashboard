@@ -17,6 +17,7 @@ import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import ExportMapButton from "@/components/ExportMapButton";
 import RiscoDefasado, { textoRiscoDefasado } from "@/components/RiscoDefasado";
 import OutrosOrgaosPanel from "@/components/OutrosOrgaosPanel";
+import PrevisaoRiscoCemaden from "@/components/PrevisaoRiscoCemaden";
 import MonitoramentoPanel from "@/components/MonitoramentoPanel";
 import RiscosOverviewPanel from "@/components/RiscosOverviewPanel";
 import RiskChoroplethMap, { RiskMapHandle, Selecao } from "@/components/RiskChoroplethMap";
@@ -27,7 +28,7 @@ const NIVEIS: RiskLevel[] = ["muito_baixo", "baixo", "moderado", "alto", "muito_
 
 /** Aba "Visão Geral" (ex-aba "Riscos" do topo, movida pra dentro de Alertas
  * Ativos — pedido do usuário, 2026-09-24: "1º a aparecer" dentre as 5). */
-type AbaAlertas = "nivel" | "geral" | "orgaos" | RiskAlertTipo;
+type AbaAlertas = "nivel" | "geral" | "orgaos" | "previsaorisco" | RiskAlertTipo;
 const ABAS: { key: AbaAlertas; label: string }[] = [
   // Nível de Monitoramento (PLANCON 2026/2027, 28/10/2026): mapa interativo + lançamento pelo plantonista; vem antes dos riscos técnicos.
   { key: "nivel", label: "Nível de Monitoramento" },
@@ -35,6 +36,7 @@ const ABAS: { key: AbaAlertas; label: string }[] = [
   ...TIPOS.map((t) => ({ key: t as AbaAlertas, label: RISK_ALERT_TIPO_LABELS[t] })),
   // Cemaden Nacional, INMET e Marinha (30/12/2026): antes, os dois últimos ficavam em Meteorologia → "Avisos de mau tempo".
   { key: "orgaos", label: "Avisos e alertas de outros órgãos" },
+  { key: "previsaorisco", label: "Previsão de riscos geo-hidrológicos" },
 ];
 
 /** V2 do fix anterior (2026-09-24) — a 1ª tentativa só separava card pra
@@ -328,7 +330,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
   // caso é o <RiscosOverviewPanel/> por baixo, sozinho.
   const carregar = useCallback(
     (mostrarLoading: boolean) => {
-      if (tipo === "geral" || tipo === "nivel" || tipo === "orgaos") return Promise.resolve();
+      if (tipo === "geral" || tipo === "nivel" || tipo === "orgaos" || tipo === "previsaorisco") return Promise.resolve();
       if (mostrarLoading) setLoading(true);
       setError(null);
       return Promise.all([
@@ -352,7 +354,7 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
   );
 
   useEffect(() => {
-    if (tipo === "geral" || tipo === "nivel" || tipo === "orgaos") {
+    if (tipo === "geral" || tipo === "nivel" || tipo === "orgaos" || tipo === "previsaorisco") {
       setLoading(false);
       return;
     }
@@ -404,6 +406,8 @@ export default function AlertsPanel({ onLancar }: { onLancar?: (municipios: stri
         <RiscosOverviewPanel />
       ) : tipo === "orgaos" ? (
         <OutrosOrgaosPanel />
+      ) : tipo === "previsaorisco" ? (
+        <PrevisaoRiscoCemaden />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500">

@@ -16,11 +16,22 @@ from bs4 import BeautifulSoup
 URL_PAINEL = "https://painelalertas.cemaden.gov.br/"
 URL_ALERTAS = URL_PAINEL + "wsAlertas2"
 URL_PREVISAO = "https://www.gov.br/cemaden/pt-br/assuntos/riscos-geo-hidrologicos"
-ITEM_RE = re.compile(r"\d{2}-\d{2}-\d{4}-previsao-de-riscos-geo-hidrologicos(?:-\d{1,2})?")
+# O final do endereço varia na fonte ("-1", "geo-hidrologicas", "geo-hidrologicosatualiza").
+ITEM_RE = re.compile(r"\d{2}-\d{2}-\d{4}-previsao-de-riscos-geo-hidrologic[a-z0-9-]{0,40}")
 TIMEOUT_S = 15
 MAX_BOLETINS = 10
 
 NIVEIS = {"moderado": "moderado", "alto": "alto", "muito alto": "muito_alto"}
+# Regiões Geográficas Intermediárias do IBGE no RJ, que é como a previsão localiza o risco; municípios em frontend/src/lib/regioesIntermediariasRJ.ts.
+REGIOES_RJ = {
+    "Rio de Janeiro": r"(?<!estado do )Rio de Janeiro",
+    "Volta Redonda - Barra Mansa": r"Volta Redonda",
+    "Petrópolis": r"Petr[óo]polis",
+    "Campos dos Goytacazes": r"Campos dos Goyta[ck]azes",
+    "Macaé - Rio das Ostras - Cabo Frio": r"Maca[ée]",
+}
+_NIVEL_PREVISAO = re.compile(r"\b(MUITO ALTA|ALTA|MODERADA)\b")
+_ORDEM_PREVISAO = {"MODERADA": "moderado", "ALTA": "alto", "MUITO ALTA": "muito_alto"}
 _CITA_RJ = re.compile(r"Rio de Janeiro|fluminense|\bRJ\b")
 
 
@@ -90,8 +101,46 @@ def ler_lista(html: str) -> list[dict]:
         item = a["href"].rstrip("/").rsplit("/", 1)[-1]
         if ITEM_RE.fullmatch(item) and item not in vistos:
             vistos.add(item)
-            saida.append({"item": item, "titulo": _texto(a)})
+            bloco = a.find_parent("li")
+            chapeu = bloco.select_one(".subtitulo-noticia") if bloco else None  # "ATUALIZAÇÃO MADRUGADA"
+            saida.append({"item": item, "titulo": _texto(a), "atualizacao": bool(chapeu and "atualiza" in _texto(chapeu).lower())})
     return saida[:MAX_BOLETINS]
+
+
+def resumo_rj(blocos: list[dict]) -> dict:
+    """O que o boletim diz do RJ: {hidrologico|geologico: {encontrado, cita, regioes: {região: nível}, textos}}.
+
+    A região vale quando aparece na lista de "Regiões Geográficas Intermediárias" de uma frase com nível, antes do motivo ("devido a…"). Citação do
+    estado fora disso fica em `cita` e `textos`, sem pintar o mapa: quem lê decide."""
+    saida = {t: {"encontrado": False, "cita": False, "regioes": {}, "textos": []} for t in ("hidrologico", "geologico")}
+    niveis = list(_ORDEM_PREVISAO.values())
+    atual = None
+    for b in blocos:
+        if m := re.match(r"Riscos? (Hidrol|Geol)", b["texto"], re.IGNORECASE):
+            if len(b["texto"]) < 60:
+                atual = saida["hidrologico" if m.group(1).lower() == "hidrol" else "geologico"]
+                atual["encontrado"] = True
+                continue
+        if atual is None or b["tipo"] not in ("texto", "topico"):
+            continue
+        achou = False
+        for frase in re.split(r"(?=Considera-se)", b["texto"]):
+            nivel = _NIVEL_PREVISAO.search(frase)
+            lista = re.search(r"Intermedi[áa]rias?\b(.*?)(?:\bdevido\b|\bem (?:decorrência|função|virtude|razão)\b|$)", frase, re.IGNORECASE)
+            if not nivel or not lista:
+                continue
+            novo = _ORDEM_PREVISAO[nivel.group(1)]
+            for regiao, padrao in REGIOES_RJ.items():
+                if re.search(padrao, lista.group(1)):
+                    achou = True
+                    antes = atual["regioes"].get(regiao)
+                    if antes is None or niveis.index(novo) > niveis.index(antes):
+                        atual["regioes"][regiao] = novo
+        if achou or _CITA_RJ.search(b["texto"]):
+            atual["cita"] = True
+            if b["tipo"] == "texto":
+                atual["textos"].append(b["texto"])
+    return saida
 
 
 def ler_boletim(html: str, item: str) -> dict:
@@ -130,7 +179,7 @@ def ler_boletim(html: str, item: str) -> dict:
     return {
         "item": item, "titulo": _texto(titulo) if titulo else item, "url": base,
         "publicado": rotulo("documentPublished"), "atualizado": rotulo("documentModified"),
-        "cita_rj": any(_CITA_RJ.search(b["texto"]) for b in blocos), "blocos": blocos,
+        "rj": resumo_rj(blocos), "blocos": blocos,
     }
 
 
