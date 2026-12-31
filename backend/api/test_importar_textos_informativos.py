@@ -69,6 +69,16 @@ class ImportarTextosInformativosTest(TestCase):
         self.assertEqual((self.obter(90).regioes.count(), self.obter(90).importado), (0, True))
         self.assertEqual(imp.importar(self.itens)["gravados"], {})  # repetível
 
+    def test_fila_ja_completada_pela_equipe_recebe_so_o_texto(self):
+        planilha.completar_pendente(2022, 14, hora(1, 20, 9, 4))
+        self.assertEqual(imp.importar([item(14, "sem_data", hora(1, 20, 9))])["gravados"], {"sem_data": 1})
+        self.assertEqual((self.obter(14).texto, self.obter(14).emitido_em), (TEXTO.format(n=14), hora(1, 20, 9, 4)))
+
+    def test_fila_completada_com_outra_data_nao_muda(self):
+        planilha.completar_pendente(2022, 14, hora(1, 21, 9))
+        self.assertEqual(imp.importar([item(14, "sem_data", hora(1, 20, 9))])["gravados"], {})
+        self.assertEqual(self.obter(14).texto, "")
+
     def test_numero_repetido_no_arquivo_fica_de_fora(self):
         r = imp.importar([self.itens[0], self.itens[0]])
         self.assertEqual((r["gravados"], self.obter(1).texto), ({}, ""))

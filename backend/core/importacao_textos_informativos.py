@@ -5,7 +5,8 @@ informativos e gera a lista [{ano, numero, situacao, planilha, quando, postado, 
 - `texto`: informativo da planilha sem texto; só recebe o texto original;
 - `numero_trocado`: idem, mas o texto saiu com outro número (achado pela hora); o texto fica como saiu;
 - `data_corrigida`: idem, e a data digitada errada na planilha passa a ser a da postagem;
-- `sem_data`: estava na fila de revisão da planilha; entra com as regiões dela e a data do Telegram;
+- `sem_data`: estava na fila de revisão da planilha; entra com as regiões dela e a data do Telegram; se a equipe
+  já completou a data, só recebe o texto;
 - `incluido`: não está na planilha; entra só com o texto, sem regiões.
 Nunca muda informativo que já tem texto, que não veio da planilha ou cuja data já foi alterada no painel. Repetível. Cada mudança fica no `historico`."""
 
@@ -80,6 +81,13 @@ def importar(itens: list[dict], dry_run: bool = False) -> dict:
                     motivo = "foi feito ou alterado no painel"
                 elif i.emitido_em != dt.datetime.fromisoformat(x["planilha"]):
                     motivo = "a data no painel não é mais a da planilha"
+            elif s == "sem_data" and i is not None:  # a equipe já completou a data na fila de revisão: vale a dela, falta só o texto
+                if i.texto:
+                    motivo = "já tem texto"
+                elif not i.importado or i.estado != "enviado":
+                    motivo = "foi feito ou alterado no painel"
+                elif abs(i.emitido_em - dt.datetime.fromisoformat(x["quando"])) > dt.timedelta(minutes=30):
+                    motivo = "a data completada no painel é outra"
             elif i is not None:
                 motivo = "já existe no painel"
             elif s == "sem_data" and chave not in fila:
@@ -87,7 +95,7 @@ def importar(itens: list[dict], dry_run: bool = False) -> dict:
             if motivo:
                 ignorados.append(f"{x['numero']}/{x['ano']}: {motivo}")
                 continue
-            if s == "sem_data":
+            if s == "sem_data" and i is None:
                 i = planilha.completar_pendente(*chave, dt.datetime.fromisoformat(x["quando"]))
             elif s == "incluido":
                 quando = dt.datetime.fromisoformat(x["quando"])
