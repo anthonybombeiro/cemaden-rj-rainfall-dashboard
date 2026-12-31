@@ -17,7 +17,7 @@ from core import informativos as inf
 from core import plantao
 from core.contatos import autonomos
 from core.niveis_monitoramento import municipios_redec
-from core.models import AvisoMeteorologico, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
+from core.models import AvisoMeteorologico, BoletimExtraordinario, InformativoEnvio, InformativoMeteorologico, InformativoRegiao, ItemPlantao, PendenciaTecnica, PerfilUsuario
 
 BLOCOS = ("dia", "noite")
 INICIO_NOITE = dt.time(19, 0)
@@ -137,6 +137,15 @@ def _municipios(nomes: list[str]) -> str:
 
 
 def _linhas_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
+    return [_linha(e["chave"], e["texto"], e["em"], nota=e["nota"]) for e in envios_idap(inicio, fim)]
+
+
+def envios_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
+    """[{chave, texto, em, nota}]: SMS, TV e Cell Broadcast registrados nos informativos e nos avisos. Também usado pelo boletim extraordinário."""
+
+    def _envio(chave: str, texto: str, em: dt.datetime, nota: str = "") -> dict:
+        return {"chave": chave, "texto": texto, "em": em, "nota": nota}
+
     out = []
     por_alvo: dict[tuple, list[InformativoEnvio]] = {}
     for e in InformativoEnvio.objects.filter(tipo="idap", enviado_em__gte=inicio, enviado_em__lt=fim).select_related("informativo").order_by("enviado_em", "id"):
@@ -149,7 +158,7 @@ def _linhas_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
         for g in _agrupar(envios, lambda e: e.enviado_em, FOLGA_IDAP):
             i = g[0].informativo
             nota = "" if all(e.validado_em for e in g) else "Envio ainda não validado no informativo."
-            out.append(_linha(f"idap:{g[0].id}", f"{_canais([e.canal for e in g])} do informativo n°{i.numero}/{i.ano}{para}, enviado", g[0].enviado_em, nota=nota))
+            out.append(_envio(f"idap:{g[0].id}", f"{_canais([e.canal for e in g])} do informativo n°{i.numero}/{i.ano}{para}, enviado", g[0].enviado_em, nota=nota))
 
     por_inf: dict[int, list[InformativoRegiao]] = {}
     for r in InformativoRegiao.objects.filter(sms_enviado=True, sms_enviado_em__gte=inicio, sms_enviado_em__lt=fim).select_related("informativo").order_by("sms_enviado_em", "id"):
@@ -158,11 +167,11 @@ def _linhas_idap(inicio: dt.datetime, fim: dt.datetime) -> list[dict]:
     for regs in por_inf.values():
         for g in _agrupar(regs, lambda r: r.sms_enviado_em, FOLGA_SMS):
             i = g[0].informativo
-            out.append(_linha(f"sms:{g[0].id}", f"Idap (SMS) do informativo n°{i.numero}/{i.ano} para {inf.objeto(r.regiao for r in g)}, enviado", g[0].sms_enviado_em))
+            out.append(_envio(f"sms:{g[0].id}", f"Idap (SMS) do informativo n°{i.numero}/{i.ano} para {inf.objeto(r.regiao for r in g)}, enviado", g[0].sms_enviado_em))
 
     # Pela hora do envio na Idap, não pela da emissão: o SMS pode sair no turno seguinte ao do aviso.
     for a in AvisoMeteorologico.objects.filter(idap_enviado=True, idap_enviado_em__gte=inicio, idap_enviado_em__lt=fim):
-        out.append(_linha(f"aviso-idap:{a.id}", f"Idap (SMS+TV) do aviso n°{a.numero}/{a.ano}{_municipios(a.idap_municipios)}, enviado", a.idap_enviado_em))
+        out.append(_envio(f"aviso-idap:{a.id}", f"Idap (SMS+TV) do aviso n°{a.numero}/{a.ano}{_municipios(a.idap_municipios)}, enviado", a.idap_enviado_em))
     return out
 
 
@@ -221,6 +230,10 @@ def linhas_do_turno(data: dt.date) -> list[dict]:
     linhas += [
         _linha(f"aviso:{a.id}", f"Aviso meteorológico n°{a.numero}/{a.ano} para {inf.objeto(a.regioes) if a.regioes else 'todo o estado'}, enviado", a.emitido_em)
         for a in AvisoMeteorologico.objects.filter(estado="emitido", emitido_em__gte=inicio, emitido_em__lt=fim)
+    ]
+    linhas += [
+        _linha(f"boletim:{b.id}", f"Boletim extraordinário n°{b.numero}/{b.ano} enviado", b.enviado_em)
+        for b in BoletimExtraordinario.objects.filter(enviado_em__gte=inicio, enviado_em__lt=fim, texto_original="")
     ]
     linhas += _linhas_idap(inicio, fim) + _linhas_checklist(data, inicio, fim)
 
