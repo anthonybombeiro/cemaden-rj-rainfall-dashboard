@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { FonteRaios, FONTES_RAIOS } from "@/lib/raios";
 import { gerarImagem, Gerada, RADARES, SATELITES, Selecao, SELECAO_PADRAO, TipoSatelite } from "@/lib/camadaImagem";
 
 /** Escolha da fonte (radar e produto, ou satélite) e busca da imagem (refaz ao trocar). `ativo` falso não consulta nada. */
@@ -34,8 +35,8 @@ export function SeletorCamada({ c, somenteRadar = false }: { c: Camada; somenteR
     <div className="flex flex-wrap items-center gap-2">
       {!somenteRadar && (
         <span className="flex gap-1">
-          {(["radar", "satelite"] as const).map((t) => (
-            <button key={t} type="button" onClick={() => setSel({ ...sel, tipo: t })} className={`rounded-full border px-2.5 py-1 font-medium ${sel.tipo === t ? "border-sedec-600 bg-sedec-600 text-white" : "border-gray-300 text-gray-700"}`}>{t === "radar" ? "Radar" : "Satélite"}</button>
+          {(["radar", "satelite", "raios"] as const).map((t) => (
+            <button key={t} type="button" onClick={() => setSel({ ...sel, tipo: t, raios: FONTES_RAIOS.find((f) => f.id === sel.raios)?.geraImagem ? sel.raios : "inpe" })} className={`rounded-full border px-2.5 py-1 font-medium ${sel.tipo === t ? "border-sedec-600 bg-sedec-600 text-white" : "border-gray-300 text-gray-700"}`}>{t === "radar" ? "Radar" : t === "satelite" ? "Satélite" : "Raios"}</button>
           ))}
         </span>
       )}
@@ -44,6 +45,8 @@ export function SeletorCamada({ c, somenteRadar = false }: { c: Camada; somenteR
           <select aria-label="Radar" value={sel.radar} onChange={(e) => { const r = RADARES.find((x) => x.id === e.target.value) ?? RADARES[0]; setSel({ ...sel, radar: r.id, produto: r.produtos[0].id }); }} className={campo}>{RADARES.map((r) => <option key={r.id} value={r.id}>{r.rotulo}</option>)}</select>
           <select aria-label="Produto" value={sel.produto} onChange={(e) => setSel({ ...sel, produto: e.target.value })} className={campo}>{radar.produtos.map((p) => <option key={p.id} value={p.id}>{p.rotulo}</option>)}</select>
         </>
+      ) : sel.tipo === "raios" ? (
+        <select aria-label="Fonte dos raios" value={sel.raios} onChange={(e) => setSel({ ...sel, raios: e.target.value as FonteRaios })} className={campo}>{FONTES_RAIOS.filter((f) => f.geraImagem).map((f) => <option key={f.id} value={f.id}>{f.rotulo}</option>)}</select>
       ) : (
         <select aria-label="Satélite" value={sel.satelite} onChange={(e) => setSel({ ...sel, satelite: e.target.value as TipoSatelite })} className={campo}>{SATELITES.map((s) => <option key={s.id} value={s.id}>{s.rotulo}</option>)}</select>
       )}

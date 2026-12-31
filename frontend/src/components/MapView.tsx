@@ -22,6 +22,8 @@ import FichaEstacao, { cabecalhoEstacao, DadosEstacaoMapa } from "@/components/m
 import BarraTempo from "@/components/mapa/BarraTempo";
 import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
 import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
+import CamadaRaios from "@/components/mapa/CamadaRaios";
+import { buscarRaios, FonteRaios, FONTES_RAIOS, LEGENDAS_RAIOS } from "@/lib/raios";
 import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
 import { fetchChuvaNoHorario } from "@/lib/api";
 
@@ -181,7 +183,7 @@ function LegendaConteudo({ sourcesPresentes, modo, legendaRadar }: { sourcesPres
   );
 }
 
-type CamadaImagem = "nenhuma" | "satelite" | "radar";
+type CamadaImagem = "nenhuma" | "satelite" | "radar" | "raios";
 type TipoSatelite = "truecolor" | "dsat_realcada" | "dsat_ch13" | "dsat_ch02" | "realcada" | "ir" | "vis";
 const eDsat = (t: TipoSatelite) => t === "truecolor" || t.startsWith("dsat_");
 type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi" | "petropolis";
@@ -233,6 +235,8 @@ interface ConfigCamada {
   radar: RadarId;
   /** Produto do radar escolhido (ver RADARES_CAT): maxcappi/03km/05km/07km/10km, zh/rr/vel ou maxdisplay. */
   produtoRadar: string;
+  /** Fonte dos raios (30/12/2026): ver lib/raios.ts. */
+  fonteRaios: FonteRaios;
   animacao: boolean;
   mostrarEstacoes: boolean;
   /** Desmarcado: esconde só as estações atrasadas (mesma regra de atraso das tabelas), em qualquer modo do mapa. */
@@ -251,6 +255,8 @@ interface AnimacaoFrame {
   path: string;
   /** Mosaico: as imagens de cada radar deste instante (horários já alinhados pelo servidor). */
   camadas?: CamadaRadar[];
+  /** Raios da REDEMET: núcleos de tempestade deste instante. */
+  pontos?: [number, number][];
   nota?: string;
 }
 
@@ -399,7 +405,7 @@ function useCamadaMeteorologica(
     setFrameAtual(0);
     setErro(false);
     selecaoRef.current = { path: null, noFim: true };
-  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar]);
+  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios]);
 
   useEffect(() => {
     if (config.tipo === "nenhuma") {
@@ -414,7 +420,9 @@ function useCamadaMeteorologica(
       // de sempre. Uniformiza os dois em `Promise<any>` já com o JSON
       // resolvido, pra cair no mesmo `.then(data => ...)` abaixo.
       const promessa: Promise<ImageryLayer | { frames: AnimacaoFrame[]; bounds: unknown; tipo: string; total_frames: number }> =
-        config.tipo === "satelite"
+        config.tipo === "raios"
+          ? buscarRaios(config.fonteRaios)
+          : config.tipo === "satelite"
           ? eDsat(config.tipoSatelite)
             ? // DSAT/CPTEC (GOES-19): quadros de ~4 MB, animação limitada a 6 (1 h)
               fetch(`/api/imagery/dsat/?tipo=${config.tipoSatelite}${config.animacao ? "&anima=6" : ""}`).then((r) => r.json())
@@ -476,6 +484,7 @@ function useCamadaMeteorologica(
                 timestamp: ultimoFrame.data,
                 bounds: data.bounds,
                 camadas: ultimoFrame.camadas,
+                pontos: ultimoFrame.pontos,
                 nota: ultimoFrame.nota,
               });
               // mosaico: carrega antes as imagens de todos os quadros, para a animação não piscar
@@ -503,12 +512,12 @@ function useCamadaMeteorologica(
     };
 
     buscar();
-    const id = intervaloVisivel(buscar, config.tipo === "radar" ? INTERVALO_ATUALIZACAO_RADAR_MS : INTERVALO_ATUALIZACAO_CAMADA_MS);
+    const id = intervaloVisivel(buscar, config.tipo === "radar" || config.tipo === "raios" ? INTERVALO_ATUALIZACAO_RADAR_MS : INTERVALO_ATUALIZACAO_CAMADA_MS);
     return () => {
       cancelado = true;
       id();
     };
-  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.animacao, forcarAtualizacaoEm]);
+  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios, config.animacao, forcarAtualizacaoEm]);
 
   // Player de animação
   useEffect(() => {
@@ -534,6 +543,7 @@ function useCamadaMeteorologica(
             image_url: frame.path,
             timestamp: frame.data,
             camadas: frame.camadas,
+            pontos: frame.pontos,
             nota: frame.nota,
           }
         : null,
@@ -567,6 +577,7 @@ function isoUtcFromRedemetTimestamp(timestamp: string): string {
  * sem precisar calcular nada aqui. */
 function CamadaMeteorologica({ imagem, opacidade }: { imagem: ImageryLayer | null; opacidade: number }) {
   if (!imagem || !imagem.bounds) return null;
+  if (imagem.tipo.startsWith("raios-")) return <CamadaRaios imagem={imagem} opacidade={opacidade} />;
   if (imagem.camadas?.length) {
     return (
       <Pane name="imagensMeteo" style={{ zIndex: 650, pointerEvents: "none" }}>
@@ -628,11 +639,13 @@ function PainelCamadas({
   const [tipoAbertoSatelite, setTipoAbertoSatelite] = useState(false);
   // "Gerar imagem": recorte do estado do RJ da camada escolhida (radar ou satélite), para enviar nos grupos
   const [gerandoImagem, setGerandoImagem] = useState(false);
+  const raios = FONTES_RAIOS.find((f) => f.id === config.fonteRaios) ?? FONTES_RAIOS[0];
 
   const opcoes: { valor: CamadaImagem; label: string }[] = [
     { valor: "nenhuma", label: "Nenhuma" },
     { valor: "satelite", label: "Satélite" },
     { valor: "radar", label: "Radar" },
+    { valor: "raios", label: "Raios" },
   ];
 
   const tiposSatelite: { valor: TipoSatelite; label: string }[] = [
@@ -648,11 +661,11 @@ function PainelCamadas({
   return (
     <div>
       {gerandoImagem && typeof document !== "undefined" && createPortal(
-        <GerarImagemCamada inicial={{ tipo: config.tipo === "satelite" ? "satelite" : "radar", radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite }} onClose={() => setGerandoImagem(false)} />,
+        <GerarImagemCamada inicial={{ tipo: config.tipo === "nenhuma" ? "radar" : config.tipo, radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite, raios: config.fonteRaios }} onClose={() => setGerandoImagem(false)} />,
         document.body,
       )}
       <p className="mb-2 font-semibold text-gray-700">Imagem sobre as estações</p>
-      <div className="mb-3 flex flex-wrap items-center gap-1">
+      <div className="mb-3 flex items-center gap-1">
         {opcoes.map((o) => (
           <button
             key={o.valor}
@@ -661,13 +674,13 @@ function PainelCamadas({
               onConfigChange({ ...config, tipo: o.valor });
               setTipoAbertoSatelite(false);
             }}
-            className={`rounded px-2 py-1 text-xs font-medium ${config.tipo === o.valor ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+            className={`rounded px-1.5 py-1 text-xs font-medium ${config.tipo === o.valor ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
           >
             {o.label}
           </button>
         ))}
-        {config.tipo !== "nenhuma" && (
-          <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto rounded p-1.5 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
+        {config.tipo !== "nenhuma" && (config.tipo !== "raios" || raios.geraImagem) && (
+          <button type="button" onClick={() => setGerandoImagem(true)} title="Gerar a imagem desta camada, recortada no estado do RJ, para enviar" aria-label="Gerar imagem" className="ml-auto shrink-0 rounded p-1 text-emerald-600 hover:bg-emerald-50"><Send size={16} /></button>
         )}
       </div>
 
@@ -741,6 +754,27 @@ function PainelCamadas({
         </div>
       )}
 
+      {config.tipo === "raios" && (
+        <div className="mb-3 border-b border-gray-100 pb-3">
+          <label className="block">
+            <span className="mb-1 block font-medium text-gray-600">Fonte dos raios</span>
+            <select
+              value={config.fonteRaios}
+              onChange={(e) => onConfigChange({ ...config, fonteRaios: e.target.value as FonteRaios })}
+              className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
+              aria-label="Fonte dos raios"
+            >
+              {FONTES_RAIOS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="mt-1 text-[11px] leading-snug text-gray-500">{raios.explica}</p>
+        </div>
+      )}
+
       {config.tipo !== "nenhuma" && (
         <div className="mb-3 border-b border-gray-100 pb-3">
           <label className="mb-1 flex items-center justify-between gap-2 font-medium text-gray-600" htmlFor="opacidade-imagem">
@@ -760,7 +794,9 @@ function PainelCamadas({
           <p className="mt-1 text-[11px] text-gray-400">
             {timestamp
               ? `${formatTimestamp(isoUtcFromRedemetTimestamp(timestamp))} · ${
-                  config.tipo === "radar" && config.radar === "petropolis"
+                  config.tipo === "raios"
+                    ? raios.credito
+                    : config.tipo === "radar" && config.radar === "petropolis"
                     ? "CEMADEN-RJ (radar de Petrópolis)"
                     : config.tipo === "radar" && config.radar === "niteroi" && config.produtoRadar === "maxdisplay"
                       ? "Niterói (Prefeitura)"
@@ -774,7 +810,7 @@ function PainelCamadas({
                 ? "Sem imagem disponível agora (a fonte não respondeu ou ainda não publicou). Tente atualizar."
                 : "Carregando…"}
           </p>
-          {config.tipo === "radar" && (config.radar === "mosaico-sudeste" || config.radar === "petropolis") && notaMosaico && <p className="mt-1 text-[10px] leading-snug text-gray-500">{notaMosaico}</p>}
+          {((config.tipo === "radar" && (config.radar === "mosaico-sudeste" || config.radar === "petropolis")) || config.tipo === "raios") && notaMosaico && <p className="mt-1 text-[10px] leading-snug text-gray-500">{notaMosaico}</p>}
           <p className="mt-1 text-[11px] text-gray-500">O histórico de imagens fica na barra do rodapé.</p>
         </div>
       )}
@@ -829,6 +865,7 @@ function PainelCamadas({
 
 /** Nome curto da camada para o botão da barra do tempo. */
 function rotuloCurtoCamada(c: ConfigCamada): string {
+  if (c.tipo === "raios") return `Raios ${FONTES_RAIOS.find((f) => f.id === c.fonteRaios)?.nome ?? ""}`;
   if (c.tipo === "satelite") return eDsat(c.tipoSatelite) ? "Satélite GOES-19" : "Satélite REDEMET";
   const r = RADARES_CAT.find((x) => x.id === c.radar)?.rotulo ?? c.radar;
   return r.replace(/^REDEMET — /, "").replace(/^INEA — /, "INEA ").replace(/^CEMADEN-RJ — /, "").replace(/\s*\(.*$/, "");
@@ -896,6 +933,7 @@ export default function MapView({
     tipoSatelite: "truecolor",
     radar: "pc",
     produtoRadar: "maxcappi",
+    fonteRaios: "rindat",
     animacao: true, // 25/10/2026: o histórico sempre é carregado; abre na última imagem e só anima ao apertar o play
     mostrarEstacoes: true,
     mostrarAtrasadas: true,
@@ -965,7 +1003,8 @@ export default function MapView({
   const usarChuvaQuadro = quadroPassado !== null && noHorario && modo === "chuva1h" && chuvaQuadro?.t === quadroPassado;
   const discreto = config.tipo !== "nenhuma" && animacaoPlaying;
   const barraVisivel = config.tipo !== "nenhuma";
-  const RODAPE = barraVisivel ? (config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? 66 : 48) : 0;
+  const legendaBarra = config.tipo === "raios" ? LEGENDAS_RAIOS[config.fonteRaios] : config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null;
+  const RODAPE = barraVisivel ? (legendaBarra ? 66 : 48) : 0;
 
   const [baciasGeo, setBaciasGeo] = useState<{ rj: GeoJsonFeatureCollection; fora: GeoJsonFeatureCollection; rios: GeoJsonFeatureCollection } | null>(null);
   const [redecGeo, setRedecGeo] = useState<GeoJsonFeatureCollection | null>(null);
@@ -1124,8 +1163,8 @@ export default function MapView({
     ...(painelFiltros ? [{ id: "filtros", rotulo: "Filtros", titulo: "Filtros", icone: <ListFilter size={18} />, conteudo: painelFiltros, ativo: filtrosAtivos }] : []),
     {
       id: "camadas",
-      rotulo: "Camadas: radar, satélite e vento",
-      titulo: "Radar, satélite e vento",
+      rotulo: "Camadas: radar, satélite, raios e vento",
+      titulo: "Radar, satélite, raios e vento",
       icone: <Layers size={18} />,
       ativo: config.tipo !== "nenhuma" || config.vento,
       conteudo: (
@@ -1242,7 +1281,7 @@ export default function MapView({
           onAbrirOpcoes={() => setPainel((p) => (p === "camadas" ? null : "camadas"))}
           onAtualizar={atualizarAgora}
           atualizando={atualizando}
-          legenda={config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null}
+          legenda={legendaBarra}
           extra={
             quadroPassado !== null && onModoChange ? (
               <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-gray-700 shadow">

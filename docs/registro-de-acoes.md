@@ -1611,3 +1611,13 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos idênticos, páginas e API pública em 200, assinatura na tela com o nome de quem está logado e um "Enviar teste" às 13h28, só para o e-mail de teste do Admin. O painel confirmou o envio; a chegada e o logotipo na caixa ainda não foram conferidos.
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
+
+## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (NÃO publicado)
+
+- **Pedido do usuário (30/12, 22h02 e 22h09):** sair do Xweather, procurar outras fontes de raios e oferecer várias opções, como no radar e no satélite. Às 22h17 escolheu "Criar já com todas", para avaliar antes de publicar.
+- **O quê:** opção **Raios** em Mapa → Camadas, com RINDAT, INPE (GOES-19), NOAA e REDEMET, hora, animação e legenda na barra do rodapé, e imagem pronta para enviar (INPE e NOAA).
+- **Onde:** `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`, `informativo/useRadar.tsx`, `informativo/GerarImagemCamada.tsx`, `lib/api.ts`; no servidor, `api/redemet_raios_views.py`, `api/test_redemet_raios.py` e `api/urls.py`. Sem migração.
+- **Verificado:** testes do servidor (6 novos) e build do site; no navegador, em 1280 e 412 px, com dados reais de INPE (tempestade de 27/12, 18h10), RINDAT e NOAA, e dados fictícios da REDEMET. A posição da imagem do INPE bateu com o arquivo original do satélite.
+- **Não verificado:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado; painel com login e dados de produção.
+- **Imagens:** `docs/modelo-raios-31-12/`. Detalhes: `raios.md`.
+- **Pendências:** avaliação do usuário, pedido de autorização à RINDAT, consulta ao CPTEC sobre a licença e publicação.

@@ -1652,6 +1652,8 @@ antigo `ftp.cptec.inpe.br/goes/goes19/` foi esvaziado em 08/10/2026). Produtos/p
 `S11161222`; IR canal 13 `ams_ret_ch13_alta` `S11161113`; visível canal 02 `ams_ret_ch02_alta` `S11161102` (só de dia). Pública, sem login. Detalhes e
 reprojeção em `mapa-modos-de-visualizacao.md`.
 
+**Raios (31/12/2026)** — RINDAT, INPE (GOES-19), NOAA nowCOAST e REDEMET (STSC): endereços, regras e limites em `raios.md`. A pasta `ftp.cptec.inpe.br/goes/goes19/broadcast/glm/` está em uso e atualizada (conferido em 30 e 31/12).
+
 **Radar de Santa Teresa (REDEMET)** — API-REDEMET `/produtos/radar/{tipo}?area=st` (nome "Radar - Santa Teresa/MG", raio 400 km). Mesmos cortes do Pico do Couto (`pc`).
 
 **Google Flood Hub (Flood Forecasting API)** — `floodforecasting.googleapis.com/v1`, chave `FLOODHUB_API_KEY`, CC BY 4.0. Postos ANA (situação) e `hybas_*`

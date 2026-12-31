@@ -41,6 +41,7 @@ from .monitoramento_views import (
 from .dsat_imagery_views import DsatSateliteImageryView
 from .wpc_views import WpcCatalogoView
 from .redemet_imagery_views import RedemetRadarImageryView, RedemetRadarMosaicoView, RedemetSateliteImageryView
+from .redemet_raios_views import RedemetRaiosView
 from .floodhub_views import FloodHubEventosView, FloodHubValidacaoView, FloodHubView
 from .previsao_publica_views import PublicoPrevisaoView
 from .informativo_views import (InformativoAcaoView, InformativoAcompanhamentoView, InformativoDetalheView, InformativoEnvioItemView, InformativoEnviosView, InformativoEstatisticasView, InformativoExportarView, InformativoPreviaView, InformativosView, PublicoInformativoView)
@@ -225,6 +226,7 @@ urlpatterns = [
     path("publico/boias/", PublicoBoiasView.as_view(), name="publico-boias"),
     path("publico/boias/<str:codigo>/", PublicoBoiaHistoricoView.as_view(), name="publico-boia-historico"),
     path("chuva-no-horario/", ChuvaNoHorarioView.as_view(), name="chuva-no-horario"),
+    path("imagery/raios-redemet/", RedemetRaiosView.as_view(), name="imagery-raios-redemet"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),
     path("imagery/radar-petropolis/", RadarPetropolisView.as_view(), name="imagery-radar-petropolis"),

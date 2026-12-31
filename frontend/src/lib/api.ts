@@ -674,6 +674,8 @@ export type ImageryLayer = {
   bounds: [[number, number], [number, number]] | null;
   /** Mosaico: várias imagens (uma por radar) desenhadas juntas; `image_url` fica só como referência. */
   camadas?: CamadaRadar[];
+  /** Raios da REDEMET: núcleos de tempestade do quadro ([lat, lon]). */
+  pontos?: [number, number][];
   /** Texto curto sobre o quadro (radares e alinhamento de horários do mosaico). */
   nota?: string;
 };
