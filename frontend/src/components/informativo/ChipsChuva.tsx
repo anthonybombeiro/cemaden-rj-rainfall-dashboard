@@ -1,6 +1,6 @@
 import { ChuvaRegiao, nomeRegiao } from "@/lib/informativo";
 
-const COR_CLASSE: Record<string, string> = { fraca: "bg-sky-100 text-sky-900", moderada: "bg-yellow-100 text-yellow-900", forte: "bg-orange-200 text-orange-950", muito_forte: "bg-red-200 text-red-950" };
+export const COR_CLASSE: Record<string, string> = { fraca: "bg-sky-100 text-sky-900", moderada: "bg-yellow-100 text-yellow-900", forte: "bg-orange-200 text-orange-950", muito_forte: "bg-red-200 text-red-950" };
 
 /** A maior chuva de 1 h de cada região agora, da maior para a menor. Usado nas sugestões do informativo e do panorama. */
 export default function ChipsChuva({ chuva }: { chuva: Record<string, ChuvaRegiao> }) {

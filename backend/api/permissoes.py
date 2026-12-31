@@ -51,6 +51,7 @@ ROTAS = {
     # Briefing: cada área valida a sua parte; número e envio são da Meteorologia.
     "panoramas": "meteorologia", "briefings": "meteorologia", "briefings-envio": "meteorologia", "briefings-met": "meteorologia",
     "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
+    "resumo-observado": "meteorologia", "resumo-observado-envio": "meteorologia",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "telegram-envios": "telegram_*", "telegram-envio-acao": "telegram_*",
