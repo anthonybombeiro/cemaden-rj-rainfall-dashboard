@@ -675,7 +675,7 @@ acessível com o login de serviço.
 
 | Código | Nome | Categoria | Eventos | Como foi confirmado |
 |---|---|---|---|---|
-| 0 e 4 | Normal / Retorno à normalidade | normal | 0 | código do portal |
+| 0 e 4 | Normal / Em espera | normal | 0 | código do portal |
 | 1 | Mobilização | mobilização | 68 | 32 de 35 linhas de "sirenes mobilizadas" |
 | 2 | Retorno à normalidade | outro | 28 | usuário e log do portal; 23 dos 28 em sirene mobilizada nas 14 h anteriores |
 | 3 | Aviso de simulado | teste | 122 | as 4 mensagens de aviso de simulado, com a quantidade exata |
@@ -692,7 +692,8 @@ acessível com o login de serviço.
   registrou 16 dos 25 testes de manutenção nem 1 aviso de chuva do dia,
   provavelmente toques que acabaram entre duas leituras. Angra dos Reis não
   aparece nesse log.
-- **Código 4:** no portal, o estado depois de cada toque é "Em Espera".
+- **Código 4:** no portal, o estado depois de cada toque é "Em Espera"; o
+  nome no banco é "Em espera" desde 30/12/2026.
 - **Código 2 não pode ir para a categoria "normal":** o sync ignora os
   códigos normais e deixaria de registrar esse toque.
 - **Simulado geral:** em 14/11/2026 as sirenes passaram também pelos códigos
