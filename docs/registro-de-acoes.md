@@ -1716,3 +1716,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Desfazer a carga:** apagar os boletins com `criado_por = "Grupo do Telegram"` e desmarcar os três grupos.
 - **Pendências:** primeiro boletim e primeiro envio reais pela equipe; gravar os nº 35, 36 e 37 nos antigos de 16/10, 08/11 e 23/11 (confirmados pelo usuário em 31/12, 10h25), pelo admin do painel.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
+
+## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes), em teste
+
+- **Motivo:** ao conferir a publicação do PR 56, vimos que a tela de saúde das fontes não incluía a Marinha. Se a coleta parasse, a ressaca automática pararia sem aviso.
+- **O quê:** a coleta passa a registrar a hora e o erro em `Source` (`marinha_avisos`), e a faixa acende após 90 min sem coleta boa. Aviso que o leitor não entende também conta como falha.
+- **Onde:** `ingestion/connectors/marinha_avisos.py`, `api/saude_views.py`, `api/test_saude_marinha.py`. Só servidor, sem migração. A leitura e a gravação dos avisos não mudaram.
+- **Ao publicar:** a Marinha entra na faixa na primeira coleta depois do envio (até 30 min).
+- **Pendência:** autorização do usuário para produção.
