@@ -1851,11 +1851,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
 - **Para desfazer:** restaurar a cópia do banco feita antes da carga.
 
-## 02/01/2027 — Escala do dia (pronta no código, não publicada)
+## 02/01/2027 — Escala do dia (PR 66, publicado em 02/01/2027, às 8h15)
 
 - **Pedido do usuário (31/12/2026, 8h56, e 02/01/2027, 7h37 a 7h44):** ter no painel a escala que o operador faz todo dia. Preenche o Operador CEMADEN-RJ; sai em texto, no modelo atual, para o grupo 00; por enquanto diária, depois mensal com validação das substituições. Já abre com a equipe da mesma turma, com os nomes dos usuários cadastrados; quadro na aba Resumo; aviso a partir das 7h30.
 - **O quê:** aba Produção → Escala do dia, texto pronto, envio ao Telegram, histórico com busca por nome, quadro "Quem está de serviço" na aba Resumo e faixa de aviso. Migração `0073_escala_dia`. Regras em `escala-do-dia.md`.
 - **Verificado:** testes novos em `api/test_escala.py`; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano); telas no computador e no celular com nomes inventados. O Telegram foi sempre simulado.
 - **Aprovação das telas:** por escrito, em 02/01/2027, às 8h02; posto e graduação suspensos por enquanto.
-- **Pendências:** autorização escrita para publicar; primeiro envio real; 2ª etapa.
-- **Para desfazer:** antes de publicar, fechar o PR. Depois, repor o código anterior; a tabela nova não é usada por mais nada.
+- **Autorização para publicar:** por escrito, em 02/01/2027, às 8h03: "sim... sao 4 dias voltando. pode publicar o pr 66".
+- **Publicação:** código do commit 754f4b9. Servidor conferido antes contra a `main` 80d8713. 8h13, migração `0073` e os outros 8 arquivos, `api/urls.py` por último; 8h15, site (215 arquivos, 63 enviados, páginas por último).
+- **Conferido em produção:** arquivos iguais ao commit; `/api/escala/` recusa sem login e abre com login; páginas públicas e chuva em 200; registro de erros sem linha nova; destino no Telegram só o grupo 00. `.env`, crontab e `.htaccess` não mudaram.
+- **Não testado em produção:** salvar e enviar uma escala (o primeiro uso real será o teste).
+- **Pendências:** primeiro envio real; 2ª etapa.
+- **Para desfazer:** `backup-pr66` (`api/urls.py` primeiro) e `backup-pr66-site` em `C:\Users\antho\tmp-build`. A tabela nova pode ficar; não é usada por mais nada.

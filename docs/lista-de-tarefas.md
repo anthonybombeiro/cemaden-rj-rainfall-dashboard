@@ -33,7 +33,7 @@ Levantamento de 30/12/2026 nos grupos 00 e 10. Lista completa: `docs/historico-t
 * Nos demais, o usuário escolhe por qual começar.
 
 ### 5. Escala do dia
-Pedido do usuário em 31/12/2026 (`docs/escala-do-dia.md`). 1ª etapa (preenchimento diário) pronta no código, ainda não publicada.
+Pedido do usuário em 31/12/2026 (`docs/escala-do-dia.md`). 1ª etapa (preenchimento diário) no ar desde 02/01/2027 (PR 66).
 * 2ª etapa: lançar a escala do mês e o Operador validar as substituições. Falta ver a escala mensal da equipe.
 * Posto e graduação dos militares no cadastro de usuários, para saírem no texto da escala (suspenso pelo usuário em 02/01/2027).
 
