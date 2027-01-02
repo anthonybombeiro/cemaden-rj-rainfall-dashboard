@@ -1809,8 +1809,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
 - **Limpeza aplicada (02/01/2027, 6h54 às 6h56):** autorizada por escrito às 6h51: "pode limpar a chuva repetida". CEMADEN Nacional, 12.116 leituras em 186 estações, 10.292,0 mm a menos; INEA, 1.540 em 66, 49,0 mm a menos. Igual à simulação, sem erro. Começou pelo lote de Espraiado, conferido dia a dia antes de seguir.
 - **Conferido depois:** nenhuma estação do CEMADEN Nacional com chuva em 24 h e oficial vazio (eram 68). Últimos 30 dias: Rio Bonito Centro de 518,1 para 210,7 mm; Espraiado de 470,2 para 150,8; Ititioca de 496,3 para 130,6. Palhada manteve os 75,5 mm reais. Site e rotas públicas em 200.
-- **Sobra:** Praia Sítio Forte, em Angra (965), ficou com 3,4 mm repetidos em 20/12, dia sem total oficial. Uma segunda passada leva a 0,2 mm; simulada, espera autorização.
-- **Diferença que já existia:** Estrada Rio do Ouro (936), 2,95 contra 6,49 mm no oficial, e G2-330500002A (953), 4,6 contra 6,4. Causa provável, não confirmada: a fonte subiu o acumulado sem leitura nova.
+- **Sobra acertada (7h20, autorizada por escrito às 7h18):** Praia Sítio Forte, em Angra (965), tinha ficado com 3,4 mm repetidos em 20/12, dia sem total oficial. A segunda passada levou a 0,2 mm.
+- **Valor da fonte em duas estações (mesma autorização):** Estrada Rio do Ouro (936) estava com 2,95 mm e a fonte dava 6,49, com a mesma última leitura. A leitura 12823108, de 14h50 de 01/01, passou de 1,18 para 4,72 mm pelo Admin; o horário da diferença é aproximado. G2-330500002A (953) chegou sozinha a 6,4 mm com a leitura das 7h10. Causa provável, não confirmada: a fonte sobe o acumulado sem leitura nova.
+- **Cuidado:** limpar de novo todo o CEMADEN Nacional desfaria o acerto da 936, porque o recálculo usa o dado bruto antigo. Deixar essa estação de fora.
 - **Não revisado:** artes, boletins e mensagens feitos entre 18/12 e 02/01 com acumulados do CEMADEN Nacional.
 - **Para desfazer a limpeza:** ação `chuva_repetida` com `"desfazer": true, "aplicar": true`. Registros em `C:\Users\antho\tmp-build\limpeza-chuva-pr62`.
 - **Falta:** conferir o fechamento da madrugada de 03/01.
