@@ -36,7 +36,7 @@ O dia da semana e a data são escritos pelo painel (um dos exemplos recebidos di
 
 ## Escolhas nossas
 
-* **Mesma turma = 4 dias antes** (ou 8, 12… até 28, se faltar registro). Foi tirado dos exemplos, em que os técnicos mudam a cada dia, e **não foi confirmado**: operador e hidrólogo às vezes voltam em 3 dias. Muda em `CICLO`, `core/escala.py`. O quadro azul "Copiar a equipe de outro dia" serve para quando não for essa.
+* **Mesma turma = 4 dias antes** (ou 8, 12… até 28, se faltar registro). **Confirmado pelo usuário em 02/01/2027, 8h03.** Muda em `CICLO`, `core/escala.py`. O quadro azul "Copiar a equipe de outro dia" serve para quando não for essa.
 * Sem plantão anterior da turma no painel, abre em branco. É o que acontece nos primeiros 4 dias de uso.
 * A escala vale das 07h às 07h. Antes das 07h, a atual ainda é a da véspera.
 * Dá para preencher com até 31 dias de antecedência. Nome que falta sai como "a definir"; a tela avisa, sem impedir.
@@ -50,5 +50,5 @@ Os nomes ficam só no banco e exigem login. Nunca colocar nomes reais no reposit
 ## Código
 
 * `core/escala.py` (regras e texto), `api/escala_views.py` (`GET/POST /api/escala/`, `POST /api/escala/envio/`), área `escala` em `api/permissoes.py`, tipo `escala` em `core/difusao.py`, testes em `api/test_escala.py`.
-* Migração `0073_escala_dia`: cria a tabela e marca o grupo cujo nome começa por "00 " em Destinos. Os números 0069 e 0071 estão reservados por PRs abertos: ao publicar, apontar a dependência para a última migração da `main`.
+* Migração `0073_escala_dia`: cria a tabela e marca o grupo cujo nome começa por "00 " em Destinos. Depende da 0072; os números 0069 e 0071 estão reservados por PRs abertos.
 * Site: `Escala.tsx`, `QuemDeServico.tsx` (Resumo), `FaixaEscala.tsx` (aviso), `lib/escala.ts`.

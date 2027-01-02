@@ -27,6 +27,7 @@ backend/cache_arquivo/
 backend/core/data/telegram_produtos.json
 backend/core/data/telegram_resumos.json
 backend/core/data/telegram_boletins.json
+backend/core/data/informativos_textos.json
 importacao_telegram_duvidas.csv
 
 # Relatórios paralelos gerados com o sistema (não fazem parte do repositório)
