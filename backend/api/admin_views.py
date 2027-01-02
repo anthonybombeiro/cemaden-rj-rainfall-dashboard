@@ -786,6 +786,22 @@ class ImportarInformativosSuperuserView(APIView):
         return Response({"ok": True, **importar_do_arquivo(dry_run=bool(request.data.get("dry_run")))})
 
 
+class ImportarTextosInformativosSuperuserView(APIView):
+    """POST /api/admin/importar-textos-informativos/ — texto original dos informativos antigos, já separado das conversas em
+    `core/data/informativos_textos.json` (enviado só para a importação). Superusuário logado, sessão + CSRF. Corpo opcional `{"dry_run": true}`
+    só conta. Repetível: informativo que já tem texto não é tocado."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        from core.importacao_textos_informativos import importar_do_arquivo
+
+        try:
+            return Response({"ok": True, **importar_do_arquivo(dry_run=bool(request.data.get("dry_run")))})
+        except FileNotFoundError as exc:
+            return Response({"detail": str(exc)}, status=404)
+
+
 class ImportarTelegramSuperuserView(APIView):
     """POST /api/admin/importar-telegram/ — briefings e tendências antigos do grupo do Telegram, já separados das conversas em
     `core/data/telegram_produtos.json` (enviado só para a importação). Superusuário logado, sessão + CSRF. Corpo opcional `{"dry_run": true}` só conta.

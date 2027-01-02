@@ -6,6 +6,7 @@ from .boletim_views import BoletimAcaoView, BoletimView, BoletinsView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
+from .escala_views import EscalaEnvioView, EscalaView
 from .resumo_observado_views import ResumoObservadoEnvioView, ResumoObservadoView
 from .telegram_views import TelegramDestinosView, TelegramDestinoView, TelegramEncontrarView, TelegramEnvioAcaoView, TelegramEnvioImagemView, TelegramEnviosView, TelegramTiposView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
@@ -25,6 +26,7 @@ from .admin_views import (
     ImportarBoletinsSuperuserView,
     ImportarResumosSuperuserView,
     ImportarTelegramSuperuserView,
+    ImportarTextosInformativosSuperuserView,
     ImportarRecomendacoesSuperuserView,
     MigrateSuperuserView,
     NormalizarMunicipiosSuperuserView,
@@ -122,6 +124,7 @@ urlpatterns = [
     path("admin/importar-log-sirenes/", ImportarLogSirenesSuperuserView.as_view(), name="admin-importar-log-sirenes"),
     path("admin/importar-resumos/", ImportarResumosSuperuserView.as_view(), name="admin-importar-resumos"),
     path("admin/importar-boletins/", ImportarBoletinsSuperuserView.as_view(), name="admin-importar-boletins"),
+    path("admin/importar-textos-informativos/", ImportarTextosInformativosSuperuserView.as_view(), name="admin-importar-textos-informativos"),
     path("admin/importar-telegram/", ImportarTelegramSuperuserView.as_view(), name="admin-importar-telegram"),
     path("admin/importar-avisos-meteorologicos/", ImportarAvisosMeteorologicosSuperuserView.as_view(), name="admin-importar-avisos-meteorologicos"),
     path("admin/limpar-baldes-duplicados/", LimparBaldesDuplicadosSuperuserView.as_view(), name="admin-limpar-baldes-duplicados"),
@@ -197,6 +200,8 @@ urlpatterns = [
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("resumo-observado/", ResumoObservadoView.as_view(), name="resumo-observado"),
     path("resumo-observado/envio/", ResumoObservadoEnvioView.as_view(), name="resumo-observado-envio"),
+    path("escala/", EscalaView.as_view(), name="escala"),
+    path("escala/envio/", EscalaEnvioView.as_view(), name="escala-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("boletins/", BoletinsView.as_view(), name="boletins"),

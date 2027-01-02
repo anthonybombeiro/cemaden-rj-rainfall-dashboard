@@ -86,11 +86,11 @@ class PermissoesTest(APITestCase):
         t = pm.TIPOS
         for especialista in ("geologo", "hidrologo", "meteorologista"):
             self.assertIn("nivel", t[especialista])
-        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], [], ["nivel", "estacoes", "contatos"]))
+        self.assertEqual((t["avancado"], t["ligacao"], t["operador"]), ([], [], ["nivel", "estacoes", "contatos", "escala"]))
         self.assertEqual({"geologia", "aviso_geologico"} - set(t["geologo"]), set())
         self.assertEqual({"hidrologia", "aviso_hidrologico"} - set(t["hidrologo"]), set())
         self.assertEqual({"meteorologia", "aviso_meteorologico", "aviso_incendio"} - set(t["meteorologista"]), set())
-        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao"})
+        self.assertEqual(set(t["administrador"]) - set(t["tecnico"]), {"administracao", "escala"})
         for tipo in ("geologo", "hidrologo", "meteorologista", "tecnico", "operador"):
             self.assertIn("estacoes", t[tipo])
         self.assertEqual([k for k, v in t.items() if "administracao" in v], ["administrador"])

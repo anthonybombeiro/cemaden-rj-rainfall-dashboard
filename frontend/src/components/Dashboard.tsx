@@ -17,6 +17,7 @@ import { EventosFHResposta, PostoFH, fetchFloodHub, fetchFloodHubEventos } from 
 import PrevisaoAmanhaBanner from "@/components/PrevisaoAmanhaBanner";
 import FaixaInformativo from "@/components/FaixaInformativo";
 import FaixaFechavel from "@/components/FaixaFechavel";
+import FaixaEscala from "@/components/FaixaEscala";
 import SaudeFontesBanner from "@/components/SaudeFontesBanner";
 import AvisosRecolhiveis from "@/components/AvisosRecolhiveis";
 import { lerModoSalvo, ModoMapa, salvarModo } from "@/lib/mapaModos";
@@ -223,6 +224,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   const { suspensaoDe, ativas: suspensasAtivas } = useSuspensoes();
   const editaNivel = usePode("nivel");
   const editaMeteorologia = usePode("meteorologia");
+  const editaEscala = usePode("escala");
   const [showProfile, setShowProfile] = useState(!!user.trocar_senha); // senha provisória: abre direto na troca
   const [showManual, setShowManual] = useState(false);
 
@@ -272,7 +274,9 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
   // Nível de Monitoramento: municípios escolhidos em Alertas seguem para o lançamento na aba Produção (`selecaoNmVersao` recria o painel)
   const [selecaoNm, setSelecaoNm] = useState<string[]>([]);
   const [selecaoNmVersao, setSelecaoNmVersao] = useState(0);
-  const abrirProducao = (municipios: string[]) => {
+  const [equipeProducao, setEquipeProducao] = useState<"nm" | "escala">("nm");
+  const abrirProducao = (municipios: string[], equipe: "nm" | "escala" = "nm") => {
+    setEquipeProducao(equipe);
     setSelecaoNm(municipios);
     setSelecaoNmVersao((v) => v + 1);
     setViewMode("producao");
@@ -1122,6 +1126,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
         <AvisosRecolhiveis recolher={viewMode === "mapa"}>
         <SaudeFontesBanner />
         <FaixaInformativo />
+        {editaEscala && <FaixaEscala onAbrir={() => abrirProducao([], "escala")} />}
         {editaMeteorologia && <PrevisaoAmanhaBanner onCadastrar={abrirCadastroPrevisao} onPendente={setPrevisaoAmanhaPendente} />}
         </AvisosRecolhiveis>
         {activeAlertEvents.length > 0 && (
@@ -1515,7 +1520,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
           )}
           {viewMode === "meteorologia" && <MeteorologiaPanel key={cadastroPrevisao?.versao ?? 0} abrirCadastro={cadastroPrevisao?.data ?? null} />}
           {viewMode === "alertas" && <AlertsPanel onLancar={editaNivel ? abrirProducao : undefined} />}
-          {viewMode === "producao" && <ProducaoHub key={selecaoNmVersao} selecaoInicial={selecaoNm} onUserUpdated={onUserUpdated} />}
+          {viewMode === "producao" && <ProducaoHub key={selecaoNmVersao} selecaoInicial={selecaoNm} equipeInicial={equipeProducao} onUserUpdated={onUserUpdated} />}
           {viewMode === "resumo" && <ResumoPanel onOpenStation={(id) => setPainelEstacaoId(id)} />}
 
           {/* Painel de histórico de estação IN-APP — por cima do conteúdo da

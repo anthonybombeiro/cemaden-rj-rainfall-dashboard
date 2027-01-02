@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 from core import sirenes
 from core.models import AcaoSirene, AlertEvent, AlertRule, SireneAcaoTipo, Source, Station
 from ingestion.connectors import cemaden_rj_sirenes_log as log
+from ingestion.connectors.cemaden_rj_sirenes import ESTACOES_URL
 
 
 def h(hora, minuto=0, segundo=0, dia=15):
@@ -34,6 +35,10 @@ class Sessao:
         return mock.Mock(text=texto, raise_for_status=lambda: None)
 
     def get(self, url, **_):
+        if url == ESTACOES_URL:
+            r = self._r("")
+            r.json = lambda: [{"cidade": "Petrópolis", "nomeEstacao": "UPA Centro", "equipamento": {"tipoEquipamento": "Cancela"}}]
+            return r
         assert url == log.PAGINA_URL, url
         return self._r("")
 
@@ -113,6 +118,30 @@ class LogTest(Base):
         self.assertEqual((r.status_code, r.data["novos"], len(s.pedidos)), (200, 2, 2))
 
 
+class CancelaEAudioTest(Base):
+    URL = "/api/sirenes/acionamentos/?de=2026-12-15&ate=2026-12-15"
+
+    def test_cancela_fica_fora_da_contagem_e_audio_nao_altera_o_estado(self):
+        p = self.sirene("Vale do Cuiabá", "Petrópolis")
+        s = Sessao(pagina(
+            linha("15/12/2026 10:00:00", "Petrópolis", "Vale do Cuiabá", "Mobilizar."),
+            linha("15/12/2026 10:01:00", "Petrópolis", "UPA Centro", "Mobilizar."),
+            linha("15/12/2026 10:02:00", "Petrópolis", "Vale do Cuiabá", "Acionar Áudio Personalizado."),
+            linha("15/12/2026 10:05:00", "Petrópolis", "Vale do Cuiabá", "Em Espera."),
+        ))
+        cancelas = log.chaves_de_cancela(s.get(ESTACOES_URL).json())
+        dia = dt.date(2026, 12, 15)
+        self.assertEqual((log.sincronizar(s, dia, dia, cancelas), log.sincronizar(s, dia, dia, cancelas)), (4, 0))
+        self.assertFalse(Station.objects.filter(name="UPA Centro").exists())
+        self.client.force_authenticate(get_user_model().objects.create_superuser("adm", "a@a.com", "x"))
+        d = self.client.get(self.URL).data
+        o = {x["tipo"]: x for x in d["ocorrencias"]}
+        self.assertEqual((o["mobilizacao"]["quantidade"], o["mobilizacao"]["sirenes"], o["mobilizacao"]["cancelas"]), (1, [p.name], ["UPA Centro"]))
+        self.assertEqual(d["totais"]["mobilizacao"], {"ocorrencias": 1, "comandos": 1, "comandos_de_cancela": 1})
+        self.assertEqual((o["audio"]["quantidade"], o["desligar"]["quantidade"]), (1, 1))
+        self.assertEqual(sirenes.no_periodo(h(0), h(23))["mobilizacao"], {"Petrópolis": {p.id}})
+
+
 class ConsultaTest(Base):
     URL = "/api/sirenes/acionamentos/?de=2026-12-15&ate=2026-12-15"
 
@@ -130,7 +159,7 @@ class ConsultaTest(Base):
         d = self.client.get(self.URL).data
         self.assertEqual([(o["tipo"], o["municipio"], o["quantidade"], o["exata"]) for o in d["ocorrencias"]],
                          [("aviso", "Barra Mansa", 1, False), ("desligar", "Duque de Caxias", 1, True), ("mobilizacao", "Duque de Caxias", 2, True)])
-        self.assertEqual(self.client.get(self.URL + "&tipo=aviso").data["totais"], {"aviso": {"ocorrencias": 1, "comandos": 1}})
+        self.assertEqual(self.client.get(self.URL + "&tipo=aviso").data["totais"], {"aviso": {"ocorrencias": 1, "comandos": 1, "comandos_de_cancela": 0}})
 
     def test_sirene_que_volta_ao_ar_ainda_mobilizada_nao_e_toque_novo(self):
         """Casos reais de 15/12/2026: o painel reabriu o evento de sirene que continuava mobilizada."""

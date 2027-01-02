@@ -16,9 +16,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.meteorologia_views import _local
-from core import briefing, difusao, plantao
+from core import briefing, difusao, escala, plantao
 from core.models import (
-    AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, ResumoObservado, Tendencia,
+    AvisoMeteorologico, BoletimExtraordinario, Briefing, DifusaoTelegram, EscalaDia, ItemPlantao, OcorrenciaPlantao, PanoramaMeteorologico, ResumoObservado, Tendencia,
 )
 
 MAXIMO = 100
@@ -153,6 +153,19 @@ def _resumos(ini, fim) -> list[dict]:
     return sorted(out, key=lambda x: x["dia"], reverse=True)
 
 
+def _escalas(ini, fim) -> list[dict]:
+    out = []
+    for e in EscalaDia.objects.filter(data__gte=ini, data__lt=fim):
+        nomes = {c: getattr(e, c) for c in escala.CAMPOS}
+        operadores, tecnicos = (" e ".join(dict.fromkeys(n for n in (nomes[a], nomes[b]) if n)) for a, b in (("operador_dia", "operador_noite"), ("tecnico_dia", "tecnico_noite")))
+        partes = (("Operador", operadores), ("Meteorologista", e.meteorologista), ("Hidrólogo", e.hidrologo), ("Geólogo", e.geologo), ("Téc. Meteorologia", tecnicos))
+        out.append(_item(
+            str(e.data), e.data, "Escala do dia", *(("Enviada", "ok") if e.enviado_em else ("Salva, sem envio", "neutro")), e.enviado_por or e.atualizado_por,
+            e.enviado_em or e.atualizado_em, " · ".join(f"{r}: {n}" for r, n in partes if n), {"data": e.data.isoformat()},
+        ))
+    return out
+
+
 def _plantoes(ini, fim) -> list[dict]:
     dias: dict[dt.date, list[ItemPlantao]] = {}
     for m in ItemPlantao.objects.filter(data__gte=ini, data__lt=fim).order_by("feito_em"):
@@ -226,7 +239,7 @@ def _envios(ini, fim) -> list[dict]:
 
 TIPOS = {
     "plantao": _plantoes, "panorama": _panoramas, "briefing": _briefings, "tendencia": _tendencias, "boletim": _boletins, "acumulados": _acumulados, "aviso": _avisos, "livro": _livros,
-    "telegram": _envios, "resumo": _resumos,
+    "telegram": _envios, "resumo": _resumos, "escala": _escalas,
 }
 
 
