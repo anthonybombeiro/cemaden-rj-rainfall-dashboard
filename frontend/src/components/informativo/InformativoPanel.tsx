@@ -14,6 +14,7 @@ import {
   fetchInformativo,
   ehReenvio,
   fetchInformativos,
+  IMPORTACAO,
   INTENSIDADES,
   ItemRegiao,
   gravidade,
@@ -324,7 +325,7 @@ function Compor({ id, onSalvo, onFechar, onPublicar }: { id: number | null; onSa
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <b>{det ? `Informativo nº ${det.numero}/${det.ano}` : "Novo informativo"}</b>
           {det && <span className={`rounded px-2 py-0.5 text-xs font-medium ${ESTADO[det.estado].cor}`}>{ESTADO[det.estado].rotulo}</span>}
-          {det?.importado && <span className="text-xs text-gray-500">importado da planilha</span>}
+          {det?.importado && <span className="text-xs text-gray-500">{det.importacao ? IMPORTACAO[det.importacao].dica : "importado da planilha"}</span>}
         </div>
         {!bloqueado && <ApoioChuva itens={itens} desabilitado={ocupado} onAplicar={(novos, resumo) => { setItens(novos); setMsg({ tipo: "ok", texto: resumo }); }} />}
         <div className="space-y-2">
@@ -453,10 +454,11 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
   const [recarga, setRecarga] = useState(0);
   const [arte, setArte] = useState<Detalhe | null>(null);
   const [busca, setBusca] = useState("");
+  const [origem, setOrigem] = useState("");
   const simples = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const visiveis = (lista ?? []).filter((i) => simples([`${i.numero}/${i.ano}`, i.emitido_em ? fmtDataHora(i.emitido_em) : "", ...i.regioes.map(nomeRegiao)].join(" ")).includes(simples(busca.trim())));
+  const visiveis = (lista ?? []).filter((i) => (!origem || (origem === "regioes" ? i.regioes_corrigidas : i.importacao === origem)) && simples([`${i.numero}/${i.ano}`, i.emitido_em ? fmtDataHora(i.emitido_em) : "", ...i.regioes.map(nomeRegiao)].join(" ")).includes(simples(busca.trim())));
   useEffect(() => {
-    const q: Record<string, string> = { ano: String(ano), limite: "300" };
+    const q: Record<string, string> = { ano: String(ano), limite: "500" };
     if (estado) q.estado = estado;
     if (regiao) q.regiao = regiao;
     fetchInformativos(q).then((r) => setLista(r.informativos)).catch((e) => setErro(e.message));
@@ -492,6 +494,9 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
         <label className="flex flex-col gap-0.5">Região
           <select value={regiao} onChange={(e) => setRegiao(e.target.value)} className="rounded border border-gray-300 px-1.5 py-1"><option value="">Todas</option>{REGIOES_ORDEM.map((r) => <option key={r} value={r}>{nomeRegiao(r)}</option>)}</select>
         </label>
+        <label className="flex flex-col gap-0.5">Importados
+          <select value={origem} onChange={(e) => setOrigem(e.target.value)} className="rounded border border-gray-300 px-1.5 py-1"><option value="">Todos</option>{Object.entries(IMPORTACAO).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}<option value="regioes">Regiões corrigidas</option></select>
+        </label>
         <label className="flex flex-col gap-0.5">Buscar
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Número, data ou região" className="rounded border border-gray-300 px-2 py-1" />
         </label>
@@ -514,7 +519,7 @@ function Historico({ onAbrir }: { onAbrir: (id: number) => void }) {
                 <tr key={i.id} className="border-b border-gray-100 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-y-1 max-sm:py-2">
                   <td className="py-1.5 pr-2 font-medium max-sm:py-0 max-sm:text-sm max-sm:font-bold">{i.numero}/{i.ano}</td>
                   <td className="pr-2">{i.emitido_em ? fmtDataHora(i.emitido_em) : "—"}</td>
-                  <td className="pr-2"><span className={`rounded px-1.5 py-0.5 ${ESTADO[i.estado].cor}`}>{ESTADO[i.estado].rotulo}</span></td>
+                  <td className="pr-2"><span className={`rounded px-1.5 py-0.5 ${ESTADO[i.estado].cor}`}>{ESTADO[i.estado].rotulo}</span>{i.importacao && i.importacao !== "texto" && <span title={IMPORTACAO[i.importacao].dica} className="ml-1 inline-block whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{IMPORTACAO[i.importacao].rotulo}</span>}{i.regioes_corrigidas && <span title="As regiões e a chuva da planilha foram trocadas pelas do texto publicado; o valor antigo está no histórico de alterações." className="ml-1 inline-block whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">Regiões corrigidas</span>}</td>
                   <td className="pr-2 max-sm:w-full">{i.regioes.length ? i.regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="pr-2 max-sm:w-full"><span className="text-gray-500 sm:hidden">SMS: </span>{i.sms_regioes.length ? i.sms_regioes.map(nomeRegiao).join(", ") : "—"}</td>
                   <td className="whitespace-nowrap text-right max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1">

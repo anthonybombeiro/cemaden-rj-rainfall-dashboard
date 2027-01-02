@@ -408,7 +408,6 @@ Pedido: automatizar o que não depende de ação do técnico no NM, fazer o info
 - **Fora desta entrega (guardado):** campo no aviso meteorológico (módulo ainda não existe), calendário na aba Verificação quando o módulo mensal existir, e conferir com o usuário se faltam sistemas no catálogo.
 - **Teste local:** banco de teste, senha de teste do usuário local redefinida; em produção só leitura da rota.
 
-
 ## Sistemas atuantes: data vinculada e aba Mensal (01/11/2026)
 - O cartão "Sistemas atuantes" passou para dentro do `PrevisaoForm` (mesma rolagem) e usa a data do cadastro da previsão; não tem mais seletor de dia próprio.
 - Resumo 24 h: "Resumo" mantém só sistemas do dia + texto geral; o calendário do mês foi para a nova seção "Mensal" (`SistemasAtuantesMensal`), onde entrarão outras informações mensais.
@@ -1050,7 +1049,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `tsc` limpo; lint sem erros novos (restam só os antigos do `MapView.tsx`).
 - Imagens: `docs/modelo-melhorias-22-12/20` a `24`.
 
-
 ## 22/12/2026 — Publicado: hidrologia (Nowcasting, Nota Hidrológica, Bacias e rios) e modelos (América do Sul, IFS 0,1° Sudeste, partículas, cruz)
 
 - Aprovação do usuário às 15 imagens (`docs/modelo-hidrologia-22-12/01..11`, `docs/modelo-melhorias-22-12/20,21,23,24`).
@@ -1137,7 +1135,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **24/12 — Tipos de acesso, ajuste do usuário:** Operador CEMADEN-RJ passa a editar só o Nível de Monitoramento (vê o resto travado); Técnico em Meteorologia passa a editar Meteorologia, Geologia, Hidrologia, informativos, checklist, Livro de Ocorrências e Nível de Monitoramento, sem Usuários nem Telegram. Testes ajustados (`api/apoio_testes.py`). Só local, não publicado.
 - **24/12 — Tipos de acesso, confirmação do usuário:** Técnico em Meteorologia também lança avisos e alertas; Operador CEMADEN-RJ e todos os especialistas podem suspender e reativar estações. Só local, não publicado.
 - **24/12 — Usuários:** contas antigas sem nome ou e-mail agora podem trocar de tipo de acesso (antes a edição era recusada). O usuário definiu o tipo das 3 contas de produção; aplicar logo após a publicação. Só local.
-
 
 ## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (publicado em 24/12, 23h32)
 
@@ -1838,3 +1835,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação:** código do commit 57b5ba4. Servidor conferido antes contra a `main` 1159d3b. 7h35, migração `0072` e `core/models.py`; 7h36, outros 4 arquivos; 7h37, site (217 arquivos, 45 enviados, páginas por último).
 - **Conferido em produção:** arquivos iguais ao commit; leitura das sirenes sem erro; 15/12 com os mesmos totais; registro de erros sem linha nova.
 - **Para desfazer:** `backup-pr64` e `backup-pr64-site` em `C:\Users\antho\tmp-build`. O código antigo não lê comando sem estação: apagar antes as linhas de cancela e de áudio, ou manter o `core/sirenes.py` novo.
+
+## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (PR 53, código publicado em 02/01/2027)
+
+- **Pedido do usuário (30/12, 20h45):** completar o texto dos informativos antigos. Às 22h34 escolheu começar por ele.
+- **O quê:** separa os informativos da exportação do Telegram, sem as conversas, e completa os importados da planilha; corrige datas digitadas erradas e inclui os que faltam na planilha. Casos duvidosos não entram: ficam em uma lista.
+- **Onde:** `scripts/separar_textos_informativos.py`, `core/importacao_textos_informativos.py`, comando `importar_textos_informativos`, rota `/api/admin/importar-textos-informativos/`, `InformativoPanel.tsx` e `lib/informativo.ts`. Sem migração. Regras em `informativo-meteorologico.md`.
+- **Aprovação:** só para o painel de teste. A escolha foi do assistente, com o usuário ausente, por ser reversível. Produção depende de autorização escrita.
+- **Painel de teste (31/12, 1h40 às 2h):** planilha (1.818) e textos carregados: 1.260 com o texto original, sendo 1.111 só com o texto, 16 com número trocado, 31 com data corrigida, 7 que estavam sem data e 95 que não estavam na planilha. Nenhum erro. 59 postagens ficaram na lista de dúvidas; 635 informativos são anteriores ao primeiro do grupo (25/03/2021).
+- **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
+- **Aprovação para produção:** por escrito, em 02/01/2027, às 7h34: "pode publicar o PR 53 e carregar os textos".
+- **Publicação do código (02/01/2027):** commit 1022339. Antes, servidor e site conferidos iguais à `main` 385dd47. Servidor às 7h45 (cinco arquivos, `api/urls.py` por último, sem migração) e site às 7h47. Conferido: arquivos iguais aos do commit, páginas públicas abrindo, registro de erros sem novidade e filtro "Importados" na tela.
+- **Carga dos textos em produção:** autorizada, ainda não feita neste registro. Antes dela, cópia dos informativos no computador do usuário e simulação; o resultado entra aqui depois.
+- **Para desfazer o código:** em `C:\Users\antho\tmp-build`, `backup-pr53` (`api/urls.py` primeiro) e `backup-pr53-site`.
+- **Pendências:** decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
+- **Para desfazer:** restaurar a cópia do banco feita antes da carga.
+
