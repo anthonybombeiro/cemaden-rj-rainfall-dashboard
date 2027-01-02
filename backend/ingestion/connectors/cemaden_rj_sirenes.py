@@ -391,8 +391,8 @@ def sync() -> SirenesSyncResult:
     except Exception:  # noqa: BLE001
         logger.exception("Falha ao fechar o dia das sirenes no total oficial")
 
-    from .cemaden_rj_sirenes_log import sincronizar_recente
+    from .cemaden_rj_sirenes_log import chaves_de_cancela, sincronizar_recente
 
-    result.comandos_do_log = sincronizar_recente(session)
+    result.comandos_do_log = sincronizar_recente(session, chaves_de_cancela(registros))
 
     return result

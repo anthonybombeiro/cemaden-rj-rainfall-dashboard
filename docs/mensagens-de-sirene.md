@@ -1,6 +1,6 @@
 # Mensagens de sirene e consulta dos acionamentos
 
-Geologia → **Mensagens de sirene**. Decisão de 30/12/2026: hora exata pelo portal, texto pronto para a equipe conferir e enviar, e consulta por período. **No ar desde 02/01/2027 (PR 50).** Histórico do portal carregado de 01/01/2025 em diante (o portal tem registros desde pelo menos janeiro de 2015).
+Geologia → **Mensagens de sirene**. Decisão de 30/12/2026: hora exata pelo portal, texto pronto para a equipe conferir e enviar, e consulta por período. **No ar desde 02/01/2027 (PRs 50 e 64).** Histórico do portal carregado de 01/01/2025 em diante (o portal tem registros desde pelo menos janeiro de 2015).
 
 ## Como usar
 
@@ -31,7 +31,11 @@ Com horas iguais, a hora vai no título; com horas diferentes, em cada municípi
 - A junção está em `core/sirenes.py`. O mesmo comando visto pelas duas fontes conta uma vez. Comandos do mesmo tipo e município com até 30 minutos entre eles formam uma ocorrência; no teste de manutenção, até 4 horas, e o fim é quando a última sirene para.
 - O boletim extraordinário usa a mesma base (`no_periodo`).
 
-**Ações que o painel ignora:** "Requisitar Dados dos Sensores", "Acionar Áudio Personalizado" e "Movimentar Cancela". O áudio personalizado pode ser mensagem de voz à população (a confirmar).
+**Cancelas** (Petrópolis: Ponte Fones, Duas Pontes e UPA Centro): recebem comandos de toque, mas não são estações do painel. O comando é guardado com o nome delas, aparece na consulta como "(cancela)" e fica fora da contagem de sirenes, das mensagens prontas e do boletim.
+
+**Áudio personalizado:** aparece só na consulta. O log não diz o conteúdo nem a quem se destinava.
+
+**Ações que o painel ignora:** "Requisitar Dados dos Sensores" e "Movimentar Cancela".
 
 **Limites:** o log não tem resultado, então a hora é a do comando, e não prova de que a sirene tocou. Se a leitura falhar, a tela avisa, e a leitura das sirenes segue normal.
 

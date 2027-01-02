@@ -2,13 +2,16 @@
 import { pedir } from "@/lib/avisosRisco";
 
 export type TipoAcao = "aviso" | "mobilizacao" | "desligar" | "retorno" | "simulado" | "teste";
+/** "audio" (áudio personalizado) só aparece na consulta: o log não diz o conteúdo, e não há mensagem pronta. */
 export type Ocorrencia = {
-  tipo: TipoAcao | "outro"; municipio: string; inicio: string; fim: string; comandos: number; sirenes: string[]; quantidade: number;
+  tipo: TipoAcao | "audio" | "outro"; municipio: string; inicio: string; fim: string; comandos: number; sirenes: string[]; quantidade: number;
+  /** Cancelas que receberam o mesmo comando: fora da contagem de sirenes. */
+  cancelas: string[]; comandos_de_cancela: number;
   /** `true` = hora do portal; `false` = hora em que o painel leu o estado. */
   exata: boolean;
 };
 export type Acionamentos = {
-  de: string; ate: string; ocorrencias: Ocorrencia[]; totais: Record<string, { ocorrencias: number; comandos: number }>; municipios: string[]; tipos: Record<string, string>;
+  de: string; ate: string; ocorrencias: Ocorrencia[]; totais: Record<string, { ocorrencias: number; comandos: number; comandos_de_cancela: number }>; municipios: string[]; tipos: Record<string, string>;
   leitura: { em: string | null; erro: string };
 };
 export type Filtro = { de?: string; ate?: string; municipio?: string; tipo?: string };

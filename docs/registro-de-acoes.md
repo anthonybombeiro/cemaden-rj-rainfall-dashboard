@@ -408,7 +408,6 @@ Pedido: automatizar o que não depende de ação do técnico no NM, fazer o info
 - **Fora desta entrega (guardado):** campo no aviso meteorológico (módulo ainda não existe), calendário na aba Verificação quando o módulo mensal existir, e conferir com o usuário se faltam sistemas no catálogo.
 - **Teste local:** banco de teste, senha de teste do usuário local redefinida; em produção só leitura da rota.
 
-
 ## Sistemas atuantes: data vinculada e aba Mensal (01/11/2026)
 - O cartão "Sistemas atuantes" passou para dentro do `PrevisaoForm` (mesma rolagem) e usa a data do cadastro da previsão; não tem mais seletor de dia próprio.
 - Resumo 24 h: "Resumo" mantém só sistemas do dia + texto geral; o calendário do mês foi para a nova seção "Mensal" (`SistemasAtuantesMensal`), onde entrarão outras informações mensais.
@@ -1050,7 +1049,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - `tsc` limpo; lint sem erros novos (restam só os antigos do `MapView.tsx`).
 - Imagens: `docs/modelo-melhorias-22-12/20` a `24`.
 
-
 ## 22/12/2026 — Publicado: hidrologia (Nowcasting, Nota Hidrológica, Bacias e rios) e modelos (América do Sul, IFS 0,1° Sudeste, partículas, cruz)
 
 - Aprovação do usuário às 15 imagens (`docs/modelo-hidrologia-22-12/01..11`, `docs/modelo-melhorias-22-12/20,21,23,24`).
@@ -1137,7 +1135,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **24/12 — Tipos de acesso, ajuste do usuário:** Operador CEMADEN-RJ passa a editar só o Nível de Monitoramento (vê o resto travado); Técnico em Meteorologia passa a editar Meteorologia, Geologia, Hidrologia, informativos, checklist, Livro de Ocorrências e Nível de Monitoramento, sem Usuários nem Telegram. Testes ajustados (`api/apoio_testes.py`). Só local, não publicado.
 - **24/12 — Tipos de acesso, confirmação do usuário:** Técnico em Meteorologia também lança avisos e alertas; Operador CEMADEN-RJ e todos os especialistas podem suspender e reativar estações. Só local, não publicado.
 - **24/12 — Usuários:** contas antigas sem nome ou e-mail agora podem trocar de tipo de acesso (antes a edição era recusada). O usuário definiu o tipo das 3 contas de produção; aplicar logo após a publicação. Só local.
-
 
 ## 24/12/2026 — Balneabilidade pelo portal SEIRHI e águas interiores no mapa (publicado em 24/12, 23h32)
 
@@ -1829,6 +1826,16 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
 
+## 02/01/2027 — Cancelas e áudio personalizado na consulta das sirenes (PR 64, publicado em 02/01/2027, às 7h37)
+
+- **Por quê:** o usuário perguntou pelas três sirenes de Petrópolis sem cadastro; são cancelas, que o leitor descartava. O áudio personalizado também era ignorado.
+- **O quê:** os dois passam a ser guardados e mostrados na consulta, identificados. Cancelas ficam fora da contagem de sirenes, das mensagens prontas e do boletim.
+- **Onde:** `core/sirenes.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0072_sirenes_cancela_audio`, `MensagensSirene.tsx`.
+- **Aprovação:** por escrito, em 02/01/2027, às 7h26: "pode publicar o PR 64 e reler o histórico das sirenes desde 01/01/2025".
+- **Publicação:** código do commit 57b5ba4. Servidor conferido antes contra a `main` 1159d3b. 7h35, migração `0072` e `core/models.py`; 7h36, outros 4 arquivos; 7h37, site (217 arquivos, 45 enviados, páginas por último).
+- **Conferido em produção:** arquivos iguais ao commit; leitura das sirenes sem erro; 15/12 com os mesmos totais; registro de erros sem linha nova.
+- **Para desfazer:** `backup-pr64` e `backup-pr64-site` em `C:\Users\antho\tmp-build`. O código antigo não lê comando sem estação: apagar antes as linhas de cancela e de áudio, ou manter o `core/sirenes.py` novo.
+
 ## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (NÃO publicado)
 
 - **Pedido do usuário (30/12, 20h45):** completar o texto dos informativos antigos. Às 22h34 escolheu começar por ele.
@@ -1839,3 +1846,4 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
 - **Pendências:** o usuário conferir no teste e autorizar a produção; decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
 - **Para desfazer:** restaurar a cópia do banco feita antes da carga.
+
