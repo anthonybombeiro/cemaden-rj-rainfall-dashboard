@@ -1694,7 +1694,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprovação:** por escrito, em 31/12, às 8h35: "Pode publicar o pr49", com os alertas do Cemaden Nacional ligados, "visto que como somos o Cemaden-RJ e temos acordo de cooperação técnica ativo com eles".
 - **Publicação (31/12):** código do commit aeedc84. Servidor conferido antes, igual à `main` 7abf1cb nos arquivos alterados. 8h41, 5 arquivos do servidor, `api/urls.py` por último, e a linha `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env`; 8h42 a 8h43, site (216 arquivos, 62 enviados, páginas por último). Sem migração; crontab e `.htaccess` não foram alterados.
 - **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; rotas novas em 403 sem login. Com login: 20 alertas no Brasil, nenhum no RJ; boletim de 31/12 com as duas partes; aviso da Marinha 873/2026 chegando como antes. Registro de erros sem novidade.
-- **Pendências:** ver a tela com um alerta real no RJ; dois cartões do INMET com o mesmo aviso de calor e período, causa a verificar.
+- **Pendências:** ver a tela com um alerta real no RJ.
+- **Correção (31/12, no ar às 11h04):** o aviso de calor 28999 do INMET saía em dois cartões, porque o INMET manda o aviso de vários dias nas listas "hoje" e "futuro". `fetchAvisosInmetRJ` passa a manter um por número, o de hoje. O defeito já existia na tela antiga. PR 56, só site; aprovado por escrito em 31/12, às 10h19: "Pode publicar o pr 56". Código do commit 0f4489d, 48 arquivos enviados, páginas por último. Conferido com login: a onda de calor em um cartão só. Para desfazer: `C:\Users\antho\tmp-build\backup-pr56-site`.
 - **Para desfazer:** só os alertas, tirar a linha do `.env`. Tudo: em `C:\Users\antho\tmp-build`, `backup-pr49` (`api/urls.py` e `config/settings.py` primeiro) e depois `backup-pr49-site` (páginas por último).
 
 ## 30/12/2026 — Boletim extraordinário produzido no painel (PR 47, publicado em 31/12)
@@ -1711,7 +1712,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (31/12):** código do commit b88c89b. Servidor conferido antes, igual à `main` dceecb8 nos arquivos alterados. 8h55, migração `0068_boletim_extraordinario`; 8h56, outros 13 arquivos do servidor, `api/urls.py` por último; 8h57, site (217 arquivos, 57 enviados, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
 - **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; `/api/boletins/` em 403 sem login; sirenes atualizando; registro de erros sem novidade. Com login, só leitura: a aba abre com o próximo nº 44/2026, e as outras telas da Meteorologia, o Livro e o Telegram continuam abrindo.
 - **Não conferido:** boletim de verdade em produção, envio ao Telegram e tela no celular em produção.
-- **Pendências:** marcar em Produção → Telegram → Destinos os grupos do boletim (revisão e divulgação); decisão do usuário sobre carregar os 41 boletins antigos.
+- **Antigos e grupos (31/12, 10h18 e 10h19):** o usuário escolheu, em cartão, carregar os antigos e marcar os grupos. 41 boletins de 2026 no Histórico, com os textos iguais aos originais; nova simulação deu 0 novos; arquivo apagado do servidor. Em Destinos, só a linha do boletim mudou: revisão no 06; divulgação no 00 e na Sala de Situação. Nada foi enviado. Próximo número: 44.
+- **Desfazer a carga:** apagar os boletins com `criado_por = "Grupo do Telegram"` e desmarcar os três grupos.
+- **Pendências:** primeiro boletim e primeiro envio reais pela equipe; gravar os nº 35, 36 e 37 nos antigos de 16/10, 08/11 e 23/11 (confirmados pelo usuário em 31/12, 10h25), pelo admin do painel.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
 
 ## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (NÃO publicado)
