@@ -1863,3 +1863,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Não testado em produção:** salvar e enviar uma escala (o primeiro uso real será o teste).
 - **Pendências:** primeiro envio real; 2ª etapa.
 - **Para desfazer:** `backup-pr66` (`api/urls.py` primeiro) e `backup-pr66-site` em `C:\Users\antho\tmp-build`. A tabela nova pode ficar; não é usada por mais nada.
+
+## 02/01/2027 — Releitura do histórico das sirenes para as cancelas e o áudio (até 8h24)
+
+- **Aprovação:** por escrito, às 7h26: "reler o histórico das sirenes desde 01/01/2025".
+- **O quê:** de 08/05/2026 em diante, todos os dias; antes, os 38 dias em que o portal tem comando de cancela ou de áudio, para não pesar no painel. Entraram 201 comandos: 79 de cancela (Ponte Fones 29, Duas Pontes 28, UPA Centro 22) e 122 de áudio em sirenes (Petrópolis 99, Angra 23).
+- **Conferido:** mesmos números do portal; totais de sirenes por mês sem mudança; em 23/11/2026, Petrópolis com 21 sirenes em aviso de chuva e a UPA Centro à parte, como cancela; leitura das sirenes sem erro.
+- **Lentidão:** entre 8h e 8h25 o painel ficou mais lento (chuva pública chegou a 23 s uma vez). A releitura pode ter contribuído, mas a causa não está confirmada.
