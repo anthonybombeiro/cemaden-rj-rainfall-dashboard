@@ -1758,15 +1758,45 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprovação:** por escrito, em 02/01/2027, às 0h50: "pode publicar o pr58". Na mesma mensagem, aprovou restringir o acesso a duas cópias antigas do `.env` no servidor.
 - **Publicação (02/01/2027, 1h06):** três arquivos do servidor, código do commit 2c3bade, `api/saude_views.py` por último. Antes, servidor igual à `main` ba90356. As duas cópias antigas do `.env` passaram de 644 para 600.
 - **Conferido em produção:** a coleta de 1h30 entrou na faixa (limite 90 min, sem atraso, sem erro). API normal e registro de erros sem novidade. A faixa acendendo por falha da Marinha só foi vista nos testes.
-- **Achado:** à 1h33 a página da Marinha trazia só o aviso 859/2026, vencido em 17/12, embora o painel já tenha o 873/2026, de 29/12. A página voltou a um conteúdo antigo e a faixa não acusa isso.
+- **Página da Marinha em 02/01, 1h34:** atualizada em 01/01/2027, 8h51, sem aviso em vigor. Ela ainda lista o 859/2026, vencido em 17/12 (área Sul Oceânica, fora do RJ); a primeira leitura tomou isso por página antiga, e não era.
+- **Limite:** a faixa não percebe se a Marinha deixar de atualizar a página, só se a leitura falhar. A data "Atualizado em" da página serviria para isso.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
+
+## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (PR 52, publicado em 02/01/2027, à 1h44)
+
+- **Pedido do usuário (30/12, 22h02 e 22h09):** sair do Xweather, procurar outras fontes de raios e oferecer várias opções, como no radar e no satélite. Às 22h17 escolheu "Criar já com todas", para avaliar antes de publicar.
+- **O quê:** opção **Raios** em Mapa → Camadas, com RINDAT, INPE (GOES-19), NOAA e REDEMET, hora, animação e legenda na barra do rodapé, e imagem pronta para enviar (INPE e NOAA).
+- **Onde:** `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`, `informativo/useRadar.tsx`, `informativo/GerarImagemCamada.tsx`, `lib/api.ts`; no servidor, `api/redemet_raios_views.py`, `api/test_redemet_raios.py` e `api/urls.py`. Sem migração.
+- **Verificado:** testes do servidor (6 novos) e build do site; no navegador, em 1280 e 412 px, com dados reais de INPE (tempestade de 27/12, 18h10), RINDAT e NOAA, e dados fictícios da REDEMET. A posição da imagem do INPE bateu com o arquivo original do satélite.
+- **Não verificado antes da publicação:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado.
+- **Imagens:** `docs/modelo-raios-31-12/`. Detalhes: `raios.md`.
+- **Painel de teste (31/12, 1h59):** instalado por merge, com cópia do banco antes e as mesmas contagens em todas as tabelas depois. Às 6h04, RINDAT e INPE mostravam raios reais em MS e PR, nas mesmas áreas; a NOAA carregou 12 quadros, sem raios na área que ela cobre (RJ e arredores). A REDEMET não funciona ali: falta a chave, e a API do teste ainda não foi religada com a rota nova.
+- **Aprovação:** por escrito, em 02/01/2027, à 0h51: "pode publicar o pr 52".
+- **Publicação (02/01/2027, 1h44):** código do commit c5c80d3, sobre a `main` 6247907. Servidor: `api/redemet_raios_views.py` e, por último, `api/urls.py`. Site: 52 arquivos, páginas por último. Sem migração; `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados, páginas públicas em 200, rota nova em 403 sem login, registro de erros sem novidade. Com login, só leitura: RINDAT, INPE e NOAA mostraram a mesma tempestade no sul do estado e na divisa com Minas, na mesma região do radar e do satélite. Tempo de resposta (mediana de 5 medidas, antes e depois): inicial 0,18 e 0,16 s; chuva 0,80 e 0,81 s; monitoramento 0,68 e 0,84 s; previsão 0,69 e 0,70 s.
+- **REDEMET não funciona:** a rota responde 502 e a tela diz "Sem imagem disponível agora". Causa não confirmada; a provável é o formato da resposta ser diferente do documentado.
+- **Pendências:** descobrir a causa na REDEMET; pedido de autorização à RINDAT; consulta ao CPTEC sobre a licença.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr52` (`api/urls.py`) e site em `backup-pr52-site` (páginas por último).
+
+## 02/01/2027 — Correção da REDEMET no mapa de raios (PR 61, publicado às 2h33)
+
+- **Por quê:** depois da publicação do PR 52, a fonte REDEMET respondia 502.
+- **Causa:** na documentação do DECEA o horário vem só como "14:58", sem data, e a nossa leitura recusava esse formato. Falha nossa na primeira versão. Confirmada: com a correção, a rota passou a responder.
+- **O quê:** a rota completa a data e, se o formato ainda for outro, diz o que veio de diferente.
+- **Onde:** `api/redemet_raios_views.py` e `api/test_redemet_raios.py`. Só servidor; sem migração e sem mudança no site.
+- **Verificado:** testes do servidor, com o horário da documentação, a virada do dia e os dois fusos.
+- **Aprovação:** por escrito, em 02/01/2027, às 2h31: "pode publicar o pr 61".
+- **Publicação (02/01/2027, 2h33):** um arquivo do servidor, `api/redemet_raios_views.py`, código do commit 8c1e47d. Sem reinício, sem mudança no site, no banco ou no `.env`.
+- **Conferido em produção, com login, só leitura:** status 200 em 1,3 s; 12 quadros, o mais novo de 9 minutos antes; 93 núcleos às 2h24, na mesma região do radar, do INPE e da RINDAT. Horário certo: em três quadros, de 92% a 97% dos núcleos ficaram a até cerca de 25 km de raios do INPE na mesma hora, e no máximo 1 núcleo na comparação com 3 h antes. Sem login, 403. Registro de erros sem novidade.
+- **Para saber:** o número de núcleos na tela conta uma área bem maior que o estado (do litoral do Paraná ao Triângulo Mineiro); dos 93, só 25 estavam no estado ou bem perto.
+- **Para desfazer:** repor `C:\Users\antho\tmp-build\backup-pr61\api\redemet_raios_views.py`.
 
 ## 02/01/2027 — Carga do histórico do Log das Ações das sirenes em produção (1h23 às 1h31)
 
 - **Aprovação:** por escrito, à 1h23: "pode carregar o histórico das sirenes".
 - **O quê:** 9.381 comandos, de 23/09 a 31/12/2026, pela rota `/api/admin/importar-log-sirenes/`, em blocos de 3 a 16 dias, um por vez. Setembro 514, outubro 2.181, novembro 3.692, dezembro 2.994. Cada bloco levou de 2 a 7 s, sem erro.
 - **Conferido:** o portal tem 9.390 linhas no período. As 9 de diferença são 8 repetidas no mesmo segundo e 1 da estação "UPA Centro" (Petrópolis), sem cadastro no painel. Nenhuma ação desconhecida e nenhum toque contado em dobro nos dias conferidos. Leitura das sirenes e registro de erros normais.
-- **Limites:** basta um comando visto só pelo painel para a ocorrência inteira sair com hora aproximada. Os testes de Angra vêm só do painel.
+- **Limites:** basta um comando visto só pelo painel para a ocorrência inteira sair com hora aproximada. No período de 23/09 a 31/12/2026, os testes de Angra vieram só do painel.
 - **Pendências na hora:** o portal tem registros desde pelo menos janeiro de 2015; o usuário escolheu carregar desde 2025 (entrada seguinte).
 - **Para desfazer:** apagar de `core_acaosirene` as linhas com instante anterior a 01/01/2027 (horário de Brasília). Os `AlertEvent` não mudaram.
 

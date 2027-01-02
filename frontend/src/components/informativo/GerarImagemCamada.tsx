@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import ShareModal from "@/components/ShareModal";
 import { Selecao, SELECAO_PADRAO } from "@/lib/camadaImagem";
+import { FONTES_RAIOS } from "@/lib/raios";
 import { horaLocal } from "@/lib/mapaCanvas";
 import { ShareData } from "@/lib/shareExport";
 
@@ -19,13 +20,14 @@ export default function GerarImagemCamada({ inicial = SELECAO_PADRAO, somenteRad
   const dados: ShareData = useMemo(() => {
     const hh = imagem ? horaLocal(imagem.quando) : "--h--";
     const legenda = imagem ? imagem.legenda(hh) : "Buscando a imagem…";
+    const raios = c.sel.tipo === "raios" ? FONTES_RAIOS.find((f) => f.id === c.sel.raios) : undefined;
     return {
       titulo: "Painel Integrado de Monitoramento",
       cabecalho: ["Painel Integrado de Monitoramento", "CEMADEN-RJ / SEDEC"],
       dataHora: "",
       colunas: [],
       linhas: [],
-      fonteTexto: "Fonte: CEMADEN-RJ - SEDEC",
+      fonteTexto: raios ? `Dados: ${raios.credito} · Imagem: CEMADEN-RJ - SEDEC` : "Fonte: CEMADEN-RJ - SEDEC",
       nomeArquivo: `${c.sel.tipo}-${imagem?.nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-") ?? "imagem"}-${hh.replace("h", "")}`,
       telegram: { tipo: "radar", titulo: legenda, impedido: imagem && !c.ocupado ? undefined : "Aguarde a imagem" },
       proporcoes: ["1:1"],
