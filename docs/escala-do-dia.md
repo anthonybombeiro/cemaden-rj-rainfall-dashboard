@@ -32,6 +32,7 @@ O dia da semana e a data são escritos pelo painel (um dos exemplos recebidos di
 * **Os nomes são os dos usuários cadastrados no painel** (contas ativas, campo Nome): primeiro os da função, depois os demais. O servidor recusa nome de fora. Quem for desativado continua nas escalas antigas, mas não volta ao copiar. A lista só é enviada a quem edita.
 * **Aba Resumo:** quadro "Quem está de serviço" (Acompanhamento e Resumo), com setas para os outros dias. O histórico com busca por nome fica na própria tela da escala.
 * **Aviso a partir das 7h30**, em todas as abas, para quem pode preencher, até a escala ser salva. Em Mapa, entra na linha recolhida de avisos.
+* **Telas aprovadas pelo usuário em 02/01/2027, 8h02.** O nome sai como está no cadastro, **sem posto ou graduação**: o painel ainda não tem esse campo, e o uso fica suspenso nesta 1ª etapa (nas imagens, "Sgt" e "Subten" fazem parte do nome inventado).
 
 ## Escolhas nossas
 

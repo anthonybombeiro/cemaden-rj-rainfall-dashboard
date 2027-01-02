@@ -1844,5 +1844,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pedido do usuário (31/12/2026, 8h56, e 02/01/2027, 7h37 a 7h44):** ter no painel a escala que o operador faz todo dia. Preenche o Operador CEMADEN-RJ; sai em texto, no modelo atual, para o grupo 00; por enquanto diária, depois mensal com validação das substituições. Já abre com a equipe da mesma turma, com os nomes dos usuários cadastrados; quadro na aba Resumo; aviso a partir das 7h30.
 - **O quê:** aba Produção → Escala do dia, texto pronto, envio ao Telegram, histórico com busca por nome, quadro "Quem está de serviço" na aba Resumo e faixa de aviso. Migração `0073_escala_dia`. Regras em `escala-do-dia.md`.
 - **Verificado:** testes novos em `api/test_escala.py`; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano); telas no computador e no celular com nomes inventados. O Telegram foi sempre simulado.
-- **Pendências:** aprovação do modelo e autorização escrita para publicar; confirmar se a turma volta a cada 4 dias; primeiro envio real; 2ª etapa.
+- **Aprovação das telas:** por escrito, em 02/01/2027, às 8h02; posto e graduação suspensos por enquanto.
+- **Pendências:** autorização escrita para publicar; confirmar se a turma volta a cada 4 dias; primeiro envio real; 2ª etapa.
 - **Para desfazer:** antes de publicar, fechar o PR. Depois, repor o código anterior; a tabela nova não é usada por mais nada.

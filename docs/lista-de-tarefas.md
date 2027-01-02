@@ -35,6 +35,7 @@ Levantamento de 30/12/2026 nos grupos 00 e 10. Lista completa: `docs/historico-t
 ### 5. Escala do dia
 Pedido do usuário em 31/12/2026 (`docs/escala-do-dia.md`). 1ª etapa (preenchimento diário) pronta no código, ainda não publicada.
 * 2ª etapa: lançar a escala do mês e o Operador validar as substituições. Falta ver a escala mensal da equipe.
+* Posto e graduação dos militares no cadastro de usuários, para saírem no texto da escala (suspenso pelo usuário em 02/01/2027).
 
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
