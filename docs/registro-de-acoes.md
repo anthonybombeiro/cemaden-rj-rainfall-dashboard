@@ -1807,5 +1807,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Simulação da limpeza desde 18/12 (6h40, nada gravado):** CEMADEN Nacional, 186 de 392 estações, 12.116 leituras, 10.292,0 mm a menos no saldo (10.415,5 a menos e 123,5 a mais); INEA, 66 de 104 estações, 1.540 leituras, 49,0 mm a menos (56,2 e 7,2). Rio Bonito 307,5 mm a menos, Espraiado 319,3 e Ititioca 365,2, cada dia de 18/12 a 01/01 igual ao oficial. Palhada (Nova Iguaçu) mantém a chuva real de 01/01 (75,5 mm).
 - **Aumentos:** em 19 estações algum dia sobe mais de 1 mm, para chegar ao oficial; em duas (965, 20/12, e 1703, 23/12) não há oficial para conferir.
 - **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
-- **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
+- **Limpeza aplicada (02/01/2027, 6h54 às 6h56):** autorizada por escrito às 6h51: "pode limpar a chuva repetida". CEMADEN Nacional, 12.116 leituras em 186 estações, 10.292,0 mm a menos; INEA, 1.540 em 66, 49,0 mm a menos. Igual à simulação, sem erro. Começou pelo lote de Espraiado, conferido dia a dia antes de seguir.
+- **Conferido depois:** nenhuma estação do CEMADEN Nacional com chuva em 24 h e oficial vazio (eram 68). Últimos 30 dias: Rio Bonito Centro de 518,1 para 210,7 mm; Espraiado de 470,2 para 150,8; Ititioca de 496,3 para 130,6. Palhada manteve os 75,5 mm reais. Site e rotas públicas em 200.
+- **Sobra:** Praia Sítio Forte, em Angra (965), ficou com 3,4 mm repetidos em 20/12, dia sem total oficial. Uma segunda passada leva a 0,2 mm; simulada, espera autorização.
+- **Diferença que já existia:** Estrada Rio do Ouro (936), 2,95 contra 6,49 mm no oficial, e G2-330500002A (953), 4,6 contra 6,4. Causa provável, não confirmada: a fonte subiu o acumulado sem leitura nova.
+- **Não revisado:** artes, boletins e mensagens feitos entre 18/12 e 02/01 com acumulados do CEMADEN Nacional.
+- **Para desfazer a limpeza:** ação `chuva_repetida` com `"desfazer": true, "aplicar": true`. Registros em `C:\Users\antho\tmp-build\limpeza-chuva-pr62`.
+- **Falta:** conferir o fechamento da madrugada de 03/01.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
