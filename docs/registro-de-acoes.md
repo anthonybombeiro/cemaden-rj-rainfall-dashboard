@@ -1612,6 +1612,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
 
+## 30/12/2026 — Nomes dos códigos de acionamento das sirenes (gravados em produção às 21h50, sem publicação)
+
+- **O quê:** no Admin, em "Tipos de acionamento de sirene": código 2 = Retorno à normalidade, 3 = Aviso de simulado, 5 = Teste de manutenção, 8 = Teste de Angra dos Reis. Os códigos 3, 5 e 8 foram para a categoria "Teste de manutenção"; o 2 ficou em "Outro / a confirmar". Os códigos 0, 1 e 6 já estavam certos.
+- **Por quê:** quatro códigos apareciam como "nome a confirmar". O usuário pediu a correção pelas mensagens do grupo (30/12, 20h47).
+- **Como:** 3.493 acionamentos do banco (23/09 a 30/12) comparados com 195 mensagens de sirene do grupo, por município e horário, com até 40 minutos de diferença. Resultado por código em `fontes-de-dados.md`, seção "Toques de sirene".
+- **Correção do termo (30/12, depois das 22h01):** o código 2 foi gravado primeiro como "Desmobilização" e trocado por "Retorno à normalidade", termo atual do protocolo, a pedido do usuário. Tabela relida depois.
+- **Código 4:** de "Retorno à normalidade" para "Em espera", como no portal, porque tinha o mesmo nome do 2. A categoria continua "Normal". Autorizado por escrito em 30/12 às 22h14; tabela relida depois.
+- **Código 2:** fora da categoria "Normal" de propósito, porque a leitura ignora os códigos normais e o toque deixaria de ser registrado.
+- **Aprovação:** por escrito, do usuário, em 30/12 às 21h49, com os quatro nomes. Os códigos 2 e 8 valem pela confirmação dele; os outros, também pelo cruzamento.
+- **Conferido em produção:** tabela relida depois de gravar, com os oito códigos. O nome vale também para os acionamentos antigos, porque o painel busca pelo código. Nenhum arquivo do servidor ou do site mudou.
+- **Pendências:** 8 de 139 linhas de aviso de chuva do grupo não têm acionamento no banco; provável toque curto entre duas leituras, não confirmado. O Log das Ações do portal tem a hora de cada comando e pode resolver isso (proposta, não feita). Falta uma categoria própria para o retorno à normalidade, que exige mudança no código.
+- **Para desfazer:** no Admin, voltar 2, 3, 5 e 8 para "Acionamento código N (nome a confirmar)", categoria "Outro / a confirmar", e o 4 para "Retorno à normalidade". Valores antigos em `D:\Projetos\Claude\historico-telegram\sirenes-codigos\tipos_antes_30-12-2026.csv`.
+
 ## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros carregados em 31/12 às 6h03)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
@@ -1717,10 +1730,30 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** primeiro boletim e primeiro envio reais pela equipe; gravar os nº 35, 36 e 37 nos antigos de 16/10, 08/11 e 23/11 (confirmados pelo usuário em 31/12, 10h25), pelo admin do painel.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
 
+## 31/12/2026 — Mensagens de sirene, com a hora do portal, e consulta por período (PR 50, publicado em 02/01/2027)
+
+- **Pedido do usuário (30/12, 22h24):** hora exata pelo registro do portal, texto pronto para conferir e enviar, e histórico por período, no ambiente de teste.
+- **O quê:** aba Geologia → Mensagens de sirene; leitura do Log das Ações junto com a das sirenes, sem operador nem IP; textos nos modelos do grupo de operações; envio só de texto ao Telegram; consulta de até um ano, com planilha. Regras em `docs/mensagens-de-sirene.md`.
+- **Muda também:** o boletim extraordinário passa a contar as sirenes pela mesma base.
+- **Título "SIRENES - RETORNO À NORMALIDADE":** aprovado pelo usuário em 31/12, 8h38.
+- **Decisões nossas, a confirmar:** texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
+- **Onde:** `core/sirenes.py`, `api/sirenes_views.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0070_acao_sirene`; no site, `MensagensSirene.tsx` e `lib/acionamentosSirene.ts`. Depende do PR 47.
+- **Verificado:** testes do servidor, tipos e build do site; telas no computador e no celular, com dados fictícios. O formato do log foi conferido em quatro dias reais.
+- **Conferido com dados reais, no computador do usuário:** 264 comandos de 15/12 e 205 de 24 a 31/12 lidos do portal, sem repetição; em 27/12, Barra Mansa, 10 sirenes às 15h42 no log e 15h45 na mensagem do grupo. A conferência achou três mobilizações falsas (sirene que saiu do ar e voltou ainda mobilizada), corrigidas e com teste.
+- **Não verificado:** envio real ao Telegram.
+- **Painel de teste:** instalado em 31/12, 1h40, com 225 sirenes e os toques até 30/12; tela conferida.
+- **Aprovação:** por escrito, em 02/01/2027, às 0h47: "pode publicar o pr50".
+- **Publicação (02/01/2027):** código do commit cd4e991. Servidor conferido antes, igual à `main` 03eec78. 0h56, migração `0070_acao_sirene` e `core/models.py`; 0h57, outros 9 arquivos, `api/urls.py` por último; 0h59, site (217 arquivos, 80 enviados, páginas por último). `.env`, `.htaccess` e crontab não mudaram. O código 2 passou da categoria "outro" para "retorno".
+- **Conferido em produção:** leitura das sirenes sem erro, com 63 comandos novos do log (1,8 s antes, 2,3 s depois, uma medida de cada); em 01/01, 31 avisos de chuva no portal (Teresópolis 23, Magé 8) e 31 no painel, que antes do log tinha 29; rota em 403 sem login; a aba nova, Sirenes, Boletim e Telegram abrem; registro de erros sem novidade, nem operador nem IP.
+- **Não conferido em produção:** envio real ao Telegram, celular, botão de copiar e planilha.
+- **Pendências:** carga do histórico do portal (precisa de autorização). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr50` (`api/urls.py` primeiro) e site em `backup-pr50-site` (páginas por último; `_next/static/media` está em `backup-pr56-site`). Manter a migração e o `core/models.py`, e voltar o código 2 para "Outro / a confirmar" no Admin. Só a leitura do log: voltar `ingestion/connectors/cemaden_rj_sirenes.py`.
+
 ## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes), em teste
 
 - **Motivo:** ao conferir a publicação do PR 56, vimos que a tela de saúde das fontes não incluía a Marinha. Se a coleta parasse, a ressaca automática pararia sem aviso.
 - **O quê:** a coleta passa a registrar a hora e o erro em `Source` (`marinha_avisos`), e a faixa acende após 90 min sem coleta boa. Aviso que o leitor não entende também conta como falha.
 - **Onde:** `ingestion/connectors/marinha_avisos.py`, `api/saude_views.py`, `api/test_saude_marinha.py`. Só servidor, sem migração. A leitura e a gravação dos avisos não mudaram.
 - **Ao publicar:** a Marinha entra na faixa na primeira coleta depois do envio (até 30 min).
-- **Pendência:** autorização do usuário para produção.
+- **Aprovação:** por escrito, em 02/01/2027, às 0h50: "pode publicar o pr58". Na mesma mensagem, aprovou restringir o acesso a duas cópias antigas do `.env` no servidor.
+- **Pendência:** publicar.

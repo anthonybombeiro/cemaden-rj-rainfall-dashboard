@@ -5,12 +5,14 @@ export const COR_ACAO: Record<string, string> = {
   aviso: "#f59e0b",
   teste: "#0284c7",
   mobilizacao: "#dc2626",
+  retorno: "#047857",
   outro: "#7e22ce",
 };
 export const ROTULO_ACAO: Record<string, string> = {
   aviso: "Aviso de Chuva",
   teste: "Teste de Manutenção",
   mobilizacao: "Mobilização",
+  retorno: "Retorno à normalidade",
   outro: "Outro / a confirmar",
 };
 export const COR_ONLINE = "#059669";
