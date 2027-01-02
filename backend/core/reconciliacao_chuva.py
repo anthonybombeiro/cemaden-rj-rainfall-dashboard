@@ -14,7 +14,8 @@ Achados que definem o método (dados reais de dezembro, várias estações do CE
 
 Método:
   1. Ao vivo (CEMADEN Nacional e INEA): a chuva do intervalo desde a leitura anterior = variação do oficial de 24 h
-     + o que saiu da janela (o mesmo intervalo, 24 h antes, já gravado). Nunca negativa.
+     + o que saiu da janela (o mesmo intervalo, 24 h antes, já gravado). Nunca negativa. Desde 02/01/2027, a parte que vem
+     do que saiu da janela só entra enquanto a nossa soma de 24 h couber no oficial de 24 h (ver `chuva_do_intervalo`).
   2. Fechamento do dia (todas as fontes com acumulado oficial de 24 h): total do dia = 24 h na meia-noite do fim do dia
      (provisório) e depois 48 h − 24 h na meia-noite seguinte (definitivo). As leituras do dia são ajustadas para somar
      exatamente esse total; o valor fica em `ChuvaDiaria` (com a soma de antes, para auditoria).
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+from bisect import bisect_right
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -118,8 +120,14 @@ def acumulados_do_payload(slug: str, payload) -> dict:
 # 1. Ao vivo: chuva do intervalo pela variação do oficial de 24 h
 # ---------------------------------------------------------------------------------------------------------------------------
 
-def intervalo_pela_variacao_24h(a24_atual: float, a24_anterior: float, saiu_da_janela: float) -> float:
-    return max(0.0, a24_atual - a24_anterior + saiu_da_janela)
+def chuva_do_intervalo(a24_atual: float, a24_anterior: float, saiu_da_janela: float, soma_24h: float) -> float:
+    """Chuva desde a leitura anterior. `soma_24h` = o que já temos gravado nas 24 h até esta leitura (sem ela).
+
+    Sem o teto, a chuva de ontem voltava todo dia no mesmo horário (02/01/2027): se o oficial já tinha tirado a chuva da
+    janela em outra leitura, a variação aqui era zero e `saiu_da_janela` virava "chuva nova", que sairia da janela no dia
+    seguinte, e assim por diante. A subida do oficial é chuva certa e nunca é cortada pelo teto."""
+    subida = max(0.0, a24_atual - a24_anterior)
+    return max(subida, min(a24_atual - a24_anterior + saiu_da_janela, a24_atual - soma_24h))
 
 
 def ajustar_leituras_novas(slug: str, leituras_criadas) -> dict:
@@ -170,7 +178,8 @@ def ajustar_leituras_novas(slug: str, leituras_criadas) -> dict:
                 r[2] for r in linhas
                 if ant[0] - dt.timedelta(hours=24) < r[1] <= lt.timestamp - dt.timedelta(hours=24) and r[0] not in ids_novas
             )
-            v = round(intervalo_pela_variacao_24h(a24, ant[1], saiu), 3)
+            soma_24h = sum(r[2] for r in linhas if lt.timestamp - dt.timedelta(hours=24) < r[1] < lt.timestamp)
+            v = round(chuva_do_intervalo(a24, ant[1], saiu, soma_24h), 3)
             for r in linhas:
                 if r[0] == lt.id:
                     r[2] = v  # vale para as próximas novas da mesma estação nesta rodada
@@ -271,11 +280,30 @@ def _ajustar_dia(station, data: dt.date, total: float, forma=None) -> dict:
     return out
 
 
+def recalcular_intervalos(slug: str, linhas, ini: dt.datetime) -> dict:
+    """{reading_id: mm} das leituras depois de `ini`, pela variação do oficial de 24 h, em ordem de tempo (cada valor novo já
+    vale para os seguintes). `linhas` = [(id, timestamp, valor, raw_payload)] em ordem, com as 30 h antes de `ini`. Leitura sem
+    oficial de 24 h, ou sem anterior a até 6 h, fica fora do resultado e conta com o valor gravado."""
+    tempos = [ln[1] for ln in linhas]
+    valores = [ln[2] for ln in linhas]
+    dia = dt.timedelta(hours=24)
+    novos, ant = {}, None
+    for i, (rid, ts, _val, p) in enumerate(linhas):
+        a = acumulados_do_payload(slug, p).get(24.0)
+        if a is None:
+            continue
+        if ts > ini and ant is not None and ts - ant[0] <= MAX_GAP_AO_VIVO:
+            corte = bisect_right(tempos, ts - dia)
+            saiu = sum(valores[bisect_right(tempos, ant[0] - dia):corte])
+            valores[i] = novos[rid] = round(chuva_do_intervalo(a, ant[1], saiu, sum(valores[corte:i])), 3)
+        ant = (ts, a)
+    return novos
+
+
 def _forma_variacao_24h(station, data: dt.date) -> dict:
     """Peso de cada leitura do dia = chuva do intervalo pela variação do oficial de 24 h (usa o dia anterior já gravado)."""
     from core.models import Reading
 
-    slug = station.source.slug
     ini, fim = meia_noite(data), meia_noite(data + dt.timedelta(days=1))
     linhas = list(
         Reading.objects.filter(
@@ -283,16 +311,7 @@ def _forma_variacao_24h(station, data: dt.date) -> dict:
             timestamp__lte=fim, value__gte=0,
         ).order_by("timestamp").values_list("id", "timestamp", "value", "raw_payload")
     )
-    forma, ant = {}, None
-    for rid, ts, _val, p in linhas:
-        a = acumulados_do_payload(slug, p).get(24.0)
-        if a is None:
-            continue
-        if ts > ini and ant is not None and ts - ant[0] <= MAX_GAP_AO_VIVO:
-            saiu = sum(v for _i, t, v, _p in linhas if ant[0] - dt.timedelta(hours=24) < t <= ts - dt.timedelta(hours=24))
-            forma[rid] = intervalo_pela_variacao_24h(a, ant[1], saiu)
-        ant = (ts, a)
-    return forma
+    return recalcular_intervalos(station.source.slug, linhas, ini)
 
 
 def fechar_dia(station, data: dt.date, aplicar: bool = True, retratos=None, forcar: bool = False) -> Optional[dict]:
@@ -343,7 +362,7 @@ def fechar_pendentes(slug: str, agora=None, limite: int = 60) -> dict:
     fonte, no máximo `limite` estações por rodada (as que ainda não têm o fechamento). Nunca levanta."""
     from django.utils import timezone
 
-    from core.models import ChuvaDiaria, Station
+    from core.models import ChuvaDiaria, Reading, Station
 
     tot = {"fechados": 0, "sem_retrato": 0, "erros": 0}
     if slug not in EXTRATORES_PAYLOAD:
@@ -359,19 +378,38 @@ def fechar_pendentes(slug: str, agora=None, limite: int = 60) -> dict:
             .values_list("station_id", "data", "origem")
         )
         estacoes = list(Station.objects.select_related("source").filter(source__slug=slug).order_by("id"))
+
+        # Só quem transmitiu perto da meia-noite tem retrato. Sem este filtro, as ~170 estações paradas do CEMADEN Nacional
+        # gastavam o limite de toda rodada e as do fim da lista nunca eram fechadas (02/01/2027).
+        def com_retrato(*meias_noites):
+            ids, achadas = [e.id for e in estacoes], set()
+            for m in meias_noites:
+                for i in range(0, len(ids), 300):
+                    achadas.update(
+                        Reading.objects.filter(
+                            station_id__in=ids[i : i + 300], reading_type=Reading.ReadingType.CHUVA_MM,
+                            timestamp__gte=m - TOL_MEIA_NOITE, timestamp__lte=m + TOL_MEIA_NOITE,
+                        ).values_list("station_id", flat=True)
+                    )
+            return achadas
+
+        ontem, anteontem = pedidos[0][0], pedidos[1][0]
+        m_hoje = com_retrato(meia_noite(hoje))
+        transmitiram = {ontem: m_hoje, anteontem: m_hoje | com_retrato(meia_noite(ontem))}
     except Exception:  # noqa: BLE001
         logger.exception("Falha ao listar fechamentos pendentes de %s", slug)
         tot["erros"] += 1
         return tot
-    from django.core.cache import cache
+    from django.core.cache import caches
 
+    cache = caches["arquivo"]  # cada rodada do cron é um processo novo: o cache de memória perdia a lista a cada rodada
     feitos_por = {(s, d): o for s, d, o in feitos}
     n = 0
     for data, aceitas in pedidos:
         chave = f"fechamento_chuva:{slug}:{data}:{'-'.join(aceitas)}"
         tentados = set(cache.get(chave) or [])  # rodízio: quem já foi tentado nesta madrugada não volta para o começo da fila
         for st in estacoes:
-            if feitos_por.get((st.id, data)) in aceitas or st.id in tentados:
+            if feitos_por.get((st.id, data)) in aceitas or st.id in tentados or st.id not in transmitiram[data]:
                 continue
             if n >= limite:
                 cache.set(chave, list(tentados), 6 * 3600)
