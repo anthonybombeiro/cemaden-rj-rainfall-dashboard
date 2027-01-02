@@ -1829,9 +1829,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
 
-## 02/01/2027 — Cancelas e áudio personalizado na consulta das sirenes (em rascunho, não publicado)
+## 02/01/2027 — Cancelas e áudio personalizado na consulta das sirenes (PR 64, publicado em 02/01/2027, às 7h37)
 
 - **Por quê:** o usuário perguntou pelas três sirenes de Petrópolis sem cadastro; são cancelas, que o leitor descartava. O áudio personalizado também era ignorado.
 - **O quê:** os dois passam a ser guardados e mostrados na consulta, identificados. Cancelas ficam fora da contagem de sirenes, das mensagens prontas e do boletim.
 - **Onde:** `core/sirenes.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0072_sirenes_cancela_audio`, `MensagensSirene.tsx`.
-- **Pendências:** aprovação do usuário para publicar e para reler o histórico desde 01/01/2025 (a rota de importação é repetível). Conferir a ordem das migrações.
+- **Aprovação:** por escrito, em 02/01/2027, às 7h26: "pode publicar o PR 64 e reler o histórico das sirenes desde 01/01/2025".
+- **Publicação:** código do commit 57b5ba4. Servidor conferido antes contra a `main` 1159d3b. 7h35, migração `0072` e `core/models.py`; 7h36, outros 4 arquivos; 7h37, site (217 arquivos, 45 enviados, páginas por último).
+- **Conferido em produção:** arquivos iguais ao commit; leitura das sirenes sem erro; 15/12 com os mesmos totais; registro de erros sem linha nova.
+- **Para desfazer:** `backup-pr64` e `backup-pr64-site` em `C:\Users\antho\tmp-build`. O código antigo não lê comando sem estação: apagar antes as linhas de cancela e de áudio, ou manter o `core/sirenes.py` novo.
