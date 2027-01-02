@@ -1846,10 +1846,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
 - **Aprovação para produção:** por escrito, em 02/01/2027, às 7h34: "pode publicar o PR 53 e carregar os textos".
 - **Publicação do código (02/01/2027):** commit 1022339. Antes, servidor e site conferidos iguais à `main` 385dd47. Servidor às 7h45 (cinco arquivos, `api/urls.py` por último, sem migração) e site às 7h47. Conferido: arquivos iguais aos do commit, páginas públicas abrindo, registro de erros sem novidade e filtro "Importados" na tela.
-- **Carga dos textos em produção:** autorizada, ainda não feita neste registro. Antes dela, cópia dos informativos no computador do usuário e simulação; o resultado entra aqui depois.
-- **Para desfazer o código:** em `C:\Users\antho\tmp-build`, `backup-pr53` (`api/urls.py` primeiro) e `backup-pr53-site`.
+- **Carga dos textos em produção (02/01/2027, 8h28):** 1.259 informativos receberam o texto do Telegram: 1.164 já estavam no painel (31 com a data corrigida, 16 com número trocado e 7 que estavam sem data) e 95 foram incluídos. Em 329, regiões e chuva passaram a ser as do texto. O 193/2026 já tinha texto e ficou como estava. O painel passou de 1.939 para 2.034 informativos.
+- **Conferido na carga:** nenhum importado havia mudado desde 31/12; simulação com os números esperados; repetir não muda nada; 660 registros lidos um a um, entre eles os 329, as datas corrigidas, os 95 incluídos e os 113 feitos no painel, iguais a antes; 3.146 regiões com SMS, como antes; arquivo apagado do servidor; registro de erros sem novidade.
+- **Não conferido na carga:** dos 1.110 que receberam só o texto, uma amostra foi comparada com o original; nos demais, número, data, regiões e SMS pela lista. A tela nova não foi aberta no celular em produção.
+- **Para desfazer o código:** em `C:\Users\antho\tmp-build`, `backup-pr53` (`api/urls.py` primeiro) e `backup-pr53-site`. São anteriores ao PR 66: não devolver `api/urls.py`, `api/admin_views.py` nem o site dali sem juntar o que entrou depois.
 - **Pendências:** decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
-- **Para desfazer:** restaurar a cópia do banco feita antes da carga.
+- **Para desfazer a carga:** no painel de teste, a cópia do banco. Em produção, a cópia dos informativos de antes da carga está no computador do usuário (`historico-telegram\informativos-antigos\producao\copia-antes-pr53`); a volta exige preparar uma rotina.
 
 ## 02/01/2027 — Escala do dia (PR 66, publicado em 02/01/2027, às 8h15)
 
@@ -1864,7 +1866,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** primeiro envio real; 2ª etapa.
 - **Para desfazer:** `backup-pr66` (`api/urls.py` primeiro) e `backup-pr66-site` em `C:\Users\antho\tmp-build`. A tabela nova pode ficar; não é usada por mais nada.
 
-## 02/01/2027 — Raios: contagem da REDEMET no estado, e produtos e histórico da RINDAT (PR 65, NÃO publicado)
+## 02/01/2027 — Releitura do histórico das sirenes para as cancelas e o áudio (até 8h24)
+
+- **Aprovação:** por escrito, às 7h26: "reler o histórico das sirenes desde 01/01/2025".
+- **O quê:** de 08/05/2026 em diante, todos os dias; antes, os 38 dias em que o portal tem comando de cancela ou de áudio, para não pesar no painel. Entraram 201 comandos: 79 de cancela (Ponte Fones 29, Duas Pontes 28, UPA Centro 22) e 122 de áudio em sirenes (Petrópolis 99, Angra 23).
+- **Conferido:** mesmos números do portal; totais de sirenes por mês sem mudança; em 23/11/2026, Petrópolis com 21 sirenes em aviso de chuva e a UPA Centro à parte, como cancela; leitura das sirenes sem erro.
+- **Lentidão:** entre 8h e 8h25 o painel ficou mais lento (chuva pública chegou a 23 s uma vez). A releitura pode ter contribuído, mas a causa não está confirmada.
+
+## 02/01/2027 — Raios: contagem da REDEMET no estado, e produtos e histórico da RINDAT (PR 65, publicado em 02/01 às 8h35)
 
 - **Pedidos do usuário (02/01):** às 7h31, contar na REDEMET só os núcleos próximos do estado e ter as últimas 7 leituras da RINDAT. Às 7h55, recusou os 4 quadros de 15 min e pediu uma segunda opção de produtos, como no radar, e o histórico copiado, transitório, na barra do play.
 - **Autorização:** informou que há termo de cooperação que permite usar, gerar imagens e divulgar nos grupos, com o crédito da fonte.
@@ -1872,4 +1881,9 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** `ingestion/rindat_historico.py` e teste (novos), `api/admin_views.py` (carona no cron de Niterói), `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`. Sem migração nem cron novo.
 - **Verificado:** testes do servidor, tipos e build; coleta real de uma leitura da RINDAT; no navegador, barra com 7 quadros (6 cópias da mesma leitura, só para o teste), os dois produtos e a imagem para enviar (com um bloco copiado para cima do estado, só para o teste).
 - **Imagens:** `docs/modelo-raios-02-01/`.
-- **Pendências:** autorização do usuário para publicar; conferir em produção se o servidor alcança a RINDAT.
+- **Aprovação:** por escrito, em 02/01/2027, às 8h23: "pode publicar o pr 65". O usuário informou também que já enviou à RINDAT o pedido de autorização.
+- **Publicação (02/01, 8h33 a 8h35):** código do commit 3d6b2f4. Servidor: `ingestion/rindat_historico.py` e, por último, `api/admin_views.py`. Site: 51 arquivos, páginas por último. Sem migração, `.env` ou cron novo.
+- **Conferido em produção:** o servidor lê a RINDAT e o cron guardou sozinho as leituras das 8h30 e 8h45; os dois produtos abrem; a imagem para enviar sai com legenda e crédito (sem raios no estado na hora); a REDEMET responde, com 12 quadros e a contagem do estado. Páginas em 200, registro de erros sem novidade.
+- **Para saber:** os blocos guardados vão até o oeste de São Paulo, e a imagem aparece cortada ali com o mapa afastado. A rota de chuva levou 8,3 s e 5,9 s em duas medidas (normal: 1 a 1,5 s); picos parecidos já apareciam antes.
+- **Pendências:** conferir as 7 leituras completas e uma imagem com raios sobre o estado; resposta da RINDAT.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr65` (`api/admin_views.py`) e site em `backup-pr65-site` (páginas por último).

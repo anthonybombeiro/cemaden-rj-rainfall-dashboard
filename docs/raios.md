@@ -17,7 +17,7 @@ As três primeiras são lidas direto pelo navegador e não ocupam o servidor. IN
 
 ## Regras de uso
 
-- **RINDAT:** nas páginas lidas não há regra sobre mostrar o mapa em outro sistema. Em 02/01 o usuário informou que há termo de cooperação que permite o uso e a divulgação com crédito.
+- **RINDAT:** nas páginas lidas não há regra sobre mostrar o mapa em outro sistema. Em 02/01 o usuário informou que há termo de cooperação que permite o uso e a divulgação com crédito, e que enviou à RINDAT o pedido de confirmação.
 - **INPE:** licença destas imagens não encontrada. O painel já usa outras imagens do CPTEC. Sempre com crédito.
 - **NOAA:** sem restrição de acesso (`AccessConstraints: NONE`), mas a NOAA avisa que o produto não serve para plano de segurança contra raios. O aviso aparece na tela.
 - **REDEMET:** a mesma API do radar e do satélite; os termos não foram lidos.
@@ -43,9 +43,9 @@ No ar, com as quatro fontes conferidas em produção durante a mesma tempestade.
 
 **Horário da REDEMET:** vem só com hora e minuto, sem data nem fuso. A data é completada pelo relógio do servidor, com a leitura (UTC ou Brasília) em que o quadro mais novo tem até 90 min; se nenhuma servir, a rota recusa e diz o motivo, sem a chave. Conferido com os raios do INPE: sem deslocamento de 3 h. Os quadros saem em intervalos irregulares, de 2 a 6 min.
 
-**Contagem de núcleos (NÃO publicado):** o mapa continua desenhando todo o recorte, e o texto passa a contar só os do estado ou a até 20 km dele.
+**Contagem de núcleos:** o mapa continua desenhando todo o recorte, e o texto passa a contar só os do estado ou a até 20 km dele.
 
-## Histórico e produtos da RINDAT (02/01/2027, NÃO publicado)
+## Histórico e produtos da RINDAT (no ar desde 02/01/2027)
 
 - **Autorização:** o usuário informa que o CEMADEN-RJ tem termo de cooperação que permite o uso interno dos produtos e a geração e divulgação de imagens nos grupos, com o crédito da fonte (02/01, 7h55).
 - **Produtos:** "Raios por tempo (última hora)" e "Intensidade de ocorrências" (`raio_interpolado`), os dois do site da RINDAT.
@@ -53,6 +53,6 @@ No ar, com as quatro fontes conferidas em produção durante a mesma tempestade.
 - **Onde fica:** `rindat-historico/` na pasta pública do site (`SEIRHI_DIR`). É gerada no servidor: **não apagar nem enviar por cima ao publicar o site**. Só os blocos com raios são gravados (zoom 7, 5×4 blocos em volta do estado).
 - **Sem histórico** (coleta parada há mais de 45 min, ou painel de teste): o mapa mostra só a leitura atual, direto da fonte, e não gera imagem.
 - **Imagem para enviar:** liberada para a RINDAT, com a legenda das cores e o crédito.
-- **A conferir em produção:** se o servidor consegue ler `rindat.com.br` (o site usa proteção da Cloudflare). O histórico começa vazio e completa em cerca de 1h30.
+- **Em produção:** o servidor lê `rindat.com.br` normalmente. Os blocos guardados vão até o oeste de São Paulo.
 
 **Guarda de imagens nas outras fontes:** o painel não guarda. INPE (cerca de 8 dias na fonte, o painel mostra 1 h) e NOAA (cerca de 5 h, o painel mostra 3 h) são lidas direto; a REDEMET fica 3 min em cache. A documentação da REDEMET tem um parâmetro de data (`data=AAAAMMDDHH`), não testado.
