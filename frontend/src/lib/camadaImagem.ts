@@ -2,13 +2,14 @@
 // quadro mais recente, recorte com as divisas municipais e das REDECs e legenda no padrão dos grupos.
 import { getJson } from "@/lib/api";
 import { urlImagemRadar } from "@/lib/informativo";
+import { buscarRaios, FonteRaios, FONTES_RAIOS, prepararInpe } from "@/lib/raios";
 import { caminho, carregarGeoRj, GeoRj, horaLocal, mercatorY, projecao } from "@/lib/mapaCanvas";
 
 type Bounds = [[number, number], [number, number]];
 export type RadarId = "pc" | "st" | "mosaico-sudeste" | "inea-mosaic" | "inea-gua" | "inea-mac" | "inea-mdn" | "inea-sumare" | "niteroi" | "petropolis";
 export type TipoSatelite = "truecolor" | "dsat_realcada" | "dsat_ch13" | "dsat_ch02" | "realcada" | "ir" | "vis";
-export type Selecao = { tipo: "radar" | "satelite"; radar: RadarId; produto: string; satelite: TipoSatelite };
-export const SELECAO_PADRAO: Selecao = { tipo: "radar", radar: "pc", produto: "maxcappi", satelite: "truecolor" };
+export type Selecao = { tipo: "radar" | "satelite" | "raios"; radar: RadarId; produto: string; satelite: TipoSatelite; raios: FonteRaios };
+export const SELECAO_PADRAO: Selecao = { tipo: "radar", radar: "pc", produto: "maxcappi", satelite: "truecolor", raios: "inpe" };
 
 type Produto = { id: string; rotulo: string };
 const REDEMET: Produto[] = [
@@ -57,6 +58,13 @@ export async function buscarQuadro(sel: Selecao): Promise<Quadro> {
     if (!d || !d.image_url || !d.bounds) throw new Error("Sem imagem disponível para esta fonte agora.");
     return { camadas: [{ url: d.image_url, bounds: d.bounds }], quando: utc(d.timestamp), linear, direto: false };
   };
+  if (sel.tipo === "raios") {
+    const r = await buscarRaios(sel.raios);
+    const f = r.frames[r.frames.length - 1];
+    if (!f) throw new Error("Sem mapa de raios disponível nesta fonte agora.");
+    const inpe = sel.raios === "inpe"; // latitude e longitude regulares; a da NOAA já vem na projeção do mapa
+    return { camadas: [{ url: inpe ? await prepararInpe(f.path) : f.path, bounds: r.bounds }], quando: utc(f.data), linear: inpe, direto: true };
+  }
   if (sel.tipo === "satelite") {
     // CPTEC e REDEMET entregam o mesmo recorte do GOES-19 (mesmos limites e proporção), ambos em latitude/longitude regulares; a REDEMET só tem resolução ~4x menor
     return eDsat(sel.satelite) ? simples(await getJson<Resp>(`/imagery/dsat/?tipo=${sel.satelite}`), true) : simples(await getJson<Resp>(`/imagery/satelite/?tipo=${sel.satelite}`), true);
@@ -136,6 +144,10 @@ export type Gerada = { png: string; quando: Date; legenda: (hora: string) => str
 export async function gerarImagem(sel: Selecao): Promise<Gerada> {
   const [geo, quadro] = await Promise.all([carregarGeoRj(), buscarQuadro(sel)]);
   const png = await desenhar(geo, quadro);
+  if (sel.tipo === "raios") {
+    const f = FONTES_RAIOS.find((x) => x.id === sel.raios) ?? FONTES_RAIOS[0];
+    return { png, quando: quadro.quando, nome: `raios ${f.nome}`, legenda: (h) => `Raios ${f.nome} - atualização de ${h} (hora local)` };
+  }
   if (sel.tipo === "satelite") {
     const s = SATELITES.find((x) => x.id === sel.satelite) ?? SATELITES[0];
     return { png, quando: quadro.quando, nome: s.nome, legenda: (h) => `Satélite ${s.nome} - atualização de ${h} (hora local)` };

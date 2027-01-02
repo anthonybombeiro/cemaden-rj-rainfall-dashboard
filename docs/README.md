@@ -31,6 +31,7 @@ Regra do projeto: **toda ação é registrada** em `registro-de-acoes.md`; sem c
 | `lista-de-tarefas.md` | Lista de tarefas do painel: o que está feito, o que falta e o que depende de decisão |
 | `resumo-24h.md` | Aba Resumo 24h: acontecimentos, Top 10, previsão × observado e cidades com chuva/rajada |
 | `mapa-modos-de-visualizacao.md` | Mapa: botão Estações e modos (sirenes, chuva 1 h/24 h, vento); tabelas CEMADEN-RJ e Paracambi |
+| `raios.md` | Raios no Mapa: fontes (RINDAT, INPE, NOAA, REDEMET), regras de uso, código e o que falta conferir |
 | `balneabilidade-inea.md` | Balneabilidade das praias e qualidade da água de rios, lagoas, baías e reservatórios (SEIRHI/INEA), mapa da Hidrologia; leitura antiga do PDF |
 | `detalhe-da-estacao-cotagrama.md` | Detalhe da estação: baldes 1 h/24 h, cotagrama, tooltips, compartilhar gráfico |
 | `referencia-visual-rede-salvar.md` | Referência visual da Rede Salvar (CEMADEN) |
