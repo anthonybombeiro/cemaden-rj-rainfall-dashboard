@@ -262,6 +262,11 @@ quando o aviso do navegador (push) está ativado. Medido no navegador local: 0 r
 * **Cuidado ao publicar o site:** esses três arquivos são gerados no servidor. Não apagar nem enviar cópias por cima.
 * O robô do GitHub que lia o PDF (`balneabilidade-inea.yml`) ficou só manual. Detalhes em `balneabilidade-inea.md`.
 
+## Histórico de raios da RINDAT de carona no cron de Niterói (02/01/2027)
+* `ingestion/rindat_historico.py` copia cada leitura nova (a cada 15 min) para `rindat-historico/`, na pasta pública do site, e mantém as 7 últimas. Sem cron, senha ou migração novos; uma falha não derruba a ingestão.
+* **Cuidado ao publicar o site:** essa pasta é gerada no servidor. Não apagar nem enviar por cima.
+* **Como conferir:** `https://cemadenrj.preserve.rio.br/rindat-historico/historico.json` deve ter a última `hora` (UTC) com menos de 30 min. A resposta do cron traz "RINDAT (carona)".
+
 ## Robô de avisos de carona no cron (PR 14, no ar desde 28/12/2026)
 * `ingest cemaden_mctic` (`3-59/5`, 120 s) também roda `core.pontualidade_previsao.verificar` e `core.fechamento_plantao.verificar`. Nenhuma linha nova no crontab. Escolhido pelo tempo limite longo: o envio de e-mail pode levar até 25 s, o mesmo limite do cron do INEA.
 * Se essa linha do cron parar, os avisos param. Falha de e-mail é tentada de novo na passada seguinte e nunca derruba a ingestão. Regras e configuração em `robo-de-avisos.md`.

@@ -1829,11 +1829,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
 
-## 02/01/2027 — Raios: contagem da REDEMET no estado e quadros na RINDAT (NÃO publicado)
+## 02/01/2027 — Raios: contagem da REDEMET no estado, e produtos e histórico da RINDAT (PR 65, NÃO publicado)
 
-- **Pedido do usuário (02/01, 7h31):** na REDEMET, contar só os núcleos próximos do estado; na RINDAT, ter um histórico das últimas 7 leituras; e saber se as imagens ficam salvas.
-- **O quê:** a contagem passa a considerar o estado e até 20 km dele. A RINDAT ganha 4 quadros de 15 min e o da hora toda. As 7 leituras não são possíveis sem guardar os dados deles.
-- **Onde:** `frontend/src/lib/raios.ts` e `mapa/CamadaRaios.tsx`. Só site; sem servidor e sem migração.
-- **Verificado:** tipos e build; no navegador, RINDAT com dados reais (4 quadros) e contagem da REDEMET com pontos fictícios dentro e longe do estado.
+- **Pedidos do usuário (02/01):** às 7h31, contar na REDEMET só os núcleos próximos do estado e ter as últimas 7 leituras da RINDAT. Às 7h55, recusou os 4 quadros de 15 min e pediu uma segunda opção de produtos, como no radar, e o histórico copiado, transitório, na barra do play.
+- **Autorização:** informou que há termo de cooperação que permite usar, gerar imagens e divulgar nos grupos, com o crédito da fonte.
+- **O quê:** REDEMET conta o estado e até 20 km dele. RINDAT ganha dois produtos, 7 leituras na barra e imagem para enviar.
+- **Onde:** `ingestion/rindat_historico.py` e teste (novos), `api/admin_views.py` (carona no cron de Niterói), `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`. Sem migração nem cron novo.
+- **Verificado:** testes do servidor, tipos e build; coleta real de uma leitura da RINDAT; no navegador, barra com 7 quadros (6 cópias da mesma leitura, só para o teste), os dois produtos e a imagem para enviar (com um bloco copiado para cima do estado, só para o teste).
 - **Imagens:** `docs/modelo-raios-02-01/`.
-- **Pendências:** avaliação do usuário e publicação.
+- **Pendências:** autorização do usuário para publicar; conferir em produção se o servidor alcança a RINDAT.

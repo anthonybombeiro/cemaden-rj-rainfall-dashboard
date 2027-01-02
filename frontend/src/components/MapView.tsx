@@ -23,7 +23,7 @@ import BarraTempo from "@/components/mapa/BarraTempo";
 import ColunaControles, { BotaoColuna, PainelColuna } from "@/components/mapa/ColunaControles";
 import { ModeloGrade, rotuloModelo } from "@/lib/modelosGrade";
 import CamadaRaios from "@/components/mapa/CamadaRaios";
-import { buscarRaios, FonteRaios, FONTES_RAIOS, LEGENDAS_RAIOS } from "@/lib/raios";
+import { buscarRaios, FonteRaios, FONTES_RAIOS, LEGENDA_RINDAT_INTENSIDADE, LEGENDAS_RAIOS, ProdutoRindat, PRODUTOS_RINDAT } from "@/lib/raios";
 import CamadaVentoParticulas from "@/components/mapa/CamadaVentoParticulas";
 import { fetchChuvaNoHorario } from "@/lib/api";
 
@@ -237,6 +237,8 @@ interface ConfigCamada {
   produtoRadar: string;
   /** Fonte dos raios (30/12/2026): ver lib/raios.ts. */
   fonteRaios: FonteRaios;
+  /** Produto da RINDAT: raios por tempo ou intensidade de ocorrências. */
+  produtoRindat: ProdutoRindat;
   animacao: boolean;
   mostrarEstacoes: boolean;
   /** Desmarcado: esconde só as estações atrasadas (mesma regra de atraso das tabelas), em qualquer modo do mapa. */
@@ -405,7 +407,7 @@ function useCamadaMeteorologica(
     setFrameAtual(0);
     setErro(false);
     selecaoRef.current = { path: null, noFim: true };
-  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios]);
+  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios, config.produtoRindat]);
 
   useEffect(() => {
     if (config.tipo === "nenhuma") {
@@ -421,7 +423,7 @@ function useCamadaMeteorologica(
       // resolvido, pra cair no mesmo `.then(data => ...)` abaixo.
       const promessa: Promise<ImageryLayer | { frames: AnimacaoFrame[]; bounds: unknown; tipo: string; total_frames: number }> =
         config.tipo === "raios"
-          ? buscarRaios(config.fonteRaios)
+          ? buscarRaios(config.fonteRaios, config.produtoRindat)
           : config.tipo === "satelite"
           ? eDsat(config.tipoSatelite)
             ? // DSAT/CPTEC (GOES-19): quadros de ~4 MB, animação limitada a 6 (1 h)
@@ -517,7 +519,7 @@ function useCamadaMeteorologica(
       cancelado = true;
       id();
     };
-  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios, config.animacao, forcarAtualizacaoEm]);
+  }, [config.tipo, config.tipoSatelite, config.radar, config.produtoRadar, config.fonteRaios, config.produtoRindat, config.animacao, forcarAtualizacaoEm]);
 
   // Player de animação
   useEffect(() => {
@@ -661,7 +663,7 @@ function PainelCamadas({
   return (
     <div>
       {gerandoImagem && typeof document !== "undefined" && createPortal(
-        <GerarImagemCamada inicial={{ tipo: config.tipo === "nenhuma" ? "radar" : config.tipo, radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite, raios: config.fonteRaios }} onClose={() => setGerandoImagem(false)} />,
+        <GerarImagemCamada inicial={{ tipo: config.tipo === "nenhuma" ? "radar" : config.tipo, radar: config.radar, produto: config.produtoRadar, satelite: config.tipoSatelite, raios: config.fonteRaios, produtoRindat: config.produtoRindat }} onClose={() => setGerandoImagem(false)} />,
         document.body,
       )}
       <p className="mb-2 font-semibold text-gray-700">Imagem sobre as estações</p>
@@ -771,6 +773,23 @@ function PainelCamadas({
               ))}
             </select>
           </label>
+          {config.fonteRaios === "rindat" && (
+            <label className="mt-2 block">
+              <span className="mb-1 block font-medium text-gray-600">Produto</span>
+              <select
+                value={config.produtoRindat}
+                onChange={(e) => onConfigChange({ ...config, produtoRindat: e.target.value as ProdutoRindat })}
+                className="w-full rounded border border-gray-300 bg-gray-50 px-2 py-1.5 text-xs font-medium text-gray-700"
+                aria-label="Produto da RINDAT"
+              >
+                {PRODUTOS_RINDAT.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <p className="mt-1 text-[11px] leading-snug text-gray-500">{raios.explica}</p>
         </div>
       )}
@@ -934,6 +953,7 @@ export default function MapView({
     radar: "pc",
     produtoRadar: "maxcappi",
     fonteRaios: "rindat",
+    produtoRindat: "intervalos",
     animacao: true, // 25/10/2026: o histórico sempre é carregado; abre na última imagem e só anima ao apertar o play
     mostrarEstacoes: true,
     mostrarAtrasadas: true,
@@ -1003,7 +1023,7 @@ export default function MapView({
   const usarChuvaQuadro = quadroPassado !== null && noHorario && modo === "chuva1h" && chuvaQuadro?.t === quadroPassado;
   const discreto = config.tipo !== "nenhuma" && animacaoPlaying;
   const barraVisivel = config.tipo !== "nenhuma";
-  const legendaBarra = config.tipo === "raios" ? LEGENDAS_RAIOS[config.fonteRaios] : config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null;
+  const legendaBarra = config.tipo === "raios" ? (config.fonteRaios === "rindat" && config.produtoRindat === "intensidade" ? LEGENDA_RINDAT_INTENSIDADE : LEGENDAS_RAIOS[config.fonteRaios]) : config.tipo === "radar" && usaProdutoIneaNaLegenda(config.radar, config.produtoRadar) ? LEGENDAS_INEA[config.produtoRadar] : null;
   const RODAPE = barraVisivel ? (legendaBarra ? 66 : 48) : 0;
 
   const [baciasGeo, setBaciasGeo] = useState<{ rj: GeoJsonFeatureCollection; fora: GeoJsonFeatureCollection; rios: GeoJsonFeatureCollection } | null>(null);

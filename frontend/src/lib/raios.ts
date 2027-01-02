@@ -5,11 +5,11 @@ import { computeBBox, GeoJsonFeatureCollection } from "@/lib/geo";
 
 type Bounds = [[number, number], [number, number]];
 export type FonteRaios = "rindat" | "inpe" | "noaa" | "redemet";
-export type QuadroRaios = { data: string; path: string; pontos?: [number, number][]; nota?: string };
+export type QuadroRaios = { data: string; path: string; pontos?: [number, number][]; nota?: string; camadas?: { radar: string; url: string; bounds: Bounds }[] };
 export type RespostaRaios = { tipo: string; frames: QuadroRaios[]; bounds: Bounds; total_frames: number };
 
 export const FONTES_RAIOS: { id: FonteRaios; nome: string; rotulo: string; credito: string; explica: string; geraImagem: boolean }[] = [
-  { id: "rindat", nome: "RINDAT", rotulo: "RINDAT — rede de solo (última hora, a cada 15 min)", credito: "RINDAT (CEMIG, FURNAS, INPE e SIMEPAR)", explica: "Raios que atingiram o solo na última hora. A cor mostra há quanto tempo. A barra separa a hora em 4 faixas de 15 min.", geraImagem: false },
+  { id: "rindat", nome: "RINDAT", rotulo: "RINDAT — rede de solo (última hora, a cada 15 min)", credito: "RINDAT (CEMIG, FURNAS, INPE e SIMEPAR)", explica: "Raios que atingiram o solo na última hora. A cor mostra há quanto tempo. A barra guarda as últimas 7 leituras, uma a cada 15 min.", geraImagem: true },
   { id: "inpe", nome: "GOES-19 (INPE)", rotulo: "INPE — satélite GOES-19 (a cada 5 min)", credito: "CPTEC/INPE (GOES-19, sensor GLM)", explica: "Raios vistos do espaço, no solo e dentro da nuvem. Posição aproximada, de 8 a 14 km.", geraImagem: true },
   { id: "noaa", nome: "NOAA", rotulo: "NOAA — rede de solo mundial (a cada 15 min)", credito: "NOAA nowCOAST (rede GLD360)", explica: "Densidade de raios em quadros de 8 km. Não usar em plano de segurança contra raios (aviso da NOAA).", geraImagem: true },
   { id: "redemet", nome: "REDEMET", rotulo: "REDEMET — núcleos de tempestade (STSC)", credito: "REDEMET/DECEA (STSC)", explica: "Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é a posição de cada raio.", geraImagem: false },
@@ -105,26 +105,55 @@ async function buscarNoaa(): Promise<RespostaRaios> {
   return { tipo: "raios-noaa", frames, bounds: NOAA_BOUNDS, total_frames: frames.length };
 }
 
-// ---------------------------------------------------------------- RINDAT (blocos do mapa público, uma camada por faixa de 15 min)
+// ---------------------------------------------------------------- RINDAT (blocos do mapa público; as últimas leituras ficam guardadas por nós)
 const RINDAT_BASE = "https://rindat.com.br";
+/** Cópia das 7 últimas leituras, na própria pasta do site (backend/ingestion/rindat_historico.py). */
+const RINDAT_HISTORICO = "/rindat-historico";
+/** Histórico mais velho que isto = a coleta parou: mostra só a leitura atual, direto da fonte. */
+const RINDAT_VENCIDO_MIN = 45;
 /** Da faixa mais antiga para a mais nova: a mais nova fica por cima. */
 export const RINDAT_FAIXAS = ["raios0060", "raios0045", "raios0030", "raios0015"];
-export const urlRindat = (faixa: string, versao: string) => `${RINDAT_BASE}/tms/1.0.0/${faixa}/{z}/{x}/{y}.png?t=${encodeURIComponent(versao)}`;
+export const urlRindat = (camada: string, versao: string) => `${RINDAT_BASE}/tms/1.0.0/${camada}/{z}/{x}/{y}.png?t=${encodeURIComponent(versao)}`;
 
-async function buscarRindat(): Promise<RespostaRaios> {
+export type ProdutoRindat = "intervalos" | "intensidade";
+export const PRODUTOS_RINDAT: { id: ProdutoRindat; rotulo: string; camadas: string[] }[] = [
+  { id: "intervalos", rotulo: "Raios por tempo (última hora)", camadas: RINDAT_FAIXAS },
+  { id: "intensidade", rotulo: "Intensidade de ocorrências", camadas: ["raio_interpolado"] },
+];
+
+type Historico = { zoom: number; leituras: { pasta: string; hora: string; blocos: Record<string, string[]> }[] };
+
+/** Bloco TMS "x_y" (y contado de baixo para cima) -> limites em latitude e longitude. */
+function limitesBloco(posicao: string, zoom: number): Bounds {
+  const [x, yTms] = posicao.split("_").map(Number), n = 2 ** zoom, y = n - 1 - yTms;
+  const lat = (linha: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * linha) / n))) * 180) / Math.PI;
+  return [[lat(y + 1), (x / n) * 360 - 180], [lat(y), ((x + 1) / n) * 360 - 180]];
+}
+
+async function lerHistorico(produto: ProdutoRindat): Promise<RespostaRaios | null> {
+  const h: Historico | null = await fetch(`${RINDAT_HISTORICO}/historico.json?t=${Date.now()}`, { cache: "no-store", signal: espera(20_000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  const ultima = h?.leituras?.[h.leituras.length - 1];
+  if (!h || !ultima || Date.now() - Date.parse(`${ultima.hora.replace(" ", "T")}Z`) > RINDAT_VENCIDO_MIN * 60_000) return null;
+  const { camadas } = PRODUTOS_RINDAT.find((p) => p.id === produto)!;
+  const frames = h.leituras.map((l) => ({
+    data: l.hora,
+    path: `${l.pasta}|${produto}`,
+    camadas: camadas.flatMap((c) => (l.blocos[c] ?? []).map((posicao) => ({ radar: `${c}-${posicao}`, url: `${RINDAT_HISTORICO}/${l.pasta}/${c}_${posicao}.png`, bounds: limitesBloco(posicao, h.zoom) }))),
+  }));
+  return { tipo: "raios-rindat", frames, bounds: [[-26, -49], [-18, -38]], total_frames: frames.length };
+}
+
+async function buscarRindat(produto: ProdutoRindat): Promise<RespostaRaios> {
+  const guardado = await lerHistorico(produto);
+  if (guardado) return guardado;
   const texto = await fetch(`${RINDAT_BASE}/riak/rindat/dataatualizacao/`, { cache: "no-store", signal: espera(20_000) }).then((r) => (r.ok ? r.text() : ""));
   const m = texto.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2})h(\d{2})/); // "30/12/2026 22h00min", hora de Brasília
   if (!m) throw new Error("A RINDAT não informou o horário do mapa.");
   const data = textoUtc(new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`));
-  // A fonte só publica a última hora, em 4 faixas: um quadro por faixa, da mais antiga à mais nova, e por fim a hora toda. O `path` leva a versão dos
-  // blocos e as faixas a desenhar.
-  const fim = Date.parse(`${data.replace(" ", "T")}Z`);
-  const frames = RINDAT_FAIXAS.map((faixa, i) => {
-    const ate = (RINDAT_FAIXAS.length - 1 - i) * 15;
-    return { data: textoUtc(new Date(fim - ate * 60_000)), path: `${data}|${faixa}`, nota: ate ? `Só os raios de ${ate} a ${ate + 15} min antes da última leitura.` : "Só os raios dos últimos 15 min." };
-  });
-  frames.push({ data, path: `${data}|${RINDAT_FAIXAS.join(",")}`, nota: "Todos os raios da última hora." });
-  return { tipo: "raios-rindat", frames, bounds: [[-26, -49], [-18, -38]], total_frames: frames.length };
+  const frames = [{ data, path: `ao-vivo|${produto}|${data}`, nota: "Histórico indisponível agora: só a leitura atual, direto da RINDAT." }];
+  return { tipo: "raios-rindat", frames, bounds: [[-26, -49], [-18, -38]], total_frames: 1 };
 }
 
 const PERTO_KM = 20;
@@ -172,6 +201,10 @@ async function buscarRedemet(): Promise<RespostaRaios> {
   return { tipo: "raios-redemet", frames, bounds: j.bounds, total_frames: frames.length };
 }
 
-export function buscarRaios(fonte: FonteRaios): Promise<RespostaRaios> {
-  return { inpe: buscarInpe, noaa: buscarNoaa, rindat: buscarRindat, redemet: buscarRedemet }[fonte]();
+/** Legenda do produto "Intensidade de ocorrências", com as cores da escala da RINDAT. */
+export const LEGENDA_RINDAT_INTENSIDADE = { rotulo: "Intensidade de ocorrências", valores: ["fraco", "", "", "", "moderado", "", "", "", "", "forte"], cores: ["#00ffff", "#0080ff", "#0000ff", "#00ff00", "#ffff00", "#c0c000", "#ff8000", "#ff0000", "#ff00ff", "#800000"] };
+
+export function buscarRaios(fonte: FonteRaios, produto: ProdutoRindat = "intervalos"): Promise<RespostaRaios> {
+  if (fonte === "rindat") return buscarRindat(produto);
+  return { inpe: buscarInpe, noaa: buscarNoaa, redemet: buscarRedemet }[fonte]();
 }

@@ -8,7 +8,7 @@ Pedido do usuário (30/12/2026): substituir os prints do Xweather (281 em 60 dia
 
 | Fonte | O que mostra | Atualização | Histórico | Caminho | Gerar imagem |
 |---|---|---|---|---|---|
-| **RINDAT** (CEMIG, FURNAS, INPE e SIMEPAR) | Raios no solo na última hora, cor por faixa de 15 min. Precisão média de 0,5 a 2 km (dado da rede) | 15 min | não | navegador → `rindat.com.br/tms/1.0.0/{faixa}/{z}/{x}/{y}.png` (TMS, zoom 5 a 8); hora em `/riak/rindat/dataatualizacao/` | não, até haver autorização |
+| **RINDAT** (CEMIG, FURNAS, INPE e SIMEPAR) | Raios no solo na última hora, cor por faixa de 15 min. Precisão média de 0,5 a 2 km (dado da rede) | 15 min | não | navegador → `rindat.com.br/tms/1.0.0/{faixa}/{z}/{x}/{y}.png` (TMS, zoom 5 a 8); hora em `/riak/rindat/dataatualizacao/` | sim, pela cópia guardada |
 | **INPE** (GOES-19, sensor GLM) | Raios no solo e na nuvem, vistos do espaço. Posição de 8 a 14 km | 5 min | 12 quadros (1 h) | navegador → `ftp.cptec.inpe.br/goes/goes19/broadcast/glm/GLM_AAAAMMDDHHMM.jpg` (UTC, 4096×4096, 0,02°) | sim |
 | **NOAA nowCOAST** (rede de solo GLD360) | Densidade de raios em quadros de 8 km. Acaba em 25°S | 15 min | 12 quadros (3 h) | navegador → WMS `nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows`, camada `ldn_lightning_strike_density` | sim |
 | **REDEMET** (STSC) | Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é cada raio | 2 a 6 min | 12 quadros | servidor → `/api/imagery/raios-redemet/` → `/produtos/stsc` (exige `REDEMET_API_KEY`) | não |
@@ -17,7 +17,7 @@ As três primeiras são lidas direto pelo navegador e não ocupam o servidor. IN
 
 ## Regras de uso
 
-- **RINDAT:** nas páginas lidas não há regra sobre mostrar o mapa em outro sistema. O usuário decidiu incluir já (30/12, 22h17); o pedido de autorização ainda não foi enviado.
+- **RINDAT:** nas páginas lidas não há regra sobre mostrar o mapa em outro sistema. Em 02/01 o usuário informou que há termo de cooperação que permite o uso e a divulgação com crédito.
 - **INPE:** licença destas imagens não encontrada. O painel já usa outras imagens do CPTEC. Sempre com crédito.
 - **NOAA:** sem restrição de acesso (`AccessConstraints: NONE`), mas a NOAA avisa que o produto não serve para plano de segurança contra raios. O aviso aparece na tela.
 - **REDEMET:** a mesma API do radar e do satélite; os termos não foram lidos.
@@ -45,8 +45,14 @@ No ar, com as quatro fontes conferidas em produção durante a mesma tempestade.
 
 **Contagem de núcleos (NÃO publicado):** o mapa continua desenhando todo o recorte, e o texto passa a contar só os do estado ou a até 20 km dele.
 
-## Histórico (02/01/2027, NÃO publicado)
+## Histórico e produtos da RINDAT (02/01/2027, NÃO publicado)
 
-- **RINDAT:** a fonte publica só a última hora, em 4 faixas de 15 min. A barra passa a ter um quadro por faixa e, por último, a hora toda. Ter 7 leituras exigiria copiar e guardar os blocos no nosso servidor, o que pede antes a autorização deles.
-- **O painel não guarda imagens de raios.** INPE, NOAA e RINDAT são lidas direto da fonte pelo navegador; a REDEMET fica 3 min em cache no servidor. Nas imagens enviadas ao Telegram, o servidor guarda só o identificador que o Telegram devolve.
-- **Quanto cada fonte mantém (visto em 02/01):** INPE, cerca de 8 dias (o painel mostra 1 h); NOAA, cerca de 5 h (o painel mostra 3 h). A documentação da REDEMET tem um parâmetro de data (`data=AAAAMMDDHH`), não testado.
+- **Autorização:** o usuário informa que o CEMADEN-RJ tem termo de cooperação que permite o uso interno dos produtos e a geração e divulgação de imagens nos grupos, com o crédito da fonte (02/01, 7h55).
+- **Produtos:** "Raios por tempo (última hora)" e "Intensidade de ocorrências" (`raio_interpolado`), os dois do site da RINDAT.
+- **Histórico:** as 7 últimas leituras, uma a cada 15 min, na barra do play. A fonte só publica a leitura atual, então o servidor copia os blocos (`ingestion/rindat_historico.py`), de carona no cron de Niterói, sem cron novo. A leitura nova apaga a mais antiga.
+- **Onde fica:** `rindat-historico/` na pasta pública do site (`SEIRHI_DIR`). É gerada no servidor: **não apagar nem enviar por cima ao publicar o site**. Só os blocos com raios são gravados (zoom 7, 5×4 blocos em volta do estado).
+- **Sem histórico** (coleta parada há mais de 45 min, ou painel de teste): o mapa mostra só a leitura atual, direto da fonte, e não gera imagem.
+- **Imagem para enviar:** liberada para a RINDAT, com a legenda das cores e o crédito.
+- **A conferir em produção:** se o servidor consegue ler `rindat.com.br` (o site usa proteção da Cloudflare). O histórico começa vazio e completa em cerca de 1h30.
+
+**Guarda de imagens nas outras fontes:** o painel não guarda. INPE (cerca de 8 dias na fonte, o painel mostra 1 h) e NOAA (cerca de 5 h, o painel mostra 3 h) são lidas direto; a REDEMET fica 3 min em cache. A documentação da REDEMET tem um parâmetro de data (`data=AAAAMMDDHH`), não testado.
