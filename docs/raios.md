@@ -43,4 +43,10 @@ No ar, com as quatro fontes conferidas em produção durante a mesma tempestade.
 
 **Horário da REDEMET:** vem só com hora e minuto, sem data nem fuso. A data é completada pelo relógio do servidor, com a leitura (UTC ou Brasília) em que o quadro mais novo tem até 90 min; se nenhuma servir, a rota recusa e diz o motivo, sem a chave. Conferido com os raios do INPE: sem deslocamento de 3 h. Os quadros saem em intervalos irregulares, de 2 a 6 min.
 
-**Contagem de núcleos:** o texto da tela conta todo o recorte (18°S a 26°S, 38°O a 49°O), bem maior que o estado.
+**Contagem de núcleos (NÃO publicado):** o mapa continua desenhando todo o recorte, e o texto passa a contar só os do estado ou a até 20 km dele.
+
+## Histórico (02/01/2027, NÃO publicado)
+
+- **RINDAT:** a fonte publica só a última hora, em 4 faixas de 15 min. A barra passa a ter um quadro por faixa e, por último, a hora toda. Ter 7 leituras exigiria copiar e guardar os blocos no nosso servidor, o que pede antes a autorização deles.
+- **O painel não guarda imagens de raios.** INPE, NOAA e RINDAT são lidas direto da fonte pelo navegador; a REDEMET fica 3 min em cache no servidor. Nas imagens enviadas ao Telegram, o servidor guarda só o identificador que o Telegram devolve.
+- **Quanto cada fonte mantém (visto em 02/01):** INPE, cerca de 8 dias (o painel mostra 1 h); NOAA, cerca de 5 h (o painel mostra 3 h). A documentação da REDEMET tem um parâmetro de data (`data=AAAAMMDDHH`), não testado.

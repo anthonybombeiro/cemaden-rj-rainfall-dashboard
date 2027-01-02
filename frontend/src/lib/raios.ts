@@ -1,6 +1,7 @@
 // Raios no Mapa (30/12/2026): quatro fontes à escolha, como no radar e no satélite. INPE, NOAA e RINDAT são lidas direto pelo navegador (as três liberam a
 // leitura e assim não ocupam o nosso servidor); a REDEMET passa pelo servidor, porque exige a chave. Detalhes em docs/raios.md.
 import { getJson } from "@/lib/api";
+import { computeBBox, GeoJsonFeatureCollection } from "@/lib/geo";
 
 type Bounds = [[number, number], [number, number]];
 export type FonteRaios = "rindat" | "inpe" | "noaa" | "redemet";
@@ -8,7 +9,7 @@ export type QuadroRaios = { data: string; path: string; pontos?: [number, number
 export type RespostaRaios = { tipo: string; frames: QuadroRaios[]; bounds: Bounds; total_frames: number };
 
 export const FONTES_RAIOS: { id: FonteRaios; nome: string; rotulo: string; credito: string; explica: string; geraImagem: boolean }[] = [
-  { id: "rindat", nome: "RINDAT", rotulo: "RINDAT — rede de solo (última hora, a cada 15 min)", credito: "RINDAT (CEMIG, FURNAS, INPE e SIMEPAR)", explica: "Raios que atingiram o solo na última hora. A cor mostra há quanto tempo. Sem histórico na barra.", geraImagem: false },
+  { id: "rindat", nome: "RINDAT", rotulo: "RINDAT — rede de solo (última hora, a cada 15 min)", credito: "RINDAT (CEMIG, FURNAS, INPE e SIMEPAR)", explica: "Raios que atingiram o solo na última hora. A cor mostra há quanto tempo. A barra separa a hora em 4 faixas de 15 min.", geraImagem: false },
   { id: "inpe", nome: "GOES-19 (INPE)", rotulo: "INPE — satélite GOES-19 (a cada 5 min)", credito: "CPTEC/INPE (GOES-19, sensor GLM)", explica: "Raios vistos do espaço, no solo e dentro da nuvem. Posição aproximada, de 8 a 14 km.", geraImagem: true },
   { id: "noaa", nome: "NOAA", rotulo: "NOAA — rede de solo mundial (a cada 15 min)", credito: "NOAA nowCOAST (rede GLD360)", explica: "Densidade de raios em quadros de 8 km. Não usar em plano de segurança contra raios (aviso da NOAA).", geraImagem: true },
   { id: "redemet", nome: "REDEMET", rotulo: "REDEMET — núcleos de tempestade (STSC)", credito: "REDEMET/DECEA (STSC)", explica: "Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é a posição de cada raio.", geraImagem: false },
@@ -115,12 +116,59 @@ async function buscarRindat(): Promise<RespostaRaios> {
   const m = texto.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2})h(\d{2})/); // "30/12/2026 22h00min", hora de Brasília
   if (!m) throw new Error("A RINDAT não informou o horário do mapa.");
   const data = textoUtc(new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`));
-  return { tipo: "raios-rindat", frames: [{ data, path: data }], bounds: [[-26, -49], [-18, -38]], total_frames: 1 };
+  // A fonte só publica a última hora, em 4 faixas: um quadro por faixa, da mais antiga à mais nova, e por fim a hora toda. O `path` leva a versão dos
+  // blocos e as faixas a desenhar.
+  const fim = Date.parse(`${data.replace(" ", "T")}Z`);
+  const frames = RINDAT_FAIXAS.map((faixa, i) => {
+    const ate = (RINDAT_FAIXAS.length - 1 - i) * 15;
+    return { data: textoUtc(new Date(fim - ate * 60_000)), path: `${data}|${faixa}`, nota: ate ? `Só os raios de ${ate} a ${ate + 15} min antes da última leitura.` : "Só os raios dos últimos 15 min." };
+  });
+  frames.push({ data, path: `${data}|${RINDAT_FAIXAS.join(",")}`, nota: "Todos os raios da última hora." });
+  return { tipo: "raios-rindat", frames, bounds: [[-26, -49], [-18, -38]], total_frames: frames.length };
+}
+
+const PERTO_KM = 20;
+const contagem = (n: number) => (n ? `${n} núcleo${n > 1 ? "s" : ""} de tempestade no estado do Rio ou a até ${PERTO_KM} km dele neste horário.` : `Nenhum núcleo de tempestade no estado do Rio nem a até ${PERTO_KM} km dele neste horário.`);
+
+let estado: Promise<(lat: number, lon: number) => boolean> | null = null;
+function pertoDoEstado() {
+  estado ??= fetch("/rj_municipios.geojson")
+    .then((r) => {
+      if (!r.ok) throw new Error("sem o contorno do estado");
+      return r.json();
+    })
+    .then(testeDeProximidade);
+  estado.catch(() => (estado = null));
+  return estado;
+}
+
+/** Ponto dentro de algum município, ou a até `PERTO_KM` de uma divisa ou da costa. */
+export function testeDeProximidade(fc: GeoJsonFeatureCollection) {
+  const aneis = fc.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][]))).map((poligono) => poligono[0]);
+  const caixa = computeBBox(fc), folga = PERTO_KM / 100;
+  const KM_LAT = 111.2, kmLon = KM_LAT * Math.cos((22 * Math.PI) / 180);
+  return (lat: number, lon: number) => {
+    if (lat < caixa.minLat - folga || lat > caixa.maxLat + folga || lon < caixa.minLon - folga || lon > caixa.maxLon + folga) return false;
+    return aneis.some((anel) => {
+      let dentro = false;
+      for (let i = 1; i < anel.length; i++) {
+        const ax = (anel[i - 1][0] - lon) * kmLon, ay = (anel[i - 1][1] - lat) * KM_LAT;
+        const bx = (anel[i][0] - lon) * kmLon, by = (anel[i][1] - lat) * KM_LAT;
+        const dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        if (Math.hypot(ax + t * dx, ay + t * dy) <= PERTO_KM) return true;
+        if (ay > 0 !== by > 0 && ax - (ay * dx) / dy > 0) dentro = !dentro;
+      }
+      return dentro;
+    });
+  };
 }
 
 async function buscarRedemet(): Promise<RespostaRaios> {
   const j = await getJson<{ frames: { data: string; pontos: [number, number][] }[]; bounds: Bounds }>("/imagery/raios-redemet/");
-  const frames = j.frames.map((f) => ({ ...f, path: f.data, nota: f.pontos.length ? `${f.pontos.length} núcleo${f.pontos.length > 1 ? "s" : ""} de tempestade no RJ e arredores neste horário.` : "Nenhum núcleo de tempestade no RJ e arredores neste horário." }));
+  // o mapa desenha todos os núcleos do recorte, mas a contagem é só a do estado e bem perto dele
+  const perto = await pertoDoEstado().catch(() => null);
+  const frames = j.frames.map((f) => ({ ...f, path: f.data, nota: perto ? contagem(f.pontos.filter(([la, lo]) => perto(la, lo)).length) : undefined }));
   return { tipo: "raios-redemet", frames, bounds: j.bounds, total_frames: frames.length };
 }
 

@@ -1828,3 +1828,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
 - **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
+
+## 02/01/2027 — Raios: contagem da REDEMET no estado e quadros na RINDAT (NÃO publicado)
+
+- **Pedido do usuário (02/01, 7h31):** na REDEMET, contar só os núcleos próximos do estado; na RINDAT, ter um histórico das últimas 7 leituras; e saber se as imagens ficam salvas.
+- **O quê:** a contagem passa a considerar o estado e até 20 km dele. A RINDAT ganha 4 quadros de 15 min e o da hora toda. As 7 leituras não são possíveis sem guardar os dados deles.
+- **Onde:** `frontend/src/lib/raios.ts` e `mapa/CamadaRaios.tsx`. Só site; sem servidor e sem migração.
+- **Verificado:** tipos e build; no navegador, RINDAT com dados reais (4 quadros) e contagem da REDEMET com pontos fictícios dentro e longe do estado.
+- **Imagens:** `docs/modelo-raios-02-01/`.
+- **Pendências:** avaliação do usuário e publicação.
