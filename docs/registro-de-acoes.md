@@ -1746,7 +1746,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (02/01/2027):** código do commit cd4e991. Servidor conferido antes, igual à `main` 03eec78. 0h56, migração `0070_acao_sirene` e `core/models.py`; 0h57, outros 9 arquivos, `api/urls.py` por último; 0h59, site (217 arquivos, 80 enviados, páginas por último). `.env`, `.htaccess` e crontab não mudaram. O código 2 passou da categoria "outro" para "retorno".
 - **Conferido em produção:** leitura das sirenes sem erro, com 63 comandos novos do log (1,8 s antes, 2,3 s depois, uma medida de cada); em 01/01, 31 avisos de chuva no portal (Teresópolis 23, Magé 8) e 31 no painel, que antes do log tinha 29; rota em 403 sem login; a aba nova, Sirenes, Boletim e Telegram abrem; registro de erros sem novidade, nem operador nem IP.
 - **Não conferido em produção:** envio real ao Telegram, celular, botão de copiar e planilha.
-- **Pendências:** carga do histórico do portal (precisa de autorização). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
+- **Pendências:** escolher até que ano carregar o histórico do portal (ver 02/01/2027, carga do histórico). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr50` (`api/urls.py` primeiro) e site em `backup-pr50-site` (páginas por último; `_next/static/media` está em `backup-pr56-site`). Manter a migração e o `core/models.py`, e voltar o código 2 para "Outro / a confirmar" no Admin. Só a leitura do log: voltar `ingestion/connectors/cemaden_rj_sirenes.py`.
 
 ## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes) (PR 58)
@@ -1760,3 +1760,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** a coleta de 1h30 entrou na faixa (limite 90 min, sem atraso, sem erro). API normal e registro de erros sem novidade. A faixa acendendo por falha da Marinha só foi vista nos testes.
 - **Achado:** à 1h33 a página da Marinha trazia só o aviso 859/2026, vencido em 17/12, embora o painel já tenha o 873/2026, de 29/12. A página voltou a um conteúdo antigo e a faixa não acusa isso.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
+
+## 02/01/2027 — Carga do histórico do Log das Ações das sirenes em produção (1h23 às 1h31)
+
+- **Aprovação:** por escrito, à 1h23: "pode carregar o histórico das sirenes".
+- **O quê:** 9.381 comandos, de 23/09 a 31/12/2026, pela rota `/api/admin/importar-log-sirenes/`, em blocos de 3 a 16 dias, um por vez. Setembro 514, outubro 2.181, novembro 3.692, dezembro 2.994. Cada bloco levou de 2 a 7 s, sem erro.
+- **Conferido:** o portal tem 9.390 linhas no período. As 9 de diferença são 8 repetidas no mesmo segundo e 1 da estação "UPA Centro" (Petrópolis), sem cadastro no painel. Nenhuma ação desconhecida e nenhum toque contado em dobro nos dias conferidos. Leitura das sirenes e registro de erros normais.
+- **Limites:** basta um comando visto só pelo painel para a ocorrência inteira sair com hora aproximada. Os testes de Angra vêm só do painel.
+- **Pendências:** o portal tem registros desde pelo menos janeiro de 2015 (estimativa de 270 mil comandos); o usuário vai dizer até que ano carregar.
+- **Para desfazer:** apagar de `core_acaosirene` as linhas com instante anterior a 01/01/2027 (horário de Brasília). Os `AlertEvent` não mudaram.
