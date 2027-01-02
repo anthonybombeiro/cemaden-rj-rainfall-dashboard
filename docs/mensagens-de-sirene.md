@@ -1,6 +1,6 @@
 # Mensagens de sirene e consulta dos acionamentos
 
-Geologia → **Mensagens de sirene**. Decisão de 30/12/2026: hora exata pelo portal, texto pronto para a equipe conferir e enviar, e consulta por período. **Situação em 31/12/2026: em teste, não publicado.**
+Geologia → **Mensagens de sirene**. Decisão de 30/12/2026: hora exata pelo portal, texto pronto para a equipe conferir e enviar, e consulta por período. **No ar desde 02/01/2027 (PR 50).** Falta carregar o histórico do portal.
 
 ## Como usar
 
