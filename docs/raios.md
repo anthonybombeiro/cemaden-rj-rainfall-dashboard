@@ -37,7 +37,8 @@ As três primeiras são lidas direto pelo navegador e não ocupam o servidor. IN
 - **LightningCast (CPTEC):** probabilidade de raios, não raios ocorridos.
 - **Cemaden nacional:** contratou uma rede que cobre o país em 2024; possível pedido institucional de acesso.
 
-## A conferir
+## Situação (02/01/2027)
 
-1. **REDEMET:** a resposta real nunca foi vista, porque a chave só existe no servidor. A leitura segue a documentação do DECEA e, se o formato não bater, a tela diz que não há imagem.
-2. **RINDAT e NOAA:** não havia raios no estado na hora do teste; comparar as fontes numa tempestade.
+No ar. RINDAT, INPE e NOAA foram conferidas em produção com a mesma tempestade sobre o estado.
+
+**A resolver:** a REDEMET responde 502 em produção, e a tela diz "Sem imagem disponível agora". A mesma mensagem serve para falha de conexão e para formato inesperado, e a resposta real ainda não foi vista. A leitura seguiu a documentação do DECEA.

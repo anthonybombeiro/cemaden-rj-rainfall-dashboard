@@ -1761,13 +1761,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Achado:** à 1h33 a página da Marinha trazia só o aviso 859/2026, vencido em 17/12, embora o painel já tenha o 873/2026, de 29/12. A página voltou a um conteúdo antigo e a faixa não acusa isso.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
 
-## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (NÃO publicado)
+## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (PR 52, publicado em 02/01/2027, à 1h44)
 
 - **Pedido do usuário (30/12, 22h02 e 22h09):** sair do Xweather, procurar outras fontes de raios e oferecer várias opções, como no radar e no satélite. Às 22h17 escolheu "Criar já com todas", para avaliar antes de publicar.
 - **O quê:** opção **Raios** em Mapa → Camadas, com RINDAT, INPE (GOES-19), NOAA e REDEMET, hora, animação e legenda na barra do rodapé, e imagem pronta para enviar (INPE e NOAA).
 - **Onde:** `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`, `informativo/useRadar.tsx`, `informativo/GerarImagemCamada.tsx`, `lib/api.ts`; no servidor, `api/redemet_raios_views.py`, `api/test_redemet_raios.py` e `api/urls.py`. Sem migração.
 - **Verificado:** testes do servidor (6 novos) e build do site; no navegador, em 1280 e 412 px, com dados reais de INPE (tempestade de 27/12, 18h10), RINDAT e NOAA, e dados fictícios da REDEMET. A posição da imagem do INPE bateu com o arquivo original do satélite.
-- **Não verificado:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado; painel com login e dados de produção.
+- **Não verificado antes da publicação:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado.
 - **Imagens:** `docs/modelo-raios-31-12/`. Detalhes: `raios.md`.
 - **Painel de teste (31/12, 1h59):** instalado por merge, com cópia do banco antes e as mesmas contagens em todas as tabelas depois. Às 6h04, RINDAT e INPE mostravam raios reais em MS e PR, nas mesmas áreas; a NOAA carregou 12 quadros, sem raios na área que ela cobre (RJ e arredores). A REDEMET não funciona ali: falta a chave, e a API do teste ainda não foi religada com a rota nova.
-- **Pendências:** avaliação do usuário, pedido de autorização à RINDAT, consulta ao CPTEC sobre a licença e publicação.
+- **Aprovação:** por escrito, em 02/01/2027, à 0h51: "pode publicar o pr 52".
+- **Publicação (02/01/2027, 1h44):** código do commit c5c80d3, sobre a `main` 6247907. Servidor: `api/redemet_raios_views.py` e, por último, `api/urls.py`. Site: 52 arquivos, páginas por último. Sem migração; `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados, páginas públicas em 200, rota nova em 403 sem login, registro de erros sem novidade. Com login, só leitura: RINDAT, INPE e NOAA mostraram a mesma tempestade no sul do estado e na divisa com Minas, na mesma região do radar e do satélite. Tempo de resposta (mediana de 5 medidas, antes e depois): inicial 0,18 e 0,16 s; chuva 0,80 e 0,81 s; monitoramento 0,68 e 0,84 s; previsão 0,69 e 0,70 s.
+- **REDEMET não funciona:** a rota responde 502 e a tela diz "Sem imagem disponível agora". Causa não confirmada; a provável é o formato da resposta ser diferente do documentado.
+- **Pendências:** descobrir a causa na REDEMET; pedido de autorização à RINDAT; consulta ao CPTEC sobre a licença.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr52` (`api/urls.py`) e site em `backup-pr52-site` (páginas por último).
