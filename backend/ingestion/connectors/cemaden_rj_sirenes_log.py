@@ -52,8 +52,8 @@ def sincronizar(session, de: dt.date, ate: dt.date) -> int:
     """Lê o período com a sessão já aberta e guarda o que é novo. Devolve quantos comandos novos entraram."""
     from core.models import AcaoSirene, Station
 
-    session.get(PAGINA_URL, timeout=30).raise_for_status()
-    r = session.post(CONSULTA_URL, data={"dataInicial": de.isoformat(), "dataFinal": ate.isoformat()}, timeout=60)
+    session.get(PAGINA_URL, timeout=10).raise_for_status()
+    r = session.post(CONSULTA_URL, data={"dataInicial": de.isoformat(), "dataFinal": ate.isoformat()}, timeout=20)  # o dia mais cheio levou 0,8 s; espera longa prende processo na hospedagem
     r.raise_for_status()
     linhas = ler(r.text)
     ids = dict(Station.objects.filter(source__slug=SOURCE_SLUG).values_list("external_id", "id"))
