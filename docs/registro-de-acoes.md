@@ -1791,7 +1791,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Para saber:** o número de núcleos na tela conta uma área bem maior que o estado (do litoral do Paraná ao Triângulo Mineiro); dos 93, só 25 estavam no estado ou bem perto.
 - **Para desfazer:** repor `C:\Users\antho\tmp-build\backup-pr61\api\redemet_raios_views.py`.
 
-## 02/01/2027 — Chuva antiga que voltava todo dia no CEMADEN Nacional (em rascunho, não publicado)
+## 02/01/2027 — Chuva antiga que voltava todo dia no CEMADEN Nacional (PR 62, publicado às 6h39)
 
 - **Pedido do usuário (02/01, 6h20):** comparar com radar e satélite a chuva das últimas 24 h em Rio Bonito, Maricá e Niterói.
 - **Achado:** a chuva era falsa. Desde a segunda quinzena de dezembro, o painel repetia no mesmo horário a chuva de 16 a 20/12 (Rio Bonito: 18,869 mm às 16h20, todo dia). A fonte informava 24 h sem chuva, e o radar do INEA não mostrava chuva nas estações. Às 6h30, 68 estações tinham chuva em 24 h no painel e nenhuma na fonte; 50 com 1 mm ou mais, em 33 municípios.
@@ -1800,4 +1800,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Correção:** `core/reconciliacao_chuva.py`. A parte do que saiu da janela só entra enquanto a nossa soma de 24 h couber no oficial; a subida do oficial nunca é cortada. O fechamento só olha quem transmitiu perto da meia-noite e guarda a lista em arquivo. Vale também para o INEA, que usa o mesmo cálculo.
 - **Limpeza (passo separado):** `core/limpeza_chuva_repetida.py`, ação `chuva_repetida` em `POST /api/admin/auditoria-chuva/`. Simula por padrão; guarda o valor antigo em cada leitura e tem `desfazer`. Detalhes em `auditoria-chuva-gravada-18-12-2026.md`, seção 7.
 - **Verificado:** 8 testes novos; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano). Em simulação de 150 séries sorteadas, com 15.623 mm reais, a regra antiga gravou 68.022 mm e a nova 17.236 mm, antes do fechamento diário, sem dia com chuva a menos.
-- **Falta:** contagem real do que muda, que só sai simulando em produção depois de publicar o código; autorização do usuário para publicar e, depois, para limpar. Sem migração e sem mudança no site.
+- **Aprovação:** por escrito, em 02/01/2027, às 6h34: "pode publicar o pr 62". Cobre o código, não a limpeza dos valores gravados.
+- **Publicação (02/01/2027, 6h39):** três arquivos do servidor, código do commit 484d149, `api/admin_views.py` por último. Antes, servidor igual à `main` 7fd44b7. Sem migração, site, crontab ou `.env`. Sintaxe conferida pela gramática do Python 3.9, sem executar nessa versão.
+- **Conferido em produção:** site, chuva e monitoramento públicos em 200; a coleta do CEMADEN Nacional das 6h43 terminou sem erro; registro de erros sem novidade.
+- **Ainda não visto em produção:** a regra nova com chuva caindo e o fechamento da madrugada (0h às 3h).
+- **Simulação da limpeza desde 18/12 (6h40, nada gravado):** CEMADEN Nacional, 186 de 392 estações, 12.116 leituras, 10.292,0 mm a menos no saldo (10.415,5 a menos e 123,5 a mais); INEA, 66 de 104 estações, 1.540 leituras, 49,0 mm a menos (56,2 e 7,2). Rio Bonito 307,5 mm a menos, Espraiado 319,3 e Ititioca 365,2, cada dia de 18/12 a 01/01 igual ao oficial. Palhada (Nova Iguaçu) mantém a chuva real de 01/01 (75,5 mm).
+- **Aumentos:** em 19 estações algum dia sobe mais de 1 mm, para chegar ao oficial; em duas (965, 20/12, e 1703, 23/12) não há oficial para conferir.
+- **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
+- **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
+- **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
