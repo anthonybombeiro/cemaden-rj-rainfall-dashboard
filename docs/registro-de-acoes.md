@@ -1776,3 +1776,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **REDEMET não funciona:** a rota responde 502 e a tela diz "Sem imagem disponível agora". Causa não confirmada; a provável é o formato da resposta ser diferente do documentado.
 - **Pendências:** descobrir a causa na REDEMET; pedido de autorização à RINDAT; consulta ao CPTEC sobre a licença.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr52` (`api/urls.py`) e site em `backup-pr52-site` (páginas por último).
+
+## 02/01/2027 — Correção da REDEMET no mapa de raios (NÃO publicado)
+
+- **Por quê:** depois da publicação do PR 52, a fonte REDEMET respondia 502.
+- **Causa muito provável:** na documentação do DECEA o horário vem só como "14:58", sem data, e a nossa leitura recusava esse formato. Falha nossa na primeira versão. Não confirmada com a resposta real, porque a chave só existe no servidor.
+- **O quê:** a rota completa a data e, se o formato ainda for outro, diz o que veio de diferente.
+- **Onde:** `api/redemet_raios_views.py` e `api/test_redemet_raios.py`. Só servidor; sem migração e sem mudança no site.
+- **Verificado:** testes do servidor, com o horário da documentação, a virada do dia e os dois fusos.
+- **Pendências:** autorização do usuário, publicação e conferência com dado real.

@@ -41,4 +41,6 @@ As três primeiras são lidas direto pelo navegador e não ocupam o servidor. IN
 
 No ar. RINDAT, INPE e NOAA foram conferidas em produção com a mesma tempestade sobre o estado.
 
-**A resolver:** a REDEMET responde 502 em produção, e a tela diz "Sem imagem disponível agora". A mesma mensagem serve para falha de conexão e para formato inesperado, e a resposta real ainda não foi vista. A leitura seguiu a documentação do DECEA.
+**REDEMET, correção ainda não publicada (02/01/2027):** em produção a rota respondia 502. Causa muito provável: a documentação do DECEA mostra o horário só com hora e minuto (`"anima": ["14:58"]`), e a nossa leitura exigia também a data. Agora a data é completada pelo relógio do servidor. Como a fonte não diz o fuso, vale a leitura (UTC ou Brasília) em que o quadro mais novo tem até 90 min; se nenhuma servir, a rota recusa. Se o formato ainda for outro, a mensagem da rota diz o que veio de diferente, sem a chave.
+
+**A conferir depois de publicar:** a resposta real, e a posição dos núcleos comparada com o radar.
