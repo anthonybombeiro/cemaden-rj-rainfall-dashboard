@@ -153,6 +153,16 @@ class AdminOpsView(APIView):
                         aguas = f"falhou ({exc.__class__.__name__})"
                     if aguas is not None:
                         saida.write(f"\n  SEIRHI (carona): {aguas}")
+                if source == "niteroi":  # carona: guarda as últimas leituras de raios da RINDAT para a barra do tempo do mapa
+                    from ingestion import rindat_historico
+
+                    try:
+                        raios = rindat_historico.sincronizar()
+                    except Exception as exc:  # noqa: BLE001 - a carona nunca derruba a ingestão de Niterói
+                        logger.exception("Falha na carona da RINDAT")
+                        raios = f"falhou ({exc.__class__.__name__})"
+                    if raios is not None:
+                        saida.write(f"\n  RINDAT (carona): {raios}")
                 if source == "redemet":  # carona (cron de 15 min, 120 s): lê um lote da ANA em rodízio; não depende de cron próprio
                     from ingestion.connectors import ana_hidroweb
 

@@ -1872,3 +1872,18 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** de 08/05/2026 em diante, todos os dias; antes, os 38 dias em que o portal tem comando de cancela ou de áudio, para não pesar no painel. Entraram 201 comandos: 79 de cancela (Ponte Fones 29, Duas Pontes 28, UPA Centro 22) e 122 de áudio em sirenes (Petrópolis 99, Angra 23).
 - **Conferido:** mesmos números do portal; totais de sirenes por mês sem mudança; em 23/11/2026, Petrópolis com 21 sirenes em aviso de chuva e a UPA Centro à parte, como cancela; leitura das sirenes sem erro.
 - **Lentidão:** entre 8h e 8h25 o painel ficou mais lento (chuva pública chegou a 23 s uma vez). A releitura pode ter contribuído, mas a causa não está confirmada.
+
+## 02/01/2027 — Raios: contagem da REDEMET no estado, e produtos e histórico da RINDAT (PR 65, publicado em 02/01 às 8h35)
+
+- **Pedidos do usuário (02/01):** às 7h31, contar na REDEMET só os núcleos próximos do estado e ter as últimas 7 leituras da RINDAT. Às 7h55, recusou os 4 quadros de 15 min e pediu uma segunda opção de produtos, como no radar, e o histórico copiado, transitório, na barra do play.
+- **Autorização:** informou que há termo de cooperação que permite usar, gerar imagens e divulgar nos grupos, com o crédito da fonte.
+- **O quê:** REDEMET conta o estado e até 20 km dele. RINDAT ganha dois produtos, 7 leituras na barra e imagem para enviar.
+- **Onde:** `ingestion/rindat_historico.py` e teste (novos), `api/admin_views.py` (carona no cron de Niterói), `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`. Sem migração nem cron novo.
+- **Verificado:** testes do servidor, tipos e build; coleta real de uma leitura da RINDAT; no navegador, barra com 7 quadros (6 cópias da mesma leitura, só para o teste), os dois produtos e a imagem para enviar (com um bloco copiado para cima do estado, só para o teste).
+- **Imagens:** `docs/modelo-raios-02-01/`.
+- **Aprovação:** por escrito, em 02/01/2027, às 8h23: "pode publicar o pr 65". O usuário informou também que já enviou à RINDAT o pedido de autorização.
+- **Publicação (02/01, 8h33 a 8h35):** código do commit 3d6b2f4. Servidor: `ingestion/rindat_historico.py` e, por último, `api/admin_views.py`. Site: 51 arquivos, páginas por último. Sem migração, `.env` ou cron novo.
+- **Conferido em produção:** o servidor lê a RINDAT e o cron guardou sozinho as leituras das 8h30 e 8h45; os dois produtos abrem; a imagem para enviar sai com legenda e crédito (sem raios no estado na hora); a REDEMET responde, com 12 quadros e a contagem do estado. Páginas em 200, registro de erros sem novidade.
+- **Para saber:** os blocos guardados vão até o oeste de São Paulo, e a imagem aparece cortada ali com o mapa afastado. A rota de chuva levou 8,3 s e 5,9 s em duas medidas (normal: 1 a 1,5 s); picos parecidos já apareciam antes.
+- **Pendências:** conferir as 7 leituras completas e uma imagem com raios sobre o estado; resposta da RINDAT.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr65` (`api/admin_views.py`) e site em `backup-pr65-site` (páginas por último).
