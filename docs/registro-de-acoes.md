@@ -1836,7 +1836,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção:** arquivos iguais ao commit; leitura das sirenes sem erro; 15/12 com os mesmos totais; registro de erros sem linha nova.
 - **Para desfazer:** `backup-pr64` e `backup-pr64-site` em `C:\Users\antho\tmp-build`. O código antigo não lê comando sem estação: apagar antes as linhas de cancela e de áudio, ou manter o `core/sirenes.py` novo.
 
-## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (NÃO publicado)
+## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (PR 53, código publicado em 02/01/2027)
 
 - **Pedido do usuário (30/12, 20h45):** completar o texto dos informativos antigos. Às 22h34 escolheu começar por ele.
 - **O quê:** separa os informativos da exportação do Telegram, sem as conversas, e completa os importados da planilha; corrige datas digitadas erradas e inclui os que faltam na planilha. Casos duvidosos não entram: ficam em uma lista.
@@ -1844,6 +1844,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprovação:** só para o painel de teste. A escolha foi do assistente, com o usuário ausente, por ser reversível. Produção depende de autorização escrita.
 - **Painel de teste (31/12, 1h40 às 2h):** planilha (1.818) e textos carregados: 1.260 com o texto original, sendo 1.111 só com o texto, 16 com número trocado, 31 com data corrigida, 7 que estavam sem data e 95 que não estavam na planilha. Nenhum erro. 59 postagens ficaram na lista de dúvidas; 635 informativos são anteriores ao primeiro do grupo (25/03/2021).
 - **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
-- **Pendências:** o usuário conferir no teste e autorizar a produção; decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
+- **Aprovação para produção:** por escrito, em 02/01/2027, às 7h34: "pode publicar o PR 53 e carregar os textos".
+- **Publicação do código (02/01/2027):** commit 1022339. Antes, servidor e site conferidos iguais à `main` 385dd47. Servidor às 7h45 (cinco arquivos, `api/urls.py` por último, sem migração) e site às 7h47. Conferido: arquivos iguais aos do commit, páginas públicas abrindo, registro de erros sem novidade e filtro "Importados" na tela.
+- **Carga dos textos em produção:** autorizada, ainda não feita neste registro. Antes dela, cópia dos informativos no computador do usuário e simulação; o resultado entra aqui depois.
+- **Para desfazer o código:** em `C:\Users\antho\tmp-build`, `backup-pr53` (`api/urls.py` primeiro) e `backup-pr53-site`.
+- **Pendências:** decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
 - **Para desfazer:** restaurar a cópia do banco feita antes da carga.
 
