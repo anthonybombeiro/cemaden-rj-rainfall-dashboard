@@ -99,7 +99,7 @@ class TelegramEnviosView(APIView):
         alvos = difusao.destinos(tipo, difusao.primeira_etapa(tipo), ler_ids(d.get("destinos")))
         if not alvos:
             return _erro("Escolha pelo menos um grupo.")
-        so_texto = difusao.TIPOS[tipo].so_texto
+        so_texto = difusao.TIPOS[tipo].so_texto or (difusao.TIPOS[tipo].texto_tambem and not request.FILES.getlist("imagens"))
         fotos = [] if so_texto else ler_imagens(request.FILES.getlist("imagens"), difusao.TIPOS[tipo].maximo)
         if isinstance(fotos, str):
             return _erro(fotos)

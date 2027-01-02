@@ -761,7 +761,7 @@ export function ConteudoLegendaModo({ modo }: { modo: Exclude<ModoMapa, "redes">
     return (
       <div className="space-y-1.5">
         <p className="mb-1 font-semibold text-gray-700">Sirenes</p>
-        {(["mobilizacao", "aviso", "teste", "outro"] as const).map((k) => (
+        {(["mobilizacao", "aviso", "teste", "retorno", "outro"] as const).map((k) => (
           <div key={k} className="flex items-center gap-2">
             {bolinha(COR_ACAO[k])}
             <span className="text-gray-700">Tocando — {ROTULO_ACAO[k]}</span>

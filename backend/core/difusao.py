@@ -26,6 +26,7 @@ class Tipo(NamedTuple):
     revisao: bool = False
     maximo: int = telegram.MAX_FOTOS  # imagens por envio; acima de 10, saem em mais de um álbum
     so_texto: bool = False  # sai sem imagem; texto longo vai em mais de uma mensagem
+    texto_tambem: bool = False  # normalmente vai imagem, mas aceita mensagem só de texto
 
 
 TIPOS: dict[str, Tipo] = {
@@ -34,7 +35,7 @@ TIPOS: dict[str, Tipo] = {
     "radar": Tipo("Radar e satélite", "nivel"),
     "chuva": Tipo("Chuva", "nivel"),
     "vento": Tipo("Vento", "nivel"),
-    "sirenes": Tipo("Sirenes", "nivel"),
+    "sirenes": Tipo("Sirenes", "nivel", texto_tambem=True),
     "rios": Tipo("Rios e nowcasting hidrológico", "nivel"),
     "nivel": Tipo("Nível de Monitoramento", "nivel"),
     "recomendacao": Tipo("Recomendação de mobilização", "nivel"),

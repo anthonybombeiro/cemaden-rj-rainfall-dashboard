@@ -21,6 +21,7 @@ from .admin_views import (
     LimparBaldesDuplicadosSuperuserView,
     AuditoriaChuvaSuperuserView,
     ImportarInformativosSuperuserView,
+    ImportarLogSirenesSuperuserView,
     ImportarBoletinsSuperuserView,
     ImportarResumosSuperuserView,
     ImportarTelegramSuperuserView,
@@ -78,6 +79,7 @@ from .publico_boias_views import PublicoBoiaHistoricoView, PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
+from .sirenes_views import SirenesAcionamentosView
 from .informativo_apoio_views import ImportacaoRevisaoView, InformativoApoioView, InformativoRadarImagemView, InformativoVerificacaoView
 from .refresh_views import RefreshNowView, RefreshRedemetView, RefreshSirenesView, SirenesStatusView
 from .views import (
@@ -117,6 +119,7 @@ urlpatterns = [
     path("admin/inea/preencher/", IneaPreencherSuperuserView.as_view(), name="admin-inea-preencher"),
     path("admin/importar-recomendacoes/", ImportarRecomendacoesSuperuserView.as_view(), name="admin-importar-recomendacoes"),
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
+    path("admin/importar-log-sirenes/", ImportarLogSirenesSuperuserView.as_view(), name="admin-importar-log-sirenes"),
     path("admin/importar-resumos/", ImportarResumosSuperuserView.as_view(), name="admin-importar-resumos"),
     path("admin/importar-boletins/", ImportarBoletinsSuperuserView.as_view(), name="admin-importar-boletins"),
     path("admin/importar-telegram/", ImportarTelegramSuperuserView.as_view(), name="admin-importar-telegram"),
@@ -148,6 +151,7 @@ urlpatterns = [
     path("refresh/", RefreshNowView.as_view(), name="refresh-now"),
     path("refresh/redemet/", RefreshRedemetView.as_view(), name="refresh-redemet"),
     path("refresh/sirenes/", RefreshSirenesView.as_view(), name="refresh-sirenes"),
+    path("sirenes/acionamentos/", SirenesAcionamentosView.as_view(), name="sirenes-acionamentos"),
     path("sirenes/status/", SirenesStatusView.as_view(), name="sirenes-status"),
     path("fontes/saude/", FontesSaudeView.as_view(), name="fontes-saude"),
     path("resumo/", Resumo24hView.as_view(), name="resumo-24h"),

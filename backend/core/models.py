@@ -429,6 +429,7 @@ class SireneAcaoTipo(models.Model):
         AVISO = "aviso", "Aviso de chuva"
         TESTE = "teste", "Teste de manutenção"
         MOBILIZACAO = "mobilizacao", "Mobilização"
+        RETORNO = "retorno", "Retorno à normalidade (toque)"
         OUTRO = "outro", "Outro / a confirmar"
 
     codigo = models.IntegerField(unique=True)
@@ -443,6 +444,32 @@ class SireneAcaoTipo(models.Model):
 
     def __str__(self):
         return f"{self.codigo} · {self.nome}"
+
+
+class AcaoSirene(models.Model):
+    """Comando dado a uma sirene, lido do "Log das Ações" do portal: tem a hora exata e os toques curtos que a leitura do estado (`AlertEvent`) perde.
+    O portal também informa operador e IP: nunca são lidos nem guardados aqui."""
+
+    class Tipo(models.TextChoices):
+        AVISO = "aviso", "Aviso de chuva"
+        MOBILIZACAO = "mobilizacao", "Mobilização"
+        ESPERA = "espera", "Em espera (parou de tocar)"
+        RETORNO = "retorno", "Retorno à normalidade"
+        TESTE = "teste", "Teste de manutenção"
+        SIMULADO = "simulado", "Aviso de simulado"
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="acoes_sirene")
+    tipo = models.CharField(max_length=15, choices=Tipo.choices)
+    instante = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-instante", "-id"]
+        constraints = [models.UniqueConstraint(fields=["station", "tipo", "instante"], name="acao_sirene_unica")]
+        verbose_name = "comando de sirene"
+        verbose_name_plural = "comandos de sirene"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.station.name}"
 
 
 class GatilhoPluviometrico(models.Model):
