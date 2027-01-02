@@ -1749,11 +1749,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** carga do histórico do portal (precisa de autorização). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr50` (`api/urls.py` primeiro) e site em `backup-pr50-site` (páginas por último; `_next/static/media` está em `backup-pr56-site`). Manter a migração e o `core/models.py`, e voltar o código 2 para "Outro / a confirmar" no Admin. Só a leitura do log: voltar `ingestion/connectors/cemaden_rj_sirenes.py`.
 
-## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes), em teste
+## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes) (PR 58)
 
 - **Motivo:** ao conferir a publicação do PR 56, vimos que a tela de saúde das fontes não incluía a Marinha. Se a coleta parasse, a ressaca automática pararia sem aviso.
 - **O quê:** a coleta passa a registrar a hora e o erro em `Source` (`marinha_avisos`), e a faixa acende após 90 min sem coleta boa. Aviso que o leitor não entende também conta como falha.
 - **Onde:** `ingestion/connectors/marinha_avisos.py`, `api/saude_views.py`, `api/test_saude_marinha.py`. Só servidor, sem migração. A leitura e a gravação dos avisos não mudaram.
 - **Ao publicar:** a Marinha entra na faixa na primeira coleta depois do envio (até 30 min).
 - **Aprovação:** por escrito, em 02/01/2027, às 0h50: "pode publicar o pr58". Na mesma mensagem, aprovou restringir o acesso a duas cópias antigas do `.env` no servidor.
-- **Pendência:** publicar.
+- **Publicação (02/01/2027, 1h06):** três arquivos do servidor, código do commit 2c3bade, `api/saude_views.py` por último. Antes, servidor igual à `main` ba90356. As duas cópias antigas do `.env` passaram de 644 para 600.
+- **Conferido em produção:** a coleta de 1h30 entrou na faixa (limite 90 min, sem atraso, sem erro). API normal e registro de erros sem novidade. A faixa acendendo por falha da Marinha só foi vista nos testes.
+- **Achado:** à 1h33 a página da Marinha trazia só o aviso 859/2026, vencido em 17/12, embora o painel já tenha o 873/2026, de 29/12. A página voltou a um conteúdo antigo e a faixa não acusa isso.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
