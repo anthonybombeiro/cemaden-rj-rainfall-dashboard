@@ -42,9 +42,10 @@ class SirenesAcionamentosView(APIView):
         grupos = sirenes.ocorrencias(lista)
         totais: dict[str, dict] = {}
         for o in grupos:
-            t = totais.setdefault(o["tipo"], {"ocorrencias": 0, "comandos": 0})
+            t = totais.setdefault(o["tipo"], {"ocorrencias": 0, "comandos": 0, "comandos_de_cancela": 0})
             t["ocorrencias"] += 1
             t["comandos"] += o["comandos"]
+            t["comandos_de_cancela"] += o["comandos_de_cancela"]
         return Response({
             "de": ini, "ate": fim, "ocorrencias": grupos, "totais": totais, "municipios": municipios,
             "tipos": sirenes.ROTULOS, "leitura": sirenes.situacao_do_log(),

@@ -16,7 +16,7 @@ from core.municipios import canonico_ou_original
 REGRA = "Sirene de alarme tocando"
 OUTRO = "outro"
 DESLIGAR = "desligar"  # o portal só registra "Em Espera."; depois de uma mobilização, é a sirene que parou de tocar
-ROTULOS = {"aviso": "Aviso de chuva", "mobilizacao": "Mobilização", DESLIGAR: "Desligada", "retorno": "Retorno à normalidade", "teste": "Teste de manutenção", "simulado": "Aviso de simulado", OUTRO: "Outro"}
+ROTULOS = {"aviso": "Aviso de chuva", "mobilizacao": "Mobilização", DESLIGAR: "Desligada", "retorno": "Retorno à normalidade", "teste": "Teste de manutenção", "simulado": "Aviso de simulado", "audio": "Áudio personalizado", OUTRO: "Outro"}
 CODIGO_SIMULADO = 3  # no cadastro dos códigos fica na categoria de teste
 JUNTA_TESTE = dt.timedelta(hours=4)  # a equipe vai de sirene em sirene: o teste de um município leva horas
 JUNTA = dt.timedelta(minutes=30)  # comandos do mesmo tipo no mesmo município com até este intervalo são uma ocorrência só
@@ -29,13 +29,14 @@ _DA_CATEGORIA = {_C.AVISO: _T.AVISO, _C.MOBILIZACAO: _T.MOBILIZACAO, _C.RETORNO:
 
 
 class Acionamento(NamedTuple):
-    station_id: int
+    station_id: int | None  # None = cancela
     sirene: str
     municipio: str
     tipo: str
     em: dt.datetime
     exata: bool = True  # hora do portal; False = hora em que o painel leu
     parou: dt.datetime | None = None  # quando voltou para "Em Espera." (só no log)
+    cancela: str = ""  # nome, quando o comando foi dado a uma cancela: fica fora das contagens de sirene
 
 
 def tipo_do_codigo() -> dict[int, str]:
@@ -51,21 +52,31 @@ def acionamentos(ini: dt.datetime, fim: dt.datetime) -> list[Acionamento]:
     aberta: dict[int, int] = {}  # posição na lista do último comando de cada sirene
     # o log começa um dia antes de `ini`: para saber o que veio antes de cada "Em Espera." e reconhecer o evento que o painel leu com atraso
     log = AcaoSirene.objects.filter(instante__gt=ini - dt.timedelta(days=1), instante__lte=fim + FOLGA).order_by("instante", "id")
-    for sid, nome, municipio, tipo, em in log.values_list(*campos, "tipo", "instante"):
-        antes, anterior[sid] = anterior.get(sid), tipo
-        linha_do_tempo.setdefault(sid, []).append((em, tipo))
+    for sid, nome, municipio, cancela, tipo, em in log.values_list(*campos, "cancela", "tipo", "instante"):
+        if sid is None:
+            municipio, nome = cancela.split("|", 1)
+            sid_ou_cancela = cancela
+        else:
+            sid_ou_cancela = sid
+        extra = {"cancela": nome} if sid is None else {}
+        if tipo == _T.AUDIO:  # não muda o estado da sirene: não interfere no "Em Espera." nem no que o painel viu
+            if ini <= em <= fim:
+                lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em, **extra))
+            continue
+        antes, anterior[sid_ou_cancela] = anterior.get(sid_ou_cancela), tipo
+        linha_do_tempo.setdefault(sid_ou_cancela, []).append((em, tipo))
         if tipo == _T.ESPERA:
-            if sid in aberta and em <= fim:
-                lista[aberta[sid]] = lista[aberta[sid]]._replace(parou=em)
-            aberta.pop(sid, None)
+            if sid_ou_cancela in aberta and em <= fim:
+                lista[aberta[sid_ou_cancela]] = lista[aberta[sid_ou_cancela]]._replace(parou=em)
+            aberta.pop(sid_ou_cancela, None)
             if antes != _T.MOBILIZACAO:
                 continue
             tipo = DESLIGAR
-        vistos.setdefault((sid, tipo), []).append(em)
+        vistos.setdefault((sid_ou_cancela, tipo), []).append(em)
         if ini <= em <= fim:
             if tipo != DESLIGAR:
-                aberta[sid] = len(lista)
-            lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em))
+                aberta[sid_ou_cancela] = len(lista)
+            lista.append(Acionamento(sid, nome, canonico_ou_original(municipio), tipo, em, **extra))
     tipos = tipo_do_codigo()
     eventos = AlertEvent.objects.filter(rule__name=REGRA, triggered_at__gte=ini, triggered_at__lte=fim)
     for sid, nome, municipio, valor, em in eventos.values_list(*campos, "value", "triggered_at"):
@@ -86,12 +97,17 @@ def ocorrencias(lista: list[Acionamento]) -> list[dict]:
     for a in lista:
         o = abertas.get((a.tipo, a.municipio))
         if o is None or a.em - o["fim"] > (JUNTA_TESTE if a.tipo == _T.TESTE else JUNTA):
-            o = abertas[(a.tipo, a.municipio)] = {"tipo": a.tipo, "municipio": a.municipio, "inicio": a.em, "fim": a.em, "comandos": 0, "sirenes": {}, "exata": True}
+            o = abertas[(a.tipo, a.municipio)] = {"tipo": a.tipo, "municipio": a.municipio, "inicio": a.em, "fim": a.em, "comandos": 0, "comandos_de_cancela": 0, "sirenes": {}, "cancelas": set(), "exata": True}
             todas.append(o)
         ate = a.parou if a.tipo == _T.TESTE and a.parou else a.em
-        o["fim"], o["comandos"], o["exata"] = max(o["fim"], ate), o["comandos"] + 1, o["exata"] and a.exata
-        o["sirenes"].setdefault(a.station_id, a.sirene)
-    saida = [{**o, "sirenes": sorted(o["sirenes"].values()), "quantidade": len(o["sirenes"])} for o in todas]
+        o["fim"], o["exata"] = max(o["fim"], ate), o["exata"] and a.exata
+        if a.cancela:
+            o["cancelas"].add(a.cancela)
+            o["comandos_de_cancela"] += 1
+        else:
+            o["comandos"] += 1
+            o["sirenes"].setdefault(a.station_id, a.sirene)
+    saida = [{**o, "sirenes": sorted(o["sirenes"].values()), "cancelas": sorted(o["cancelas"]), "quantidade": len(o["sirenes"])} for o in todas]
     return sorted(saida, key=lambda o: (o["inicio"], o["municipio"]), reverse=True)
 
 
@@ -99,6 +115,8 @@ def no_periodo(ini: dt.datetime, fim: dt.datetime) -> dict[str, dict[str, set[in
     """{tipo: {município: sirenes}}: comandos do período e estados que começaram antes e ainda valiam nele (mobilização em curso)."""
     por: dict[str, dict[str, set[int]]] = {}
     for a in acionamentos(ini, fim):
+        if a.cancela:
+            continue
         por.setdefault(a.tipo, {}).setdefault(a.municipio, set()).add(a.station_id)
     tipos = tipo_do_codigo()
     em_curso = AlertEvent.objects.filter(rule__name=REGRA, triggered_at__lt=ini).filter(Q(resolved_at__isnull=True) | Q(resolved_at__gt=ini))
