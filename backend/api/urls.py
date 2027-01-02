@@ -21,6 +21,7 @@ from .admin_views import (
     LimparBaldesDuplicadosSuperuserView,
     AuditoriaChuvaSuperuserView,
     ImportarInformativosSuperuserView,
+    ImportarLogSirenesSuperuserView,
     ImportarBoletinsSuperuserView,
     ImportarResumosSuperuserView,
     ImportarTelegramSuperuserView,
@@ -48,6 +49,7 @@ from .dsat_imagery_views import DsatSateliteImageryView
 from .wpc_views import WpcCatalogoView
 from .cemaden_nacional_views import AlertasCemadenNacionalView, PrevisaoRiscoCemadenNacionalView
 from .redemet_imagery_views import RedemetRadarImageryView, RedemetRadarMosaicoView, RedemetSateliteImageryView
+from .redemet_raios_views import RedemetRaiosView
 from .floodhub_views import FloodHubEventosView, FloodHubValidacaoView, FloodHubView
 from .previsao_publica_views import PublicoPrevisaoView
 from .informativo_views import (InformativoAcaoView, InformativoAcompanhamentoView, InformativoDetalheView, InformativoEnvioItemView, InformativoEnviosView, InformativoEstatisticasView, InformativoExportarView, InformativoPreviaView, InformativosView, PublicoInformativoView)
@@ -78,6 +80,7 @@ from .publico_boias_views import PublicoBoiaHistoricoView, PublicoBoiasView
 from .publico_chuva_views import PublicoChuvaView
 from .publico_rios_views import PublicoRiosView
 from .publico_sirenes_views import PublicoSirenesView
+from .sirenes_views import SirenesAcionamentosView
 from .informativo_apoio_views import ImportacaoRevisaoView, InformativoApoioView, InformativoRadarImagemView, InformativoVerificacaoView
 from .refresh_views import RefreshNowView, RefreshRedemetView, RefreshSirenesView, SirenesStatusView
 from .views import (
@@ -117,6 +120,7 @@ urlpatterns = [
     path("admin/inea/preencher/", IneaPreencherSuperuserView.as_view(), name="admin-inea-preencher"),
     path("admin/importar-recomendacoes/", ImportarRecomendacoesSuperuserView.as_view(), name="admin-importar-recomendacoes"),
     path("admin/importar-informativos/", ImportarInformativosSuperuserView.as_view(), name="admin-importar-informativos"),
+    path("admin/importar-log-sirenes/", ImportarLogSirenesSuperuserView.as_view(), name="admin-importar-log-sirenes"),
     path("admin/importar-resumos/", ImportarResumosSuperuserView.as_view(), name="admin-importar-resumos"),
     path("admin/importar-boletins/", ImportarBoletinsSuperuserView.as_view(), name="admin-importar-boletins"),
     path("admin/importar-textos-informativos/", ImportarTextosInformativosSuperuserView.as_view(), name="admin-importar-textos-informativos"),
@@ -149,6 +153,7 @@ urlpatterns = [
     path("refresh/", RefreshNowView.as_view(), name="refresh-now"),
     path("refresh/redemet/", RefreshRedemetView.as_view(), name="refresh-redemet"),
     path("refresh/sirenes/", RefreshSirenesView.as_view(), name="refresh-sirenes"),
+    path("sirenes/acionamentos/", SirenesAcionamentosView.as_view(), name="sirenes-acionamentos"),
     path("sirenes/status/", SirenesStatusView.as_view(), name="sirenes-status"),
     path("fontes/saude/", FontesSaudeView.as_view(), name="fontes-saude"),
     path("resumo/", Resumo24hView.as_view(), name="resumo-24h"),
@@ -243,6 +248,7 @@ urlpatterns = [
     path("publico/boias/", PublicoBoiasView.as_view(), name="publico-boias"),
     path("publico/boias/<str:codigo>/", PublicoBoiaHistoricoView.as_view(), name="publico-boia-historico"),
     path("chuva-no-horario/", ChuvaNoHorarioView.as_view(), name="chuva-no-horario"),
+    path("imagery/raios-redemet/", RedemetRaiosView.as_view(), name="imagery-raios-redemet"),
     path("imagery/radar-mosaico/", RedemetRadarMosaicoView.as_view(), name="imagery-radar-mosaico"),
     path("imagery/radar-inea/", INEARadarImageryView.as_view(), name="imagery-radar-inea"),
     path("imagery/radar-petropolis/", RadarPetropolisView.as_view(), name="imagery-radar-petropolis"),

@@ -1612,6 +1612,19 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** conferir o teste na caixa de entrada; preencher o nome completo de quem não tem (assina com o login).
 - **Para desfazer:** servidor em `C:\Users\antho\tmp-build\backup-pr44` (os dois arquivos novos podem ficar), site em `C:\Users\antho\tmp-build\backup-pr44-site` (sem `.htaccess` nem os três `.json` do INEA/SEIRHI) e esvaziar a assinatura no Admin.
 
+## 30/12/2026 — Nomes dos códigos de acionamento das sirenes (gravados em produção às 21h50, sem publicação)
+
+- **O quê:** no Admin, em "Tipos de acionamento de sirene": código 2 = Retorno à normalidade, 3 = Aviso de simulado, 5 = Teste de manutenção, 8 = Teste de Angra dos Reis. Os códigos 3, 5 e 8 foram para a categoria "Teste de manutenção"; o 2 ficou em "Outro / a confirmar". Os códigos 0, 1 e 6 já estavam certos.
+- **Por quê:** quatro códigos apareciam como "nome a confirmar". O usuário pediu a correção pelas mensagens do grupo (30/12, 20h47).
+- **Como:** 3.493 acionamentos do banco (23/09 a 30/12) comparados com 195 mensagens de sirene do grupo, por município e horário, com até 40 minutos de diferença. Resultado por código em `fontes-de-dados.md`, seção "Toques de sirene".
+- **Correção do termo (30/12, depois das 22h01):** o código 2 foi gravado primeiro como "Desmobilização" e trocado por "Retorno à normalidade", termo atual do protocolo, a pedido do usuário. Tabela relida depois.
+- **Código 4:** de "Retorno à normalidade" para "Em espera", como no portal, porque tinha o mesmo nome do 2. A categoria continua "Normal". Autorizado por escrito em 30/12 às 22h14; tabela relida depois.
+- **Código 2:** fora da categoria "Normal" de propósito, porque a leitura ignora os códigos normais e o toque deixaria de ser registrado.
+- **Aprovação:** por escrito, do usuário, em 30/12 às 21h49, com os quatro nomes. Os códigos 2 e 8 valem pela confirmação dele; os outros, também pelo cruzamento.
+- **Conferido em produção:** tabela relida depois de gravar, com os oito códigos. O nome vale também para os acionamentos antigos, porque o painel busca pelo código. Nenhum arquivo do servidor ou do site mudou.
+- **Pendências:** 8 de 139 linhas de aviso de chuva do grupo não têm acionamento no banco; provável toque curto entre duas leituras, não confirmado. O Log das Ações do portal tem a hora de cada comando e pode resolver isso (proposta, não feita). Falta uma categoria própria para o retorno à normalidade, que exige mudança no código.
+- **Para desfazer:** no Admin, voltar 2, 3, 5 e 8 para "Acionamento código N (nome a confirmar)", categoria "Outro / a confirmar", e o 4 para "Retorno à normalidade". Valores antigos em `D:\Projetos\Claude\historico-telegram\sirenes-codigos\tipos_antes_30-12-2026.csv`.
+
 ## 30/12/2026 — Briefings e tendências antigos, do Telegram para o painel (código publicado em 30/12 às 22h12, PR 46; registros carregados em 31/12 às 6h03)
 
 - **Pedido do usuário (30/12, 3h52 e 13h20):** aproveitar o histórico do grupo do Telegram para completar os briefings no painel, e também as tendências.
@@ -1694,7 +1707,8 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprovação:** por escrito, em 31/12, às 8h35: "Pode publicar o pr49", com os alertas do Cemaden Nacional ligados, "visto que como somos o Cemaden-RJ e temos acordo de cooperação técnica ativo com eles".
 - **Publicação (31/12):** código do commit aeedc84. Servidor conferido antes, igual à `main` 7abf1cb nos arquivos alterados. 8h41, 5 arquivos do servidor, `api/urls.py` por último, e a linha `CEMADEN_NACIONAL_ALERTAS_LIGADO=1` no `.env`; 8h42 a 8h43, site (216 arquivos, 62 enviados, páginas por último). Sem migração; crontab e `.htaccess` não foram alterados.
 - **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; rotas novas em 403 sem login. Com login: 20 alertas no Brasil, nenhum no RJ; boletim de 31/12 com as duas partes; aviso da Marinha 873/2026 chegando como antes. Registro de erros sem novidade.
-- **Pendências:** ver a tela com um alerta real no RJ; dois cartões do INMET com o mesmo aviso de calor e período, causa a verificar.
+- **Pendências:** ver a tela com um alerta real no RJ.
+- **Correção (31/12, no ar às 11h04):** o aviso de calor 28999 do INMET saía em dois cartões, porque o INMET manda o aviso de vários dias nas listas "hoje" e "futuro". `fetchAvisosInmetRJ` passa a manter um por número, o de hoje. O defeito já existia na tela antiga. PR 56, só site; aprovado por escrito em 31/12, às 10h19: "Pode publicar o pr 56". Código do commit 0f4489d, 48 arquivos enviados, páginas por último. Conferido com login: a onda de calor em um cartão só. Para desfazer: `C:\Users\antho\tmp-build\backup-pr56-site`.
 - **Para desfazer:** só os alertas, tirar a linha do `.env`. Tudo: em `C:\Users\antho\tmp-build`, `backup-pr49` (`api/urls.py` e `config/settings.py` primeiro) e depois `backup-pr49-site` (páginas por último).
 
 ## 30/12/2026 — Boletim extraordinário produzido no painel (PR 47, publicado em 31/12)
@@ -1711,8 +1725,109 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (31/12):** código do commit b88c89b. Servidor conferido antes, igual à `main` dceecb8 nos arquivos alterados. 8h55, migração `0068_boletim_extraordinario`; 8h56, outros 13 arquivos do servidor, `api/urls.py` por último; 8h57, site (217 arquivos, 57 enviados, páginas por último). `.env`, crontab e `.htaccess` não mudaram.
 - **Conferido em produção:** arquivos iguais aos gerados; páginas públicas em 200; `/api/boletins/` em 403 sem login; sirenes atualizando; registro de erros sem novidade. Com login, só leitura: a aba abre com o próximo nº 44/2026, e as outras telas da Meteorologia, o Livro e o Telegram continuam abrindo.
 - **Não conferido:** boletim de verdade em produção, envio ao Telegram e tela no celular em produção.
-- **Pendências:** marcar em Produção → Telegram → Destinos os grupos do boletim (revisão e divulgação); decisão do usuário sobre carregar os 41 boletins antigos.
+- **Antigos e grupos (31/12, 10h18 e 10h19):** o usuário escolheu, em cartão, carregar os antigos e marcar os grupos. 41 boletins de 2026 no Histórico, com os textos iguais aos originais; nova simulação deu 0 novos; arquivo apagado do servidor. Em Destinos, só a linha do boletim mudou: revisão no 06; divulgação no 00 e na Sala de Situação. Nada foi enviado. Próximo número: 44.
+- **Desfazer a carga:** apagar os boletins com `criado_por = "Grupo do Telegram"` e desmarcar os três grupos.
+- **Pendências:** primeiro boletim e primeiro envio reais pela equipe; gravar os nº 35, 36 e 37 nos antigos de 16/10, 08/11 e 23/11 (confirmados pelo usuário em 31/12, 10h25), pelo admin do painel.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr47` (`api/urls.py` primeiro) e site em `backup-pr47-site` (páginas por último). A tabela nova pode ficar no banco. Não houve cópia do banco: a migração só criou uma tabela.
+
+## 31/12/2026 — Mensagens de sirene, com a hora do portal, e consulta por período (PR 50, publicado em 02/01/2027)
+
+- **Pedido do usuário (30/12, 22h24):** hora exata pelo registro do portal, texto pronto para conferir e enviar, e histórico por período, no ambiente de teste.
+- **O quê:** aba Geologia → Mensagens de sirene; leitura do Log das Ações junto com a das sirenes, sem operador nem IP; textos nos modelos do grupo de operações; envio só de texto ao Telegram; consulta de até um ano, com planilha. Regras em `docs/mensagens-de-sirene.md`.
+- **Muda também:** o boletim extraordinário passa a contar as sirenes pela mesma base.
+- **Título "SIRENES - RETORNO À NORMALIDADE":** aprovado pelo usuário em 31/12, 8h38.
+- **Decisões nossas, a confirmar:** texto sem asteriscos; "desligada" é a sirene que parou depois de mobilizada.
+- **Onde:** `core/sirenes.py`, `api/sirenes_views.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0070_acao_sirene`; no site, `MensagensSirene.tsx` e `lib/acionamentosSirene.ts`. Depende do PR 47.
+- **Verificado:** testes do servidor, tipos e build do site; telas no computador e no celular, com dados fictícios. O formato do log foi conferido em quatro dias reais.
+- **Conferido com dados reais, no computador do usuário:** 264 comandos de 15/12 e 205 de 24 a 31/12 lidos do portal, sem repetição; em 27/12, Barra Mansa, 10 sirenes às 15h42 no log e 15h45 na mensagem do grupo. A conferência achou três mobilizações falsas (sirene que saiu do ar e voltou ainda mobilizada), corrigidas e com teste.
+- **Não verificado:** envio real ao Telegram.
+- **Painel de teste:** instalado em 31/12, 1h40, com 225 sirenes e os toques até 30/12; tela conferida.
+- **Aprovação:** por escrito, em 02/01/2027, às 0h47: "pode publicar o pr50".
+- **Publicação (02/01/2027):** código do commit cd4e991. Servidor conferido antes, igual à `main` 03eec78. 0h56, migração `0070_acao_sirene` e `core/models.py`; 0h57, outros 9 arquivos, `api/urls.py` por último; 0h59, site (217 arquivos, 80 enviados, páginas por último). `.env`, `.htaccess` e crontab não mudaram. O código 2 passou da categoria "outro" para "retorno".
+- **Conferido em produção:** leitura das sirenes sem erro, com 63 comandos novos do log (1,8 s antes, 2,3 s depois, uma medida de cada); em 01/01, 31 avisos de chuva no portal (Teresópolis 23, Magé 8) e 31 no painel, que antes do log tinha 29; rota em 403 sem login; a aba nova, Sirenes, Boletim e Telegram abrem; registro de erros sem novidade, nem operador nem IP.
+- **Não conferido em produção:** envio real ao Telegram, celular, botão de copiar e planilha.
+- **Pendências:** decidir se "Acionar Áudio Personalizado" entra no painel (ver 02/01/2027, carga desde 2025). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr50` (`api/urls.py` primeiro) e site em `backup-pr50-site` (páginas por último; `_next/static/media` está em `backup-pr56-site`). Manter a migração e o `core/models.py`, e voltar o código 2 para "Outro / a confirmar" no Admin. Só a leitura do log: voltar `ingestion/connectors/cemaden_rj_sirenes.py`.
+
+## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes) (PR 58)
+
+- **Motivo:** ao conferir a publicação do PR 56, vimos que a tela de saúde das fontes não incluía a Marinha. Se a coleta parasse, a ressaca automática pararia sem aviso.
+- **O quê:** a coleta passa a registrar a hora e o erro em `Source` (`marinha_avisos`), e a faixa acende após 90 min sem coleta boa. Aviso que o leitor não entende também conta como falha.
+- **Onde:** `ingestion/connectors/marinha_avisos.py`, `api/saude_views.py`, `api/test_saude_marinha.py`. Só servidor, sem migração. A leitura e a gravação dos avisos não mudaram.
+- **Ao publicar:** a Marinha entra na faixa na primeira coleta depois do envio (até 30 min).
+- **Aprovação:** por escrito, em 02/01/2027, às 0h50: "pode publicar o pr58". Na mesma mensagem, aprovou restringir o acesso a duas cópias antigas do `.env` no servidor.
+- **Publicação (02/01/2027, 1h06):** três arquivos do servidor, código do commit 2c3bade, `api/saude_views.py` por último. Antes, servidor igual à `main` ba90356. As duas cópias antigas do `.env` passaram de 644 para 600.
+- **Conferido em produção:** a coleta de 1h30 entrou na faixa (limite 90 min, sem atraso, sem erro). API normal e registro de erros sem novidade. A faixa acendendo por falha da Marinha só foi vista nos testes.
+- **Página da Marinha em 02/01, 1h34:** atualizada em 01/01/2027, 8h51, sem aviso em vigor. Ela ainda lista o 859/2026, vencido em 17/12 (área Sul Oceânica, fora do RJ); a primeira leitura tomou isso por página antiga, e não era.
+- **Limite:** a faixa não percebe se a Marinha deixar de atualizar a página, só se a leitura falhar. A data "Atualizado em" da página serviria para isso.
+- **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
+
+## 31/12/2026 — Raios no Mapa, com quatro fontes à escolha (PR 52, publicado em 02/01/2027, à 1h44)
+
+- **Pedido do usuário (30/12, 22h02 e 22h09):** sair do Xweather, procurar outras fontes de raios e oferecer várias opções, como no radar e no satélite. Às 22h17 escolheu "Criar já com todas", para avaliar antes de publicar.
+- **O quê:** opção **Raios** em Mapa → Camadas, com RINDAT, INPE (GOES-19), NOAA e REDEMET, hora, animação e legenda na barra do rodapé, e imagem pronta para enviar (INPE e NOAA).
+- **Onde:** `lib/raios.ts`, `mapa/CamadaRaios.tsx`, `MapView.tsx`, `lib/camadaImagem.ts`, `informativo/useRadar.tsx`, `informativo/GerarImagemCamada.tsx`, `lib/api.ts`; no servidor, `api/redemet_raios_views.py`, `api/test_redemet_raios.py` e `api/urls.py`. Sem migração.
+- **Verificado:** testes do servidor (6 novos) e build do site; no navegador, em 1280 e 412 px, com dados reais de INPE (tempestade de 27/12, 18h10), RINDAT e NOAA, e dados fictícios da REDEMET. A posição da imagem do INPE bateu com o arquivo original do satélite.
+- **Não verificado antes da publicação:** resposta real da REDEMET; RINDAT e NOAA com raios sobre o estado.
+- **Imagens:** `docs/modelo-raios-31-12/`. Detalhes: `raios.md`.
+- **Painel de teste (31/12, 1h59):** instalado por merge, com cópia do banco antes e as mesmas contagens em todas as tabelas depois. Às 6h04, RINDAT e INPE mostravam raios reais em MS e PR, nas mesmas áreas; a NOAA carregou 12 quadros, sem raios na área que ela cobre (RJ e arredores). A REDEMET não funciona ali: falta a chave, e a API do teste ainda não foi religada com a rota nova.
+- **Aprovação:** por escrito, em 02/01/2027, à 0h51: "pode publicar o pr 52".
+- **Publicação (02/01/2027, 1h44):** código do commit c5c80d3, sobre a `main` 6247907. Servidor: `api/redemet_raios_views.py` e, por último, `api/urls.py`. Site: 52 arquivos, páginas por último. Sem migração; `.env`, crontab e `.htaccess` não mudaram.
+- **Conferido em produção:** arquivos iguais aos enviados, páginas públicas em 200, rota nova em 403 sem login, registro de erros sem novidade. Com login, só leitura: RINDAT, INPE e NOAA mostraram a mesma tempestade no sul do estado e na divisa com Minas, na mesma região do radar e do satélite. Tempo de resposta (mediana de 5 medidas, antes e depois): inicial 0,18 e 0,16 s; chuva 0,80 e 0,81 s; monitoramento 0,68 e 0,84 s; previsão 0,69 e 0,70 s.
+- **REDEMET não funciona:** a rota responde 502 e a tela diz "Sem imagem disponível agora". Causa não confirmada; a provável é o formato da resposta ser diferente do documentado.
+- **Pendências:** descobrir a causa na REDEMET; pedido de autorização à RINDAT; consulta ao CPTEC sobre a licença.
+- **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr52` (`api/urls.py`) e site em `backup-pr52-site` (páginas por último).
+
+## 02/01/2027 — Correção da REDEMET no mapa de raios (PR 61, publicado às 2h33)
+
+- **Por quê:** depois da publicação do PR 52, a fonte REDEMET respondia 502.
+- **Causa:** na documentação do DECEA o horário vem só como "14:58", sem data, e a nossa leitura recusava esse formato. Falha nossa na primeira versão. Confirmada: com a correção, a rota passou a responder.
+- **O quê:** a rota completa a data e, se o formato ainda for outro, diz o que veio de diferente.
+- **Onde:** `api/redemet_raios_views.py` e `api/test_redemet_raios.py`. Só servidor; sem migração e sem mudança no site.
+- **Verificado:** testes do servidor, com o horário da documentação, a virada do dia e os dois fusos.
+- **Aprovação:** por escrito, em 02/01/2027, às 2h31: "pode publicar o pr 61".
+- **Publicação (02/01/2027, 2h33):** um arquivo do servidor, `api/redemet_raios_views.py`, código do commit 8c1e47d. Sem reinício, sem mudança no site, no banco ou no `.env`.
+- **Conferido em produção, com login, só leitura:** status 200 em 1,3 s; 12 quadros, o mais novo de 9 minutos antes; 93 núcleos às 2h24, na mesma região do radar, do INPE e da RINDAT. Horário certo: em três quadros, de 92% a 97% dos núcleos ficaram a até cerca de 25 km de raios do INPE na mesma hora, e no máximo 1 núcleo na comparação com 3 h antes. Sem login, 403. Registro de erros sem novidade.
+- **Para saber:** o número de núcleos na tela conta uma área bem maior que o estado (do litoral do Paraná ao Triângulo Mineiro); dos 93, só 25 estavam no estado ou bem perto.
+- **Para desfazer:** repor `C:\Users\antho\tmp-build\backup-pr61\api\redemet_raios_views.py`.
+
+## 02/01/2027 — Carga do histórico do Log das Ações das sirenes em produção (1h23 às 1h31)
+
+- **Aprovação:** por escrito, à 1h23: "pode carregar o histórico das sirenes".
+- **O quê:** 9.381 comandos, de 23/09 a 31/12/2026, pela rota `/api/admin/importar-log-sirenes/`, em blocos de 3 a 16 dias, um por vez. Setembro 514, outubro 2.181, novembro 3.692, dezembro 2.994. Cada bloco levou de 2 a 7 s, sem erro.
+- **Conferido:** o portal tem 9.390 linhas no período. As 9 de diferença são 8 repetidas no mesmo segundo e 1 da estação "UPA Centro" (Petrópolis), sem cadastro no painel. Nenhuma ação desconhecida e nenhum toque contado em dobro nos dias conferidos. Leitura das sirenes e registro de erros normais.
+- **Limites:** basta um comando visto só pelo painel para a ocorrência inteira sair com hora aproximada. No período de 23/09 a 31/12/2026, os testes de Angra vieram só do painel.
+- **Pendências na hora:** o portal tem registros desde pelo menos janeiro de 2015; o usuário escolheu carregar desde 2025 (entrada seguinte).
+- **Para desfazer:** apagar de `core_acaosirene` as linhas com instante anterior a 01/01/2027 (horário de Brasília). Os `AlertEvent` não mudaram.
+
+## 02/01/2027 — Histórico das sirenes desde 01/01/2025 em produção (2h31 às 3h40)
+
+- **Aprovação:** por escrito, às 2h30: "carregue as sirenes desde 01/01/2025".
+- **O quê:** 46.241 comandos, de 01/01/2025 a 22/09/2026, em 63 blocos de até 10 dias, com pausas. Com a carga anterior, são 55.622 comandos desde 2025. 2025: 25.297; 2026 até 22/09: 20.944.
+- **Conferido:** nenhum bloco com erro. O portal tem 46.626 linhas no período; as 385 de diferença são 293 de ação não reconhecida, 56 de sirene sem cadastro (Petrópolis: Ponte Fones 21, Duas Pontes 19, UPA Centro 16) e 36 repetidas no mesmo segundo. Consulta de um ano em cerca de 1 s. Leitura das sirenes em dia e registro de erros sem linha nova.
+- **Ações não reconhecidas:** "Requisitar Dados dos Sensores" (148, Angra), "Acionar Áudio Personalizado" (144, Petrópolis e Angra; 89 em janeiro de 2025) e "Movimentar Cancela" (1).
+- **Correção:** Angra dos Reis aparece, sim, no log (testes até maio de 2026 e 14 mobilizações em fevereiro de 2026). O comentário no topo de `cemaden_rj_sirenes_log.py` ainda diz o contrário; acertar na próxima mudança de código.
+- **Pendências:** decidir sobre o áudio personalizado (exige código e nova carga dos dias afetados); cadastrar ou não as três estações de Petrópolis.
+- **Para desfazer:** apagar de `core_acaosirene` as linhas anteriores a 23/09/2026 (só esta carga) ou a 01/01/2027 (as duas).
+
+## 02/01/2027 — Chuva antiga que voltava todo dia no CEMADEN Nacional (PR 62, publicado às 6h39)
+
+- **Pedido do usuário (02/01, 6h20):** comparar com radar e satélite a chuva das últimas 24 h em Rio Bonito, Maricá e Niterói.
+- **Achado:** a chuva era falsa. Desde a segunda quinzena de dezembro, o painel repetia no mesmo horário a chuva de 16 a 20/12 (Rio Bonito: 18,869 mm às 16h20, todo dia). A fonte informava 24 h sem chuva, e o radar do INEA não mostrava chuva nas estações. Às 6h30, 68 estações tinham chuva em 24 h no painel e nenhuma na fonte; 50 com 1 mm ou mais, em 33 municípios.
+- **Causa, reproduzida em teste:** o cálculo ao vivo de 18/12 (variação do oficial de 24 h mais o que saiu da janela) contava como chuva nova a chuva que a fonte já tinha tirado da janela em outra leitura. O valor voltava a cada 24 h.
+- **Por que a madrugada não corrigia:** o fechamento trata 60 estações por rodada, e as paradas (169 das 392 sem leitura em 24 h) gastavam esse limite, porque a lista de já tentadas ficava na memória de um processo que termina a cada rodada. Reproduzido em teste; não conferido no servidor.
+- **Correção:** `core/reconciliacao_chuva.py`. A parte do que saiu da janela só entra enquanto a nossa soma de 24 h couber no oficial; a subida do oficial nunca é cortada. O fechamento só olha quem transmitiu perto da meia-noite e guarda a lista em arquivo. Vale também para o INEA, que usa o mesmo cálculo.
+- **Limpeza (passo separado):** `core/limpeza_chuva_repetida.py`, ação `chuva_repetida` em `POST /api/admin/auditoria-chuva/`. Simula por padrão; guarda o valor antigo em cada leitura e tem `desfazer`. Detalhes em `auditoria-chuva-gravada-18-12-2026.md`, seção 7.
+- **Verificado:** 8 testes novos; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano). Em simulação de 150 séries sorteadas, com 15.623 mm reais, a regra antiga gravou 68.022 mm e a nova 17.236 mm, antes do fechamento diário, sem dia com chuva a menos.
+- **Aprovação:** por escrito, em 02/01/2027, às 6h34: "pode publicar o pr 62". Cobre o código, não a limpeza dos valores gravados.
+- **Publicação (02/01/2027, 6h39):** três arquivos do servidor, código do commit 484d149, `api/admin_views.py` por último. Antes, servidor igual à `main` 7fd44b7. Sem migração, site, crontab ou `.env`. Sintaxe conferida pela gramática do Python 3.9, sem executar nessa versão.
+- **Conferido em produção:** site, chuva e monitoramento públicos em 200; a coleta do CEMADEN Nacional das 6h43 terminou sem erro; registro de erros sem novidade.
+- **Ainda não visto em produção:** a regra nova com chuva caindo e o fechamento da madrugada (0h às 3h).
+- **Simulação da limpeza desde 18/12 (6h40, nada gravado):** CEMADEN Nacional, 186 de 392 estações, 12.116 leituras, 10.292,0 mm a menos no saldo (10.415,5 a menos e 123,5 a mais); INEA, 66 de 104 estações, 1.540 leituras, 49,0 mm a menos (56,2 e 7,2). Rio Bonito 307,5 mm a menos, Espraiado 319,3 e Ititioca 365,2, cada dia de 18/12 a 01/01 igual ao oficial. Palhada (Nova Iguaçu) mantém a chuva real de 01/01 (75,5 mm).
+- **Aumentos:** em 19 estações algum dia sobe mais de 1 mm, para chegar ao oficial; em duas (965, 20/12, e 1703, 23/12) não há oficial para conferir.
+- **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
+- **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
+- **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
 
 ## 31/12/2026 — Texto original dos informativos antigos, do grupo do Telegram (NÃO publicado)
 
@@ -1721,6 +1836,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Onde:** `scripts/separar_textos_informativos.py`, `core/importacao_textos_informativos.py`, comando `importar_textos_informativos`, rota `/api/admin/importar-textos-informativos/`, `InformativoPanel.tsx` e `lib/informativo.ts`. Sem migração. Regras em `informativo-meteorologico.md`.
 - **Aprovação:** só para o painel de teste. A escolha foi do assistente, com o usuário ausente, por ser reversível. Produção depende de autorização escrita.
 - **Painel de teste (31/12, 1h40 às 2h):** planilha (1.818) e textos carregados: 1.260 com o texto original, sendo 1.111 só com o texto, 16 com número trocado, 31 com data corrigida, 7 que estavam sem data e 95 que não estavam na planilha. Nenhum erro. 59 postagens ficaram na lista de dúvidas; 635 informativos são anteriores ao primeiro do grupo (25/03/2021).
-- **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico.
+- **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
 - **Pendências:** o usuário conferir no teste e autorizar a produção; decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
 - **Para desfazer:** restaurar a cópia do banco feita antes da carga.

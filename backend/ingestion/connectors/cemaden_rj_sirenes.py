@@ -169,6 +169,7 @@ class SirenesSyncResult:
     sirenes_tocando: int = 0
     eventos_criados: int = 0
     eventos_resolvidos: int = 0
+    comandos_do_log: int | None = None  # None = o Log das Ações não pôde ser lido
     errors: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
@@ -177,6 +178,7 @@ class SirenesSyncResult:
             f"(sobrepostas ignoradas: {self.readings_skipped_sobrepostas}) | "
             f"sirenes tocando agora: {self.sirenes_tocando} "
             f"(novos eventos: {self.eventos_criados}, resolvidos: {self.eventos_resolvidos}) | "
+            f"comandos novos no log: {'falhou' if self.comandos_do_log is None else self.comandos_do_log} | "
             f"erros: {len(self.errors)}"
         )
 
@@ -388,5 +390,9 @@ def sync() -> SirenesSyncResult:
                     fechar_dia(st, local.date() - dt.timedelta(days=dias_atras), retratos=[(ref, acc)])
     except Exception:  # noqa: BLE001
         logger.exception("Falha ao fechar o dia das sirenes no total oficial")
+
+    from .cemaden_rj_sirenes_log import sincronizar_recente
+
+    result.comandos_do_log = sincronizar_recente(session)
 
     return result

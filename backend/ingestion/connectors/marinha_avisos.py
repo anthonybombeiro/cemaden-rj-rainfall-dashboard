@@ -58,6 +58,7 @@ from pathlib import Path
 
 import requests
 from bs4 import BeautifulSoup
+from django.utils import timezone
 
 logger = logging.getLogger("ingestion")
 
@@ -228,10 +229,10 @@ def _parse_valido_ate(match: re.Match, emitido_em: dt.datetime | None) -> dt.dat
         return None
 
 
-def _parse_avisos_pt(texto_paragrafos: list[str]) -> list[dict]:
+def _parse_avisos_pt(texto_paragrafos: list[str], ilegiveis: list[str] | None = None) -> list[dict]:
     """Recebe a lista de textos de `<p>` (área + avisos, só a parte em
     português — ver `fetch_avisos`) e devolve uma lista de dicts, um por
-    aviso, já filtrada pelas áreas relevantes."""
+    aviso, já filtrada pelas áreas relevantes. `ilegiveis` recebe o número dos avisos que a página traz e o leitor não entendeu."""
     avisos: list[dict] = []
     area_atual: str | None = None
 
@@ -251,6 +252,8 @@ def _parse_avisos_pt(texto_paragrafos: list[str]) -> list[dict]:
         match = _AVISO_RE.search(texto_limpo)
         if match is None:
             logger.warning("Aviso de mau tempo não casou com o regex esperado (área %s): %r", area_atual, texto_limpo[:200])
+            if ilegiveis is not None and (m_nr := re.search(r"AVISO\s+NR\s+(\d+/\d+)", texto_limpo, re.IGNORECASE)):
+                ilegiveis.append(m_nr.group(1))
             continue
 
         emitido_em = _parse_emitido_em(match)
@@ -267,7 +270,7 @@ def _parse_avisos_pt(texto_paragrafos: list[str]) -> list[dict]:
     return avisos
 
 
-def fetch_avisos() -> list[dict]:
+def fetch_avisos(ilegiveis: list[str] | None = None) -> list[dict]:
     resp = requests.get(URL, timeout=30)
     resp.raise_for_status()
     poligonos = _parse_poligonos(resp.text)
@@ -290,7 +293,7 @@ def fetch_avisos() -> list[dict]:
             fim_pt = i
             break
 
-    avisos = _parse_avisos_pt(paragrafos[:fim_pt])
+    avisos = _parse_avisos_pt(paragrafos[:fim_pt], ilegiveis)
     saida = []
     for a in avisos:
         poli = poligonos.get(a["numero_externo"])
@@ -319,15 +322,28 @@ class AvisosSyncResult:
         return f"avisos de mau tempo atualizados: {self.upserted} | erros: {len(self.errors)}"
 
 
+def _registrar_coleta(erros: list[str]) -> None:
+    """Para a faixa "Fontes" do painel (api/saude_views.py). Com erro, a hora da última coleta boa não muda, e a faixa acende ao passar do limite."""
+    from core.models import Source
+
+    fonte, _ = Source.objects.get_or_create(slug="marinha_avisos", defaults={"name": "Marinha (avisos de mau tempo e ressaca)", "website": URL})
+    fonte.last_ingest_error = "; ".join(erros)
+    if not erros:
+        fonte.last_ingested_at = timezone.now()
+    fonte.save(update_fields=["last_ingested_at", "last_ingest_error"])
+
+
 def sync() -> AvisosSyncResult:
     from core.models import AvisoMauTempo
 
     result = AvisosSyncResult()
+    ilegiveis: list[str] = []
     try:
-        avisos = fetch_avisos()
+        avisos = fetch_avisos(ilegiveis)
     except Exception as exc:  # noqa: BLE001
         logger.exception("Falha ao buscar avisos de mau tempo da Marinha")
         result.errors.append(str(exc))
+        _registrar_coleta(result.errors)
         return result
 
     for dados in avisos:
@@ -337,4 +353,7 @@ def sync() -> AvisosSyncResult:
         )
         result.upserted += 1
 
+    if ilegiveis:
+        result.errors.append(f"avisos que o painel não conseguiu ler: {', '.join(ilegiveis)}")
+    _registrar_coleta(result.errors)
     return result

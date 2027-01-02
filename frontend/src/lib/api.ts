@@ -674,6 +674,8 @@ export type ImageryLayer = {
   bounds: [[number, number], [number, number]] | null;
   /** Mosaico: várias imagens (uma por radar) desenhadas juntas; `image_url` fica só como referência. */
   camadas?: CamadaRadar[];
+  /** Raios da REDEMET: núcleos de tempestade do quadro ([lat, lon]). */
+  pontos?: [number, number][];
   /** Texto curto sobre o quadro (radares e alinhamento de horários do mosaico). */
   nota?: string;
 };
@@ -722,7 +724,7 @@ export type SireneStation = {
   /** Tipo do acionamento ativo (tabela SireneAcaoTipo, editável no Admin). */
   acao_codigo: number | null;
   acao_nome: string | null;
-  acao_categoria: "normal" | "aviso" | "teste" | "mobilizacao" | "outro" | null;
+  acao_categoria: "normal" | "aviso" | "teste" | "mobilizacao" | "retorno" | "outro" | null;
   ultimo_acionamento_nome: string | null;
   ultimo_acionamento_fim: string | null;
   /** Soma da chuva na última 1h (null = sem pluviômetro/referência ou sem leitura na última hora). */
