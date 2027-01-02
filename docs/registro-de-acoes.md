@@ -1790,3 +1790,14 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Conferido em produção, com login, só leitura:** status 200 em 1,3 s; 12 quadros, o mais novo de 9 minutos antes; 93 núcleos às 2h24, na mesma região do radar, do INPE e da RINDAT. Horário certo: em três quadros, de 92% a 97% dos núcleos ficaram a até cerca de 25 km de raios do INPE na mesma hora, e no máximo 1 núcleo na comparação com 3 h antes. Sem login, 403. Registro de erros sem novidade.
 - **Para saber:** o número de núcleos na tela conta uma área bem maior que o estado (do litoral do Paraná ao Triângulo Mineiro); dos 93, só 25 estavam no estado ou bem perto.
 - **Para desfazer:** repor `C:\Users\antho\tmp-build\backup-pr61\api\redemet_raios_views.py`.
+
+## 02/01/2027 — Chuva antiga que voltava todo dia no CEMADEN Nacional (em rascunho, não publicado)
+
+- **Pedido do usuário (02/01, 6h20):** comparar com radar e satélite a chuva das últimas 24 h em Rio Bonito, Maricá e Niterói.
+- **Achado:** a chuva era falsa. Desde a segunda quinzena de dezembro, o painel repetia no mesmo horário a chuva de 16 a 20/12 (Rio Bonito: 18,869 mm às 16h20, todo dia). A fonte informava 24 h sem chuva, e o radar do INEA não mostrava chuva nas estações. Às 6h30, 68 estações tinham chuva em 24 h no painel e nenhuma na fonte; 50 com 1 mm ou mais, em 33 municípios.
+- **Causa, reproduzida em teste:** o cálculo ao vivo de 18/12 (variação do oficial de 24 h mais o que saiu da janela) contava como chuva nova a chuva que a fonte já tinha tirado da janela em outra leitura. O valor voltava a cada 24 h.
+- **Por que a madrugada não corrigia:** o fechamento trata 60 estações por rodada, e as paradas (169 das 392 sem leitura em 24 h) gastavam esse limite, porque a lista de já tentadas ficava na memória de um processo que termina a cada rodada. Reproduzido em teste; não conferido no servidor.
+- **Correção:** `core/reconciliacao_chuva.py`. A parte do que saiu da janela só entra enquanto a nossa soma de 24 h couber no oficial; a subida do oficial nunca é cortada. O fechamento só olha quem transmitiu perto da meia-noite e guarda a lista em arquivo. Vale também para o INEA, que usa o mesmo cálculo.
+- **Limpeza (passo separado):** `core/limpeza_chuva_repetida.py`, ação `chuva_repetida` em `POST /api/admin/auditoria-chuva/`. Simula por padrão; guarda o valor antigo em cada leitura e tem `desfazer`. Detalhes em `auditoria-chuva-gravada-18-12-2026.md`, seção 7.
+- **Verificado:** 8 testes novos; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano). Em simulação de 150 séries sorteadas, com 15.623 mm reais, a regra antiga gravou 68.022 mm e a nova 17.236 mm, antes do fechamento diário, sem dia com chuva a menos.
+- **Falta:** contagem real do que muda, que só sai simulando em produção depois de publicar o código; autorização do usuário para publicar e, depois, para limpar. Sem migração e sem mudança no site.

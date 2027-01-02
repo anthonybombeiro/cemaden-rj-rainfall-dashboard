@@ -940,6 +940,14 @@ class AuditoriaChuvaSuperuserView(APIView):
             if acao == "wunderground_viradas":
                 desde = dt.datetime.fromisoformat(dados["desde"])
                 return Response(auditoria_chuva.wunderground_viradas(desde, aplicar=dados.get("aplicar") is True))
+            if acao == "chuva_repetida":
+                # {"fonte": "cemaden_mctic", "desde": "2026-12-18", "offset": 0, "limite": 20, "aplicar": false, "desfazer": false}
+                from core import limpeza_chuva_repetida
+
+                return Response(limpeza_chuva_repetida.em_lote(
+                    str(dados.get("fonte", "")), dt.date.fromisoformat(dados["desde"]), max(0, int(dados.get("offset", 0))),
+                    min(max(1, int(dados.get("limite", 20))), 50), aplicar=dados.get("aplicar") is True, voltar=dados.get("desfazer") is True,
+                ))
             if acao == "fechar_dias":
                 # {"fonte": "cemaden_mctic", "desde": "2026-12-01", "ate": "2026-12-16", "offset": 0, "limite": 5, "aplicar": false}
                 # ou {"station_id": N, ...}. Dias em ordem (a forma de cada dia usa o dia anterior já ajustado).
@@ -972,7 +980,7 @@ class AuditoriaChuvaSuperuserView(APIView):
                 return Response({"aplicado": aplicar, "estacoes": saida})
         except (KeyError, ValueError) as exc:
             return Response({"detail": str(exc)}, status=400)
-        return Response({"detail": "acao deve ser 'estacoes', 'amostra' ou 'fechar_dias'."}, status=400)
+        return Response({"detail": "acao deve ser 'estacoes', 'amostra', 'fechar_dias' ou 'chuva_repetida'."}, status=400)
 
 
 class AnaDiagnosticoSuperuserView(APIView):

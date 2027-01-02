@@ -130,3 +130,19 @@ registro de 00h00 (estação fora do ar no portal) não é mais trocado pela gra
   provisório) e se o 24 h do CEMADEN Nacional voltou para perto de 100%.
 - Dado definitivo de 10 em 10 min do CEMADEN: só por download com captcha (manual) ou pela API de dados do CEMADEN com
   cadastro — o fechamento diário já espelha o total oficial; a distribuição dentro do dia é aproximada.
+
+## 7. Chuva repetida a cada 24 h (achado e correção de 02/01/2027)
+O método ao vivo da seção de correção (variação do oficial de 24 h + o que saiu da janela) repetia a chuva antiga quando a fonte e
+o painel tiravam a mesma chuva da janela em leituras diferentes. A regra agora é, em `chuva_do_intervalo`:
+
+`chuva = maior entre (subida do oficial) e (menor entre variação + o que saiu, e oficial de 24 h − o que já gravamos nas 24 h)`
+
+Passos depois de publicar o código, com autorização, em `POST /api/admin/auditoria-chuva/` (administrador):
+1. Simular: `{"acao": "chuva_repetida", "fonte": "cemaden_mctic", "desde": "2026-12-18", "offset": 0, "limite": 20}`. Repetir com
+   `offset` = `proximo_offset` até vir `null`. A resposta traz, por estação e dia, a chuva antes, depois e a oficial.
+2. Conferir a contagem com o usuário e comparar algumas estações com a fonte.
+3. Aplicar: o mesmo pedido com `"aplicar": true`. Depois simular de novo: deve dar zero leituras.
+4. Repetir para `"fonte": "inea"`, se a simulação mostrar repetição.
+
+Para desfazer: `"desfazer": true, "aplicar": true`, com a mesma data. As leituras voltam ao valor anterior; os totais diários
+oficiais gravados em `ChuvaDiaria` ficam. O dia sem retrato oficial perto da meia-noite é só recalculado, sem ajuste ao total.
