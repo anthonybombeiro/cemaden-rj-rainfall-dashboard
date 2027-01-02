@@ -1,3 +1,4 @@
+import datetime as dt
 from unittest.mock import Mock, patch
 
 import requests
@@ -21,8 +22,20 @@ class MontarQuadrosTest(TestCase):
         self.assertEqual(r.montar_quadros({"anima": "202612272100", "stsc": [RIO]})[0]["data"], "2026-12-27 21:00:00")
         self.assertEqual(r.montar_quadros({"anima": ["2026-12-27T21:00Z"], "stsc": [[RIO]]})[0]["data"], "2026-12-27 21:00:00")
 
+    def test_hora_sem_data_como_na_documentacao(self):
+        def horas(agora, *anima):
+            return [q["data"] for q in r.montar_quadros({"anima": list(anima), "stsc": [[RIO]] * len(anima)}, dt.datetime(*agora))]
+
+        self.assertEqual(horas((2027, 1, 2, 15, 5, 40), "14:58"), ["2027-01-02 14:58:00"])
+        # virada do dia, e relógio da fonte um pouco adiantado
+        self.assertEqual(horas((2027, 1, 2, 0, 5), "23:50", "00:08"), ["2027-01-01 23:50:00", "2027-01-02 00:08:00"])
+        # hora de Brasília: a mesma hora, gravada em UTC
+        self.assertEqual(horas((2027, 1, 2, 1, 5), "21:45", "21:58"), ["2027-01-02 00:45:00", "2027-01-02 00:58:00"])
+        with self.assertRaises(r.FormatoInesperado):
+            horas((2027, 1, 2, 15, 5), "06:00")
+
     def test_formato_diferente_e_recusado(self):
-        for d in ({}, {"anima": ["21:00"], "stsc": [[RIO]]}, {"anima": [], "stsc": [[RIO]]}, {"anima": ["2026-12-27 21:00:00"], "stsc": [[{"lat": 1}]]}):
+        for d in ({}, {"anima": ["25:00"], "stsc": [[RIO]]}, {"anima": [], "stsc": [[RIO]]}, {"anima": ["2026-12-27 21:00:00"], "stsc": [[{"lat": 1}]]}):
             with self.assertRaises(r.FormatoInesperado):
                 r.montar_quadros(d)
 
@@ -48,7 +61,9 @@ class RedemetRaiosViewTest(TestCase):
 
     def test_falha_da_fonte_ou_formato_novo_viram_502(self):
         self.assertEqual(self._get(side_effect=requests.ConnectionError("x"))[0].status_code, 502)
-        self.assertEqual(self._get(return_value=Mock(json=lambda: {"data": {"stsc": "?"}}))[0].status_code, 502)
+        resposta, _ = self._get(return_value=Mock(json=lambda: {"data": {"stsc": "?"}}))
+        self.assertEqual(resposta.status_code, 502)
+        self.assertIn("campos: ['stsc']", resposta.json()["detail"])
 
     @override_settings(REDEMET_API_KEY="")
     def test_sem_chave_responde_503(self):
