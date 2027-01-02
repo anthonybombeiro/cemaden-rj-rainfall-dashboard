@@ -31,10 +31,11 @@ CADENCIA_MIN = {
     "inmet": 15,
     "redemet": 15,
     "ecowitt_paracambi": 15,
+    "marinha_avisos": 30,  # avisos de mau tempo e ressaca: não tem estações, só a hora da coleta (31/12/2026)
     "ana": 30,  # rodízio: cada estação é lida ~1 vez por hora
 }
 # Sirenes têm faixa própria (`SirenesStatusView`); estas não têm coleta periódica de estações.
-IGNORAR = {"cemaden_rj_sirenes", "cemaden_rj", "cemaden_nacional", "rio_chuva_bairro", "marinha_avisos"}
+IGNORAR = {"cemaden_rj_sirenes", "cemaden_rj", "cemaden_nacional", "rio_chuva_bairro"}
 
 # Redes onde cada estação importa (sem outra rede por perto): só as paradas delas acendem a
 # faixa. As demais (ex.: CEMADEN, onde ~36% das estações ficam dias sem reportar) aparecem

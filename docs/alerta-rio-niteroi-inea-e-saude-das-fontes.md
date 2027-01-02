@@ -87,6 +87,9 @@ só aparece com problema; clique em "detalhes"):
   há mais de 4 h. Estações sem nenhum dado em 48 h são contadas à parte
   (`estacoes_sem_dado_48h`) para não gerar alarme permanente (ex.: as 15 de Macaé).
 - Atualiza a cada 5 min com o painel aberto.
+- **Marinha (31/12/2026):** a coleta dos avisos de mau tempo, de que a ressaca automática depende, roda a cada 30 min e acende a faixa depois de 90 min sem uma coleta boa.
+  Página fora do ar ou aviso que o leitor não entende conta como falha e aparece em "detalhes"; página sem aviso em vigor não é falha. Antes, a fonte ficava de fora e a parada
+  passaria sem ninguém ver.
 - **Quem acende a faixa (ajuste de 06/10 à noite):** coleta atrasada de qualquer fonte, ou estações paradas das redes **sensíveis** (Plugfield, Macaé, Wunderground, Niterói, Alerta Rio, INEA, Ecowitt). O CEMADEN (27 paradas entre 4-48 h e 142 sem dado há > 48 h) aparece nos detalhes como "não dispara alerta" para a faixa não ficar sempre acesa.
 
 ## 7. Preenchimento de lacunas (Wunderground)
