@@ -1838,3 +1838,11 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação:** código do commit 57b5ba4. Servidor conferido antes contra a `main` 1159d3b. 7h35, migração `0072` e `core/models.py`; 7h36, outros 4 arquivos; 7h37, site (217 arquivos, 45 enviados, páginas por último).
 - **Conferido em produção:** arquivos iguais ao commit; leitura das sirenes sem erro; 15/12 com os mesmos totais; registro de erros sem linha nova.
 - **Para desfazer:** `backup-pr64` e `backup-pr64-site` em `C:\Users\antho\tmp-build`. O código antigo não lê comando sem estação: apagar antes as linhas de cancela e de áudio, ou manter o `core/sirenes.py` novo.
+
+## 02/01/2027 — Escala do dia (pronta no código, não publicada)
+
+- **Pedido do usuário (31/12/2026, 8h56, e 02/01/2027, 7h37 a 7h44):** ter no painel a escala que o operador faz todo dia. Preenche o Operador CEMADEN-RJ; sai em texto, no modelo atual, para o grupo 00; por enquanto diária, depois mensal com validação das substituições. Já abre com a equipe da mesma turma, com os nomes dos usuários cadastrados; quadro na aba Resumo; aviso a partir das 7h30.
+- **O quê:** aba Produção → Escala do dia, texto pronto, envio ao Telegram, histórico com busca por nome, quadro "Quem está de serviço" na aba Resumo e faixa de aviso. Migração `0073_escala_dia`. Regras em `escala-do-dia.md`.
+- **Verificado:** testes novos em `api/test_escala.py`; suíte do servidor sem falha nova (`test_proximo_aviso_depois_da_importacao` já falhava na `main` desde a virada do ano); telas no computador e no celular com nomes inventados. O Telegram foi sempre simulado.
+- **Pendências:** aprovação do modelo e autorização escrita para publicar; confirmar se a turma volta a cada 4 dias; primeiro envio real; 2ª etapa.
+- **Para desfazer:** antes de publicar, fechar o PR. Depois, repor o código anterior; a tabela nova não é usada por mais nada.

@@ -1317,6 +1317,32 @@ class ResumoObservado(models.Model):
         return f"Resumo das condições observadas do turno de {self.data:%d/%m/%Y}"
 
 
+class EscalaDia(models.Model):
+    """Escala do dia: quem está de serviço das 07 h de `data` às 07 h do dia seguinte. Nomes digitados pela equipe; regras e modelo do texto em `core/escala.py`."""
+
+    data = models.DateField(unique=True, help_text="Dia em que o serviço começa (07 h).")
+    operador_dia = models.CharField("operador (07h às 19h)", max_length=120, blank=True)
+    operador_noite = models.CharField("operador (19h às 07h)", max_length=120, blank=True)
+    meteorologista = models.CharField(max_length=120, blank=True)
+    hidrologo = models.CharField("hidrólogo", max_length=120, blank=True)
+    geologo = models.CharField("geólogo", max_length=120, blank=True)
+    tecnico_dia = models.CharField("Técnico em Meteorologia (07h às 19h)", max_length=120, blank=True)
+    tecnico_noite = models.CharField("Técnico em Meteorologia (19h às 07h)", max_length=120, blank=True)
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    enviado_por = models.CharField(max_length=150, blank=True)
+    texto_enviado = TextFieldSeguro(blank=True, help_text="A mensagem como saiu no Telegram.")
+    atualizado_por = models.CharField(max_length=150, blank=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "escala do dia"
+        verbose_name_plural = "escalas do dia"
+
+    def __str__(self):
+        return f"Escala de {self.data:%d/%m/%Y}"
+
+
 class Briefing(models.Model):
     """Briefing das condições meteorológicas ("Boletim nº N"), dois por turno: `noite` (posto por volta das 18 h) e `dia` (por volta das 06 h da manhã
     seguinte). `data` é a do turno (07 h → 07 h), como em `ItemPlantao`. O número é o da equipe, digitado pelo técnico; `ano` é o do dia em que o

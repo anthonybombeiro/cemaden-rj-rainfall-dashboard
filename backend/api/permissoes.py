@@ -21,15 +21,16 @@ AREAS = {
     "aviso_incendio": "Incêndio florestal",
     "estacoes": "Suspender e reativar estações",
     "contatos": "Contatos das Defesas Civis e autonomia de envio",
+    "escala": "Escala do dia",
     "administracao": "Usuários, Telegram e manutenção",
 }
 TIPOS: dict[str, list[str]] = {
     ADMIN: list(AREAS),
-    OPERADOR: ["nivel", "estacoes", "contatos"],
+    OPERADOR: ["nivel", "estacoes", "contatos", "escala"],
     "geologo": ["nivel", "geologia", "aviso_geologico", "estacoes"],
     "hidrologo": ["nivel", "hidrologia", "aviso_hidrologico", "estacoes"],
     "meteorologista": ["nivel", "meteorologia", "aviso_meteorologico", "aviso_incendio", "estacoes"],
-    "tecnico": [a for a in AREAS if a != "administracao"],  # tudo que é dos especialistas, inclusive lançar avisos e alertas
+    "tecnico": [a for a in AREAS if a not in ("administracao", "escala")],  # tudo que é dos especialistas, inclusive lançar avisos e alertas; a escala é do Operador
     "avancado": [],
     "ligacao": [],  # no futuro: relatórios próprios do oficial de ligação
 }
@@ -53,6 +54,7 @@ ROTAS = {
     "briefings-hidro": "hidrologia", "briefings-geo": "geologia", "tendencias": "meteorologia", "tendencias-envio": "meteorologia",
     "boletins": "meteorologia", "boletins-detalhe": "meteorologia", "boletins-acao": "meteorologia",
     "resumo-observado": "meteorologia", "resumo-observado-envio": "meteorologia",
+    "escala": "escala", "escala-envio": "escala",
     "suspensoes": "estacoes", "suspensoes-acao": "estacoes",
     "contatos-municipio": "contatos", "contatos-redec": "contatos",
     "telegram-envios": "telegram_*", "telegram-envio-acao": "telegram_*",

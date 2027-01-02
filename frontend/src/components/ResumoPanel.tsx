@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import BarraDeslizante from "@/components/ui/BarraDeslizante";
 import AcompanhamentoGeral from "@/components/AcompanhamentoGeral";
+import QuemDeServico from "@/components/QuemDeServico";
 import { fetchResumo24h, Resumo24h, ResumoItem, ResumoMunicipio, ResumoRegiao } from "@/lib/api";
 import FaixaLimiares from "@/components/producao/FaixaLimiares";
 import ChuvaCalendario from "@/components/producao/ChuvaCalendario";
@@ -265,6 +266,7 @@ export default function ResumoPanel({ onOpenStation }: { onOpenStation?: (id: nu
         <FaixaLimiares compacta />
       </div>
 
+      {(sub === "acompanhamento" || sub === "resumo") && <QuemDeServico />}
       {sub === "acompanhamento" && <AcompanhamentoGeral />}
 
       {sub !== "acompanhamento" && erro && <p className="text-sm text-red-600">{erro}</p>}

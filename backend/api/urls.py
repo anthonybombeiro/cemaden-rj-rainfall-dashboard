@@ -6,6 +6,7 @@ from .boletim_views import BoletimAcaoView, BoletimView, BoletinsView
 from .briefing_views import BriefingEnvioView, BriefingParteView, BriefingView, PanoramaView, TendenciaEnvioView, TendenciaView
 from .avisos_risco_views import AvisoRiscoAtualizarView, AvisosRiscoSituacaoView, AvisosRiscoView, BoletinsRiscoView, TelegramCanaisView, TelegramCanalView
 from .contatos_views import ContatoMunicipioView, ContatoRedecView, ContatosLogView, ContatosView
+from .escala_views import EscalaEnvioView, EscalaView
 from .resumo_observado_views import ResumoObservadoEnvioView, ResumoObservadoView
 from .telegram_views import TelegramDestinosView, TelegramDestinoView, TelegramEncontrarView, TelegramEnvioAcaoView, TelegramEnvioImagemView, TelegramEnviosView, TelegramTiposView
 from .usuarios_views import UsuarioConviteView, UsuarioSenhaView, UsuariosView, UsuarioView
@@ -197,6 +198,8 @@ urlpatterns = [
     path("briefings/envio/", BriefingEnvioView.as_view(), name="briefings-envio"),
     path("resumo-observado/", ResumoObservadoView.as_view(), name="resumo-observado"),
     path("resumo-observado/envio/", ResumoObservadoEnvioView.as_view(), name="resumo-observado-envio"),
+    path("escala/", EscalaView.as_view(), name="escala"),
+    path("escala/envio/", EscalaEnvioView.as_view(), name="escala-envio"),
     path("tendencias/", TendenciaView.as_view(), name="tendencias"),
     path("tendencias/envio/", TendenciaEnvioView.as_view(), name="tendencias-envio"),
     path("boletins/", BoletinsView.as_view(), name="boletins"),
