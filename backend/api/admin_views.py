@@ -792,6 +792,29 @@ class ImportarTelegramSuperuserView(APIView):
             return Response({"detail": str(exc)}, status=404)
 
 
+class ImportarLogSirenesSuperuserView(APIView):
+    """POST /api/admin/importar-log-sirenes/ — histórico do Log das Ações do portal das sirenes (só consulta). Superusuário logado, sessão + CSRF.
+    Corpo: {"de": "AAAA-MM-DD", "ate": "AAAA-MM-DD"}, até 31 dias por vez. Repetível: comando que já entrou não repete."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return Response({"detail": "Apenas administradores."}, status=403)
+        import datetime as dt
+
+        try:
+            de, ate = (dt.date.fromisoformat(str(request.data.get(k))) for k in ("de", "ate"))
+        except ValueError:
+            return Response({"detail": "Informe de e ate (AAAA-MM-DD)."}, status=400)
+        if not 0 <= (ate - de).days < 31:
+            return Response({"detail": "Escolha de 1 a 31 dias."}, status=400)
+        from ingestion.connectors.cemaden_rj_sirenes_log import importar_historico
+
+        try:
+            return Response({"ok": True, **importar_historico(de, ate)})
+        except Exception as exc:  # noqa: BLE001 - sem o texto do erro, que pode trazer endereço do portal
+            return Response({"detail": f"Falha ao ler o portal ({type(exc).__name__}). O que já entrou ficou guardado."}, status=502)
+
+
 class ImportarResumosSuperuserView(APIView):
     """POST /api/admin/importar-resumos/ — resumos das condições observadas antigos do grupo do Telegram, já separados das conversas em
     `core/data/telegram_resumos.json` (enviado só para a importação). Superusuário logado, sessão + CSRF. `{"dry_run": true}` só conta. Repetível."""

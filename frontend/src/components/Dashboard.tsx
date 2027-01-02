@@ -22,6 +22,7 @@ import AvisosRecolhiveis from "@/components/AvisosRecolhiveis";
 import { lerModoSalvo, ModoMapa, salvarModo } from "@/lib/mapaModos";
 import { PreRecomendacao, preDeSirene } from "@/lib/recomendacoes";
 import PrecipitationTable from "@/components/PrecipitationTable";
+import MensagensSirene from "@/components/MensagensSirene";
 import SirenesTable from "@/components/SirenesTable";
 import { TableExportHandle } from "@/components/tableExportHandle";
 import { ShareData } from "@/lib/shareExport";
@@ -115,7 +116,7 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 // horizontal do desktop quanto numa barra inferior fixa no celular/tablet.
 type ViewMode = "mapa" | "meteorologia" | "dados" | "geologia" | "hidrologia" | "alertas" | "producao" | "resumo";
 // Aba Geologia (22/10/2026): Sirenes (a antiga aba) + recomendações de alarme (consulta e cadastro).
-type GeologiaSub = "sirenes" | "recomendacoes" | "cadastro" | "acionamentos";
+type GeologiaSub = "sirenes" | "mensagens" | "recomendacoes" | "cadastro" | "acionamentos";
 type DadosSub =
   | "precipitacao"
   | "cemaden"
@@ -1248,6 +1249,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             {(
               [
                 ["sirenes", "Sirenes"],
+                ["mensagens", "Mensagens de sirene"],
                 ["recomendacoes", "Recomendações"],
                 ["cadastro", "Cadastrar recomendação"],
                 ["acionamentos", "Acionamentos do município"],
@@ -1503,6 +1505,7 @@ function DashboardPainel({ user, onLogout, onUserUpdated }: PropsDashboard) {
             </div>
           )}
           {viewMode === "geologia" && geoSub === "recomendacoes" && <RecomendacoesPanel admin={user.role === "admin"} responsavelPadrao={user.first_name || user.username} recarregar={recargaRec} />}
+          {viewMode === "geologia" && geoSub === "mensagens" && <MensagensSirene />}
           {viewMode === "geologia" && geoSub === "acionamentos" && <AcionamentosMunicipioPanel admin={user.role === "admin"} />}
           {viewMode === "geologia" && geoSub === "cadastro" && (
             <div className="h-full overflow-auto bg-gray-50 p-2 sm:p-3">

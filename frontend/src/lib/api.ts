@@ -722,7 +722,7 @@ export type SireneStation = {
   /** Tipo do acionamento ativo (tabela SireneAcaoTipo, editável no Admin). */
   acao_codigo: number | null;
   acao_nome: string | null;
-  acao_categoria: "normal" | "aviso" | "teste" | "mobilizacao" | "outro" | null;
+  acao_categoria: "normal" | "aviso" | "teste" | "mobilizacao" | "retorno" | "outro" | null;
   ultimo_acionamento_nome: string | null;
   ultimo_acionamento_fim: string | null;
   /** Soma da chuva na última 1h (null = sem pluviômetro/referência ou sem leitura na última hora). */
