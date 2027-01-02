@@ -1,4 +1,5 @@
 import datetime as dt
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -466,7 +467,9 @@ class ImportacaoAvisosTest(Base):
         from core.importacao_avisos import importar
 
         importar()
-        resp = self.client.post("/api/avisos-meteorologicos/", {}, format="json")
+        # A numeração recomeça a cada ano: a data fica presa em 2026, o ano dos avisos importados.
+        with mock.patch("django.utils.timezone.now", return_value=local(2026, 11, 10, 12)):
+            resp = self.client.post("/api/avisos-meteorologicos/", {}, format="json")
         self.assertEqual(resp.status_code, 201)
         self.assertEqual(resp.json()["numero"], 10)  # 9 é o rascunho de hoje
 
