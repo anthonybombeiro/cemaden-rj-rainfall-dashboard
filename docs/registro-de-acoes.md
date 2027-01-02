@@ -1758,5 +1758,6 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Aprovação:** por escrito, em 02/01/2027, às 0h50: "pode publicar o pr58". Na mesma mensagem, aprovou restringir o acesso a duas cópias antigas do `.env` no servidor.
 - **Publicação (02/01/2027, 1h06):** três arquivos do servidor, código do commit 2c3bade, `api/saude_views.py` por último. Antes, servidor igual à `main` ba90356. As duas cópias antigas do `.env` passaram de 644 para 600.
 - **Conferido em produção:** a coleta de 1h30 entrou na faixa (limite 90 min, sem atraso, sem erro). API normal e registro de erros sem novidade. A faixa acendendo por falha da Marinha só foi vista nos testes.
-- **Achado:** à 1h33 a página da Marinha trazia só o aviso 859/2026, vencido em 17/12, embora o painel já tenha o 873/2026, de 29/12. A página voltou a um conteúdo antigo e a faixa não acusa isso.
+- **Página da Marinha em 02/01, 1h34:** atualizada em 01/01/2027, 8h51, sem aviso em vigor. Ela ainda lista o 859/2026, vencido em 17/12 (área Sul Oceânica, fora do RJ); a primeira leitura tomou isso por página antiga, e não era.
+- **Limite:** a faixa não percebe se a Marinha deixar de atualizar a página, só se a leitura falhar. A data "Atualizado em" da página serviria para isso.
 - **Para desfazer:** `C:\Users\antho\tmp-build\backup-pr58`.
