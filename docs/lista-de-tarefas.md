@@ -32,6 +32,11 @@ Levantamento de 30/12/2026 nos grupos 00 e 10. Lista completa: `docs/historico-t
 * Boletim extraordinário: no ar desde 31/12/2026 (`docs/boletim-extraordinario.md`). Antigos carregados e grupos do Telegram marcados no mesmo dia. Falta a ligação com os registros próprios de sirenes e alertas.
 * Nos demais, o usuário escolhe por qual começar.
 
+### 5. Escala do dia
+Pedido do usuário em 31/12/2026 (`docs/escala-do-dia.md`). 1ª etapa (preenchimento diário) no ar desde 02/01/2027 (PR 66).
+* 2ª etapa: lançar a escala do mês e o Operador validar as substituições. Falta ver a escala mensal da equipe.
+* Posto e graduação dos militares no cadastro de usuários, para saírem no texto da escala (suspenso pelo usuário em 02/01/2027).
+
 ## Pendências de outras entregas
 * Arte dos acumulados e arte do aviso: publicadas em 24/12/2026. Suporte de Meteorologia: só local, aguarda o OK.
 * Planilhas de Verificação (precipitação e Tmax/Tmin): importar para os meses sem leituras no painel (ver `docs/verificacao.md`); aguarda autorização para baixar os arquivos do Drive.

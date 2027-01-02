@@ -47,6 +47,7 @@ TIPOS: dict[str, Tipo] = {
     "boletim": Tipo("Boletim extraordinário", "meteorologia", True, so_texto=True),
     "acumulados": Tipo("Maiores acumulados", "meteorologia", True),
     "resumo": Tipo("Resumo das condições observadas (só texto)", "meteorologia", so_texto=True),
+    "escala": Tipo("Escala do dia (só texto)", "escala", so_texto=True),
 }
 
 
