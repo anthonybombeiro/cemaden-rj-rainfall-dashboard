@@ -1846,10 +1846,12 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Comparação com a produção (31/12, só leitura, pedida às 3h54):** 1.937 informativos lidos. Dos importados, só o 193/2026 tem texto gravado, igual ao do Telegram: nenhum texto seria trocado. 31 datas seriam corrigidas. As regiões ou a chuva prevista diferem do texto em 343, e 43 precisam de leitura. Decisão do usuário (31/12, 10h22): nos 343 vale o Telegram; o valor da planilha fica no histórico. Depois da conferência ficaram 329, gravados no painel de teste às 11h06. Em 02/01/2027, 7h34, confirmou o mesmo para os 11 com SMS em região que o texto não cita.
 - **Aprovação para produção:** por escrito, em 02/01/2027, às 7h34: "pode publicar o PR 53 e carregar os textos".
 - **Publicação do código (02/01/2027):** commit 1022339. Antes, servidor e site conferidos iguais à `main` 385dd47. Servidor às 7h45 (cinco arquivos, `api/urls.py` por último, sem migração) e site às 7h47. Conferido: arquivos iguais aos do commit, páginas públicas abrindo, registro de erros sem novidade e filtro "Importados" na tela.
-- **Carga dos textos em produção:** autorizada, ainda não feita neste registro. Antes dela, cópia dos informativos no computador do usuário e simulação; o resultado entra aqui depois.
+- **Carga dos textos em produção (02/01/2027, 8h28):** 1.259 informativos receberam o texto do Telegram: 1.164 já estavam no painel (31 com a data corrigida, 16 com número trocado e 7 que estavam sem data) e 95 foram incluídos. Em 329, regiões e chuva passaram a ser as do texto. O 193/2026 já tinha texto e ficou como estava. O painel passou de 1.939 para 2.034 informativos.
+- **Conferido na carga:** nenhum importado havia mudado desde 31/12; simulação com os números esperados; repetir não muda nada; 660 registros lidos um a um, entre eles os 329, as datas corrigidas, os 95 incluídos e os 113 feitos no painel, iguais a antes; 3.146 regiões com SMS, como antes; arquivo apagado do servidor; registro de erros sem novidade.
+- **Não conferido na carga:** dos 1.110 que receberam só o texto, uma amostra foi comparada com o original; nos demais, número, data, regiões e SMS pela lista. A tela nova não foi aberta no celular em produção.
 - **Para desfazer o código:** em `C:\Users\antho\tmp-build`, `backup-pr53` (`api/urls.py` primeiro) e `backup-pr53-site`.
 - **Pendências:** decidir os casos duvidosos e se as séries de Petrópolis, Costa Verde e Especial (2022) devem ser guardadas.
-- **Para desfazer:** restaurar a cópia do banco feita antes da carga.
+- **Para desfazer a carga:** no painel de teste, a cópia do banco. Em produção, a cópia dos informativos de antes da carga está no computador do usuário (`historico-telegram\informativos-antigos\producao\copia-antes-pr53`); a volta exige preparar uma rotina.
 
 ## 02/01/2027 — Escala do dia (PR 66, publicado em 02/01/2027, às 8h15)
 
