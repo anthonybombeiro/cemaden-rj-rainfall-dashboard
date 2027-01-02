@@ -1746,7 +1746,7 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Publicação (02/01/2027):** código do commit cd4e991. Servidor conferido antes, igual à `main` 03eec78. 0h56, migração `0070_acao_sirene` e `core/models.py`; 0h57, outros 9 arquivos, `api/urls.py` por último; 0h59, site (217 arquivos, 80 enviados, páginas por último). `.env`, `.htaccess` e crontab não mudaram. O código 2 passou da categoria "outro" para "retorno".
 - **Conferido em produção:** leitura das sirenes sem erro, com 63 comandos novos do log (1,8 s antes, 2,3 s depois, uma medida de cada); em 01/01, 31 avisos de chuva no portal (Teresópolis 23, Magé 8) e 31 no painel, que antes do log tinha 29; rota em 403 sem login; a aba nova, Sirenes, Boletim e Telegram abrem; registro de erros sem novidade, nem operador nem IP.
 - **Não conferido em produção:** envio real ao Telegram, celular, botão de copiar e planilha.
-- **Pendências:** escolher até que ano carregar o histórico do portal (ver 02/01/2027, carga do histórico). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
+- **Pendências:** decidir se "Acionar Áudio Personalizado" entra no painel (ver 02/01/2027, carga desde 2025). O teste `test_proximo_aviso_depois_da_importacao` falha desde a virada do ano, também na `main` anterior.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr50` (`api/urls.py` primeiro) e site em `backup-pr50-site` (páginas por último; `_next/static/media` está em `backup-pr56-site`). Manter a migração e o `core/models.py`, e voltar o código 2 para "Outro / a confirmar" no Admin. Só a leitura do log: voltar `ingestion/connectors/cemaden_rj_sirenes.py`.
 
 ## 31/12/2026 — Marinha na faixa "Fontes" (saúde das fontes) (PR 58)
@@ -1767,5 +1767,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **O quê:** 9.381 comandos, de 23/09 a 31/12/2026, pela rota `/api/admin/importar-log-sirenes/`, em blocos de 3 a 16 dias, um por vez. Setembro 514, outubro 2.181, novembro 3.692, dezembro 2.994. Cada bloco levou de 2 a 7 s, sem erro.
 - **Conferido:** o portal tem 9.390 linhas no período. As 9 de diferença são 8 repetidas no mesmo segundo e 1 da estação "UPA Centro" (Petrópolis), sem cadastro no painel. Nenhuma ação desconhecida e nenhum toque contado em dobro nos dias conferidos. Leitura das sirenes e registro de erros normais.
 - **Limites:** basta um comando visto só pelo painel para a ocorrência inteira sair com hora aproximada. Os testes de Angra vêm só do painel.
-- **Pendências:** o portal tem registros desde pelo menos janeiro de 2015 (estimativa de 270 mil comandos); o usuário vai dizer até que ano carregar.
+- **Pendências na hora:** o portal tem registros desde pelo menos janeiro de 2015; o usuário escolheu carregar desde 2025 (entrada seguinte).
 - **Para desfazer:** apagar de `core_acaosirene` as linhas com instante anterior a 01/01/2027 (horário de Brasília). Os `AlertEvent` não mudaram.
+
+## 02/01/2027 — Histórico das sirenes desde 01/01/2025 em produção (2h31 às 3h40)
+
+- **Aprovação:** por escrito, às 2h30: "carregue as sirenes desde 01/01/2025".
+- **O quê:** 46.241 comandos, de 01/01/2025 a 22/09/2026, em 63 blocos de até 10 dias, com pausas. Com a carga anterior, são 55.622 comandos desde 2025. 2025: 25.297; 2026 até 22/09: 20.944.
+- **Conferido:** nenhum bloco com erro. O portal tem 46.626 linhas no período; as 385 de diferença são 293 de ação não reconhecida, 56 de sirene sem cadastro (Petrópolis: Ponte Fones 21, Duas Pontes 19, UPA Centro 16) e 36 repetidas no mesmo segundo. Consulta de um ano em cerca de 1 s. Leitura das sirenes em dia e registro de erros sem linha nova.
+- **Ações não reconhecidas:** "Requisitar Dados dos Sensores" (148, Angra), "Acionar Áudio Personalizado" (144, Petrópolis e Angra; 89 em janeiro de 2025) e "Movimentar Cancela" (1).
+- **Correção:** Angra dos Reis aparece, sim, no log (testes até maio de 2026 e 14 mobilizações em fevereiro de 2026). O comentário no topo de `cemaden_rj_sirenes_log.py` ainda diz o contrário; acertar na próxima mudança de código.
+- **Pendências:** decidir sobre o áudio personalizado (exige código e nova carga dos dias afetados); cadastrar ou não as três estações de Petrópolis.
+- **Para desfazer:** apagar de `core_acaosirene` as linhas anteriores a 23/09/2026 (só esta carga) ou a 01/01/2027 (as duas).
