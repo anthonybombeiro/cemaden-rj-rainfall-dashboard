@@ -1778,11 +1778,15 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Pendências:** descobrir a causa na REDEMET; pedido de autorização à RINDAT; consulta ao CPTEC sobre a licença.
 - **Para desfazer:** em `C:\Users\antho\tmp-build`, servidor em `backup-pr52` (`api/urls.py`) e site em `backup-pr52-site` (páginas por último).
 
-## 02/01/2027 — Correção da REDEMET no mapa de raios (NÃO publicado)
+## 02/01/2027 — Correção da REDEMET no mapa de raios (PR 61, publicado às 2h33)
 
 - **Por quê:** depois da publicação do PR 52, a fonte REDEMET respondia 502.
-- **Causa muito provável:** na documentação do DECEA o horário vem só como "14:58", sem data, e a nossa leitura recusava esse formato. Falha nossa na primeira versão. Não confirmada com a resposta real, porque a chave só existe no servidor.
+- **Causa:** na documentação do DECEA o horário vem só como "14:58", sem data, e a nossa leitura recusava esse formato. Falha nossa na primeira versão. Confirmada: com a correção, a rota passou a responder.
 - **O quê:** a rota completa a data e, se o formato ainda for outro, diz o que veio de diferente.
 - **Onde:** `api/redemet_raios_views.py` e `api/test_redemet_raios.py`. Só servidor; sem migração e sem mudança no site.
 - **Verificado:** testes do servidor, com o horário da documentação, a virada do dia e os dois fusos.
-- **Pendências:** autorização do usuário, publicação e conferência com dado real.
+- **Aprovação:** por escrito, em 02/01/2027, às 2h31: "pode publicar o pr 61".
+- **Publicação (02/01/2027, 2h33):** um arquivo do servidor, `api/redemet_raios_views.py`, código do commit 8c1e47d. Sem reinício, sem mudança no site, no banco ou no `.env`.
+- **Conferido em produção, com login, só leitura:** status 200 em 1,3 s; 12 quadros, o mais novo de 9 minutos antes; 93 núcleos às 2h24, na mesma região do radar, do INPE e da RINDAT. Horário certo: em três quadros, de 92% a 97% dos núcleos ficaram a até cerca de 25 km de raios do INPE na mesma hora, e no máximo 1 núcleo na comparação com 3 h antes. Sem login, 403. Registro de erros sem novidade.
+- **Para saber:** o número de núcleos na tela conta uma área bem maior que o estado (do litoral do Paraná ao Triângulo Mineiro); dos 93, só 25 estavam no estado ou bem perto.
+- **Para desfazer:** repor `C:\Users\antho\tmp-build\backup-pr61\api\redemet_raios_views.py`.

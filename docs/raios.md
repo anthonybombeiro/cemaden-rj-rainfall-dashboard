@@ -11,7 +11,7 @@ Pedido do usuário (30/12/2026): substituir os prints do Xweather (281 em 60 dia
 | **RINDAT** (CEMIG, FURNAS, INPE e SIMEPAR) | Raios no solo na última hora, cor por faixa de 15 min. Precisão média de 0,5 a 2 km (dado da rede) | 15 min | não | navegador → `rindat.com.br/tms/1.0.0/{faixa}/{z}/{x}/{y}.png` (TMS, zoom 5 a 8); hora em `/riak/rindat/dataatualizacao/` | não, até haver autorização |
 | **INPE** (GOES-19, sensor GLM) | Raios no solo e na nuvem, vistos do espaço. Posição de 8 a 14 km | 5 min | 12 quadros (1 h) | navegador → `ftp.cptec.inpe.br/goes/goes19/broadcast/glm/GLM_AAAAMMDDHHMM.jpg` (UTC, 4096×4096, 0,02°) | sim |
 | **NOAA nowCOAST** (rede de solo GLD360) | Densidade de raios em quadros de 8 km. Acaba em 25°S | 15 min | 12 quadros (3 h) | navegador → WMS `nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows`, camada `ldn_lightning_strike_density` | sim |
-| **REDEMET** (STSC) | Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é cada raio | a conferir | 12 quadros | servidor → `/api/imagery/raios-redemet/` → `/produtos/stsc` (exige `REDEMET_API_KEY`) | não |
+| **REDEMET** (STSC) | Núcleos de tempestade achados por radar, por raios ou pelos dois. Não é cada raio | 2 a 6 min | 12 quadros | servidor → `/api/imagery/raios-redemet/` → `/produtos/stsc` (exige `REDEMET_API_KEY`) | não |
 
 As três primeiras são lidas direto pelo navegador e não ocupam o servidor. INPE e NOAA liberam CORS; os blocos da RINDAT não, por isso só podem ser exibidos no mapa, sem entrar na imagem para enviar. A da REDEMET é guardada por 3 min em arquivo (`core/calculo_compartilhado.py`).
 
@@ -39,8 +39,8 @@ As três primeiras são lidas direto pelo navegador e não ocupam o servidor. IN
 
 ## Situação (02/01/2027)
 
-No ar. RINDAT, INPE e NOAA foram conferidas em produção com a mesma tempestade sobre o estado.
+No ar, com as quatro fontes conferidas em produção durante a mesma tempestade.
 
-**REDEMET, correção ainda não publicada (02/01/2027):** em produção a rota respondia 502. Causa muito provável: a documentação do DECEA mostra o horário só com hora e minuto (`"anima": ["14:58"]`), e a nossa leitura exigia também a data. Agora a data é completada pelo relógio do servidor. Como a fonte não diz o fuso, vale a leitura (UTC ou Brasília) em que o quadro mais novo tem até 90 min; se nenhuma servir, a rota recusa. Se o formato ainda for outro, a mensagem da rota diz o que veio de diferente, sem a chave.
+**Horário da REDEMET:** vem só com hora e minuto, sem data nem fuso. A data é completada pelo relógio do servidor, com a leitura (UTC ou Brasília) em que o quadro mais novo tem até 90 min; se nenhuma servir, a rota recusa e diz o motivo, sem a chave. Conferido com os raios do INPE: sem deslocamento de 3 h. Os quadros saem em intervalos irregulares, de 2 a 6 min.
 
-**A conferir depois de publicar:** a resposta real, e a posição dos núcleos comparada com o radar.
+**Contagem de núcleos:** o texto da tela conta todo o recorte (18°S a 26°S, 38°O a 49°O), bem maior que o estado.
