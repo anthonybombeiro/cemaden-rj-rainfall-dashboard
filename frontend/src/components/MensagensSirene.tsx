@@ -13,7 +13,8 @@ import { COR_ACAO } from "@/lib/sirenesEstilo";
 /** Geologia → Mensagens de sirene: o texto pronto a partir do que as sirenes tocaram (a equipe confere, corrige e envia) e a consulta por período. */
 const SIMPLES = "inline-flex items-center gap-1 whitespace-nowrap rounded border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-60";
 const CAMPO = "h-9 rounded border border-gray-300 bg-white px-2 text-sm";
-const COR: Record<string, string> = { ...COR_ACAO, desligar: "#4b5563", simulado: "#0e7490" };
+const COR: Record<string, string> = { ...COR_ACAO, desligar: "#4b5563", simulado: "#0e7490", audio: "#7c3aed" };
+const nomes = (o: Ocorrencia) => [...o.sirenes, ...o.cancelas.map((c) => `${c} (cancela)`)].join(", ");
 const diasAtras = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("sv-SE");
 const hoje = () => diasAtras(0);
 const falha = (e: unknown) => (e instanceof Error ? e.message : "Falha na consulta.");
@@ -90,7 +91,7 @@ function Mensagens() {
       /* sem permissão para a área de transferência */
     }
   };
-  const lista = d?.ocorrencias.filter((o) => o.tipo !== "outro") ?? [];
+  const lista = d?.ocorrencias.filter((o) => o.tipo !== "outro" && o.tipo !== "audio" && o.quantidade > 0) ?? []; // só cancela ou áudio: veja na consulta
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <section className="space-y-2 rounded-lg border border-gray-200 bg-white p-3">
@@ -113,7 +114,7 @@ function Mensagens() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b>{o.municipio}</b><Selo tipo={o.tipo} rotulo={d!.tipos[o.tipo]} /><span>{quantas(o.quantidade)}</span></span>
                     <span className="block text-xs text-gray-600"><Hora o={o} /></span>
-                    <span className="block break-words text-xs text-gray-500">{o.sirenes.join(", ")}</span>
+                    <span className="block break-words text-xs text-gray-500">{nomes(o)}</span>
                   </span>
                 </label>
               </li>
@@ -164,8 +165,8 @@ function Consulta() {
       .finally(() => { if (n === pedido.current) setOcupado(false); });
   }, [f]);
   const municipios = f.municipio && !d?.municipios.includes(f.municipio) ? [f.municipio, ...(d?.municipios ?? [])] : (d?.municipios ?? []);
-  const baixar = () => d && downloadCsv(`acionamentos-sirenes-${f.de}-a-${f.ate}.csv`, ["Município", "Tipo", "Início", "Último comando", "Sirenes", "Comandos", "Hora", "Nomes"],
-    d.ocorrencias.map((o) => [o.municipio, d.tipos[o.tipo], diaHora(o.inicio), diaHora(o.fim), o.quantidade, o.comandos, o.exata ? "do portal" : "aproximada", o.sirenes.join(", ")]));
+  const baixar = () => d && downloadCsv(`acionamentos-sirenes-${f.de}-a-${f.ate}.csv`, ["Município", "Tipo", "Início", "Último comando", "Sirenes", "Comandos", "Hora", "Nomes", "Cancelas (fora da contagem)"],
+    d.ocorrencias.map((o) => [o.municipio, d.tipos[o.tipo], diaHora(o.inicio), diaHora(o.fim), o.quantidade, o.comandos, o.exata ? "do portal" : "aproximada", o.sirenes.join(", "), o.cancelas.join(", ")]));
   return (
     <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-3">
       <BarraDeslizante linha="gap-2 text-xs">
@@ -181,8 +182,9 @@ function Consulta() {
         <>
           <Leitura d={d} />
           <div className="flex flex-wrap gap-2 text-xs">
-            {Object.entries(d.totais).map(([k, t]) => <span key={k} className="flex items-center gap-1.5 rounded border border-gray-200 px-2 py-1"><Selo tipo={k} rotulo={d.tipos[k]} /><b>{t.ocorrencias}</b> {t.ocorrencias === 1 ? "ocorrência" : "ocorrências"}, {t.comandos} {t.comandos === 1 ? "comando" : "comandos"}</span>)}
+            {Object.entries(d.totais).map(([k, t]) => <span key={k} className="flex items-center gap-1.5 rounded border border-gray-200 px-2 py-1"><Selo tipo={k} rotulo={d.tipos[k]} /><b>{t.ocorrencias}</b> {t.ocorrencias === 1 ? "ocorrência" : "ocorrências"}, {t.comandos} {t.comandos === 1 ? "comando" : "comandos"}{t.comandos_de_cancela > 0 && ` (+ ${t.comandos_de_cancela} de cancela)`}</span>)}
           </div>
+          {!!d.totais.audio && <p className="text-xs text-gray-600">Áudio personalizado: o registro do portal não diz o que foi tocado nem a quem se destinava.</p>}
           {!d.ocorrencias.length ? <p className="text-sm text-gray-600">Nenhum acionamento neste período.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -191,7 +193,7 @@ function Consulta() {
                   {d.ocorrencias.map((o) => (
                     <tr key={chaveOcorrencia(o)} className="align-baseline [&>td]:py-1.5">
                       <td className="pr-3"><Hora o={o} /></td><td className="pr-3 font-semibold">{o.municipio}</td><td className="pr-3"><Selo tipo={o.tipo} rotulo={d.tipos[o.tipo]} /></td>
-                      <td className="pr-3 text-right tabular-nums">{o.quantidade}</td><td className="min-w-48 text-xs text-gray-600">{o.sirenes.join(", ")}</td>
+                      <td className="pr-3 text-right tabular-nums">{o.quantidade}</td><td className="min-w-48 text-xs text-gray-600">{nomes(o)}</td>
                     </tr>
                   ))}
                 </tbody>

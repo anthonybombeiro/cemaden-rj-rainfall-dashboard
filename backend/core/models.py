@@ -457,19 +457,22 @@ class AcaoSirene(models.Model):
         RETORNO = "retorno", "Retorno à normalidade"
         TESTE = "teste", "Teste de manutenção"
         SIMULADO = "simulado", "Aviso de simulado"
+        AUDIO = "audio", "Áudio personalizado"  # o log não diz o conteúdo nem a quem se destinou
 
-    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="acoes_sirene")
+    station = models.ForeignKey(Station, null=True, blank=True, on_delete=models.CASCADE, related_name="acoes_sirene")
+    # cancela ("Município|Nome"): o painel não a cadastra como estação, para não entrar no mapa nem nas contagens de sirene
+    cancela = models.CharField(max_length=160, null=True, blank=True)
     tipo = models.CharField(max_length=15, choices=Tipo.choices)
     instante = models.DateTimeField(db_index=True)
 
     class Meta:
         ordering = ["-instante", "-id"]
-        constraints = [models.UniqueConstraint(fields=["station", "tipo", "instante"], name="acao_sirene_unica")]
+        constraints = [models.UniqueConstraint(fields=["station", "tipo", "instante"], name="acao_sirene_unica"), models.UniqueConstraint(fields=["cancela", "tipo", "instante"], name="acao_cancela_unica")]
         verbose_name = "comando de sirene"
         verbose_name_plural = "comandos de sirene"
 
     def __str__(self):
-        return f"{self.get_tipo_display()} · {self.station.name}"
+        return f"{self.get_tipo_display()} · {self.station.name if self.station else self.cancela}"
 
 
 class GatilhoPluviometrico(models.Model):

@@ -1828,3 +1828,10 @@ Resultado: itens 4, 7 e 8 prontos e testados no painel local; aguardando o OK do
 - **Dias sem total oficial:** 94 dias em 27 estações do CEMADEN Nacional (133,3 mm a menos) e 20 dias em 5 do INEA (19,3 mm a menos) dependem só do recálculo.
 - **Falta:** autorização do usuário para aplicar a limpeza. Até lá, os valores falsos já gravados continuam nos totais.
 - **Para desfazer a publicação:** repor `C:\Users\antho\tmp-build\backup-pr62`, `api/admin_views.py` primeiro e `core/reconciliacao_chuva.py` depois.
+
+## 02/01/2027 — Cancelas e áudio personalizado na consulta das sirenes (em rascunho, não publicado)
+
+- **Por quê:** o usuário perguntou pelas três sirenes de Petrópolis sem cadastro; são cancelas, que o leitor descartava. O áudio personalizado também era ignorado.
+- **O quê:** os dois passam a ser guardados e mostrados na consulta, identificados. Cancelas ficam fora da contagem de sirenes, das mensagens prontas e do boletim.
+- **Onde:** `core/sirenes.py`, `ingestion/connectors/cemaden_rj_sirenes_log.py`, migração `0072_sirenes_cancela_audio`, `MensagensSirene.tsx`.
+- **Pendências:** aprovação do usuário para publicar e para reler o histórico desde 01/01/2025 (a rota de importação é repetível). Conferir a ordem das migrações.
